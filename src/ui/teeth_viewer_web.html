@@ -1,0 +1,2828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>牙齿 3D 可视化</title>
+<style>
+/* ══════════════════════════════════════════════════════
+   Medical warm theme — 暖色医学风格
+   ══════════════════════════════════════════════════════ */
+:root {
+  --bg-primary:    #f8f6f2;
+  --bg-secondary:  #ffffff;
+  --bg-tertiary:   #f0ede8;
+  --bg-card:       #ffffff;
+  --bg-hover:      #f5f2ed;
+  --bg-input:      #faf9f7;
+
+  --text-primary:  #2c3e50;
+  --text-secondary:#5a6a7a;
+  --text-tertiary: #8a9aaa;
+  --text-muted:    #b0bec5;
+
+  --accent:        #1a5e3a;
+  --accent-hover:  #145230;
+  --accent-subtle: rgba(26,94,58,0.08);
+  --accent-border: rgba(26,94,58,0.20);
+
+  --green:         #2d7a4a;
+  --green-subtle:  rgba(45,122,74,0.08);
+  --orange:        #e8a838;
+  --red:           #e74c3c;
+  --purple:        #9b59b6;
+
+  --border:        #e8e4df;
+  --border-light:  #f0ede8;
+
+  --shadow-sm:     0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md:     0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg:     0 8px 40px rgba(0,0,0,0.12);
+
+  --radius-sm:     8px;
+  --radius-md:     10px;
+  --radius-lg:     14px;
+  --radius-xl:     18px;
+
+  --font-mono:     'Cascadia Code', 'JetBrains Mono', 'Consolas', 'SF Mono', monospace;
+  --font-sans:     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+  --sidebar-width: 440px;
+  --transition:    0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 液态玻璃效果变量 */
+  --glass-bg:      rgba(255,255,255,0.7);
+  --glass-border:  rgba(26,94,58,0.15);
+  --glass-blur:    16px;
+  --glass-shine:   rgba(255,255,255,0.8);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--font-sans);
+  background: linear-gradient(135deg, #f8f6f2 0%, #e8f4f0 50%, #f0f8f6 100%);
+  color: var(--text-primary);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ═══════════ Scrollbar ═══════════ */
+::-webkit-scrollbar { width: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(26,94,58,0.4);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(26,94,58,0.6); }
+
+/* ═══════════ Sidebar ═══════════ */
+#sidebar {
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  background: linear-gradient(180deg, #e8f4f0 0%, #f0f8f6 50%, #e8f4f0 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(26,94,58,0.12);
+  z-index: 20;
+  transition: transform var(--transition), width var(--transition), min-width var(--transition);
+  overflow: hidden;
+  box-shadow: 2px 0 20px rgba(26,94,58,0.06);
+}
+#sidebar.collapsed {
+  transform: translateX(calc(-1 * var(--sidebar-width)));
+  min-width: 0;
+  width: 0;
+  border-right: none;
+}
+
+/* Sidebar header */
+.sidebar-header {
+  padding: 26px 24px;
+  border-bottom: 1px solid rgba(26,94,58,0.25);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(26,94,58,0.18) 0%, rgba(20,82,48,0.12) 100%);
+  position: relative;
+  overflow: hidden;
+}
+.sidebar-header .logo-icon {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, rgba(26,94,58,0.25), rgba(26,94,58,0.12));
+  border: 1px solid rgba(26,94,58,0.25);
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgba(26,94,58,0.15);
+}
+/* 医学十字装饰 */
+.sidebar-header::after {
+  content: '✚';
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: rgba(26,94,58,0.25);
+  font-weight: 300;
+}
+.sidebar-header .header-text { flex: 1; min-width: 0; }
+.sidebar-header .title {
+  font-size: 18px; font-weight: 600; color: #145230;
+  letter-spacing: 0.01em;
+}
+.sidebar-header .subtitle {
+  font-size: 11px; color: #3a7a4a;
+  margin-top: 2px;
+  letter-spacing: 0.04em;
+}
+
+/* 心电图装饰线 */
+.ecg-line {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 20px;
+  color: rgba(26,94,58,0.25);
+  overflow: hidden;
+}
+.ecg-line polyline {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 480;
+  animation: ecgDraw 3s linear infinite;
+}
+@keyframes ecgDraw {
+  0% { stroke-dashoffset: 480; }
+  100% { stroke-dashoffset: 0; }
+}
+
+/* Sidebar sections */
+.sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 0;
+}
+.sidebar-section {
+  padding: 20px 24px;
+}
+.sidebar-section + .sidebar-section {
+  border-top: 1px solid rgba(26,94,58,0.15);
+}
+.section-label {
+  font-size: 12px; font-weight: 600; color: var(--accent) !important;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-label::after {
+  content: '';
+  flex: 1; height: 1px; background: linear-gradient(90deg, rgba(26,94,58,0.2), transparent);
+}
+
+/* Buttons — 深绿液态玻璃风格 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 20px 34px; border-radius: var(--radius-md);
+  font-size: 18px; font-weight: 500; font-family: var(--font-sans);
+  cursor: pointer;
+  border: 1px solid rgba(26,94,58,0.3);
+  white-space: nowrap; outline: none;
+  letter-spacing: 0.01em;
+  position: relative; overflow: hidden;
+  /* 深绿液态玻璃基底 */
+  background: linear-gradient(135deg, rgba(26,94,58,0.15) 0%, rgba(20,82,48,0.1) 100%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+  color: #1a5e3a !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow:
+    0 2px 8px rgba(26,94,58,0.12),
+    inset 0 1px 0 rgba(255,255,255,0.6);
+}
+/* 光泽扫过动画 */
+.btn::before {
+  content: '';
+  position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  transition: left 0.5s ease;
+  pointer-events: none;
+}
+.btn:hover::before { left: 100%; }
+/* 鼠标追踪光晕 - 液态玻璃效果 */
+.btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(26,94,58,0.2) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.btn:hover::after { opacity: 1; }
+.btn:hover {
+  border-color: rgba(26,94,58,0.5);
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 32px rgba(26,94,58,0.2),
+    0 0 0 1px rgba(26,94,58,0.15),
+    inset 0 1px 0 rgba(255,255,255,0.7);
+  color: #145230 !important;
+  background: linear-gradient(135deg, rgba(26,94,58,0.22) 0%, rgba(20,82,48,0.15) 100%);
+}
+.btn:focus-visible { box-shadow: 0 0 0 3px rgba(26,94,58,0.2); }
+
+.btn-primary {
+  background: linear-gradient(135deg, #1a5e3a 0%, #145230 100%);
+  color: #fff !important;
+  border-color: rgba(26,94,58,0.5);
+  box-shadow:
+    0 4px 16px rgba(26,94,58,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, #2d7a4a 0%, #1a5e3a 100%);
+  box-shadow:
+    0 8px 36px rgba(26,94,58,0.4),
+    0 0 0 1px rgba(26,94,58,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.25);
+  transform: translateY(-2px);
+  border-color: rgba(26,94,58,0.7);
+  color: #fff !important;
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, rgba(26,94,58,0.1) 0%, rgba(20,82,48,0.15) 100%);
+  color: #8ab89a !important;
+  border-color: rgba(26,94,58,0.2);
+}
+.btn-secondary:hover {
+  background: linear-gradient(135deg, rgba(26,94,58,0.2) 0%, rgba(20,82,48,0.25) 100%);
+  border-color: rgba(26,94,58,0.4);
+  color: #c0e0cc !important;
+  box-shadow:
+    0 4px 16px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(255,255,255,0.08);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #2d7a4a !important;
+  border-color: transparent;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.btn-ghost:hover {
+  background: rgba(26,94,58,0.12);
+  color: #c0e0cc !important;
+  border-color: rgba(26,94,58,0.25);
+  transform: translateY(-1px);
+}
+
+.btn-sm {
+  padding: 16px 26px; font-size: 16px; border-radius: var(--radius-sm);
+}
+
+.btn-block { width: 100%; }
+
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn .icon { font-size: 18px; line-height: 1; }
+
+/* Active toggle — 深色液态玻璃 */
+.btn-toggle {
+  background: linear-gradient(135deg, rgba(26,94,58,0.1) 0%, rgba(20,82,48,0.08) 100%);
+  color: #2d7a4a !important;
+  border-color: rgba(26,94,58,0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.btn-toggle:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, rgba(26,94,58,0.15) 0%, rgba(20,82,48,0.2) 100%);
+  border-color: rgba(26,94,58,0.3);
+  color: #2d7a4a !important;
+}
+.btn-toggle.active {
+  background: linear-gradient(135deg, rgba(26,94,58,0.2) 0%, rgba(26,94,58,0.12) 100%);
+  color: #1a5e3a !important;
+  border-color: rgba(26,94,58,0.4);
+  box-shadow:
+    0 0 12px rgba(26,94,58,0.15),
+    inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+/* File path display */
+.file-info {
+  font-size: 13px; color: #2d7a4a;
+  background: rgba(26,94,58,0.08); border: 1px solid rgba(26,94,58,0.15);
+  border-radius: var(--radius-sm); padding: 14px 16px;
+  word-break: break-all; margin-top: 8px;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+}
+
+/* File type badge */
+.file-type-badge {
+  display: inline-block;
+  font-size: 9px; font-weight: 700;
+  padding: 2px 6px; border-radius: 3px;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.file-type-badge.ply  { background: rgba(26,94,58,0.2); color: #4a9e5a; }
+.file-type-badge.obj  { background: rgba(45,122,74,0.2); color: #5aaa6a; }
+
+/* Stat cards */
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-card {
+  background: linear-gradient(135deg, rgba(26,94,58,0.12) 0%, rgba(20,82,48,0.18) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(26,94,58,0.2);
+  border-radius: var(--radius-md); padding: 14px 8px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #4a9e5a, transparent);
+  opacity: 0.6;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(26,94,58,0.4);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+.stat-card .value {
+  font-size: 28px; font-weight: 700; color: #145230;
+  font-family: var(--font-mono); letter-spacing: -0.02em;
+  line-height: 1;
+}
+.stat-card .value.highlight { color: #1a5e3a; text-shadow: 0 0 12px rgba(26,94,58,0.3); }
+.stat-card .label {
+  font-size: 11px; color: #2d7a4a; margin-top: 5px;
+}
+
+/* Legend */
+.legend-grid {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  max-height: 210px; overflow-y: auto;
+}
+.legend-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 20px;
+  font-size: 13px; color: #1a5e3a;
+  background: linear-gradient(135deg, rgba(26,94,58,0.1) 0%, rgba(20,82,48,0.15) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(26,94,58,0.15);
+  transition: all 0.2s ease;
+}
+.legend-chip:hover {
+  background: linear-gradient(135deg, rgba(26,94,58,0.2) 0%, rgba(20,82,48,0.25) 100%);
+  border-color: rgba(26,94,58,0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.15);
+  flex-shrink: 0;
+}
+
+/* Sidebar footer */
+.sidebar-footer {
+  padding: 18px 24px;
+  border-top: 1px solid rgba(26,94,58,0.15);
+  font-size: 11px; color: #2d7a4a;
+  display: flex; align-items: center; justify-content: space-between;
+  background: linear-gradient(135deg, rgba(20,82,48,0.3) 0%, rgba(15,60,35,0.4) 100%);
+  position: relative;
+}
+/* 医学风格装饰线 */
+.sidebar-footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(26,94,58,0.3), transparent);
+}
+.sidebar-footer .status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #2d7a4a;
+  display: inline-block; margin-right: 5px;
+  box-shadow: 0 0 6px rgba(45,122,74,0.5);
+}
+
+/* ═══════════ Main canvas area ═══════════ */
+#canvas-container {
+  flex: 1;
+  position: relative;
+  background: linear-gradient(135deg, #f0f8f6 0%, #e8f4f0 50%, #f5f2ed 100%);
+  overflow: hidden;
+}
+#canvas-container canvas { display: block; position: relative; z-index: 1; }
+
+/* 背景网格层 */
+#canvas-container::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(26,94,58,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26,94,58,0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 80%);
+}
+
+/* 中心光晕 */
+#canvas-container::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 40% 35% at 50% 45%, rgba(26,94,58,0.06) 0%, transparent 100%),
+    radial-gradient(ellipse 80% 70% at 50% 50%, transparent 60%, rgba(0,0,0,0.02) 100%);
+}
+
+/* Watermark */
+.watermark {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  pointer-events: none; z-index: 1; gap: 14px;
+}
+.watermark .icon-large {
+  font-size: 72px; opacity: 0.2;
+  filter: drop-shadow(0 0 20px rgba(26,94,58,0.3));
+}
+.watermark .text-large {
+  font-size: 17px; color: var(--text-muted);
+  font-weight: 500; letter-spacing: 0.04em;
+}
+.watermark .text-small {
+  font-size: 12px; color: var(--text-muted);
+  opacity: 0.6;
+}
+
+/* Top bar */
+#topbar {
+  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  pointer-events: none;
+}
+#topbar > * { pointer-events: auto; }
+.topbar-left { display: flex; gap: 8px; }
+.topbar-right { display: flex; gap: 8px; }
+
+.btn-icon {
+  width: 54px; height: 54px; border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,246,242,0.8) 100%);
+  border: 1px solid var(--border);
+  color: var(--text-secondary); font-size: 20px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 8px rgba(26,94,58,0.1), inset 0 1px 0 var(--glass-shine);
+  position: relative; overflow: hidden;
+}
+.btn-icon::before {
+  content: '';
+  position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+  transition: left 0.5s ease; pointer-events: none;
+}
+.btn-icon:hover::before { left: 100%; }
+.btn-icon:hover {
+  background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(248,246,242,0.9) 100%);
+  border-color: rgba(26,94,58,0.4);
+  color: var(--accent);
+  box-shadow: 0 4px 20px rgba(26,94,58,0.2), 0 4px 12px rgba(0,0,0,0.05);
+  transform: scale(1.08);
+  border-radius: 50%;
+}
+
+/* Tips bar */
+.tips-bar {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 5; pointer-events: none;
+}
+.tips-bar .tips-inner {
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(255,255,255,0.9); color: var(--text-tertiary);
+  padding: 8px 20px; border-radius: 20px;
+  font-size: 12px; letter-spacing: 0.02em;
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 12px rgba(26,94,58,0.1);
+}
+.tips-bar .tips-divider {
+  width: 1px; height: 12px; background: var(--border);
+}
+
+/* Toast */
+.toast-container {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 30; pointer-events: none;
+}
+.toast {
+  background: rgba(255,255,255,0.95); color: var(--text-primary);
+  padding: 12px 24px; border-radius: var(--radius-md);
+  font-size: 14px; border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(26,94,58,0.15);
+  opacity: 0; transform: translateY(-8px);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.error { border-color: var(--red); color: var(--red); }
+
+/* Loading indicator */
+.loading-spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(26,94,58,0.3);
+  border-top-color: #4a9e5a;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Loading overlay — 华丽版 */
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(248,246,242,0.95) 0%, rgba(232,244,240,0.98) 100%);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 100; gap: 0;
+  backdrop-filter: blur(12px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.loading-overlay.active {
+  opacity: 1; pointer-events: auto;
+}
+
+/* 中央动画容器 */
+.ai-loader {
+  position: relative;
+  width: 180px; height: 180px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* 旋转光环 */
+.ai-loader .ring {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.ai-loader .ring-1 {
+  border-top-color: #1a5e3a;
+  border-right-color: rgba(26,94,58,0.3);
+  animation: spin 1.8s linear infinite;
+}
+.ai-loader .ring-2 {
+  inset: 12px;
+  border-bottom-color: #2d7a4a;
+  border-left-color: rgba(45,122,74,0.3);
+  animation: spin 2.4s linear infinite reverse;
+}
+.ai-loader .ring-3 {
+  inset: 24px;
+  border-top-color: #e8a838;
+  border-right-color: rgba(232,168,56,0.2);
+  animation: spin 1.2s linear infinite;
+}
+
+/* 轨道粒子 */
+.ai-loader .orbit {
+  position: absolute; inset: -8px;
+  border-radius: 50%;
+  animation: spin 3s linear infinite;
+}
+.ai-loader .orbit::before,
+.ai-loader .orbit::after {
+  content: '';
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+}
+.ai-loader .orbit::before {
+  top: 0; left: 50%; transform: translateX(-50%);
+  background: #1a5e3a; color: #1a5e3a;
+}
+.ai-loader .orbit::after {
+  bottom: 0; left: 50%; transform: translateX(-50%);
+  background: #e8a838; color: #e8a838;
+}
+.ai-loader .orbit-2 {
+  animation-duration: 4s;
+  animation-direction: reverse;
+}
+.ai-loader .orbit-2::before {
+  top: 50%; left: 0; transform: translateY(-50%);
+  background: #2d7a4a; color: #2d7a4a;
+}
+.ai-loader .orbit-2::after {
+  top: 50%; right: 0; left: auto; transform: translateY(-50%);
+  background: #e8a838; color: #e8a838;
+}
+
+/* 中心牙齿图标 */
+.ai-loader .tooth-icon {
+  font-size: 52px;
+  z-index: 2;
+  animation: toothPulse 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px rgba(26,94,58,0.5));
+}
+
+@keyframes toothPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px rgba(26,94,58,0.5)); }
+  50% { transform: scale(1.15); filter: drop-shadow(0 0 30px rgba(45,122,74,0.7)); }
+}
+
+/* 外圈光晕 */
+.ai-loader::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(26,94,58,0.08) 0%, transparent 70%);
+  animation: glowPulse 3s ease-in-out infinite;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* 文字区域 */
+.ai-loading-title {
+  color: #2c3e50;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-top: 28px;
+  text-shadow: 0 0 20px rgba(26,94,58,0.3);
+}
+
+.ai-loading-text {
+  color: #5a6a7a;
+  font-size: 14px;
+  margin-top: 8px;
+  letter-spacing: 0.02em;
+  min-height: 20px;
+  transition: all 0.3s ease;
+}
+
+/* 进度条 */
+.ai-progress-wrap {
+  width: 260px;
+  margin-top: 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.ai-progress-bar {
+  width: 100%; height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.ai-progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #1a5e3a, #2d7a4a, #e8a838);
+  background-size: 200% 100%;
+  animation: progressSlide 2s linear infinite;
+  border-radius: 2px;
+}
+@keyframes progressSlide {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.ai-progress-steps {
+  display: flex; gap: 20px; margin-top: 4px;
+}
+.ai-step {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: rgba(44,62,80,0.5);
+  transition: all 0.4s ease;
+}
+.ai-step.active { color: #1a5e3a; }
+.ai-step.done { color: #2d7a4a; }
+.ai-step .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: all 0.4s ease;
+}
+.ai-step.active .dot {
+  box-shadow: 0 0 8px #1a5e3a;
+  animation: dotPulse 1s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.4); }
+}
+
+
+/* Server connection input */
+#serverIP {
+  background: rgba(0,0,0,0.2) !important;
+  border-color: rgba(26,94,58,0.2) !important;
+  color: #c0e0cc !important;
+}
+#serverIP:focus {
+  border-color: #4a9e5a !important;
+  box-shadow: 0 0 0 3px rgba(26,94,58,0.2) !important;
+}
+#serverIP::placeholder {
+  color: #4a6a50;
+}
+#jawType {
+  background: rgba(0,0,0,0.2) !important;
+  border-color: rgba(26,94,58,0.2) !important;
+  color: #1a5e3a !important;
+}
+#jawType:focus {
+  border-color: #4a9e5a !important;
+  box-shadow: 0 0 0 3px rgba(26,94,58,0.2) !important;
+}
+
+/* Server tooth list items — 深色液态玻璃 */
+.server-tooth-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 18px; border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 13px; color: #1a5e3a !important;
+  border: 1px solid rgba(26,94,58,0.15); margin-bottom: 5px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: linear-gradient(135deg, rgba(20,82,48,0.2) 0%, rgba(15,60,35,0.25) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  position: relative; overflow: hidden;
+}
+.server-tooth-item::before {
+  content: '';
+  position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent);
+  transition: left 0.5s ease; pointer-events: none;
+}
+.server-tooth-item:hover::before { left: 100%; }
+.server-tooth-item:hover {
+  background: linear-gradient(135deg, rgba(20,82,48,0.2) 0%, rgba(15,60,35,0.25) 100%);
+  border-color: rgba(26,94,58,0.15);
+  color: #1a5e3a !important;
+  transform: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.server-tooth-item.active {
+  background: linear-gradient(135deg, rgba(20,82,48,0.2) 0%, rgba(15,60,35,0.25) 100%);
+  border-color: rgba(26,94,58,0.15);
+  color: #1a5e3a !important;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.server-tooth-item .tooth-icon {
+  font-size: 15px;
+}
+
+/* Tooth detail modal */
+.tooth-modal {
+  position: fixed; inset: 0;
+  background: rgba(26,94,58,0.1);
+  display: none; align-items: center; justify-content: center;
+  z-index: 200;
+  backdrop-filter: blur(8px);
+}
+.tooth-modal.active { display: flex; }
+.tooth-modal-content {
+  background: rgba(255,255,255,0.98);
+  border-radius: var(--radius-lg);
+  width: 80vw; height: 80vh;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 12px 60px rgba(26,94,58,0.2);
+  border: 1px solid var(--border);
+}
+.tooth-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(26,94,58,0.08) 0%, rgba(45,122,74,0.05) 100%);
+}
+.tooth-modal-header .modal-title {
+  font-size: 16px; font-weight: 600; color: var(--text-primary);
+}
+.tooth-modal-header .modal-close {
+  width: 40px; height: 40px; border-radius: var(--radius-sm);
+  background: transparent; border: 1px solid var(--border);
+  cursor: pointer; font-size: 18px; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tooth-modal-header .modal-close:hover {
+  background: rgba(26,94,58,0.05); border-color: var(--red); color: var(--red);
+  transform: scale(1.15) rotate(90deg);
+  border-radius: 50%;
+}
+.tooth-modal-body {
+  flex: 1; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #f0f8f6 0%, #e8f4f0 50%, #f5f2ed 100%);
+}
+.tooth-modal-body canvas { display: block; position: relative; z-index: 1; }
+.tooth-modal-body::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(26,94,58,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26,94,58,0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 80%);
+}
+.tooth-modal-body::after {
+  content: '';
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 40% 35% at 50% 45%, rgba(26,94,58,0.06) 0%, transparent 100%),
+    radial-gradient(ellipse 80% 70% at 50% 50%, transparent 60%, rgba(0,0,0,0.02) 100%);
+}
+
+/* ═══════════ Responsive ═══════════ */
+@media (max-width: 768px) {
+  :root { --sidebar-width: 320px; }
+  .sidebar-header { padding: 20px; }
+  .sidebar-section { padding: 16px 20px; }
+}
+
+/* ═══════════ 步骤引导样式 ═══════════ */
+.step-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, #1a5e3a 0%, #145230 100%);
+  color: #fff; font-size: 13px; font-weight: 700;
+  flex-shrink: 0; box-shadow: 0 2px 8px rgba(26,94,58,0.3);
+}
+.step-title {
+  font-size: 17px; font-weight: 600; color: #145230;
+  display: flex; align-items: center; gap: 10px;
+}
+.step-desc {
+  font-size: 14px; color: #2d7a4a; margin-top: 8px;
+  line-height: 1.6; padding-left: 36px;
+}
+
+/* 改进的拖拽区域 — 深色液态玻璃 */
+.drop-zone-enhanced {
+  padding: 30px 20px; border: 2px dashed rgba(26,94,58,0.3);
+  border-radius: var(--radius-md); text-align: center;
+  font-size: 14px; color: #2d7a4a; cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: linear-gradient(135deg, rgba(20,82,48,0.15) 0%, rgba(15,60,35,0.2) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  position: relative;
+}
+.drop-zone-enhanced:hover {
+  border-color: rgba(26,94,58,0.6);
+  background: linear-gradient(135deg, rgba(26,94,58,0.2) 0%, rgba(20,82,48,0.25) 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2), inset 0 0 20px rgba(26,94,58,0.05);
+}
+.drop-zone-enhanced .drop-icon {
+  font-size: 32px; display: block; margin-bottom: 8px;
+}
+.drop-zone-enhanced .drop-text {
+  font-size: 14px; color: #1a5e3a;
+}
+.drop-zone-enhanced .drop-hint {
+  font-size: 11px; color: #2d7a4a; margin-top: 4px;
+}
+
+/* 快速入口按钮 — 深色液态玻璃 */
+.quick-action-btn {
+  padding: 22px 28px; border-radius: var(--radius-md);
+  font-size: 17px; font-weight: 500; cursor: pointer;
+  border: 1px solid rgba(26,94,58,0.2);
+  background: linear-gradient(135deg, rgba(26,94,58,0.12) 0%, rgba(20,82,48,0.08) 100%);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  color: #145230 !important; display: flex; align-items: center;
+  gap: 12px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%; text-align: left; font-family: var(--font-sans);
+  position: relative; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+/* 光泽扫过 */
+.quick-action-btn::before {
+  content: '';
+  position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+.quick-action-btn:hover::before { left: 100%; }
+.quick-action-btn:hover {
+  background: linear-gradient(135deg, rgba(26,94,58,0.25) 0%, rgba(20,82,48,0.3) 100%);
+  border-color: rgba(26,94,58,0.45);
+  transform: translateY(-2px);
+  color: #145230 !important;
+  box-shadow:
+    0 8px 32px rgba(0,0,0,0.25),
+    0 0 0 1px rgba(26,94,58,0.2),
+    inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.quick-action-btn .qa-icon { font-size: 22px; flex-shrink: 0; }
+.quick-action-btn .qa-text { flex: 1; }
+.quick-action-btn .qa-title { font-size: 17px; font-weight: 600; }
+.quick-action-btn .qa-desc { font-size: 11px; color: #2d7a4a !important; margin-top: 2px; }
+
+/* 折叠区域 */
+.collapsible-header {
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; padding: 4px 0; user-select: none;
+}
+.collapsible-header:hover .collapse-icon { color: #4a9e5a !important; }
+.collapse-icon {
+  font-size: 12px; color: #2d7a4a !important; transition: transform 0.2s;
+}
+.collapsible-body {
+  overflow: hidden; transition: max-height 0.3s ease;
+}
+.collapsible-body.collapsed {
+  max-height: 0 !important; overflow: hidden;
+}
+
+/* 使用提示横幅 */
+.tip-banner {
+  background: linear-gradient(135deg, rgba(26,94,58,0.1) 0%, rgba(20,82,48,0.06) 100%);
+  border: 1px solid rgba(26,94,58,0.15);
+  border-radius: var(--radius-sm); padding: 16px 18px;
+  font-size: 14px; color: #1a5e3a; line-height: 1.7;
+  margin-bottom: 8px;
+}
+.tip-banner .tip-icon { color: #1a5e3a; margin-right: 4px; }
+
+/* 路径选择切换 — 深色液态玻璃滑块 */
+.path-switch {
+  display: flex; position: relative;
+  background: rgba(0,0,0,0.15);
+  border-radius: 14px; padding: 5px;
+  border: 1px solid rgba(26,94,58,0.15);
+  margin-bottom: 14px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,0.15),
+    inset 0 0 12px rgba(0,0,0,0.1);
+}
+.path-switch-btn {
+  flex: 1; padding: 16px 14px; border: none; border-radius: 10px;
+  font-size: 16px; font-weight: 600; cursor: pointer;
+  background: transparent; color: #2d7a4a !important;
+  transition: color 0.35s cubic-bezier(0.4,0,0.2,1);
+  font-family: var(--font-sans); position: relative; z-index: 2;
+  letter-spacing: 0.02em;
+}
+.path-switch-btn:hover:not(.active) {
+  color: #1a5e3a !important;
+}
+.path-switch-btn.active {
+  color: #145230 !important;
+}
+.path-switch-slider {
+  position: absolute; top: 5px; bottom: 5px;
+  width: calc(50% - 5px);
+  border-radius: 10px;
+  z-index: 1;
+  transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background:
+    linear-gradient(135deg,
+      rgba(26,94,58,0.3) 0%,
+      rgba(26,94,58,0.2) 40%,
+      rgba(20,82,48,0.25) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(26,94,58,0.35);
+  box-shadow:
+    0 0 16px rgba(26,94,58,0.2),
+    0 0 4px rgba(26,94,58,0.15),
+    inset 0 1px 1px rgba(255,255,255,0.1);
+}
+.path-switch-slider::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 60% 50% at 30% 20%,
+      rgba(255,255,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.path-switch-slider::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg,
+      rgba(255,255,255,0.04) 0%, transparent 50%);
+  pointer-events: none;
+}
+.path-switch-slider.liquid {
+  transition:
+    left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 0.2s cubic-bezier(0.4,0,0.2,1),
+    border-radius 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+/* 本地拖拽区域动画 */
+#localDropZone {
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+#localDropZone:hover {
+  border-color: rgba(26,94,58,0.5) !important;
+  background: rgba(26,94,58,0.15) !important;
+  transform: scale(1.02);
+  border-radius: 16px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ Sidebar ═══════════ -->
+<div id="sidebar">
+  <!-- Header -->
+  <div class="sidebar-header">
+    <div class="logo-icon">🦷</div>
+    <div class="header-text">
+      <div class="title">牙齿 3D 可视化</div>
+      <div class="subtitle">Dental 3D Viewer</div>
+    </div>
+    <!-- 心电图装饰 -->
+    <svg class="ecg-line" viewBox="0 0 120 30" preserveAspectRatio="none">
+      <polyline points="0,15 20,15 25,15 30,5 35,25 40,10 45,20 50,15 70,15 75,15 80,3 85,27 90,8 95,22 100,15 120,15"
+        fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- Body -->
+  <div class="sidebar-body">
+    <!-- 使用提示 -->
+    <div class="sidebar-section" style="padding-bottom:8px;">
+      <div class="tip-banner">
+        <span class="tip-icon">💡</span> <b>快速开始：</b>选择牙列类型 → 上传OBJ/PLY/STL文件 → 自动分割/本地查看<br>
+        右侧 3D 视图支持鼠标拖拽旋转、滚轮缩放
+      </div>
+    </div>
+
+    <!-- 步骤1：选择牙列类型 -->
+    <div class="sidebar-section">
+      <div class="step-title"><span class="step-badge">1</span> 选择牙列类型</div>
+      <div class="step-desc">根据您的牙模选择上颌或下颌</div>
+      <div style="margin-top:10px;">
+        <select id="jawType" style="width:100%;padding:16px 18px;border:1px solid rgba(26,94,58,0.2);border-radius:var(--radius-sm);
+               font-size:16px;background:rgba(0,0,0,0.2);color:#1a5e3a;outline:none;">
+          <option value="lower">🦷 下颌（下排牙齿）</option>
+          <option value="upper">🦷 上颌（上排牙齿）</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 步骤2：选择操作方式 -->
+    <div class="sidebar-section">
+      <div class="step-title"><span class="step-badge">2</span> 选择操作方式</div>
+      <div class="step-desc">上传文件后自动处理，两种方式二选一</div>
+
+      <!-- 路径切换 — 液态玻璃滑块 -->
+      <div class="path-switch" style="margin-top:10px;">
+        <div class="path-switch-slider" id="pathSlider"></div>
+        <button class="path-switch-btn active" id="pathServerBtn" onclick="switchPath('server')">🔬 AI 分割</button>
+        <button class="path-switch-btn" id="pathLocalBtn" onclick="switchPath('local')">📂 本地查看</button>
+      </div>
+
+      <!-- 路径A：AI分割 -->
+      <div id="pathServer">
+        <input type="file" id="serverObjInput" accept=".obj,.ply,.stl" style="display:none" onchange="handleServerFileSelect(event)">
+
+        <div id="dropZone" class="drop-zone-enhanced"
+             onclick="document.getElementById('serverObjInput').click()">
+          <span class="drop-icon">📤</span>
+          <span class="drop-text">点击选择或拖拽 .obj / .ply / .stl 文件</span>
+          <span class="drop-hint">支持 OBJ / PLY / STL 格式的牙模文件</span>
+        </div>
+
+        <div class="file-info" id="serverFile" style="margin-top:8px;display:none;">
+          <span id="serverFileName" style="font-size:12px;color:#4a7a5a"></span>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="uploadAndSegment()" style="font-size:16px;padding:16px 28px;margin-top:12px;">
+          <span class="icon">⚙</span> 进行牙齿分割
+        </button>
+
+        <div class="file-info" id="serverStatus" style="margin-top:8px;">
+          <span style="color:#4a7a5a">服务就绪，等待上传文件</span>
+        </div>
+      </div>
+
+      <!-- 路径B：本地查看 -->
+      <div id="pathLocal" style="display:none;">
+        <input type="file" id="localObjInput" accept=".obj,.ply,.stl" style="position:fixed;left:-9999px;top:-9999px;opacity:0;">
+
+        <div class="quick-action-btn" onclick="document.getElementById('localObjInput').click()"
+             style="margin-bottom:8px;">
+          <span class="qa-icon">📄</span>
+          <div class="qa-text">
+            <div class="qa-title">快速查看 3D 模型</div>
+            <div class="qa-desc">选择 .obj / .ply / .stl 文件，直接查看 3D 模型</div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid rgba(26,94,58,0.15); margin:8px 0;"></div>
+
+        <div id="localDropZone" class="drop-zone-enhanced" style="padding:14px;">
+          <span class="drop-icon" style="font-size:20px;">📂</span>
+          <span class="drop-text" style="font-size:12px;">或拖拽 .obj / .ply / .stl 文件到此处</span>
+        </div>
+
+        <div class="file-info" id="localFileInfo" style="margin-top:8px;display:none;">
+          <span id="localFileName" style="font-size:12px;color:#4a7a5a"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步骤3：分割结果（AI分割后显示） -->
+    <div class="sidebar-section" id="serverTeethSection" style="display:none;">
+      <div class="step-title"><span class="step-badge">3</span> 分割结果 <span id="teethCountBadge" style="font-size:12px;color:#4a7a5a;font-weight:400;margin-left:4px;"></span></div>
+      <div id="serverTeethList" style="max-height:200px;overflow-y:auto;margin-top:10px;">
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-sm btn-primary" style="flex:1" onclick="loadAllTeeth()">
+          <span class="icon">👁</span> 显示全部
+        </button>
+        <button class="btn btn-sm btn-secondary" style="flex:1" id="btnDownloadSTL" onclick="downloadServerSTL()" disabled>
+          <span class="icon">💾</span> 下载 STL
+        </button>
+        <button class="btn btn-sm btn-secondary" style="flex:1" id="btnDownloadAll" onclick="downloadAllSTL()" disabled>
+          <span class="icon">📦</span> 全部下载
+        </button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-sm btn-primary" style="flex:1;background:linear-gradient(135deg, #e8a838 0%, #d4942a 100%);border-color:rgba(232,168,56,0.5);" id="btnEnhanced" onclick="uploadAndSegmentEnhanced()" disabled>
+          <span class="icon">✨</span> 数据增强
+        </button>
+      </div>
+    </div>
+
+    <!-- 历史分割记录（折叠） -->
+    <div class="sidebar-section" id="samplesSection" style="display:none;">
+      <div class="collapsible-header" onclick="toggleCollapse('samplesBody')">
+        <div class="section-label" style="margin-bottom:0;">📁 历史分割记录</div>
+        <span class="collapse-icon" id="samplesBodyIcon">▼</span>
+      </div>
+      <div class="collapsible-body" id="samplesBody" style="max-height:200px;">
+        <div id="samplesList" style="margin-top:8px;">
+        </div>
+      </div>
+    </div>
+
+    <!-- 模型信息（折叠） -->
+    <div class="sidebar-section">
+      <div class="collapsible-header" onclick="toggleCollapse('statsBody')">
+        <div class="section-label" style="margin-bottom:0;">📊 模型信息</div>
+        <span class="collapse-icon" id="statsBodyIcon">▶</span>
+      </div>
+      <div class="collapsible-body collapsed" id="statsBody">
+        <!-- Statistics -->
+        <div style="margin-top:12px;">
+          <div class="stat-row">
+            <div class="stat-card">
+              <div class="value" id="statVertices">—</div>
+              <div class="label">顶点数</div>
+            </div>
+            <div class="stat-card">
+              <div class="value" id="statFaces">—</div>
+              <div class="label">面片数</div>
+            </div>
+            <div class="stat-card">
+              <div class="value highlight" id="statTeeth">—</div>
+              <div class="label">牙齿数</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div style="margin-top:14px;">
+          <div class="section-label">🎨 牙齿图例</div>
+          <div class="legend-grid" id="legendList">
+            <span style="font-size:11px;color:#4a7a5a;padding:4px 0">加载文件后自动显示</span>
+          </div>
+        </div>
+
+        <!-- View controls -->
+        <div style="margin-top:14px;">
+          <div class="section-label">🔬 视图控制</div>
+          <div class="btn-row">
+            <button class="btn btn-sm btn-secondary" onclick="resetView()">⟳ 重置</button>
+            <button class="btn btn-sm btn-toggle" id="btnWireframe" onclick="toggleWireframe()">▦ 线框</button>
+            <button class="btn btn-sm btn-toggle active" id="btnAutoRotate" onclick="toggleAutoRotate()">↻ 旋转</button>
+            <button class="btn btn-sm btn-secondary" onclick="exportScreenshot()">📸 截图</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 高级设置（折叠） -->
+    <div class="sidebar-section">
+      <div class="collapsible-header" onclick="toggleCollapse('advancedBody')">
+        <div class="section-label" style="margin-bottom:0;">⚙ 高级设置</div>
+        <span class="collapse-icon" id="advancedBodyIcon">▶</span>
+      </div>
+      <div class="collapsible-body collapsed" id="advancedBody">
+        <div style="margin-top:12px;">
+          <div style="font-size:12px;color:#4a7a5a;margin-bottom:8px;">服务器地址（留空=自动检测）</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" id="serverIP" value=""
+              style="flex:1;padding:12px 14px;border:1px solid rgba(26,94,58,0.2);border-radius:var(--radius-sm);
+                     font-size:14px;font-family:var(--font-mono);background:rgba(0,0,0,0.2);color:#c0e0cc;
+                     outline:none;"
+              placeholder="http://IP:端口">
+            <button class="btn btn-sm btn-secondary" id="btnConnect" onclick="connectServer()">连接</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:8px;" id="btnLoadList" onclick="loadSamples()" disabled>
+            <span class="icon">📋</span> 刷新历史记录
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="sidebar-footer">
+    <span><span class="status-dot" id="footerStatusDot"></span><span id="footerText">Three.js · 3D Viewer</span></span>
+    <span><a href="/simple" style="color:#3a6a4a;text-decoration:none;font-size:11px;" title="切换到旧版简洁页面">旧版 ↗</a> v3.0</span>
+  </div>
+</div>
+
+<!-- 全局隐藏的文件输入（不能放在 display:none 的容器内） -->
+
+<!-- ═══════════ 3D Viewport ═══════════ -->
+<div id="canvas-container">
+  <!-- Watermark -->
+  <div class="watermark" id="watermark">
+    <span class="icon-large">🦷</span>
+    <span class="text-large">3D 牙齿可视化</span>
+    <span class="text-small">左侧上传3D模型文件 → 开始使用</span>
+  </div>
+
+  <!-- Top bar -->
+  <div id="topbar">
+    <div class="topbar-left">
+      <button class="btn-icon" onclick="toggleSidebar()" title="切换侧边栏">☰</button>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-icon" onclick="resetView()" title="重置视角 (R)">⟳</button>
+      <button class="btn-icon" onclick="exportScreenshot()" title="截图 (P)">📸</button>
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div class="tips-bar">
+    <div class="tips-inner">
+      <span>🖱 左键旋转</span>
+      <span class="tips-divider"></span>
+      <span>🔍 滚轮缩放</span>
+      <span class="tips-divider"></span>
+      <span>✋ 右键平移</span>
+      <span class="tips-divider"></span>
+      <span>R 重置</span>
+      <span class="tips-divider"></span>
+      <span>W 线框</span>
+      <span class="tips-divider"></span>
+      <span>S 侧栏</span>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container"><div class="toast" id="toast"></div></div>
+
+  <!-- Loading overlay — 华丽版 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="ai-loader">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="orbit"></div>
+      <div class="orbit orbit-2"></div>
+      <span class="tooth-icon">🦷</span>
+    </div>
+    <div class="ai-loading-title" id="loadingTitle">AI 牙齿分割</div>
+    <div class="ai-loading-text" id="loadingText">正在初始化模型…</div>
+    <div class="ai-progress-wrap">
+      <div class="ai-progress-bar"></div>
+      <div class="ai-progress-steps" id="loadingSteps">
+        <span class="ai-step active" id="stepUpload"><span class="dot"></span>上传</span>
+        <span class="ai-step" id="stepInfer"><span class="dot"></span>推理</span>
+        <span class="ai-step" id="stepMesh"><span class="dot"></span>生成网格</span>
+        <span class="ai-step" id="stepDone"><span class="dot"></span>完成</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tooth detail modal -->
+<div class="tooth-modal" id="toothModal">
+  <div class="tooth-modal-content">
+    <div class="tooth-modal-header">
+      <span class="modal-title" id="modalTitle">牙齿详情</span>
+      <button class="modal-close" onclick="closeToothModal()">✕</button>
+    </div>
+    <div class="tooth-modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ═══════════ Three.js Import Map ═══════════ -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ══════════════════════════════════════════════════════
+   Scene setup
+   ══════════════════════════════════════════════════════ */
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+
+// Renderer
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: true,
+  preserveDrawingBuffer: true
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+// Camera
+const camera = new THREE.PerspectiveCamera(
+  60,
+  container.clientWidth / Math.max(container.clientHeight, 1),
+  0.01,
+  200
+);
+camera.position.set(4, 3, 8);
+camera.lookAt(0, 0, 0);
+
+// OrbitControls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.05;
+controls.maxDistance = 80;
+controls.zoomSpeed = 2.0;
+controls.target.set(0, 0, 0);
+controls.update();
+
+/* ══════════════════════════════════════════════════════
+   Lighting — 3-point setup
+   ══════════════════════════════════════════════════════ */
+const ambientLight = new THREE.AmbientLight('#f0f8f6', 2.5);
+scene.add(ambientLight);
+
+// Hemisphere light for natural sky/ground
+const hemiLight = new THREE.HemisphereLight('#e8f4f0', '#f5f2ed', 1.5);
+scene.add(hemiLight);
+
+// Key light
+const keyLight = new THREE.DirectionalLight('#ffffff', 4.5);
+keyLight.position.set(5, 8, 5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.width = 2048;
+keyLight.shadow.mapSize.height = 2048;
+keyLight.shadow.camera.near = 0.1;
+keyLight.shadow.camera.far = 50;
+keyLight.shadow.camera.left = -10;
+keyLight.shadow.camera.right = 10;
+keyLight.shadow.camera.top = 10;
+keyLight.shadow.camera.bottom = -10;
+keyLight.shadow.bias = -0.0005;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+
+// Fill light
+const fillLight = new THREE.DirectionalLight('#e8f4f0', 2.0);
+fillLight.position.set(-4, 2, -3);
+scene.add(fillLight);
+
+// Rim light
+const rimLight = new THREE.DirectionalLight('#ffffff', 2.5);
+rimLight.position.set(0, -1, 5);
+scene.add(rimLight);
+
+/* ══════════════════════════════════════════════════════
+   Environment / ground
+   ══════════════════════════════════════════════════════ */
+// Subtle ground plane for shadow reception
+const groundGeo = new THREE.PlaneGeometry(40, 40);
+const groundMat = new THREE.MeshStandardMaterial({
+  color: '#e8f4f0',
+  roughness: 0.95,
+  metalness: 0.02,
+  transparent: true,
+  opacity: 0.3,
+});
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -5;
+ground.receiveShadow = true;
+ground.name = 'ground';
+scene.add(ground);
+
+// Subtle grid
+const gridHelper = new THREE.PolarGridHelper(5, 40, 30, 64, '#c8dcc8', '#dce8dc');
+gridHelper.position.y = -4.99;
+scene.add(gridHelper);
+
+/* ══════════════════════════════════════════════════════
+   State
+   ══════════════════════════════════════════════════════ */
+let currentMesh = null;
+let isWireframe = false;
+let isAutoRotate = true;
+let modelCenter = new THREE.Vector3();
+let modelSize = 1;
+
+/* ══════════════════════════════════════════════════════
+   Helpers
+   ══════════════════════════════════════════════════════ */
+function showToast(msg, duration = 2200, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (isError) el.classList.add('error');
+  else el.classList.remove('error');
+  clearTimeout(el._timeout);
+  el._timeout = setTimeout(() => {
+    el.classList.remove('show');
+    el.classList.remove('error');
+  }, duration);
+}
+
+function fmt(n) {
+  if (!Number.isFinite(n)) return '—';
+  return n.toLocaleString('zh-CN');
+}
+
+/* ══════════════════════════════════════════════════════
+   Clear model
+   ══════════════════════════════════════════════════════ */
+function clearModel() {
+  if (currentMesh) {
+    if (currentMesh.geometry) currentMesh.geometry.dispose();
+    if (currentMesh.material) {
+      if (Array.isArray(currentMesh.material)) {
+        currentMesh.material.forEach(m => m.dispose());
+      } else {
+        currentMesh.material.dispose();
+      }
+    }
+    scene.remove(currentMesh);
+    currentMesh = null;
+  }
+  document.getElementById('statVertices').textContent = '—';
+  document.getElementById('statFaces').textContent = '—';
+  document.getElementById('statTeeth').textContent = '—';
+  document.getElementById('legendList').innerHTML =
+    '<span style="font-size:11px;color:#4a7a5a;padding:4px 0">加载文件后自动显示</span>';
+}
+
+/* ══════════════════════════════════════════════════════
+   View controls
+   ══════════════════════════════════════════════════════ */
+window.resetView = function () {
+  if (!currentMesh) return;
+
+  // 计算模型的实际包围盒
+  const box = new THREE.Box3().setFromObject(currentMesh);
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+
+  // 根据模型尺寸自适应相机距离
+  const maxDim = Math.max(size.x, size.y, size.z);
+  const fov = camera.fov * (Math.PI / 180);
+  let distance = maxDim / (2 * Math.tan(fov / 2));
+  distance *= 1.5; // 留出边距
+
+  // 设置相机位置（稍微偏上的角度）
+  camera.position.set(
+    center.x + distance * 0.5,
+    center.y + distance * 0.4,
+    center.z + distance
+  );
+  controls.target.copy(center);
+  controls.update();
+};
+
+window.toggleWireframe = function () {
+  if (!currentMesh) return;
+  isWireframe = !isWireframe;
+  if (Array.isArray(currentMesh.material)) {
+    currentMesh.material.forEach(m => { m.wireframe = isWireframe; });
+  } else {
+    currentMesh.material.wireframe = isWireframe;
+  }
+  const btn = document.getElementById('btnWireframe');
+  btn.classList.toggle('active', isWireframe);
+  showToast(isWireframe ? '▦ 线框模式' : '🧊 实体模式');
+};
+
+window.toggleAutoRotate = function () {
+  isAutoRotate = !isAutoRotate;
+  controls.autoRotate = isAutoRotate;
+  controls.autoRotateSpeed = 1.5;
+  const btn = document.getElementById('btnAutoRotate');
+  btn.classList.toggle('active', isAutoRotate);
+  showToast(isAutoRotate ? '↻ 自动旋转：开' : '⏸ 自动旋转：关');
+};
+
+window.exportScreenshot = function () {
+  renderer.render(scene, camera);
+  const link = document.createElement('a');
+  link.download = 'teeth_screenshot.png';
+  link.href = renderer.domElement.toDataURL('image/png');
+  link.click();
+  showToast('📸 截图已保存');
+};
+
+window.toggleSidebar = function () {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+};
+
+/* ══════════════════════════════════════════════════════
+   Keyboard shortcuts
+   ══════════════════════════════════════════════════════ */
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  switch (e.key.toLowerCase()) {
+    case 'r': resetView(); break;
+    case 'w': toggleWireframe(); break;
+    case 'a': toggleAutoRotate(); break;
+    case 'p': exportScreenshot(); break;
+    case 's':
+      document.getElementById('sidebar').classList.toggle('collapsed');
+      break;
+  }
+});
+
+/* ══════════════════════════════════════════════════════
+   Resize handler
+   ══════════════════════════════════════════════════════ */
+window.addEventListener('resize', () => {
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  if (w <= 0 || h <= 0) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
+
+/* ══════════════════════════════════════════════════════
+   Render loop
+   ══════════════════════════════════════════════════════ */
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// Start
+controls.autoRotate = isAutoRotate;
+controls.autoRotateSpeed = 1.5;
+animate();
+
+console.log('🦷 牙齿 3D 可视化 v3.0 已就绪');
+console.log('  快捷键: R/W/A/S/P');
+
+/* ═══════════ 按钮鼠标光晕追踪 ═══════════ */
+document.addEventListener('mousemove', (e) => {
+  document.querySelectorAll('.btn').forEach(btn => {
+    const rect = btn.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width * 100);
+    const y = ((e.clientY - rect.top) / rect.height * 100);
+    btn.style.setProperty('--mx', x + '%');
+    btn.style.setProperty('--my', y + '%');
+  });
+});
+
+/* ══════════════════════════════════════════════════════
+   Server connection — IP config & remote teeth loading
+   ══════════════════════════════════════════════════════ */
+let serverBase = '';           // e.g. "http://192.168.1.5:8000"
+let serverConnected = false;
+let serverTeethData = [];     // teeth list from server
+let selectedServerFile = null; // File object for upload
+let currentServerToothIndex = -1; // currently loaded server tooth index
+let currentSampleName = '';   // 当前加载的样本名
+
+function getServerUrl() {
+  const raw = document.getElementById('serverIP').value.trim().replace(/\/+$/, '');
+  // 留空时自动检测：如果页面是通过 /viewer 访问的，用当前 origin
+  if (!raw) {
+    if (window.location.pathname === '/viewer' || window.location.pathname === '/') {
+      return window.location.origin;
+    }
+    return '';
+  }
+  return raw;
+}
+
+async function connectServer() {
+  const url = getServerUrl();
+  if (!url) {
+    showToast('⚠️ 请输入服务器地址，或通过 http://IP:8000/ 访问本页面以自动检测', 3500, true);
+    return;
+  }
+
+  const btn = document.getElementById('btnConnect');
+  if (btn) btn.disabled = true;
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+
+    const resp = await fetch(url + '/', {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (resp.ok) {
+      serverBase = url;
+      serverConnected = true;
+      document.getElementById('btnLoadList').disabled = false;
+      document.getElementById('footerStatusDot').style.background = 'var(--green)';
+      document.getElementById('footerText').textContent = '已连接 · ' + url.replace(/^https?:\/\//, '');
+      showToast('✅ 服务器连接成功');
+      // 连接成功后自动加载历史记录
+      loadSamples();
+    } else {
+      throw new Error('HTTP ' + resp.status);
+    }
+  } catch (err) {
+    serverConnected = false;
+    serverBase = '';
+    const msg = err.name === 'AbortError' ? '连接超时' : err.message;
+    document.getElementById('btnLoadList').disabled = true;
+    document.getElementById('footerStatusDot').style.background = 'var(--red)';
+    document.getElementById('footerText').textContent = '连接失败';
+    showToast('❌ 连接失败：' + msg, 3000, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// 页面加载时自动尝试连接
+(function autoConnect() {
+  const url = getServerUrl();
+  if (url) {
+    document.getElementById('serverIP').value = url;
+    connectServer();
+  } else {
+    // 页面不是从服务器访问的，尝试连接本地默认地址
+    document.getElementById('serverIP').value = 'http://localhost:8000';
+    connectServer();
+  }
+})();
+
+// 立即暴露给 HTML onclick（模块内函数默认非全局）
+window.connectServer = connectServer;
+window.uploadAndSegment = uploadAndSegment;
+window.uploadAndSegmentEnhanced = uploadAndSegmentEnhanced;
+window.loadSamples = loadSamples;
+window.loadSampleTeeth = loadSampleTeeth;
+window.downloadServerSTL = downloadServerSTL;
+window.downloadAllSTL = downloadAllSTL;
+window.handleServerFileSelect = handleServerFileSelect;
+window.loadAllTeeth = loadAllTeeth;
+
+
+/* ═══════════ 折叠区域 ═══════════ */
+function toggleCollapse(bodyId) {
+  const body = document.getElementById(bodyId);
+  const icon = document.getElementById(bodyId + 'Icon');
+  if (!body || !icon) return;
+
+  const isCollapsed = body.classList.contains('collapsed');
+  if (isCollapsed) {
+    body.classList.remove('collapsed');
+    body.style.maxHeight = body.scrollHeight + 'px';
+    icon.textContent = '▼';
+  } else {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    // 强制重排后设置为0
+    requestAnimationFrame(() => {
+      body.classList.add('collapsed');
+      body.style.maxHeight = '0';
+    });
+    icon.textContent = '▶';
+  }
+}
+window.toggleCollapse = toggleCollapse;
+
+// 拖拽上传（服务器路径）
+(function initDropZone() {
+  const dz = document.getElementById('dropZone');
+  if (!dz) return;
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.borderColor = 'var(--accent)'; dz.style.background = 'var(--accent-subtle)'; });
+  dz.addEventListener('dragleave', () => { dz.style.borderColor = 'var(--border)'; dz.style.background = 'var(--bg-input)'; });
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dz.style.borderColor = 'var(--border)';
+    dz.style.background = 'var(--bg-input)';
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      selectedServerFile = file;
+      const fileEl = document.getElementById('serverFile');
+      fileEl.style.display = 'block';
+      document.getElementById('serverFileName').textContent = '📤 ' + file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+      // 启用数据增强按钮
+      document.getElementById('btnEnhanced').disabled = false;
+      showToast('✅ 文件已选择：' + file.name);
+    }
+  });
+})();
+
+function handleServerFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const ext = file.name.toLowerCase().split('.').pop();
+  if (!['obj', 'ply', 'stl'].includes(ext)) {
+    showToast('⚠️ 请选择 .obj / .ply / .stl 文件', 2500, true);
+    event.target.value = '';
+    return;
+  }
+  selectedServerFile = file;
+  const fileEl = document.getElementById('serverFile');
+  fileEl.style.display = 'block';
+  document.getElementById('serverFileName').textContent = '📤 ' + file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+  // 启用数据增强按钮
+  document.getElementById('btnEnhanced').disabled = false;
+  showToast('✅ 文件已选择：' + file.name);
+  event.target.value = '';
+}
+
+async function uploadAndSegment() {
+  console.log('[分割] 按钮点击, serverConnected=', serverConnected, 'serverBase=', serverBase, 'selectedServerFile=', selectedServerFile);
+  try {
+    if (!serverConnected || !serverBase) {
+      showToast('🔄 正在尝试连接服务器…', 1500);
+      await connectServer();
+      if (!serverConnected || !serverBase) {
+        showToast('⚠️ 无法连接服务器，请检查服务器是否运行', 3000, true);
+        return;
+      }
+    }
+    if (!selectedServerFile) {
+      showToast('⚠️ 请先选择一个 3D 模型文件', 2500, true);
+      return;
+    }
+
+    const jawType = document.getElementById('jawType').value;
+    const statusEl = document.getElementById('serverStatus');
+    const overlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+    const loadingTitle = document.getElementById('loadingTitle');
+
+    // 重置步骤状态
+    const stepUpload = document.getElementById('stepUpload');
+    const stepInfer = document.getElementById('stepInfer');
+    const stepMesh = document.getElementById('stepMesh');
+    const stepDone = document.getElementById('stepDone');
+    [stepUpload, stepInfer, stepMesh, stepDone].forEach(s => { s.className = 'ai-step'; });
+
+    // 显示遮罩 + 禁用按钮
+    loadingTitle.textContent = 'AI 牙齿分割';
+    stepUpload.className = 'ai-step active';
+    loadingText.textContent = '正在上传文件…';
+    overlay.classList.add('active');
+    document.getElementById('btnConnect').disabled = true;
+    statusEl.innerHTML = '<span class="loading-spinner"></span> 正在上传并分割…';
+
+    const formData = new FormData();
+    formData.append('file', selectedServerFile);
+    formData.append('jaw_type', jawType);
+
+    console.log('[分割] 开始上传...');
+    // 上传阶段
+    stepUpload.className = 'ai-step done';
+    stepInfer.className = 'ai-step active';
+    loadingText.textContent = 'AI 模型推理中，这可能需要几秒到几十秒…';
+
+    const resp = await fetch(serverBase + '/segment', {
+      method: 'POST',
+      body: formData,
+    });
+    stepInfer.className = 'ai-step done';
+    stepMesh.className = 'ai-step active';
+    loadingText.textContent = '正在生成 3D 网格…';
+
+    const result = await resp.json();
+    stepMesh.className = 'ai-step done';
+    console.log('[分割] 服务器返回:', result);
+
+    if (result.code !== 0) {
+      statusEl.innerHTML = `<span style="color:var(--red)">● 分割失败</span> <span style="font-size:10px;color:#4a7a5a">${result.msg}</span>`;
+      showToast('❌ ' + result.msg, 3500, true);
+      return;
+    }
+
+    serverTeethData = result.teeth || [];
+    stepDone.className = 'ai-step done';
+    loadingText.textContent = `分割完成，共 ${serverTeethData.length} 颗牙齿`;
+    statusEl.innerHTML = `<span style="color:var(--green)">● 分割完成</span> <span style="font-size:10px;color:#4a7a5a">${serverTeethData.length} 颗牙齿</span>`;
+    renderServerTeethList();
+    showToast(`✅ 分割完成 · ${serverTeethData.length} 颗牙齿`);
+    loadSamples();
+    // 自动加载全部牙齿（彩色展示）
+    if (serverTeethData.length > 0) {
+      loadingTitle.textContent = '加载 3D 模型';
+      loadingText.textContent = '正在渲染全部牙齿…';
+      await loadAllTeeth();
+    }
+  } catch (err) {
+    console.error('[分割] 错误:', err);
+    document.getElementById('serverStatus').innerHTML = `<span style="color:var(--red)">● 请求失败</span> <span style="font-size:10px;color:#4a7a5a">${err.message}</span>`;
+    showToast('❌ 请求失败：' + err.message, 3500, true);
+  } finally {
+    document.getElementById('loadingOverlay').classList.remove('active');
+    document.getElementById('btnConnect').disabled = false;
+  }
+}
+
+/* ═══════════ 历史记录 ═══════════ */
+async function loadSamples() {
+  if (!serverConnected || !serverBase) {
+    showToast('⚠️ 请先连接服务器', 2500, true);
+    return;
+  }
+
+  const section = document.getElementById('samplesSection');
+  const container = document.getElementById('samplesList');
+
+  try {
+    const resp = await fetch(serverBase + '/api/samples');
+    const data = await resp.json();
+
+    if (data.code !== 0 || !data.samples || data.samples.length === 0) {
+      section.style.display = 'none';
+      showToast('ℹ️ 暂无历史分割记录', 2000);
+      return;
+    }
+
+    section.style.display = 'block';
+    let html = '';
+    data.samples.forEach((s) => {
+      html += `<div class="server-tooth-item" onclick="loadSampleTeeth('${s.name}')">
+        <span class="tooth-icon">📁</span>
+        <span>${s.name}</span>
+        <span style="margin-left:auto;font-size:10px;color:#4a7a5a">${s.tooth_count}颗</span>
+      </div>`;
+    });
+    container.innerHTML = html;
+    showToast(`📋 已加载 ${data.samples.length} 个历史记录`);
+  } catch (err) {
+    section.style.display = 'none';
+    showToast('❌ 加载历史记录失败：' + err.message, 3000, true);
+  }
+}
+
+async function loadSampleTeeth(sampleName) {
+  if (!serverConnected || !serverBase) return;
+
+  // 保存当前样本名
+  currentSampleName = sampleName;
+
+  const statusEl = document.getElementById('serverStatus');
+  statusEl.innerHTML = '<span class="loading-spinner"></span> 正在加载 ' + sampleName + '…';
+
+  try {
+    const resp = await fetch(serverBase + '/api/teeth/' + encodeURIComponent(sampleName));
+    const data = await resp.json();
+
+    if (data.code !== 0) {
+      statusEl.innerHTML = `<span style="color:var(--red)">● 加载失败</span> <span style="font-size:10px;color:#4a7a5a">${data.msg}</span>`;
+      showToast('❌ ' + data.msg, 3000, true);
+      return;
+    }
+
+    serverTeethData = data.teeth || [];
+    statusEl.innerHTML = `<span style="color:var(--green)">● 已加载</span> <span style="font-size:10px;color:#4a7a5a">${sampleName} · ${serverTeethData.length} 颗牙齿</span>`;
+    renderServerTeethList();
+    showToast(`✅ ${sampleName} · ${serverTeethData.length} 颗牙齿`);
+
+    if (serverTeethData.length > 0) {
+      await loadAllTeeth();
+    }
+  } catch (err) {
+    statusEl.innerHTML = `<span style="color:var(--red)">● 请求失败</span> <span style="font-size:10px;color:#4a7a5a">${err.message}</span>`;
+    showToast('❌ 请求失败：' + err.message, 3500, true);
+  }
+}
+
+/* ═══════════ 牙齿列表渲染 ═══════════ */
+function renderServerTeethList() {
+  const section = document.getElementById('serverTeethSection');
+  const container = document.getElementById('serverTeethList');
+  const badge = document.getElementById('teethCountBadge');
+
+  if (serverTeethData.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+  badge.textContent = `(${serverTeethData.length} 颗)`;
+
+  let html = '';
+  serverTeethData.forEach((item, index) => {
+    const color = TOOTH_COLORS[index % TOOTH_COLORS.length];
+    const hex = '#' +
+      Math.round(color[0] * 255).toString(16).padStart(2, '0') +
+      Math.round(color[1] * 255).toString(16).padStart(2, '0') +
+      Math.round(color[2] * 255).toString(16).padStart(2, '0');
+    html += `<div class="server-tooth-item" onclick="openToothModal(${index})" id="srvTooth_${index}">
+      <span class="legend-dot" style="background:${hex};width:12px;height:12px;flex-shrink:0;"></span>
+      <span>${item.name.replace('.stl','')}</span>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+/* ═══════════ 加载单颗牙齿 ═══════════ */
+async function loadServerTooth(index) {
+  if (index < 0 || index >= serverTeethData.length) return;
+  const item = serverTeethData[index];
+  currentServerToothIndex = index;
+
+  // Enable download buttons
+  document.getElementById('btnDownloadSTL').disabled = false;
+  document.getElementById('btnDownloadAll').disabled = false;
+
+  // Highlight active
+  document.querySelectorAll('#serverTeethList .server-tooth-item').forEach((el, i) => {
+    el.classList.toggle('active', i === index);
+  });
+
+  // Load GLB from server
+  const glbUrl = serverBase + item.glb_url;
+  document.getElementById('watermark').style.display = 'none';
+
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const loader = new GLTFLoader();
+
+    const gltf = await new Promise((resolve, reject) => {
+      loader.load(
+        glbUrl,
+        (g) => resolve(g),
+        undefined,
+        (err) => reject(err)
+      );
+    });
+
+    clearModel();
+
+    const mesh = gltf.scene;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    // Compute bounding box
+    const box = new THREE.Box3().setFromObject(mesh);
+    modelCenter.set(
+      (box.min.x + box.max.x) / 2,
+      (box.min.y + box.max.y) / 2,
+      (box.min.z + box.max.z) / 2
+    );
+    const sizeVec = new THREE.Vector3(
+      box.max.x - box.min.x,
+      box.max.y - box.min.y,
+      box.max.z - box.min.z
+    );
+    modelSize = Math.max(sizeVec.x, sizeVec.y, sizeVec.z, 0.1);
+    mesh.position.set(-modelCenter.x, -modelCenter.y, -modelCenter.z);
+
+    scene.add(mesh);
+    currentMesh = mesh;
+
+    resetView();
+
+    // Stats
+    let totalVerts = 0;
+    let totalFaces = 0;
+    mesh.traverse((child) => {
+      if (child.isMesh && child.geometry) {
+        const geo = child.geometry;
+        totalVerts += geo.getAttribute('position')?.count || 0;
+        totalFaces += geo.index ? geo.index.count / 3 : (geo.getAttribute('position')?.count || 0) / 3;
+      }
+    });
+
+    document.getElementById('statVertices').textContent = fmt(Math.round(totalVerts));
+    document.getElementById('statFaces').textContent = fmt(Math.round(totalFaces));
+    document.getElementById('statTeeth').textContent = serverTeethData.length.toString();
+
+    showToast('✅ 已加载 ' + item.name);
+  } catch (err) {
+    console.error('GLB load error:', err);
+    showToast('❌ 加载失败：' + (err.message || '未知错误'), 3000, true);
+    document.getElementById('watermark').style.display = 'flex';
+  }
+}
+
+// 16 种高区分度牙齿颜色
+const TOOTH_COLORS = [
+  [1.0, 0.18, 0.18],  // 鲜红
+  [0.1, 0.55, 1.0],   // 亮蓝
+  [0.0, 0.85, 0.35],  // 翠绿
+  [1.0, 0.65, 0.0],   // 橙金
+  [0.75, 0.0, 1.0],   // 紫
+  [0.0, 0.9, 0.9],    // 青
+  [1.0, 0.3, 0.0],    // 深橙
+  [0.0, 0.35, 1.0],   // 深蓝
+  [1.0, 0.0, 0.55],   // 玫红
+  [0.2, 0.85, 0.0],   // 草绿
+  [1.0, 0.9, 0.0],    // 亮黄
+  [0.55, 0.0, 0.85],  // 深紫
+  [0.0, 0.75, 0.65],  // 蓝绿
+  [1.0, 0.45, 0.45],  // 浅红
+  [0.0, 0.6, 0.55],   // 暗青
+  [0.85, 0.0, 0.85],  // 品红
+];
+
+/* ═══════════ 显示全部牙齿（彩色） ═══════════ */
+async function loadAllTeeth() {
+  if (serverTeethData.length === 0) {
+    showToast('⚠️ 没有可显示的牙齿', 2500, true);
+    return;
+  }
+
+  clearModel();
+  document.getElementById('watermark').style.display = 'none';
+
+  const overlay = document.getElementById('loadingOverlay');
+  const loadingText = document.getElementById('loadingText');
+  const loadingTitle = document.getElementById('loadingTitle');
+  // 如果不是从分割流程调用的，显示独立加载状态
+  if (!overlay.classList.contains('active')) {
+    loadingTitle.textContent = '加载 3D 模型';
+    loadingText.textContent = '正在渲染全部牙齿…';
+    overlay.classList.add('active');
+  }
+
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const loader = new GLTFLoader();
+    const group = new THREE.Group();
+
+    let totalVerts = 0;
+    let totalFaces = 0;
+
+    for (let i = 0; i < serverTeethData.length; i++) {
+      const item = serverTeethData[i];
+      const glbUrl = serverBase + item.glb_url;
+      loadingText.textContent = `正在加载 ${i + 1}/${serverTeethData.length}：${item.name}`;
+
+      try {
+        const gltf = await new Promise((resolve, reject) => {
+          loader.load(glbUrl, (g) => resolve(g), undefined, (err) => reject(err));
+        });
+
+        const color = TOOTH_COLORS[i % TOOTH_COLORS.length];
+        gltf.scene.traverse((child) => {
+          if (child.isMesh) {
+            const geo = child.geometry;
+            // 确保有法线（trimesh 导出的 GLB 可能缺少法线，导致黑色渲染）
+            if (!geo.getAttribute('normal')) {
+              geo.computeVertexNormals();
+            }
+            child.material = new THREE.MeshStandardMaterial({
+              color: new THREE.Color(color[0], color[1], color[2]),
+              roughness: 0.45,
+              metalness: 0.05,
+              side: THREE.DoubleSide,
+            });
+            child.castShadow = true;
+            child.receiveShadow = true;
+            totalVerts += geo.getAttribute('position')?.count || 0;
+            totalFaces += geo.index ? geo.index.count / 3 : (geo.getAttribute('position')?.count || 0) / 3;
+          }
+        });
+        group.add(gltf.scene);
+      } catch (err) {
+        console.warn('加载失败:', item.name, err);
+      }
+    }
+
+    // 居中
+    const box = new THREE.Box3().setFromObject(group);
+    modelCenter.set(
+      (box.min.x + box.max.x) / 2,
+      (box.min.y + box.max.y) / 2,
+      (box.min.z + box.max.z) / 2
+    );
+    const sizeVec = new THREE.Vector3(
+      box.max.x - box.min.x,
+      box.max.y - box.min.y,
+      box.max.z - box.min.z
+    );
+    modelSize = Math.max(sizeVec.x, sizeVec.y, sizeVec.z, 0.1);
+    group.position.set(-modelCenter.x, -modelCenter.y, -modelCenter.z);
+
+    scene.add(group);
+    currentMesh = group;
+    resetView();
+
+    // 更新统计
+    document.getElementById('statVertices').textContent = fmt(Math.round(totalVerts));
+    document.getElementById('statFaces').textContent = fmt(Math.round(totalFaces));
+    document.getElementById('statTeeth').textContent = serverTeethData.length.toString();
+
+    // 更新图例
+    const legendList = document.getElementById('legendList');
+    let legendHtml = '';
+    serverTeethData.forEach((item, i) => {
+      const c = TOOTH_COLORS[i % TOOTH_COLORS.length];
+      const hex = '#' +
+        Math.round(c[0] * 255).toString(16).padStart(2, '0') +
+        Math.round(c[1] * 255).toString(16).padStart(2, '0') +
+        Math.round(c[2] * 255).toString(16).padStart(2, '0');
+      legendHtml += `<div class="legend-chip"><span class="legend-dot" style="background:${hex}"></span><span>${item.name.replace('.stl','')}</span></div>`;
+    });
+    legendList.innerHTML = legendHtml;
+
+    showToast(`✅ 已加载全部 ${serverTeethData.length} 颗牙齿`);
+  } catch (err) {
+    console.error('加载全部牙齿失败:', err);
+    showToast('❌ 加载失败：' + err.message, 3000, true);
+  } finally {
+    overlay.classList.remove('active');
+  }
+}
+
+/* ═══════════ 数据增强分割 ═══════════ */
+async function uploadAndSegmentEnhanced() {
+  console.log('[增强分割] 按钮点击, serverConnected=', serverConnected, 'serverBase=', serverBase, 'selectedServerFile=', selectedServerFile);
+  try {
+    if (!serverConnected || !serverBase) {
+      showToast('🔄 正在尝试连接服务器…', 1500);
+      await connectServer();
+      if (!serverConnected || !serverBase) {
+        showToast('⚠️ 无法连接服务器，请检查服务器是否运行', 3000, true);
+        return;
+      }
+    }
+    if (!selectedServerFile) {
+      showToast('⚠️ 请先选择一个 3D 模型文件', 2500, true);
+      return;
+    }
+
+    const jawType = document.getElementById('jawType').value;
+    const statusEl = document.getElementById('serverStatus');
+    const overlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+    const loadingTitle = document.getElementById('loadingTitle');
+
+    // 重置步骤状态
+    const stepUpload = document.getElementById('stepUpload');
+    const stepInfer = document.getElementById('stepInfer');
+    const stepMesh = document.getElementById('stepMesh');
+    const stepDone = document.getElementById('stepDone');
+    [stepUpload, stepInfer, stepMesh, stepDone].forEach(s => { s.className = 'ai-step'; });
+
+    // 显示遮罩 + 禁用按钮
+    loadingTitle.textContent = '✨ 数据增强分割';
+    stepUpload.className = 'ai-step active';
+    loadingText.textContent = '正在上传文件…';
+    overlay.classList.add('active');
+    document.getElementById('btnConnect').disabled = true;
+    statusEl.innerHTML = '<span class="loading-spinner"></span> 正在增强分割…';
+
+    const formData = new FormData();
+    formData.append('file', selectedServerFile);
+    formData.append('jaw_type', jawType);
+
+    console.log('[增强分割] 开始上传...');
+    // 上传阶段
+    stepUpload.className = 'ai-step done';
+    stepInfer.className = 'ai-step active';
+    loadingText.textContent = 'AI 模型推理中，这可能需要几秒到几十秒…';
+
+    const resp = await fetch(serverBase + '/segment-enhanced', {
+      method: 'POST',
+      body: formData,
+    });
+    stepInfer.className = 'ai-step done';
+    stepMesh.className = 'ai-step active';
+    loadingText.textContent = '正在生成高质量网格…';
+
+    const result = await resp.json();
+    stepMesh.className = 'ai-step done';
+    console.log('[增强分割] 服务器返回:', result);
+
+    if (result.code !== 0) {
+      statusEl.innerHTML = `<span style="color:var(--red)">● 分割失败</span> <span style="font-size:10px;color:#4a7a5a">${result.msg}</span>`;
+      showToast('❌ ' + result.msg, 3500, true);
+      return;
+    }
+
+    stepDone.className = 'ai-step done';
+    loadingText.textContent = `增强分割完成，共 ${result.teeth_info.length} 颗牙齿`;
+    statusEl.innerHTML = `<span style="color:var(--green)">● 增强分割完成</span> <span style="font-size:10px;color:#4a7a5a">${result.teeth_info.length} 颗牙齿</span>`;
+
+    // 渲染增强版 mesh
+    loadingTitle.textContent = '加载高质量 3D 模型';
+    loadingText.textContent = '正在渲染顶点颜色…';
+    await renderEnhancedMesh(result.verts, result.faces, result.vertex_labels, result.teeth_info);
+
+    showToast(`✅ 增强分割完成 · ${result.teeth_info.length} 颗牙齿`);
+  } catch (err) {
+    console.error('[增强分割] 错误:', err);
+    document.getElementById('serverStatus').innerHTML = `<span style="color:var(--red)">● 请求失败</span> <span style="font-size:10px;color:#4a7a5a">${err.message}</span>`;
+    showToast('❌ 请求失败：' + err.message, 3500, true);
+  } finally {
+    document.getElementById('loadingOverlay').classList.remove('active');
+    document.getElementById('btnConnect').disabled = false;
+  }
+}
+
+/* ═══════════ 渲染增强版 mesh（顶点颜色） ═══════════ */
+async function renderEnhancedMesh(verts, faces, vertexLabels, teethInfo) {
+  clearModel();
+  document.getElementById('watermark').style.display = 'none';
+
+  // 创建几何体
+  const geometry = new THREE.BufferGeometry();
+
+  // 顶点坐标
+  const positions = new Float32Array(verts.length * 3);
+  for (let i = 0; i < verts.length; i++) {
+    positions[i * 3] = verts[i][0];
+    positions[i * 3 + 1] = verts[i][1];
+    positions[i * 3 + 2] = verts[i][2];
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+  // 面片索引
+  const indices = new Uint32Array(faces.length * 3);
+  for (let i = 0; i < faces.length; i++) {
+    indices[i * 3] = faces[i][0];
+    indices[i * 3 + 1] = faces[i][1];
+    indices[i * 3 + 2] = faces[i][2];
+  }
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+
+  // 顶点颜色
+  const colors = new Float32Array(verts.length * 3);
+  const defaultColor = [0.7, 0.75, 0.8]; // 背景色（灰白色）
+
+  for (let i = 0; i < vertexLabels.length; i++) {
+    const label = vertexLabels[i];
+    if (label === 0) {
+      // 背景/牙龈
+      colors[i * 3] = defaultColor[0];
+      colors[i * 3 + 1] = defaultColor[1];
+      colors[i * 3 + 2] = defaultColor[2];
+    } else {
+      // 牙齿：根据标签找颜色
+      const colorIndex = (label - 1) % TOOTH_COLORS.length;
+      const color = TOOTH_COLORS[colorIndex];
+      colors[i * 3] = color[0];
+      colors[i * 3 + 1] = color[1];
+      colors[i * 3 + 2] = color[2];
+    }
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  // 计算法线
+  geometry.computeVertexNormals();
+
+  // 创建材质（使用顶点颜色）
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.45,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  // 居中
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox;
+  modelCenter.set(
+    (box.min.x + box.max.x) / 2,
+    (box.min.y + box.max.y) / 2,
+    (box.min.z + box.max.z) / 2
+  );
+  const sizeVec = new THREE.Vector3(
+    box.max.x - box.min.x,
+    box.max.y - box.min.y,
+    box.max.z - box.min.z
+  );
+  modelSize = Math.max(sizeVec.x, sizeVec.y, sizeVec.z, 0.1);
+  mesh.position.set(-modelCenter.x, -modelCenter.y, -modelCenter.z);
+
+  scene.add(mesh);
+  currentMesh = mesh;
+  resetView();
+
+  // 更新统计
+  document.getElementById('statVertices').textContent = fmt(verts.length);
+  document.getElementById('statFaces').textContent = fmt(faces.length);
+  document.getElementById('statTeeth').textContent = teethInfo.length.toString();
+
+  // 更新图例
+  const legendList = document.getElementById('legendList');
+  let legendHtml = '';
+  teethInfo.forEach((tooth, i) => {
+    const colorIndex = (tooth.fdi_id - 1) % TOOTH_COLORS.length;
+    const c = TOOTH_COLORS[colorIndex];
+    const hex = '#' +
+      Math.round(c[0] * 255).toString(16).padStart(2, '0') +
+      Math.round(c[1] * 255).toString(16).padStart(2, '0') +
+      Math.round(c[2] * 255).toString(16).padStart(2, '0');
+    legendHtml += `<div class="legend-chip"><span class="legend-dot" style="background:${hex}"></span><span>FDI ${tooth.fdi_id} (${tooth.vertex_count} 顶点)</span></div>`;
+  });
+  legendList.innerHTML = legendHtml;
+
+  // 更新牙齿列表（用于弹窗查看）
+  serverTeethData = teethInfo.map(tooth => ({
+    name: `tooth_${tooth.fdi_id}.stl`,
+    glb_url: null, // 增强模式没有单独的 GLB
+  }));
+
+  showToast(`✅ 已渲染高质量模型 · ${verts.length} 顶点 · ${teethInfo.length} 颗牙齿`);
+}
+
+/* ═══════════ 单颗牙齿弹窗 ═══════════ */
+let modalRenderer = null;
+let modalScene = null;
+let modalCamera = null;
+let modalControls = null;
+let modalAnimId = null;
+
+async function openToothModal(index) {
+  if (index < 0 || index >= serverTeethData.length) return;
+  const item = serverTeethData[index];
+  const color = TOOTH_COLORS[index % TOOTH_COLORS.length];
+  const modal = document.getElementById('toothModal');
+  const body = document.getElementById('modalBody');
+  const title = document.getElementById('modalTitle');
+
+  title.textContent = '🦷 ' + item.name.replace('.stl', '');
+  modal.classList.add('active');
+
+  // 清理旧的渲染器
+  if (modalRenderer) {
+    cancelAnimationFrame(modalAnimId);
+    body.innerHTML = '';
+    modalRenderer.dispose();
+    modalRenderer = null;
+  }
+
+  // 创建独立的 Three.js 场景
+  modalScene = new THREE.Scene();
+  modalCamera = new THREE.PerspectiveCamera(60, body.clientWidth / body.clientHeight, 0.01, 200);
+  modalRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  modalRenderer.setSize(body.clientWidth, body.clientHeight);
+  modalRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  body.appendChild(modalRenderer.domElement);
+
+  // 灯光
+  modalScene.add(new THREE.AmbientLight('#f0f8f6', 2.5));
+  modalScene.add(new THREE.HemisphereLight('#e8f4f0', '#f5f2ed', 1.5));
+  const key = new THREE.DirectionalLight('#ffffff', 4.5);
+  key.position.set(5, 8, 5);
+  modalScene.add(key);
+  modalScene.add(new THREE.DirectionalLight('#e8f4f0', 2.0).translateX(-4).translateY(2).translateZ(-3));
+
+  // 控制器
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  modalControls = new OrbitControls(modalCamera, modalRenderer.domElement);
+  modalControls.enableDamping = true;
+  modalControls.autoRotate = true;
+  modalControls.autoRotateSpeed = 2.0;
+
+  // 加载 GLB
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const loader = new GLTFLoader();
+    const gltf = await new Promise((resolve, reject) => {
+      loader.load(serverBase + item.glb_url, (g) => resolve(g), undefined, (err) => reject(err));
+    });
+
+    const mesh = gltf.scene;
+    mesh.traverse((child) => {
+      if (child.isMesh) {
+        const geo = child.geometry;
+        if (!geo.getAttribute('normal')) {
+          geo.computeVertexNormals();
+        }
+        child.material = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(color[0], color[1], color[2]),
+          roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide,
+        });
+        child.castShadow = true;
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(mesh);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z, 0.1);
+    mesh.position.sub(center);
+    modalScene.add(mesh);
+
+    modalCamera.position.set(maxDim * 1.5, maxDim * 1.2, maxDim * 2);
+    modalControls.target.set(0, 0, 0);
+    modalControls.update();
+  } catch (err) {
+    console.error('弹窗加载失败:', err);
+    showToast('❌ 加载失败', 3000, true);
+  }
+
+  // 渲染循环
+  function animateModal() {
+    modalAnimId = requestAnimationFrame(animateModal);
+    modalControls.update();
+    modalRenderer.render(modalScene, modalCamera);
+  }
+  animateModal();
+}
+
+function closeToothModal() {
+  const modal = document.getElementById('toothModal');
+  modal.classList.remove('active');
+  if (modalRenderer) {
+    cancelAnimationFrame(modalAnimId);
+    document.getElementById('modalBody').innerHTML = '';
+    modalRenderer.dispose();
+    modalRenderer = null;
+  }
+}
+
+// 点击弹窗背景关闭
+document.getElementById('toothModal').addEventListener('click', (e) => {
+  if (e.target.id === 'toothModal') closeToothModal();
+});
+
+// ESC 关闭弹窗
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeToothModal();
+});
+
+/* ═══════════ 下载功能 ═══════════ */
+function downloadServerSTL() {
+  if (currentServerToothIndex < 0 || !serverTeethData[currentServerToothIndex]) return;
+  const item = serverTeethData[currentServerToothIndex];
+
+  // 使用新的API保存到桌面
+  const formData = new FormData();
+  formData.append('sample_name', currentSampleName);
+  formData.append('tooth_name', item.name);
+
+  fetch('/api/download-to-desktop', {
+    method: 'POST',
+    body: formData
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.code === 0) {
+      showToast('✅ ' + data.msg);
+    } else {
+      showToast('❌ ' + data.msg);
+    }
+  })
+  .catch(error => {
+    showToast('❌ 保存失败: ' + error.message);
+  });
+}
+
+function downloadAllSTL() {
+  if (serverTeethData.length === 0) return;
+
+  // 使用新的API批量保存到桌面
+  const formData = new FormData();
+  formData.append('sample_name', currentSampleName);
+
+  showToast('📦 正在保存 ' + serverTeethData.length + ' 个文件到桌面…');
+
+  fetch('/api/download-all-to-desktop', {
+    method: 'POST',
+    body: formData
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.code === 0) {
+      showToast('✅ ' + data.msg);
+    } else {
+      showToast('❌ ' + data.msg);
+    }
+  })
+  .catch(error => {
+    showToast('❌ 保存失败: ' + error.message);
+  });
+}
+
+// 弹窗函数暴露
+window.openToothModal = openToothModal;
+window.closeToothModal = closeToothModal;
+
+/* ═══════════ 路径切换 — 液态玻璃滑块 ═══════════ */
+function switchPath(path) {
+  const serverDiv = document.getElementById('pathServer');
+  const localDiv = document.getElementById('pathLocal');
+  const serverBtn = document.getElementById('pathServerBtn');
+  const localBtn = document.getElementById('pathLocalBtn');
+  const slider = document.getElementById('pathSlider');
+
+  if (path === 'server') {
+    serverDiv.style.display = 'block';
+    localDiv.style.display = 'none';
+    serverBtn.classList.add('active');
+    localBtn.classList.remove('active');
+    slider.style.left = '5px';
+  } else {
+    serverDiv.style.display = 'none';
+    localDiv.style.display = 'block';
+    serverBtn.classList.remove('active');
+    localBtn.classList.add('active');
+    slider.style.left = 'calc(50% + 0px)';
+  }
+
+  slider.classList.add('liquid');
+  slider.style.width = 'calc(50% - 5px + 12px)';
+  slider.style.borderRadius = path === 'server' ? '10px 14px 14px 10px' : '14px 10px 10px 14px';
+  setTimeout(() => {
+    slider.style.width = 'calc(50% - 5px)';
+    slider.style.borderRadius = '10px';
+  }, 180);
+  setTimeout(() => {
+    slider.classList.remove('liquid');
+  }, 500);
+}
+window.switchPath = switchPath;
+
+/* ═══════════ 本地 3D 模型查看（OBJ / PLY / STL） ═══════════ */
+const OBJ_DEFAULT_COLOR = [0.6, 0.75, 0.9];
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsText(file);
+  });
+}
+
+function readFileAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function getFileExt(name) {
+  return name.toLowerCase().split('.').pop();
+}
+
+// OBJ 文本解析器（手动解析，避免 OBJLoader 顶点重复）
+function parseObjText(objText) {
+  const positions = [];
+  const faces = [];
+
+  for (const raw of objText.split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    const cmd = parts[0];
+
+    if (cmd === 'v' && parts.length >= 4) {
+      positions.push(parseFloat(parts[1]), parseFloat(parts[2]), parseFloat(parts[3]));
+    } else if (cmd === 'f' && parts.length >= 4) {
+      const idxs = [];
+      for (let k = 1; k < parts.length; k++) {
+        const vIdx = parseInt(parts[k].split('/')[0], 10);
+        idxs.push(vIdx - 1);
+      }
+      if (idxs.length >= 3) {
+        for (let k = 1; k < idxs.length - 1; k++) {
+          faces.push(idxs[0], idxs[k], idxs[k + 1]);
+        }
+      }
+    }
+  }
+
+  const numVertices = positions.length / 3;
+  if (numVertices === 0) throw new Error('OBJ 文件中未找到顶点数据');
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(faces), 1));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// 通用加载函数：根据扩展名分派
+async function loadLocalMesh(file) {
+  const overlay = document.getElementById('loadingOverlay');
+  const loadingText = document.getElementById('loadingText');
+  const loadingTitle = document.getElementById('loadingTitle');
+
+  try {
+    loadingTitle.textContent = '加载本地文件';
+    loadingText.textContent = `正在读取 ${file.name}…`;
+    overlay.classList.add('active');
+
+    const ext = getFileExt(file.name);
+    let geometry = null;
+    let hasVertexColors = false;
+
+    if (ext === 'obj') {
+      // OBJ：手动解析文本
+      const objText = await readFileAsText(file);
+      loadingText.textContent = '正在解析 3D 模型…';
+      geometry = parseObjText(objText);
+
+    } else if (ext === 'ply') {
+      // PLY：使用 Three.js PLYLoader（支持顶点颜色）
+      const buffer = await readFileAsArrayBuffer(file);
+      loadingText.textContent = '正在解析 PLY 模型…';
+      const { PLYLoader } = await import('three/addons/loaders/PLYLoader.js');
+      const loader = new PLYLoader();
+      geometry = loader.parse(buffer);
+      if (geometry.hasAttribute('color')) {
+        hasVertexColors = true;
+      }
+
+    } else if (ext === 'stl') {
+      // STL：使用 Three.js STLLoader
+      const buffer = await readFileAsArrayBuffer(file);
+      loadingText.textContent = '正在解析 STL 模型…';
+      const { STLLoader } = await import('three/addons/loaders/STLLoader.js');
+      const loader = new STLLoader();
+      geometry = loader.parse(buffer);
+
+    } else {
+      throw new Error('不支持的文件格式：' + ext);
+    }
+
+    // 确保有法线
+    if (!geometry.getAttribute('normal')) {
+      geometry.computeVertexNormals();
+    }
+
+    // 创建材质
+    const material = new THREE.MeshStandardMaterial({
+      vertexColors: hasVertexColors,
+      color: hasVertexColors ? undefined : new THREE.Color(OBJ_DEFAULT_COLOR[0], OBJ_DEFAULT_COLOR[1], OBJ_DEFAULT_COLOR[2]),
+      roughness: 0.45,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    // 清除旧模型，添加新模型
+    clearModel();
+    document.getElementById('watermark').style.display = 'none';
+
+    // 计算包围盒并居中
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    modelCenter.set(
+      (box.min.x + box.max.x) / 2,
+      (box.min.y + box.max.y) / 2,
+      (box.min.z + box.max.z) / 2
+    );
+    const sizeVec = new THREE.Vector3(
+      box.max.x - box.min.x,
+      box.max.y - box.min.y,
+      box.max.z - box.min.z
+    );
+    modelSize = Math.max(sizeVec.x, sizeVec.y, sizeVec.z, 0.1);
+    mesh.position.set(-modelCenter.x, -modelCenter.y, -modelCenter.z);
+
+    scene.add(mesh);
+    currentMesh = mesh;
+    resetView();
+
+    // 更新统计
+    const posAttr = geometry.getAttribute('position');
+    const numVertices = posAttr.count;
+    const faceCount = geometry.index ? geometry.index.count / 3 : numVertices / 3;
+    document.getElementById('statVertices').textContent = fmt(numVertices);
+    document.getElementById('statFaces').textContent = fmt(Math.round(faceCount));
+    document.getElementById('statTeeth').textContent = '—';
+
+    // 显示文件信息
+    const fileInfoEl = document.getElementById('localFileInfo');
+    fileInfoEl.style.display = 'block';
+    const colorInfo = hasVertexColors ? ' · 含顶点颜色' : '';
+    document.getElementById('localFileName').textContent =
+      `📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB) · ${fmt(numVertices)} 顶点${colorInfo}`;
+
+    showToast(`✅ 已加载 ${file.name} · ${fmt(numVertices)} 顶点 · ${fmt(Math.round(faceCount))} 面片`);
+
+  } catch (err) {
+    console.error('本地文件加载失败:', err);
+    showToast('❌ 加载失败：' + err.message, 3500, true);
+  } finally {
+    overlay.classList.remove('active');
+  }
+}
+
+// 文件选择事件
+document.getElementById('localObjInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  await loadLocalMesh(file);
+});
+
+// 本地拖拽上传
+(function initLocalDropZone() {
+  const dz = document.getElementById('localDropZone');
+  if (!dz) return;
+
+  dz.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dz.style.borderColor = 'rgba(26,94,58,0.5)';
+    dz.style.background = 'linear-gradient(135deg, rgba(26,94,58,0.08) 0%, rgba(26,94,58,0.03) 100%)';
+  });
+
+  dz.addEventListener('dragleave', () => {
+    dz.style.borderColor = '';
+    dz.style.background = '';
+  });
+
+  dz.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dz.style.borderColor = '';
+    dz.style.background = '';
+
+    const files = Array.from(e.dataTransfer.files);
+    const meshFile = files.find(f => {
+      const ext = getFileExt(f.name);
+      return ['obj', 'ply', 'stl'].includes(ext);
+    });
+
+    if (!meshFile) {
+      showToast('⚠️ 请拖入 .obj / .ply / .stl 文件', 2500, true);
+      return;
+    }
+
+    await loadLocalMesh(meshFile);
+  });
+})();
+</script>
+
+</body>
+</html>

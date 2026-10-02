@@ -1,0 +1,24 @@
+# ─── 数据与模型（大文件 / 隐私，绝不入库）───
+data/raw/
+data/annotations/
+data/processed/
+output/
+outputs/
+models/
+
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-1/
+
+# ─── IDE / 工具 ───
+.claude/
+.idea/
+.vscode/
+tempCodeRunnerFile.py
+
+# ─── 系统 ───
+.DS_Store
+Thumbs.db

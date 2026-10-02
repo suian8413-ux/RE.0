@@ -1,0 +1,20 @@
+# Teeth 3D Segmentation - Dependencies
+# Install: pip install -r requirements.txt
+# Note: torch needs CUDA version, see https://pytorch.org
+
+# Core
+numpy>=1.24
+torch>=2.0
+torchvision>=0.15
+
+# 3D Mesh
+trimesh>=3.20
+scipy>=1.10
+scikit-image>=0.20
+
+# Web Server
+flask>=3.0
+
+# Training (optional)
+tqdm>=4.65
+pillow>=9.0

@@ -1,0 +1,1193 @@
+"""
+推理适配层：将 B 套的预处理 + 模型推理 + 后处理串联成统一接口。
+
+文件路径: src/inference/predictor.py
+作用: 统一推理入口，供 Flask 服务端调用
+新增文件
+依赖: src.preprocess.mesh_loader, src.preprocess.normalization,
+      src.preprocess.voxelizer, src.train.model, src.utils.paths
+"""
+
+import os
+import sys
+import numpy as np
+import torch
+from scipy import ndimage
+from skimage.measure import label as sk_label, marching_cubes
+import trimesh
+
+# ── 路径设置 ─────────────────────────────────────────────
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+_SRC_DIR = os.path.dirname(_THIS_DIR)
+_PROJECT_ROOT = os.path.dirname(_SRC_DIR)
+for _p in (_PROJECT_ROOT, _SRC_DIR):
+    if _p and _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from utils.paths import FINETUNED_DIR, OUTPUT_DIR
+from preprocess.mesh_loader import load_mesh_as_arrays
+from preprocess.normalization import normalize_and_align
+from preprocess.voxelizer import voxelize
+from train.model import UNet3D
+from inference.postprocess import postprocess_pipeline, restrict_by_class_anchors
+
+# ── 常量 ─────────────────────────────────────────────────
+GRID_SIZE = 128
+NUM_CLASSES = 15          # 背景 + 14 颗牙（与训练一致）
+MIN_BOUND = -1.0
+MAX_BOUND = 1.0
+_PITCH = (MAX_BOUND - MIN_BOUND) / GRID_SIZE   # 2.0 / 128
+
+# 下颌 FDI 映射（与 label_parser.py 一致）
+FDI_MAP_LOWER = {
+    31: 1, 32: 2, 33: 3, 34: 4, 35: 5, 36: 6, 37: 7,
+    41: 8, 42: 9, 43: 10, 44: 11, 45: 12, 46: 13, 47: 14,
+}
+# 上颌 FDI 映射（预留，当前未启用训练）
+FDI_MAP_UPPER = {
+    11: 1, 12: 2, 13: 3, 14: 4, 15: 5, 16: 6, 17: 7,
+    21: 8, 22: 9, 23: 10, 24: 11, 25: 12, 26: 13, 27: 14,
+}
+
+# morphological 结构元
+_CUBE3 = np.ones((3, 3, 3), dtype=bool)
+
+
+# ══════════════════════════════════════════════════════════
+#  模型加载（单例）
+# ══════════════════════════════════════════════════════════
+
+def load_model(jaw_type: str = "lower", device: str = None):
+    """加载训练好的 3D UNet 模型。
+
+    参数:
+        jaw_type: 'lower' 或 'upper'
+        device: 推理设备，None 则自动选择
+
+    返回:
+        model: 已设为 eval 模式的 UNet3D
+        device: 实际使用的设备
+    """
+    if device is None:
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    device_obj = torch.device(device)
+
+    model_path = os.path.join(FINETUNED_DIR, f"{jaw_type}_unet_best.pth")
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(
+            f"找不到模型权重: {model_path}\n"
+            f"请确保 {FINETUNED_DIR} 目录下有 {jaw_type}_unet_best.pth"
+        )
+
+    # 使用 model.py 的架构（与训练一致）
+    model = UNet3D(in_channels=1, out_channels=NUM_CLASSES, base_channels=16)
+    state = torch.load(model_path, map_location=device_obj, weights_only=True)
+    model.load_state_dict(state)
+    model.to(device_obj)
+    model.eval()
+    print(f"[OK] 模型已加载: {model_path} -> {device}")
+    return model, device_obj
+
+
+# ══════════════════════════════════════════════════════════
+#  预处理（与训练一致）
+# ══════════════════════════════════════════════════════════
+
+def preprocess_mesh(file_path: str, jaw_type: str = "lower"):
+    """读取网格 → PCA 归一化 → 体素化（与训练预处理完全一致）。
+
+    参数:
+        file_path: .obj / .stl / .ply 文件路径
+        jaw_type: 'lower' 或 'upper'
+
+    返回:
+        voxel_array: (128, 128, 128) uint8 体素
+        verts_orig: 原始顶点 (N, 3) float64
+        faces_orig: 原始面片 (M, 3) int32
+        norm_params: dict，归一化逆变换参数
+        verts_norm: 归一化空间顶点 (N, 3) float32，用于后处理距离过滤
+    """
+    verts_orig, faces_orig = load_mesh_as_arrays(file_path)
+
+    # 归一化前记录参数（用于逆变换）
+    keep_mask_temp = _detect_base_plane_simple(verts_orig)
+    tooth_verts_temp = verts_orig[keep_mask_temp]
+    center = (tooth_verts_temp.min(axis=0) + tooth_verts_temp.max(axis=0)) / 2.0
+
+    verts_c = (verts_orig - center).astype(np.float64)
+    tooth_verts_c = verts_c[keep_mask_temp]
+    cov = np.cov(tooth_verts_c, rowvar=False)
+    eigenvalues, eigenvectors = np.linalg.eigh(cov)
+    pca_axes = eigenvectors[:, ::-1]
+    rotation = pca_axes.T  # (3, 3)
+
+    verts_rot = verts_c @ rotation.T
+    tooth_verts_rot = verts_rot[keep_mask_temp]
+    tooth_sizes = tooth_verts_rot.max(axis=0) - tooth_verts_rot.min(axis=0)
+    longest_edge = tooth_sizes.max()
+    scale = 2.0 / longest_edge
+
+    norm_params = {
+        "center": center,
+        "rotation": rotation,       # 正变换: verts @ rotation.T
+        "scale": scale,             # 正变换: * scale
+    }
+
+    # 用正式的 normalize_and_align 处理
+    verts_norm, faces_norm = normalize_and_align(verts_orig, faces_orig, jaw=jaw_type)
+
+    # 体素化
+    voxel_array = voxelize(verts_norm, faces_norm, grid_size=GRID_SIZE)
+
+    return voxel_array, verts_orig, faces_orig, norm_params, verts_norm
+
+
+def _detect_base_plane_simple(verts, dist_thresh_ratio=0.02, n_iterations=50, seed=42):
+    """简化版 RANSAC 底座检测（仅用于记录归一化参数，不影响正式预处理）。"""
+    n = len(verts)
+    if n < 10:
+        return np.ones(n, dtype=bool)
+
+    bbox = verts.max(0) - verts.min(0)
+    longest = bbox.max()
+    dist_thresh = dist_thresh_ratio * longest
+
+    sample_size = min(n, 500)
+    rng = np.random.default_rng(seed)
+    sample_idx = rng.choice(n, sample_size, replace=False)
+    sample = verts[sample_idx]
+
+    best_inliers = 0
+    best_plane = None
+    early_stop = int(sample_size * 0.6)
+
+    for _ in range(n_iterations):
+        idx = rng.choice(sample_size, 3, replace=False)
+        p1, p2, p3 = sample[idx]
+        normal = np.cross(p2 - p1, p3 - p1)
+        norm = np.linalg.norm(normal)
+        if norm < 1e-10:
+            continue
+        normal = normal / norm
+        d = -normal @ p1
+        dist = np.abs(sample @ normal + d)
+        inliers = int((dist < dist_thresh).sum())
+        if inliers > best_inliers:
+            best_inliers = inliers
+            best_plane = (normal, d)
+            if best_inliers >= early_stop:
+                break
+
+    if best_plane is None:
+        return np.ones(n, dtype=bool)
+
+    normal, d = best_plane
+    dist = np.abs(verts @ normal + d)
+    keep_mask = dist >= dist_thresh
+
+    removed_ratio = 1 - keep_mask.mean()
+    if removed_ratio > 0.7 or removed_ratio < 0.02:
+        return np.ones(n, dtype=bool)
+
+    return keep_mask
+
+
+# ══════════════════════════════════════════════════════════
+#  推理
+# ══════════════════════════════════════════════════════════
+
+def run_inference(model, voxel_array, device):
+    """128³ 体素 → 模型推理 → 预测标签 + 类别概率场。
+
+    参数:
+        model: 已加载的 UNet3D
+        voxel_array: (128, 128, 128) uint8
+        device: torch.device
+
+    返回:
+        pred:  (128, 128, 128) int64 预测标签
+        probs: (15, 128, 128, 128) float32 softmax 概率场
+    """
+    x = torch.from_numpy(voxel_array.astype(np.float32)).unsqueeze(0).unsqueeze(0)
+    x = x.to(device)
+
+    with torch.inference_mode():
+        if device.type == "cuda":
+            with torch.amp.autocast("cuda"):
+                logits = model(x)
+        else:
+            logits = model(x)
+
+    probs = torch.softmax(logits.float(), dim=1).squeeze(0)
+    pred = probs.argmax(dim=0).cpu().numpy().astype(np.int64)
+    probs = probs.cpu().numpy().astype(np.float32)
+    return pred, probs
+
+
+# ══════════════════════════════════════════════════════════
+#  后处理（从 predict.py 适配，128³ 版本）
+# ══════════════════════════════════════════════════════════
+
+def postprocess_tooth(pred, cls_id, grid_size=GRID_SIZE):
+    """单类预测 → 后处理 → 三角网格（归一化空间）。
+
+    参数:
+        pred: (G, G, G) int64 预测标签
+        cls_id: 目标类别 ID (1~14)
+        grid_size: 体素网格尺寸
+
+    返回:
+        trimesh.Trimesh 或 None（如果该类体素太少或提取失败）
+    """
+    mask = (pred == cls_id).astype(np.uint8)
+    if mask.sum() < 80:
+        return None
+
+    # 闭运算填补小孔
+    mask = ndimage.binary_closing(mask, structure=_CUBE3, iterations=3).astype(np.uint8)
+
+    # 连通域分析，保留最大区域
+    labeled, num_region = sk_label(mask, return_num=True)
+    max_area, main_region = 0, 1
+    for rid in range(1, num_region + 1):
+        area = (labeled == rid).sum()
+        if area > max_area:
+            max_area, main_region = area, rid
+
+    if max_area < 50:
+        return None
+
+    seed = (labeled == main_region)
+    mask = ((labeled != 0) & ndimage.binary_dilation(seed, iterations=30)).astype(np.uint8)
+    mask = ndimage.binary_closing(mask, structure=_CUBE3, iterations=2).astype(np.uint8)
+    mask = ndimage.binary_fill_holes(mask).astype(np.uint8)
+
+    # marching cubes 提取表面
+    try:
+        verts, faces, _, _ = marching_cubes(mask, level=0.45)
+    except (ValueError, RuntimeError):
+        return None
+
+    # 体素索引 → 归一化世界坐标 [-1, 1]
+    verts_world = MIN_BOUND + (verts / (grid_size - 1)) * (MAX_BOUND - MIN_BOUND)
+
+    tooth_mesh = trimesh.Trimesh(vertices=verts_world, faces=faces, process=False)
+
+    # 检查是否实心
+    is_solid = False
+    if tooth_mesh.is_watertight:
+        try:
+            n_comp = len(tooth_mesh.split())
+        except Exception:
+            n_comp = 1
+        chi = len(tooth_mesh.vertices) - len(tooth_mesh.edges_unique) + len(tooth_mesh.faces)
+        is_solid = abs((2 * n_comp - chi) / 2) < 1e-6
+
+    # 如果不实心，尝试更重的闭运算
+    if not is_solid:
+        for _rad in range(1, 9):
+            mm = ndimage.binary_closing(mask, structure=_CUBE3, iterations=_rad).astype(np.uint8)
+            mm = ndimage.binary_fill_holes(mm).astype(np.uint8)
+            try:
+                tv, tf, _, _ = marching_cubes(mm, level=0.45)
+            except (ValueError, RuntimeError):
+                continue
+            tv_world = MIN_BOUND + (tv / (grid_size - 1)) * (MAX_BOUND - MIN_BOUND)
+            tm = trimesh.Trimesh(vertices=tv_world, faces=tf, process=False)
+            if tm.is_watertight:
+                tooth_mesh = tm
+                break
+
+    # 细分 + 平滑
+    tooth_mesh = tooth_mesh.subdivide()
+    tooth_mesh = trimesh.smoothing.filter_taubin(
+        tooth_mesh, iterations=30, lamb=0.5, nu=-0.53
+    )
+
+    return tooth_mesh
+
+
+def transform_to_original(mesh, norm_params):
+    """将归一化空间的网格逆变换回原始世界坐标。
+
+    参数:
+        mesh: trimesh.Trimesh，顶点在 [-1, 1]
+        norm_params: preprocess_mesh 返回的归一化参数
+
+    返回:
+        trimesh.Trimesh，顶点在原始坐标系
+    """
+    verts = mesh.vertices.copy()
+    rotation = norm_params["rotation"]
+    scale = norm_params["scale"]
+    center = norm_params["center"]
+
+    # 逆变换: 先除以缩放，再旋转回去，再平移回去
+    verts = verts / scale
+    verts = (rotation.T @ verts.T).T   # rotation.T = rotation 的逆（正交矩阵）
+    verts = verts + center
+
+    return trimesh.Trimesh(vertices=verts, faces=mesh.faces.copy(), process=False)
+
+
+# ══════════════════════════════════════════════════════════
+#  导出
+# ══════════════════════════════════════════════════════════
+
+def export_tooth(mesh, output_dir, fdi_id):
+    """导出单颗牙齿为 STL 和 GLB。
+
+    参数:
+        mesh: trimesh.Trimesh（原始坐标系）
+        output_dir: 输出目录
+        fdi_id: FDI 编号
+
+    返回:
+        dict: {name, stl_path, glb_path}
+    """
+    os.makedirs(output_dir, exist_ok=True)
+
+    name = f"tooth_{fdi_id}"
+    stl_path = os.path.join(output_dir, f"{name}.stl")
+    glb_path = os.path.join(output_dir, f"{name}.glb")
+
+    mesh.export(stl_path, file_type="stl")
+    mesh.export(glb_path, file_type="glb")
+
+    return {"name": f"{name}.stl", "stl_path": stl_path, "glb_path": glb_path}
+
+
+def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
+                                vertex_labels: np.ndarray):
+    """按顶点标签把原始网格切成单颗牙子网格（2026-10 导出改造）。
+
+    与 marching_cubes 重建的区别：子网格顶点坐标与输入 verts 完全一致，
+    不经过体素化/闭运算/平滑，原始表面纹理与窝沟点隙 100% 保留。
+
+    面归属规则（3 顶点标签投票）:
+      - ≥2 顶点同属一类 c (c>0)  -> 归 c（牙面主体）
+      - 恰 1 顶点属 c、其余为 0   -> 归 c（保住龈缘/牙根的边界环，
+        否则切口会沿牙缘掉一圈面）
+      - 其余（两牙一龈 1-1-0、三方 1-1-1 等歧义面）-> 丢弃
+
+    参数:
+        verts:         (N, 3) 原始坐标系顶点
+        faces:         (M, 3) 面片索引
+        vertex_labels: (N,) 顶点标签 (0=bg/gum, 1..14=tooth)
+
+    返回:
+        dict: {cls_id -> (sub_verts, sub_faces)}，sub_verts 为 verts 的子集
+    """
+    verts = np.asarray(verts, dtype=np.float64)
+    faces = np.asarray(faces, dtype=np.int64)
+    labels = np.asarray(vertex_labels).astype(np.int64).reshape(-1)
+    if len(labels) != len(verts):
+        raise ValueError(
+            f"标签数 ({len(labels)}) 与顶点数 ({len(verts)}) 不匹配")
+
+    fl = labels[faces]                     # (M, 3) 每面 3 顶点的标签
+    n_faces = len(faces)
+    face_owner = np.zeros(n_faces, dtype=np.int64)
+
+    # 规则 1: 多数票（2 或 3 个顶点同类）
+    for cls_id in range(1, NUM_CLASSES):
+        cnt = (fl == cls_id).sum(axis=1)
+        face_owner[cnt >= 2] = cls_id      # 同一面不可能有两类同时 >=2
+
+    # 规则 2: 单顶点为牙、其余为背景 -> 归该牙（牙缘边界环）
+    zero_cnt = (fl == 0).sum(axis=1)
+    for cls_id in range(1, NUM_CLASSES):
+        cnt = (fl == cls_id).sum(axis=1)
+        take = (cnt == 1) & (zero_cnt == 2) & (face_owner == 0)
+        face_owner[take] = cls_id
+
+    parts = {}
+    for cls_id in range(1, NUM_CLASSES):
+        fm = face_owner == cls_id
+        if not fm.any():
+            continue
+        sub_f = faces[fm]
+        used = np.unique(sub_f)
+        remap = np.zeros(len(verts), dtype=np.int64)
+        remap[used] = np.arange(len(used))
+        parts[cls_id] = (verts[used].copy(), remap[sub_f])
+    return parts
+
+
+def export_teeth_split(verts: np.ndarray, faces: np.ndarray,
+                       vertex_labels: np.ndarray, output_dir: str,
+                       jaw_type: str = "lower", min_faces: int = 30):
+    """按顶点标签切分原始网格并导出每颗牙 STL/GLB（原坐标系）。
+
+    2026-10 导出改造：取代 marching_cubes 重建（重建会丢掉全部表面
+    纹理和沟壑），改为直接切割原始网格 —— 交付的单颗牙 STL 携带
+    原始表面细节，误差只剩牙缝切割线的位置。
+
+    参数:
+        verts/faces:      原始坐标系网格（建议先 weld_mesh_vertices 焊接）
+        vertex_labels:    (N,) 顶点标签，与 verts 对齐
+        output_dir:       导出目录
+        jaw_type:         'lower' / 'upper'（决定 FDI 映射）
+        min_faces:        少于该面数的碎片不导出（噪声过滤）
+
+    返回:
+        list[dict]: [{name, fdi_id, stl_path, glb_path, vertex_count, face_count}]
+    """
+    fdi_map = FDI_MAP_LOWER if jaw_type == "lower" else FDI_MAP_UPPER
+    id_to_fdi = {v: k for k, v in fdi_map.items()}
+
+    parts = split_mesh_by_vertex_labels(verts, faces, vertex_labels)
+    results = []
+    for cls_id in sorted(parts):
+        sub_v, sub_f = parts[cls_id]
+        if len(sub_f) < min_faces:
+            print(f"  [跳过] class {cls_id}: 仅 {len(sub_f)} 面 < {min_faces}")
+            continue
+        fdi_id = id_to_fdi.get(cls_id)
+        if fdi_id is None:
+            continue
+        # process=False: 保持顶点坐标原样，不做任何合并/去噪
+        mesh = trimesh.Trimesh(vertices=sub_v, faces=sub_f, process=False)
+        info = export_tooth(mesh, output_dir, fdi_id)
+        info["fdi_id"] = fdi_id
+        info["vertex_count"] = int(len(sub_v))
+        info["face_count"] = int(len(sub_f))
+        results.append(info)
+        print(f"  [切分] FDI #{fdi_id}: {len(sub_v):,} 顶点, {len(sub_f):,} 面 "
+              f"(原始网格, 纹理保留)")
+    return results
+
+
+# ══════════════════════════════════════════════════════════
+#  主入口：端到端推理
+# ══════════════════════════════════════════════════════════
+
+def propagate_label_to_mesh(verts_norm: np.ndarray, pred_voxel: np.ndarray,
+                            grid_size: int = GRID_SIZE,
+                            min_bound: float = MIN_BOUND,
+                            max_bound: float = MAX_BOUND,
+                            index_mapping: str = "floor") -> np.ndarray:
+    """将体素预测标签传播到 mesh 顶点上。
+
+    原理：把每个顶点的坐标转换到体素索引空间，查找对应的预测标签。
+
+    索引映射（2026-10 标定，scripts/calibrate_erosion.py）:
+      - 'floor': 含入体素，与体素中心约定 min+(i+0.5)*pitch 几何一致；
+      - 'round': 旧实现，相对体素中心偏移半个体素。历史上修掉它曾把
+        漏涂 31%->20%，但那是旧后处理（restrict_to_voxel）时代；新管线下
+        标定显示 round 牙齿准确率 +3.3pp、错类 -3.3pp（pred 场存在系统性
+        半体素偏移，round 起到补偿作用），默认改为 round，floor 保留可选。
+      最终以多例标定的公共值为准。
+
+    参数:
+        verts_norm: (N, 3) float32 归一化空间中的顶点坐标，范围 [-1, 1]
+        pred_voxel: (G, G, G) int64 体素预测标签 (0=bg, 1..14=tooth)
+        grid_size: 体素网格尺寸（默认 128）
+        min_bound: 体素空间最小边界（默认 -1.0）
+        max_bound: 体素空间最大边界（默认 1.0）
+        index_mapping: 'floor' 或 'round'
+
+    返回:
+        vertex_labels: (N,) int64 每个顶点的类别标签
+    """
+    # 计算 pitch（每个体素的世界坐标尺寸）
+    pitch = (max_bound - min_bound) / grid_size
+
+    v_idx = (verts_norm - min_bound) / pitch
+    if index_mapping == "round":
+        voxel_indices = np.round(v_idx).astype(np.int64)
+    elif index_mapping == "floor":
+        voxel_indices = np.floor(v_idx).astype(np.int64)
+    else:
+        raise ValueError(f"index_mapping 必须是 'floor' 或 'round'，收到 {index_mapping!r}")
+
+    # 裁剪到有效范围 [0, grid_size-1]
+    voxel_indices = np.clip(voxel_indices, 0, grid_size - 1)
+
+    # 查找每个顶点对应的预测标签
+    vertex_labels = pred_voxel[
+        voxel_indices[:, 0],
+        voxel_indices[:, 1],
+        voxel_indices[:, 2]
+    ]
+
+    return vertex_labels
+
+
+def propagate_probs_to_mesh(verts_norm: np.ndarray,
+                            probs: np.ndarray,
+                            gate: np.ndarray = None,
+                            grid_size: int = None,
+                            min_bound: float = MIN_BOUND,
+                            max_bound: float = MAX_BOUND,
+                            sigma_pitches: float = 1.0,
+                            conf_thresh: float = 0.5):
+    """将体素概率场软传播到 mesh 顶点（亚体素决策边界）。
+
+    与 propagate_label_to_mesh 的单体素 argmax 查表不同：对每个顶点取
+    3x3x3 邻域内各体素的 softmax 概率做高斯距离加权平均，再取 argmax。
+    边界从"哪个体素格子胜出"变成"A/B 概率相等处"，消除体素量化的
+    块状锯齿（改进方案 1.3）。低置信顶点（多在牙-龈过渡带）置 0。
+
+    参数:
+        verts_norm:     (N, 3) float 归一化空间顶点坐标，范围 [-1, 1]
+        probs:          (C, G, G, G) float 类别概率场（softmax 后）
+        gate:           (G, G, G) int 可选的投票门控（如后处理后的 pred）；
+                        gate==0 处的体素不参与投票（被后处理删除的区域）
+        grid_size:      网格边长（默认从 probs 形状推断）
+        sigma_pitches:  高斯权重宽度（PITCH 单位，推荐 0.5~1.5）
+        conf_thresh:    置信度阈值，max 概率低于此值的顶点标 0
+
+    返回:
+        vertex_labels: (N,) int64 顶点类别标签 (0=bg/低置信, 1..14=tooth)
+        conf:          (N,) float64 每个顶点的 max 类概率
+    """
+    verts = np.asarray(verts_norm, dtype=np.float64)
+    if grid_size is None:
+        grid_size = int(probs.shape[1])
+    pitch = (max_bound - min_bound) / grid_size
+    n = verts.shape[0]
+    n_cls = int(probs.shape[0])
+
+    # 连续坐标：体素 i 的中心落在 pos = i（与 floor 索引约定一致）
+    pos = (verts - min_bound) / pitch - 0.5
+    base = np.rint(pos)
+
+    acc = np.zeros((n, n_cls), dtype=np.float64)
+    wsum = np.zeros(n, dtype=np.float64)
+    sigma2 = 2.0 * float(sigma_pitches) ** 2
+
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                center = base + np.array([dx, dy, dz], dtype=np.float64)
+                d2 = ((pos - center) ** 2).sum(axis=1)
+                w = np.exp(-d2 / sigma2)
+
+                ijk = center.astype(np.int64)
+                ok = np.all((ijk >= 0) & (ijk < grid_size), axis=1)
+                if not ok.any():
+                    continue
+
+                ii, jj, kk = ijk[ok, 0], ijk[ok, 1], ijk[ok, 2]
+                ww = w[ok]
+                if gate is not None:
+                    ww = np.where(gate[ii, jj, kk] > 0, ww, 0.0)
+
+                acc[ok] += ww[:, None] * probs[:, ii, jj, kk].T
+                wsum[ok] += ww
+
+    safe = wsum > 0
+    prob_v = np.zeros((n, n_cls), dtype=np.float64)
+    prob_v[safe] = acc[safe] / wsum[safe, None]
+
+    vertex_labels = prob_v.argmax(axis=1).astype(np.int64)
+    conf = prob_v.max(axis=1)
+    vertex_labels[~safe | (conf < float(conf_thresh))] = 0
+    return vertex_labels, conf
+
+
+def weld_mesh_vertices(verts: np.ndarray, faces: np.ndarray,
+                       extras: tuple = (), decimals: int = 7):
+    """按坐标焊接重复顶点（STL 等格式每个三角面自带 3 个独立顶点）。
+
+    2026-10 bug 修复: 12.stl（1,026,486 顶点 = 342,162 面 × 3，完全不共享）
+    在连通域过滤中被整网格清零——邻接图碎成孤立三角形，全被当碎块删除。
+    网格拓扑操作（连通域/平滑）要求共享顶点，加载后先焊接。
+
+    参数:
+        verts:  (N, 3) float 顶点坐标
+        faces:  (M, 3) int 面片索引
+        extras: 与 verts 同长度、需同步重排的数组（如 verts_norm）
+        decimals: 坐标去重的小数位（float32 噪声容差）
+
+    返回:
+        verts_w, faces_w, extras_w, inverse
+          verts_w: (N', 3) 焊接后顶点（N' <= N）
+          faces_w: (M', 3) 重映射面片（退化面已剔除）
+          extras_w: 与 extras 对应的焊接后数组
+          inverse: (N,) 原顶点 -> 焊接后顶点 的索引映射
+    """
+    verts = np.asarray(verts)
+    faces = np.asarray(faces, dtype=np.int64)
+    key = np.round(verts.astype(np.float64), decimals)
+    _, first_idx, inverse = np.unique(
+        key, axis=0, return_index=True, return_inverse=True)
+    inverse = inverse.reshape(-1)
+    verts_w = verts[first_idx]
+    faces_w = inverse[faces]
+    # 去重后可能退化出重复索引的面（零面积），剔除
+    good = ((faces_w[:, 0] != faces_w[:, 1])
+            & (faces_w[:, 1] != faces_w[:, 2])
+            & (faces_w[:, 0] != faces_w[:, 2]))
+    faces_w = faces_w[good]
+    extras_w = tuple(np.asarray(e)[first_idx] for e in extras)
+    return verts_w, faces_w, extras_w, inverse
+
+
+def filter_vertex_components(vertex_labels: np.ndarray, faces: np.ndarray,
+                             min_frac: float = 0.02, verts: np.ndarray = None):
+    """顶点连通域过滤：每类只保留足够大的连通块，孤立碎块清零。
+
+    在 mesh 邻接图上按"两端同类的边"找连通域。牙龈上的孤立误涂岛、
+    晕染碎片通常是小连通块，会被清除（改进方案 1.5）。
+
+    参数:
+        vertex_labels: (N,) int64 顶点标签
+        faces:         (M, 3) int 面片索引
+        min_frac:      连通块最小占比（相对该类顶点总数，默认 2%）
+        verts:         (N, 3) 顶点坐标（可选）。网格未焊接时（如 STL，
+                       每面独立 3 顶点）邻接图碎成孤立三角形会把整网格
+                       误当碎块清零；给定 verts 则按坐标焊接后再建图。
+
+    返回:
+        filtered: (N,) int64 清理后的顶点标签
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    labels = np.asarray(vertex_labels).copy()
+    n = len(labels)
+    f = np.asarray(faces, dtype=np.int64)
+
+    # 未焊接网格防护: 用坐标唯一化映射到焊接拓扑上建图
+    if verts is not None:
+        key = np.round(np.asarray(verts).astype(np.float64), 7)
+        _, inverse = np.unique(key, axis=0, return_inverse=True)
+        node_ids = inverse.reshape(-1)
+        n_nodes = int(node_ids.max()) + 1
+    else:
+        node_ids = np.arange(n)
+        n_nodes = n
+
+    edges = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=0)
+    e0 = node_ids[edges[:, 0]]
+    e1 = node_ids[edges[:, 1]]
+    rows = np.concatenate([e0, e1])
+    cols = np.concatenate([e1, e0])
+    adj = coo_matrix(
+        (np.ones(len(rows), dtype=np.uint8), (rows, cols)),
+        shape=(n_nodes, n_nodes)
+    ).tocsr()
+
+    for cls_id in range(1, NUM_CLASSES):
+        idx = np.where(labels == cls_id)[0]
+        n_cls = len(idx)
+        if n_cls == 0:
+            continue
+
+        cls_nodes = np.unique(node_ids[idx])
+        sub = adj[cls_nodes][:, cls_nodes]
+        ncomp, comp = connected_components(sub, directed=False)
+        if ncomp <= 1:
+            continue
+
+        # 块大小按原顶点计（同一焊接点的重复顶点都算）
+        node_comp = comp[np.searchsorted(cls_nodes, node_ids[idx])]
+        sizes = np.bincount(node_comp, minlength=ncomp)
+        thresh = max(1.0, float(min_frac) * n_cls)
+        keep_comp = sizes >= thresh
+        drop_local = ~keep_comp[node_comp]
+        labels[idx[drop_local]] = 0
+
+    return labels
+
+
+def smooth_vertex_labels(vertex_labels: np.ndarray, faces: np.ndarray,
+                         iterations: int = 2) -> np.ndarray:
+    """用顶点邻接关系平滑标签（投票机制）。
+
+    原理：对于每个顶点，查看其所有邻居顶点的标签，取出现次数最多的标签。
+    这样可以消除孤立的噪声标签，使标签边界更平滑。
+
+    参数:
+        vertex_labels: (N,) int64 顶点标签
+        faces: (M, 3) int64 面片索引
+        iterations: 平滑迭代次数（推荐 1~3）
+
+    返回:
+        smoothed_labels: (N,) int64 平滑后的顶点标签
+    """
+    from collections import defaultdict
+
+    # 构建顶点邻接表
+    adjacency = defaultdict(set)
+    for face in faces:
+        v0, v1, v2 = face[0], face[1], face[2]
+        adjacency[v0].add(v1)
+        adjacency[v0].add(v2)
+        adjacency[v1].add(v0)
+        adjacency[v1].add(v2)
+        adjacency[v2].add(v0)
+        adjacency[v2].add(v1)
+
+    smoothed = vertex_labels.copy()
+
+    for _ in range(iterations):
+        new_labels = smoothed.copy()
+        for i in range(len(smoothed)):
+            # 获取邻居标签
+            neighbors = adjacency[i]
+            if not neighbors:
+                continue
+
+            # 统计邻居标签（包括自己）
+            label_counts = defaultdict(int)
+            label_counts[smoothed[i]] += 1  # 自己的标签权重
+            for neighbor_idx in neighbors:
+                label_counts[smoothed[neighbor_idx]] += 1
+
+            # 取出现次数最多的标签
+            if label_counts:
+                new_labels[i] = max(label_counts.items(), key=lambda x: x[1])[0]
+
+        smoothed = new_labels
+
+    return smoothed
+
+
+def fill_label_holes(vertex_labels: np.ndarray, faces: np.ndarray,
+                     iterations: int = 8, max_comp_frac: float = 0.15):
+    """标签补洞：补掉牙齿内部的漏涂补丁（2026-10 导出改造）。
+
+    切分导出按面归属丢弃"3 顶点全 0"的面 —— 漏涂补丁直接变成破洞，
+    根部漏涂重时呈破碎感。两级补法：
+
+    1) 逐顶点环扩：被同类邻居支持的 0 顶点补回该类。同类邻居须【严格
+       多于】背景邻居才补（平票不补，防止牙龈带以平票起步后逐环级联
+       吃穿）；邻居中出现异牙的不补（保留牙缝切割线）；外缘顶点不补。
+       不设连通块门禁——牙根漏涂在表面上与牙龈连成同一 0 块，按块
+       排除会把根部漏涂一并排掉。
+    2) 连通块整补：剩余 0 连通块若 (a) 边界邻居全是同一类、(b) 不接触
+       网格外缘、(c) 尺寸 <= max_comp_frac*N，整块补成该类。专治环扩
+       补不到的深层大补丁；块级外缘门禁只在这一级。
+
+    参数:
+        vertex_labels: (N,) 顶点标签
+        faces:         (M, 3) 面片索引（用于建顶点邻接）
+        iterations:    阶段 1 最大迭代轮数
+        max_comp_frac: 阶段 2 单块尺寸上限（占总顶点数比例）
+
+    返回:
+        filled: (N,) int64 补洞后的顶点标签
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    labels = np.asarray(vertex_labels).astype(np.int64).copy().reshape(-1)
+    f = np.asarray(faces, dtype=np.int64)
+    n = len(labels)
+    if n == 0:
+        return labels
+
+    edges = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]], axis=0)
+    rows = np.concatenate([edges[:, 0], edges[:, 1]])
+    cols = np.concatenate([edges[:, 1], edges[:, 0]])
+    adj = coo_matrix(
+        (np.ones(len(rows), dtype=np.int32), (rows, cols)), shape=(n, n)).tocsr()
+
+    # 网格外缘顶点（只属于 1 个面的边上的顶点）= 开放边界/牙龈缘。
+    edge_sorted = np.sort(edges, axis=1)
+    uniq_e, e_cnt = np.unique(edge_sorted, axis=0, return_counts=True)
+    border_verts = np.unique(uniq_e[e_cnt == 1])
+    is_border = np.zeros(n, dtype=bool)
+    is_border[border_verts] = True
+
+    # ── 阶段 1: 逐顶点环扩 ──────────────────────────────
+    # 不设连通块门禁：牙根漏涂在网格表面上与牙龈连成同一 0 块，
+    # 按块排除会把根部漏涂一并排掉。牙龈靠两条逐顶点门禁挡住：
+    #   (a) 外缘顶点不补；
+    #   (b) 同类邻居必须【严格多于】背景邻居——平票不补，否则牙龈带
+    #       以平票起步后逐环级联吃穿（2026-10 修）。
+    for _ in range(iterations):
+        cand = np.where((labels == 0) & ~is_border)[0]
+        if len(cand) == 0:
+            break
+
+        onehot = np.zeros((n, NUM_CLASSES), dtype=np.int32)
+        onehot[np.arange(n), labels] = 1
+        counts = adj @ onehot                      # (N, 15) 各类邻居计数
+
+        c_cnt = counts[cand, 1:]                   # (Z, 14) 前景类邻居
+        best = c_cnt.argmax(axis=1)
+        best_cnt = c_cnt[np.arange(len(cand)), best]
+        n_zero = counts[cand, 0]
+        n_other_fg = counts[cand].sum(axis=1) - best_cnt - n_zero
+
+        # 同类邻居 >=2 且严格多于背景邻居，且无异牙邻居 -> 补
+        take = (best_cnt >= 2) & (best_cnt > n_zero) & (n_other_fg == 0)
+        if not take.any():
+            break
+        labels[cand[take]] = best[take] + 1
+
+    # ── 阶段 2: 封闭空洞连通块整补 ──────────────────────
+    # 块级外缘门禁只放在这里：阶段 1 环扩已把牙根漏涂的深层部分
+    # 补掉并可能"掐断"牙龈连通，剩余小块若仍触外缘则按牙龈跳过。
+    zero_idx = np.where(labels == 0)[0]
+    if len(zero_idx) > 0:
+        sub = adj[zero_idx][:, zero_idx]
+        ncomp, comp_id = connected_components(sub, directed=False)
+        sizes = np.bincount(comp_id, minlength=ncomp)
+        comp_open = np.zeros(ncomp, dtype=bool)
+        comp_open[np.unique(comp_id[is_border[zero_idx]])] = True
+        cap = max_comp_frac * n
+
+        for k in range(ncomp):
+            if sizes[k] > cap or comp_open[k]:
+                continue                     # 超大块 / 触外缘(牙龈) -> 跳过
+            members = zero_idx[comp_id == k]
+            neigh = adj[members].nonzero()[1]
+            fg = labels[neigh]
+            fg = fg[fg > 0]
+            if len(fg) == 0:
+                continue
+            uniq = np.unique(fg)
+            if len(uniq) != 1:
+                continue                     # 邻接两类 -> 牙缝，保留切割线
+            labels[members] = uniq[0]
+
+    return labels
+
+
+def predict_single(file_path: str, jaw_type: str = "lower",
+                   model=None, device=None, output_dir: str = None,
+                   export_mode: str = "split"):
+    """单个文件端到端推理：mesh → 预处理 → 推理 → 后处理 → 导出。
+
+    参数:
+        file_path: 输入的 .obj / .stl / .ply 文件路径
+        jaw_type: 'lower' 或 'upper'
+        model: 已加载的模型（None 则自动加载）
+        device: 推理设备（None 则自动选择）
+        output_dir: 输出目录（None 则自动根据文件名生成）
+        export_mode: 'split'（默认，2026-10 导出改造）= 按顶点标签切分
+                     原始网格导出，保留全部表面纹理/沟壑；
+                     'mc' = 旧版 marching_cubes 重建（无纹理，仅作对照）
+
+    返回:
+        list[dict]: [{name, fdi_id, stl_path, glb_path, ...}, ...]
+    """
+    if model is None:
+        model, device = load_model(jaw_type)
+    if device is None:
+        device = next(model.parameters()).device
+
+    # 输出目录
+    if output_dir is None:
+        base_name = os.path.splitext(os.path.basename(file_path))[0]
+        for ext in (".obj", ".stl", ".ply", "_lower", "_upper"):
+            base_name = base_name.replace(ext, "")
+        output_dir = os.path.join(OUTPUT_DIR, base_name)
+    os.makedirs(output_dir, exist_ok=True)
+
+    # ── 1. 预处理 ────────────────────────────────────────
+    print(f"[预处理] 读取 {file_path} ...")
+    voxel_array, verts_orig, faces_orig, norm_params, verts_norm = preprocess_mesh(file_path, jaw_type)
+    fg_ratio = (voxel_array > 0).mean()
+    print(f"[预处理] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}")
+
+    if fg_ratio < 1e-5:
+        print("[警告] 体素化结果为空，无法推理")
+        return []
+
+    # ── 2. 推理 ──────────────────────────────────────────
+    print(f"[推理] 设备: {device}")
+    pred, _probs = run_inference(model, voxel_array, device)
+    unique_classes = np.unique(pred)
+    print(f"[推理] 预测类别: {sorted(unique_classes.tolist())}")
+
+    # ── 2.5 后处理管道（消除幻觉 + 填空洞 + 距离过滤）──
+    pred_before = pred.copy()
+    pred = postprocess_pipeline(
+        pred, voxel_array, verts_norm,
+        close_iterations=2,
+        keep_largest=True,
+        max_mesh_distance=0.05,
+    )
+    classes_before = len(np.unique(pred_before)) - 1
+    classes_after = len(np.unique(pred)) - 1
+    voxels_before = int((pred_before > 0).sum())
+    voxels_after = int((pred > 0).sum())
+    removed = voxels_before - voxels_after
+    print(f"[后处理] 类别: {classes_before} -> {classes_after}, "
+          f"前景体素: {voxels_before:,} -> {voxels_after:,} (移除 {removed:,})")
+
+    # ── 3. 导出 ─────────────────────────────────────────
+    if export_mode == "split":
+        # 2026-10 导出改造：不重建网格，按顶点标签切割原始网格。
+        # 几何 = 原始顶点坐标，表面纹理/沟壑 100% 保留；
+        # 且不再经过 transform_to_original / MC 坐标映射（避开两处已知 bug）。
+        print("[导出] 按顶点标签切分原始网格（纹理保留模式）...")
+        n_before = len(verts_orig)
+        verts_w, faces_w, (verts_norm_w,), _ = weld_mesh_vertices(
+            verts_orig, faces_orig, extras=(verts_norm,))
+        if len(verts_w) < n_before:
+            print(f"[导出] 顶点焊接: {n_before:,} -> {len(verts_w):,}")
+
+        vertex_labels = propagate_label_to_mesh(
+            verts_norm_w, pred,
+            grid_size=pred.shape[0], index_mapping="round")
+        # 补 -> 滤 -> 补：先补洞把根部与冠部连成整体（否则孤岛清理会把
+        # 根尖当碎块删掉，根部破碎），再清真孤岛，最后补清零留下的小坑。
+        n0 = int((vertex_labels == 0).sum())
+        vertex_labels = fill_label_holes(vertex_labels, faces_w)
+        vertex_labels = filter_vertex_components(
+            vertex_labels, faces_w, min_frac=0.02, verts=verts_w)
+        vertex_labels = fill_label_holes(vertex_labels, faces_w, iterations=3)
+        n1 = int((vertex_labels == 0).sum())
+        if n1 < n0:
+            print(f"[导出] 补漏涂: 背景顶点 {n0:,} -> {n1:,} (补回 {n0 - n1:,})")
+
+        results = export_teeth_split(
+            verts_w, faces_w, vertex_labels, output_dir, jaw_type)
+        print(f"[完成] 共 {len(results)} 颗牙齿 -> {output_dir}")
+        return results
+
+    if export_mode != "mc":
+        raise ValueError(f"export_mode 必须是 'split' 或 'mc'，收到 {export_mode!r}")
+
+    # ── 旧版 MC 重建导出（仅作对照；产物无表面纹理）──────
+    fdi_map = FDI_MAP_LOWER if jaw_type == "lower" else FDI_MAP_UPPER
+    id_to_fdi = {v: k for k, v in fdi_map.items()}
+
+    results = []
+    for cls_id in range(1, NUM_CLASSES):
+        fdi_id = id_to_fdi.get(cls_id)
+        if fdi_id is None:
+            continue
+
+        tooth_mesh_norm = postprocess_tooth(pred, cls_id)
+        if tooth_mesh_norm is None:
+            continue
+
+        # 逆变换回原始坐标
+        tooth_mesh_orig = transform_to_original(tooth_mesh_norm, norm_params)
+
+        # 导出
+        info = export_tooth(tooth_mesh_orig, output_dir, fdi_id)
+        results.append(info)
+        print(f"  [OK] FDI #{fdi_id}: {len(tooth_mesh_orig.vertices)} verts, "
+              f"{len(tooth_mesh_orig.faces)} faces")
+
+    print(f"[完成] 共 {len(results)} 颗牙齿 -> {output_dir}")
+    return results
+
+
+def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
+                            model=None, device=None, output_dir: str = None,
+                            erode_pitches: float = 0.0,
+                            close_iterations: int = 0,
+                            fill_holes: bool = False,
+                            max_mesh_distance: float = 0.03,
+                            sigma_pitches: float = 1.0,
+                            conf_thresh: float = 0.5,
+                            anchor_distance: float = 0.03,
+                            min_frac: float = 0.02,
+                            refine_pass: bool = True,
+                            smooth_iters: int = 2,
+                            propagate_mode: str = "hard",
+                            index_mapping: str = "round",
+                            protect_thin: bool = True,
+                            thin_free: float = 2.5,
+                            end_zone: float = 0.65):
+    """增强版推理：返回原始 mesh + 顶点标签（用于高质量可视化）。
+
+    与 predict_single 的区别：
+    - 不做 marching cubes（避免锯齿），几何永远是原始 mesh
+    - 顶点标签来自预测场传播（硬查表或软 KNN），保留原始纹理
+    - 边界回缩 + 顶点连通域过滤 + 按类锚点过滤，压制牙龈误涂
+
+    链路（2026-10 改进方案 1.3/1.4/1.5；默认走标定胜出的硬路径）:
+      run_inference(概率场)
+      -> postprocess_pipeline(close=0, fill_holes=False, shrink=r, mesh 距离过滤)
+      -> [hard] propagate_label_to_mesh(index_mapping)   默认，2026-10 标定
+         [soft] propagate_probs_to_mesh(gate=pred, σ, τ) 可选，待薄标签重训
+      -> filter_vertex_components(min_frac)            [1.5 顶点连通域]
+      -> (可选 refine) restrict_by_class_anchors + 二次传播
+      -> smooth_vertex_labels
+
+    2026-10 标定（0EJBIPTC，25 组配置，厚标签壳旧模型）结论:
+      hard + round 映射 + r=1.5 最优（牙齿 91.15%、漏涂 1.36%、
+      错类 7.50%、误涂 33.61%，误涂较基线 -19pp）；软传播在厚标签壳下
+      会把预测向外外推，误涂反而 ~51%，默认关闭。
+      ⚠ 以上 r/σ 数值仅适用 2.5-PITCH 壳旧模型；2026-10 薄标签重训后
+      默认 r=0（见 erode_pitches 说明），其余参数待重标。
+
+    参数:
+        file_path: 输入的 .obj / .stl / .ply 文件路径
+        jaw_type: 'lower' 或 'upper'
+        model / device / output_dir: 同 predict_single
+        erode_pitches:   边界回缩半径（PITCH 单位，0=关闭）。默认 0。
+                         ⚠ 1.5 是 2.5-PITCH 厚标签壳旧模型的标定值（预测
+                         外扩 2.5 PITCH，削 1.5 拉回边界）。2026-10 薄标签
+                         重训后预测已贴面，再回缩会把顶点所在的表面层削穿，
+                         造成大面积漏涂（实测 ~60-70%）。新模型如需微调误涂，
+                         从 0.5 起扫（scripts/calibrate_erosion.py）。
+        close_iterations/fill_holes: 形态学强度。顶点上色不需要实体完整，
+                         形态学会向牙龈方向"长"出误涂，默认关闭。
+        max_mesh_distance: 全局网格距离阈值（≈3 PITCH 时为 0.05；收紧到
+                         0.03 ≈ 1.9 PITCH 压晕染，与回缩配套标定）
+        sigma_pitches:   软传播高斯宽度（PITCH，仅 propagate_mode='soft'）
+        conf_thresh:     软传播置信度阈值，低置信顶点标 0（同上）
+        anchor_distance: 按类锚点过滤距离阈值
+        min_frac:        顶点连通域最小占比
+        refine_pass:     是否做锚点过滤 + 二次传播（多 ~1-2s）
+        smooth_iters:    邻接投票平滑迭代（0=关闭）
+        propagate_mode:  'hard'（默认，单体素查表）或 'soft'（KNN 概率投票）
+        index_mapping:   硬查表索引映射 'round'（默认，补偿 pred 场半体素
+                         偏移）或 'floor'（体素中心约定的几何一致映射）
+        protect_thin:    回缩的端区薄保护（默认开）：每类轴向端区的薄结构
+                         （牙根/牙尖）少缩，防止均匀 r 把薄截面整体吃掉；
+                         侧面（牙龈/邻牙方向）照常全额回缩压误涂
+        thin_free:       端区保护: 局部半厚阈值（PITCH），<= 此值的结构不回缩
+        end_zone:        端区范围: |t| > end_zone 启用薄保护（t=类主轴坐标）
+
+    返回:
+        dict: {
+            'verts_orig': (N, 3) float64 原始坐标系的顶点,
+            'faces_orig': (M, 3) int64 面片索引,
+            'vertex_labels': (N,) int64 顶点标签 (0=bg, 1..14=tooth),
+            'conf': (N,) float64 顶点置信度,
+            'teeth_info': [{name, fdi_id, vertex_count}, ...]
+        }
+    """
+    if model is None:
+        model, device = load_model(jaw_type)
+    if device is None:
+        device = next(model.parameters()).device
+
+    # 输出目录（用于保存中间结果）
+    if output_dir is None:
+        base_name = os.path.splitext(os.path.basename(file_path))[0]
+        for ext in (".obj", ".stl", ".ply", "_lower", "_upper"):
+            base_name = base_name.replace(ext, "")
+        output_dir = os.path.join(OUTPUT_DIR, base_name)
+    os.makedirs(output_dir, exist_ok=True)
+
+    # ── 1. 预处理 ────────────────────────────────────────
+    print(f"[增强模式] 预处理 {file_path} ...")
+    voxel_array, verts_orig, faces_orig, norm_params, verts_norm = preprocess_mesh(file_path, jaw_type)
+
+    # STL 等格式顶点不共享（每面 3 个独立顶点），拓扑操作前先焊接，
+    # 否则连通域/平滑会把整网格当碎块（2026-10 12.stl 全清零 bug）
+    n_before = len(verts_orig)
+    verts_orig, faces_orig, (verts_norm,), _inv = weld_mesh_vertices(
+        verts_orig, faces_orig, extras=(verts_norm,))
+    if len(verts_orig) < n_before:
+        print(f"[增强模式] 顶点焊接: {n_before:,} -> {len(verts_orig):,}")
+
+    fg_ratio = (voxel_array > 0).mean()
+    print(f"[增强模式] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}")
+
+    if fg_ratio < 1e-5:
+        print("[警告] 体素化结果为空，无法推理")
+        return {
+            'verts_orig': verts_orig,
+            'faces_orig': faces_orig,
+            'vertex_labels': np.zeros(len(verts_orig), dtype=np.int64),
+            'teeth_info': []
+        }
+
+    # ── 2. 推理（概率场）──────────────────────────────────
+    print(f"[增强模式] 推理设备: {device}")
+    pred, probs = run_inference(model, voxel_array, device)
+    unique_classes = np.unique(pred)
+    print(f"[增强模式] 预测类别: {sorted(unique_classes.tolist())}")
+
+    # ── 2.5 后处理管道（层 1: 回缩 + 弱形态学）───────────
+    pred = postprocess_pipeline(
+        pred, voxel_array, verts_norm,
+        close_iterations=close_iterations,
+        keep_largest=True,
+        max_mesh_distance=max_mesh_distance,
+        erode_pitches=erode_pitches,
+        fill_holes=fill_holes,
+        protect_thin=protect_thin,
+        thin_free=thin_free,
+        end_zone=end_zone,
+    )
+    classes_after = len(np.unique(pred)) - 1
+    print(f"[增强模式] 后处理完成 (close={close_iterations}, fill={fill_holes}, "
+          f"erode={erode_pitches}), 有效类别: {classes_after}")
+
+    # ── 3. 传播到原始 mesh 顶点（层 2）───────────────────
+    if propagate_mode == "hard":
+        print(f"[增强模式] 硬传播标签到原始 mesh 顶点 (mapping={index_mapping})...")
+        vertex_labels = propagate_label_to_mesh(
+            verts_norm, pred,
+            grid_size=pred.shape[0], index_mapping=index_mapping)
+        conf = np.ones(len(vertex_labels), dtype=np.float64)
+    elif propagate_mode == "soft":
+        print(f"[增强模式] 软传播标签到原始 mesh 顶点 (sigma={sigma_pitches})...")
+        vertex_labels, conf = propagate_probs_to_mesh(
+            verts_norm, probs, gate=pred,
+            sigma_pitches=sigma_pitches, conf_thresh=conf_thresh,
+        )
+    else:
+        raise ValueError(
+            f"propagate_mode 必须是 'hard' 或 'soft'，收到 {propagate_mode!r}")
+    vertex_labels = filter_vertex_components(
+        vertex_labels, faces_orig, min_frac=min_frac, verts=verts_norm)
+
+    # ── 3.5 锚点过滤 + 二次传播（层 3，可选）─────────────
+    if refine_pass:
+        pred = restrict_by_class_anchors(
+            pred, verts_norm, vertex_labels,
+            max_distance=anchor_distance,
+            anchor_conf=(None if propagate_mode == "hard" else conf),
+            min_conf=conf_thresh,
+        )
+        if propagate_mode == "hard":
+            vertex_labels = propagate_label_to_mesh(
+                verts_norm, pred,
+                grid_size=pred.shape[0], index_mapping=index_mapping)
+            conf = np.ones(len(vertex_labels), dtype=np.float64)
+        else:
+            vertex_labels, conf = propagate_probs_to_mesh(
+                verts_norm, probs, gate=pred,
+                sigma_pitches=sigma_pitches, conf_thresh=conf_thresh,
+            )
+        vertex_labels = filter_vertex_components(
+            vertex_labels, faces_orig, min_frac=min_frac, verts=verts_norm)
+
+    # ── 4. 邻接投票平滑（无功无过，保留）─────────────────
+    if smooth_iters > 0:
+        vertex_labels = smooth_vertex_labels(
+            vertex_labels, faces_orig, iterations=smooth_iters)
+
+    # ── 4.5 补漏涂（2026-10）──────────────────────────────
+    # 模型漏涂在表面上是成片的 0 顶点（牙龈缘/牙根尤甚）。同类邻居
+    # 支持的补回该类，不碰牙缝/牙龈边界；上色漏涂和切分破洞同源同治。
+    n0 = int((vertex_labels == 0).sum())
+    vertex_labels = fill_label_holes(vertex_labels, faces_orig)
+    n1 = int((vertex_labels == 0).sum())
+    if n1 < n0:
+        print(f"[增强模式] 补漏涂: 背景顶点 {n0:,} -> {n1:,} (补回 {n0 - n1:,})")
+
+    # 统计各类别的顶点数
+    fdi_map = FDI_MAP_LOWER if jaw_type == "lower" else FDI_MAP_UPPER
+    id_to_fdi = {v: k for k, v in fdi_map.items()}
+
+    teeth_info = []
+    for cls_id in range(1, NUM_CLASSES):
+        fdi_id = id_to_fdi.get(cls_id)
+        if fdi_id is None:
+            continue
+        vertex_count = int((vertex_labels == cls_id).sum())
+        if vertex_count > 0:
+            teeth_info.append({
+                'name': f"tooth_{fdi_id}.stl",
+                'fdi_id': fdi_id,
+                'vertex_count': vertex_count,
+            })
+            print(f"  [OK] FDI #{fdi_id}: {vertex_count} 顶点")
+
+    print(f"[增强模式] 完成，共 {len(teeth_info)} 颗牙齿")
+
+    return {
+        'verts_orig': verts_orig,
+        'faces_orig': faces_orig,
+        'vertex_labels': vertex_labels,
+        'conf': conf,
+        'teeth_info': teeth_info,
+    }
