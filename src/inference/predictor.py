@@ -926,7 +926,7 @@ def predict_single(file_path: str, jaw_type: str = "lower",
 
         vertex_labels = propagate_label_to_mesh(
             verts_norm_w, pred,
-            grid_size=pred.shape[0], index_mapping="round")
+            grid_size=pred.shape[0], index_mapping="floor")
         # 补 -> 滤 -> 补：先补洞把根部与冠部连成整体（否则孤岛清理会把
         # 根尖当碎块删掉，根部破碎），再清真孤岛，最后补清零留下的小坑。
         n0 = int((vertex_labels == 0).sum())
@@ -986,7 +986,7 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
                             refine_pass: bool = True,
                             smooth_iters: int = 2,
                             propagate_mode: str = "hard",
-                            index_mapping: str = "round",
+                            index_mapping: str = "floor",
                             protect_thin: bool = True,
                             thin_free: float = 2.5,
                             end_zone: float = 0.65):
@@ -1011,7 +1011,11 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
       错类 7.50%、误涂 33.61%，误涂较基线 -19pp）；软传播在厚标签壳下
       会把预测向外外推，误涂反而 ~51%，默认关闭。
       ⚠ 以上 r/σ 数值仅适用 2.5-PITCH 壳旧模型；2026-10 薄标签重训后
-      默认 r=0（见 erode_pitches 说明），其余参数待重标。
+      默认 r=0（见 erode_pitches 说明）。2026-10-03 薄标签模型重标定
+      （0EJBIPTC + 缺牙例 01M0RWA6，r × 映射 × 软传播 × fill × 平滑）：
+      hard+floor+r=0 胜出；软传播（含 conf 0.9）fp/幻影更差，r<1 是
+      无操作（EDT 深度从 1.0 起步）、r=1.0 漏涂 +9~14pp 不可取；
+      fill_holes/平滑/min_frac 对薄壳预测零效果。
 
     参数:
         file_path: 输入的 .obj / .stl / .ply 文件路径
@@ -1034,8 +1038,12 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         refine_pass:     是否做锚点过滤 + 二次传播（多 ~1-2s）
         smooth_iters:    邻接投票平滑迭代（0=关闭）
         propagate_mode:  'hard'（默认，单体素查表）或 'soft'（KNN 概率投票）
-        index_mapping:   硬查表索引映射 'round'（默认，补偿 pred 场半体素
-                         偏移）或 'floor'（体素中心约定的几何一致映射）
+        index_mapping:   硬查表索引映射 'floor'（默认，体素中心约定
+                         min+(i+0.5)*pitch 的几何一致映射）或 'round'。
+                         2026-10-03 薄标签模型重标定：floor 全面优于 round
+                         （0EJBIPTC 牙齿准确率 97.9 vs 94.0；缺牙例 95.5 vs
+                         92.1）——round 的历史优势是补偿旧模型 -0.5 体素
+                         场偏移，新模型预测场无偏，round 反而偏 +0.5。
         protect_thin:    回缩的端区薄保护（默认开）：每类轴向端区的薄结构
                          （牙根/牙尖）少缩，防止均匀 r 把薄截面整体吃掉；
                          侧面（牙龈/邻牙方向）照常全额回缩压误涂

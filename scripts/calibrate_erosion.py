@@ -116,6 +116,30 @@ def vertex_metrics(vl, raw_cls, boundary_mask):
     return acc_all, acc_fg, miss, wrong, fp, acc_b
 
 
+def low_recall_teeth(vl, raw_cls, thresh=0.85):
+    """逐牙（类）顶点召回：破碎/被邻牙吞掉的直接体现。返回低于阈值的类。"""
+    out = []
+    for c in range(1, dv.NUM_CLASSES):
+        m = raw_cls == c
+        n = int(m.sum())
+        if n == 0:
+            continue
+        rec = float((vl[m] == c).mean())
+        if rec < thresh:
+            out.append((c, rec))
+    return out
+
+
+def phantom_counts(vl, raw_cls):
+    """幻影类：真值里没有、却被涂出来的类（缺牙位误涂，记 0 分的来源）。"""
+    out = []
+    for c in range(1, dv.NUM_CLASSES):
+        pred_n = int((vl == c).sum())
+        if pred_n > 0 and int((raw_cls == c).sum()) == 0:
+            out.append((c, pred_n))
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="1.3/1.4 参数标定（映射 × 回缩 r × 软传播 σ 扫描）")
@@ -216,7 +240,7 @@ def main():
           f"conf={args.conf}  refine={not args.no_refine}  "
           f"smooth_iters={args.smooth_iters}\n")
     header = ("  配置            r(PITCH)   前景体素   消失类别   整体准确率  牙齿准确率   "
-              "漏涂率    错类率    误涂率   边界准确率")
+              "漏涂率    错类率    误涂率   边界准确率   低召回牙(<0.85)        幻影类")
     print(header)
     print("  " + "-" * (len(header) - 2))
 
@@ -260,12 +284,18 @@ def main():
         fg_vox = int((pred_r > 0).sum())
         lost = sum(1 for c in range(1, dv.NUM_CLASSES)
                    if (cleaned == c).any() and (pred_r == c).sum() == 0)
-        rows.append((tag, r, sigma, mapping, acc_fg, acc_all, miss, wrong, fp, acc_b))
+        low = low_recall_teeth(vl, raw_cls)
+        ph = phantom_counts(vl, raw_cls)
+        low_str = ",".join(f"{c}:{rec:.2f}" for c, rec in low) if low else "-"
+        ph_str = ",".join(f"{c}:{n}" for c, n in ph) if ph else "-"
+        rows.append((tag, r, sigma, mapping, acc_fg, acc_all, miss, wrong, fp, acc_b,
+                     low, ph))
         r_str = f"{r:5.1f}" if r > 0 else "  0.0"
         print(f"  {tag:14s} {r_str}   {fg_vox:8,}   {lost:6d}   "
               f"{100.0 * acc_all:8.2f}%  {100.0 * acc_fg:8.2f}%  "
               f"{100.0 * miss:6.2f}%  {100.0 * wrong:6.2f}%  "
-              f"{100.0 * fp:6.2f}%  {100.0 * acc_b:8.2f}%")
+              f"{100.0 * fp:6.2f}%  {100.0 * acc_b:8.2f}%   "
+              f"{low_str:22s} {ph_str}")
 
     # ── 推荐（约束式决策规则）─────────────────────────────────
     # 规则（2026-10 标定后修订）: 满足 漏涂/错类 上限的配置中，

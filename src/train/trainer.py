@@ -69,20 +69,27 @@ class TverskyLoss(nn.Module):
 
 @torch.no_grad()
 def compute_dice(logits, targets, num_classes=15, smooth=1e-5):
+    """宏平均 Dice（2026-10-03 口径修正）：只统计真值中出现的类。
+
+    旧口径把"真值缺该类但预测涂了"记 0.0 并入均值——缺牙例（37/47 缺失
+    ~1/3）的幻影类会把宏平均系统性拖低 0.1~0.2，掩盖真实学习水平。
+    幻影类是误报问题，单列返回 phantom 计数（每例幻影类个数），不混进 Dice。
+    """
     preds = logits.argmax(dim=1)
     dice_per_class = []
+    phantom = 0
     for cls in range(1, num_classes):
         pred_mask = (preds == cls).float()
         true_mask = (targets == cls).float()
-        if true_mask.sum() == 0 and pred_mask.sum() == 0:
-            continue
         if true_mask.sum() == 0:
-            dice_per_class.append(0.0)
+            if pred_mask.sum() > 0:
+                phantom += 1
             continue
         inter = (pred_mask * true_mask).sum()
         card = pred_mask.sum() + true_mask.sum()
         dice_per_class.append(((2.0 * inter + smooth) / (card + smooth)).item())
-    return sum(dice_per_class) / len(dice_per_class) if dice_per_class else 0.0
+    dice = sum(dice_per_class) / len(dice_per_class) if dice_per_class else 0.0
+    return dice, phantom
 
 
 def load_patient_ids(txt_path):
@@ -194,6 +201,7 @@ def train(jaw="lower", epochs=150, batch_size=4, learning_rate=3e-4, num_workers
         # ---------- 验证 ----------
         model.eval()
         val_loss_sum, val_dice_sum, n_val = 0.0, 0.0, 0
+        phantom_sum = 0
         pred_classes, true_classes = set(), set()
         with torch.no_grad():
             vbar = tqdm(val_loader, desc=f"Epoch {epoch} [Val]", ncols=100, leave=False)
@@ -204,12 +212,13 @@ def train(jaw="lower", epochs=150, batch_size=4, learning_rate=3e-4, num_workers
                     with autocast('cuda'):
                         logits = model(voxel)
                         loss = 0.4 * focal_loss(logits, label) + 0.6 * tversky_loss(logits, label)
-                    dice = compute_dice(logits, label)
+                    dice, phantom = compute_dice(logits, label)
                     preds = logits.argmax(dim=1)
                     pred_classes.update(torch.unique(preds).tolist())
                     true_classes.update(torch.unique(label).tolist())
                     val_loss_sum += loss.item()
                     val_dice_sum += dice
+                    phantom_sum += phantom
                     n_val += 1
                     vbar.set_postfix({"Dice": f"{dice:.4f}"})
                 except RuntimeError as e:
@@ -223,7 +232,7 @@ def train(jaw="lower", epochs=150, batch_size=4, learning_rate=3e-4, num_workers
         elapsed = time.time() - t0
 
         msg = (f"[Epoch {epoch}] Train={train_loss:.4f} | Val={val_loss:.4f} | "
-               f"Dice={val_dice:.4f} | LR={lr:.2e} | {elapsed:.1f}s")
+               f"Dice={val_dice:.4f} | 幻影类={phantom_sum} | LR={lr:.2e} | {elapsed:.1f}s")
         print(msg)
         print(f"  [Debug] pred_classes={sorted(pred_classes)}")
         print(f"  [Debug] true_classes={sorted(true_classes)}")
