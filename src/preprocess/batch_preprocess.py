@@ -32,7 +32,7 @@ from utils.paths import (
 
 def _process_one(task):
     """处理单个 .obj 文件。返回 (base_name, ok, message, elapsed)。"""
-    obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches = task
+    obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches, rule = task
     base_name = os.path.splitext(os.path.basename(obj_path))[0]
 
     t0 = time.time()
@@ -53,7 +53,7 @@ def _process_one(task):
             return base_name, True, "无 JSON，跳过 label", time.time() - t0
 
         label_array = parse_labels(verts, faces, json_path, grid_size=128, jaw=jaw,
-                                   max_dist_pitches=max_dist_pitches)
+                                   max_dist_pitches=max_dist_pitches, rule=rule)
         np.save(label_out, label_array)
 
         vox_ratio = (voxel_array > 0).mean()
@@ -66,7 +66,7 @@ def _process_one(task):
 
 
 def batch_preprocess(jaw: str = "lower", workers: int = 7,
-                     max_dist_pitches: float = None) -> None:
+                     max_dist_pitches: float = None, rule: str = "nearest") -> None:
     if jaw not in ("lower", "upper"):
         raise ValueError(f"jaw 必须是 'lower' 或 'upper'，收到 '{jaw}'。")
 
@@ -96,7 +96,7 @@ def batch_preprocess(jaw: str = "lower", workers: int = 7,
         json_path = os.path.join(anno_dir, f"{base_name}.json")
         voxel_out = os.path.join(TRAIN_PROCESSED_DIR, f"{base_name}_voxel.npy")
         label_out = os.path.join(TRAIN_PROCESSED_DIR, f"{base_name}_label.npy")
-        tasks.append((obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches))
+        tasks.append((obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches, rule))
 
     success, fail = 0, 0
     t0 = time.time()
@@ -131,7 +131,9 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=7)
     parser.add_argument("--max-dist-pitch", type=float, default=None,
                         help="标签壳厚度（PITCH 单位），默认用 label_parser 的 1.2；旧版为 2.5")
+    parser.add_argument("--rule", type=str, default="nearest", choices=["nearest", "firstwin"],
+                        help="归属规则：nearest=最近顶点(v3, 默认)；firstwin=旧先到先得(A/B)")
     args = parser.parse_args()
 
     batch_preprocess(jaw=args.jaw, workers=args.workers,
-                     max_dist_pitches=args.max_dist_pitch)
+                     max_dist_pitches=args.max_dist_pitch, rule=args.rule)

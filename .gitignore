@@ -2,6 +2,7 @@
 data/raw/
 data/annotations/
 data/processed/
+data/*.log
 output/
 outputs/
 models/
