@@ -587,6 +587,62 @@ def propagate_probs_to_mesh(verts_norm: np.ndarray,
     return vertex_labels, conf
 
 
+def propagate_probs_trilinear(verts_norm: np.ndarray,
+                              probs: np.ndarray,
+                              gate: np.ndarray = None,
+                              grid_size: int = None,
+                              min_bound: float = MIN_BOUND,
+                              max_bound: float = MAX_BOUND,
+                              blur_sigma: float = 0.7) -> np.ndarray:
+    """概率场高斯平滑 + 顶点处三线性采样 argmax（2026-10-03 三例标定）。
+
+    与 propagate_probs_to_mesh（3×3×3 高斯加权投票）不同：
+      1. 先在体素网格上对每类概率做高斯平滑（blur_sigma，0=关）；
+      2. 以顶点坐标对 15 类概率做三线性插值，取最大者，背景类参与竞争。
+    特征：
+      - 类是"A/B 概率相等"等值面的投影，边界亚体素平滑、无体素块状锯齿；
+      - 平滑压低细薄结构（牙龈晕染边 ≈1 体素、接触缝上的抖动）的峰值，
+        细碎外溢直接从 argmax 消失——薄结构抑制，误涂不升反降；
+      - 对比（3 例：0EJBIPTC / 缺牙例 01M0RWA6 / 01328DDN，对 GT 顶点）:
+        hard-floor → trilinear+blur0.7：
+        错类 1.88/2.96/2.25% → 1.07/2.53/1.70%
+        误涂 31.9/28.8/36.2% → 27.4/23.7/30.4%
+        连通片 20/27/18 → 14/14/14，小岛 6/14/4 → 0/1/0
+        blur_sigma=1.2 时误涂进一步压到 10.8~13.7%，但漏涂升到
+        0.6~2.7%（薄牙尖被磨掉）——按漏涂/误涂优先级取舍。
+
+    参数:
+        verts_norm:  (N, 3) float 归一化顶点坐标，范围 [-1, 1]
+        probs:       (C, G, G, G) float softmax 概率场
+        gate:        (G, G, G) int 可选门控（如后处理后的 pred）；gate==0
+                     的体素禁止牙齿类别通道（1..14）参与，背景通道不受限
+        blur_sigma:  概率场高斯平滑宽度（体素单位，0=不平滑，默认 0.7）
+    返回:
+        vertex_labels: (N,) int64 顶点类别标签（0=背景胜出）
+    """
+    verts = np.asarray(verts_norm, dtype=np.float64)
+    if grid_size is None:
+        grid_size = int(probs.shape[1])
+    pitch = (max_bound - min_bound) / grid_size
+
+    p = np.asarray(probs, dtype=np.float64)
+    if blur_sigma and blur_sigma > 0:
+        p = ndimage.gaussian_filter(
+            p, sigma=(0.0, float(blur_sigma), float(blur_sigma), float(blur_sigma)))
+    if gate is not None:
+        p = p.copy()
+        p[1:, np.asarray(gate) == 0] = 0.0
+
+    # 顶点 → 体素中心索引空间（与 floor 索引约定一致），三线性采样
+    coords = ((verts - min_bound) / pitch - 0.5).T
+    n_cls = int(p.shape[0])
+    acc = np.empty((n_cls, len(verts)), dtype=np.float64)
+    for k in range(n_cls):
+        acc[k] = ndimage.map_coordinates(p[k], coords, order=1,
+                                         mode="constant", cval=0.0)
+    return acc.argmax(axis=0).astype(np.int64)
+
+
 def weld_mesh_vertices(verts: np.ndarray, faces: np.ndarray,
                        extras: tuple = (), decimals: int = 7):
     """按坐标焊接重复顶点（STL 等格式每个三角面自带 3 个独立顶点）。
@@ -892,7 +948,7 @@ def predict_single(file_path: str, jaw_type: str = "lower",
 
     # ── 2. 推理 ──────────────────────────────────────────
     print(f"[推理] 设备: {device}")
-    pred, _probs = run_inference(model, voxel_array, device)
+    pred, probs = run_inference(model, voxel_array, device)
     unique_classes = np.unique(pred)
     print(f"[推理] 预测类别: {sorted(unique_classes.tolist())}")
 
@@ -924,9 +980,9 @@ def predict_single(file_path: str, jaw_type: str = "lower",
         if len(verts_w) < n_before:
             print(f"[导出] 顶点焊接: {n_before:,} -> {len(verts_w):,}")
 
-        vertex_labels = propagate_label_to_mesh(
-            verts_norm_w, pred,
-            grid_size=pred.shape[0], index_mapping="floor")
+        # 2026-10-03：切分缝改用三线性概率传播（亚体素平滑、缝更居中，
+        # 见 propagate_probs_trilinear 标定）
+        vertex_labels = propagate_probs_trilinear(verts_norm_w, probs, gate=pred)
         # 补 -> 滤 -> 补：先补洞把根部与冠部连成整体（否则孤岛清理会把
         # 根尖当碎块删掉，根部破碎），再清真孤岛，最后补清零留下的小坑。
         n0 = int((vertex_labels == 0).sum())
@@ -985,7 +1041,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
                             min_frac: float = 0.02,
                             refine_pass: bool = True,
                             smooth_iters: int = 2,
-                            propagate_mode: str = "hard",
+                            propagate_mode: str = "trilinear",
+                            trilinear_blur: float = 0.7,
                             index_mapping: str = "floor",
                             protect_thin: bool = True,
                             thin_free: float = 2.5,
@@ -997,25 +1054,27 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
     - 顶点标签来自预测场传播（硬查表或软 KNN），保留原始纹理
     - 边界回缩 + 顶点连通域过滤 + 按类锚点过滤，压制牙龈误涂
 
-    链路（2026-10 改进方案 1.3/1.4/1.5；默认走标定胜出的硬路径）:
+    链路（2026-10 改进方案 1.3/1.4/1.5；2026-10-03 三例重标定后默认走
+    三线性概率传播）:
       run_inference(概率场)
       -> postprocess_pipeline(close=0, fill_holes=False, shrink=r, mesh 距离过滤)
-      -> [hard] propagate_label_to_mesh(index_mapping)   默认，2026-10 标定
-         [soft] propagate_probs_to_mesh(gate=pred, σ, τ) 可选，待薄标签重训
+      -> [trilinear] propagate_probs_trilinear(gate=pred, blur=0.7)
+                                                        默认，2026-10-03 标定
+         [hard] propagate_label_to_mesh(index_mapping)   单点查表
+         [soft] propagate_probs_to_mesh(gate=pred, σ, τ) KNN 投票
       -> filter_vertex_components(min_frac)            [1.5 顶点连通域]
       -> (可选 refine) restrict_by_class_anchors + 二次传播
       -> smooth_vertex_labels
 
-    2026-10 标定（0EJBIPTC，25 组配置，厚标签壳旧模型）结论:
-      hard + round 映射 + r=1.5 最优（牙齿 91.15%、漏涂 1.36%、
-      错类 7.50%、误涂 33.61%，误涂较基线 -19pp）；软传播在厚标签壳下
-      会把预测向外外推，误涂反而 ~51%，默认关闭。
-      ⚠ 以上 r/σ 数值仅适用 2.5-PITCH 壳旧模型；2026-10 薄标签重训后
-      默认 r=0（见 erode_pitches 说明）。2026-10-03 薄标签模型重标定
-      （0EJBIPTC + 缺牙例 01M0RWA6，r × 映射 × 软传播 × fill × 平滑）：
-      hard+floor+r=0 胜出；软传播（含 conf 0.9）fp/幻影更差，r<1 是
-      无操作（EDT 深度从 1.0 起步）、r=1.0 漏涂 +9~14pp 不可取；
-      fill_holes/平滑/min_frac 对薄壳预测零效果。
+    2026-10-03 标定（全分辨率输入模型，3 例：0EJBIPTC / 缺牙例 01M0RWA6 /
+    01328DDN，对 GT 顶点）: trilinear(blur 0.7) 全面优于 hard-floor——
+      错类 1.88/2.96/2.25% -> 1.07/2.53/1.70%
+      误涂 31.9/28.8/36.2% -> 27.4/23.7/30.4%（blur=1.2 可到 10.8~13.7%，
+      代价漏涂 0.6~2.7%）
+      连通片 20/27/18 -> 14/14/14，小岛 6/14/4 -> 0/1/0（缝上抖动消失）
+      soft-KNN 牙齿准确率最高但误涂 50~60%，出局。
+    历史标定（厚标签壳旧模型）: hard+round+r=1.5；r<1 无操作（EDT 深度从
+    1.0 起步）、r=1.0 漏涂 +9~14pp；fill_holes/平滑/min_frac 对薄壳零效果。
 
     参数:
         file_path: 输入的 .obj / .stl / .ply 文件路径
@@ -1037,7 +1096,10 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         min_frac:        顶点连通域最小占比
         refine_pass:     是否做锚点过滤 + 二次传播（多 ~1-2s）
         smooth_iters:    邻接投票平滑迭代（0=关闭）
-        propagate_mode:  'hard'（默认，单体素查表）或 'soft'（KNN 概率投票）
+        propagate_mode:  'trilinear'（默认，概率场平滑+三线性采样，2026-10-03
+                         三例标定胜出）、'hard'（单体素查表）或 'soft'（KNN 投票）
+        trilinear_blur:  三线性模式的概率场平滑宽度（体素单位，默认 0.7；
+                         1.2 = 误涂优先档，误涂 10.8~13.7% 但漏涂 0.6~2.7%）
         index_mapping:   硬查表索引映射 'floor'（默认，体素中心约定
                          min+(i+0.5)*pitch 的几何一致映射）或 'round'。
                          2026-10-03 薄标签模型重标定：floor 全面优于 round
@@ -1119,7 +1181,12 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
           f"erode={erode_pitches}), 有效类别: {classes_after}")
 
     # ── 3. 传播到原始 mesh 顶点（层 2）───────────────────
-    if propagate_mode == "hard":
+    if propagate_mode == "trilinear":
+        print(f"[增强模式] 三线性概率传播到 mesh 顶点 (blur={trilinear_blur})...")
+        vertex_labels = propagate_probs_trilinear(
+            verts_norm, probs, gate=pred, blur_sigma=trilinear_blur)
+        conf = np.ones(len(vertex_labels), dtype=np.float64)
+    elif propagate_mode == "hard":
         print(f"[增强模式] 硬传播标签到原始 mesh 顶点 (mapping={index_mapping})...")
         vertex_labels = propagate_label_to_mesh(
             verts_norm, pred,
@@ -1133,7 +1200,7 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         )
     else:
         raise ValueError(
-            f"propagate_mode 必须是 'hard' 或 'soft'，收到 {propagate_mode!r}")
+            f"propagate_mode 必须是 'trilinear'/'hard'/'soft'，收到 {propagate_mode!r}")
     vertex_labels = filter_vertex_components(
         vertex_labels, faces_orig, min_frac=min_frac, verts=verts_norm)
 
@@ -1142,10 +1209,14 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         pred = restrict_by_class_anchors(
             pred, verts_norm, vertex_labels,
             max_distance=anchor_distance,
-            anchor_conf=(None if propagate_mode == "hard" else conf),
+            anchor_conf=(conf if propagate_mode == "soft" else None),
             min_conf=conf_thresh,
         )
-        if propagate_mode == "hard":
+        if propagate_mode == "trilinear":
+            vertex_labels = propagate_probs_trilinear(
+                verts_norm, probs, gate=pred, blur_sigma=trilinear_blur)
+            conf = np.ones(len(vertex_labels), dtype=np.float64)
+        elif propagate_mode == "hard":
             vertex_labels = propagate_label_to_mesh(
                 verts_norm, pred,
                 grid_size=pred.shape[0], index_mapping=index_mapping)

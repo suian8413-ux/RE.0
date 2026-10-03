@@ -19,6 +19,7 @@ from inference.postprocess import (  # noqa: E402
 from inference.predictor import (  # noqa: E402
     filter_vertex_components,
     propagate_probs_to_mesh,
+    propagate_probs_trilinear,
     weld_mesh_vertices,
 )
 
@@ -192,10 +193,75 @@ def test_shrink_foreground_thin_protect():
     assert out2[2, 7, 7] == 0 and out2[11, 7, 7] == 0, "厚块外壳应被削掉"
 
 
+def test_trilinear_subvoxel_boundary():
+    """三线性传播的边界应落在概率分界处 ±0.5 体素内；背景区域标 0。"""
+    probs = np.zeros((3, GRID, GRID, GRID), dtype=np.float32)
+    probs[1, :16] = 1.0
+    probs[2, 16:] = 1.0
+    mid_x = 0.5 * (_voxel_center(15) + _voxel_center(16))
+
+    xs = mid_x + np.array([-0.4, -0.2, 0.2, 0.4]) * PITCH
+    verts = np.stack([xs, np.zeros_like(xs), np.zeros_like(xs)], axis=1)
+    labels = propagate_probs_trilinear(verts, probs, blur_sigma=0.7)
+    assert (labels[:2] == 1).all(), f"边界左侧应 class1, got {labels[:2]}"
+    assert (labels[2:] == 2).all(), f"边界右侧应 class2, got {labels[2:]}"
+
+    # 全零概率场（无牙）→ 背景类 0 胜出标 0
+    far = np.array([[_voxel_center(30), _voxel_center(30), _voxel_center(30)]],
+                   dtype=np.float64)
+    empty = np.zeros((3, GRID, GRID, GRID), dtype=np.float32)
+    assert propagate_probs_trilinear(far, empty)[0] == 0, "无概率区域应为 0"
+
+
+def test_trilinear_blur_suppresses_thin():
+    """薄结构抑制机制：blur 把 1 体素薄的条带峰值压到背景之下（误涂边消失），
+    厚块不受影响——这是 trilinear+blur 压误涂的原理。"""
+    probs = np.zeros((2, GRID, GRID, GRID), dtype=np.float32)
+    probs[0] = 0.4                          # 背景恒定 0.4
+    probs[1, 4:10, 4:10, 4:10] = 0.6        # 厚块（6³，截面 6）
+    probs[1, 20, 16:30, 16:30] = 0.6        # 1 体素薄板（远离厚块）
+
+    thick = np.array([[_voxel_center(7), _voxel_center(7), _voxel_center(7)]],
+                     dtype=np.float64)
+    thin = np.array([[_voxel_center(20), _voxel_center(23), _voxel_center(23)]],
+                    dtype=np.float64)
+
+    # 不平滑: 两者都归 class1
+    l0 = propagate_probs_trilinear(
+        np.concatenate([thick, thin]), probs, blur_sigma=0.0)
+    assert (l0 == 1).all(), f"blur=0 时应都保留, got {l0}"
+
+    # blur=1.2: 厚块幸存、薄板被背景盖过
+    l1 = propagate_probs_trilinear(
+        np.concatenate([thick, thin]), probs, blur_sigma=1.2)
+    assert l1[0] == 1, f"厚块应幸存, got {l1[0]}"
+    assert l1[1] == 0, f"薄板应被背景盖过（薄结构抑制）, got {l1[1]}"
+
+
+def test_trilinear_gate_and_background_channel():
+    """gate==0 的体素禁止牙齿类通道；背景通道不受 gate 限制。"""
+    probs = np.zeros((2, GRID, GRID, GRID), dtype=np.float32)
+    probs[1, 8:20, 8:20, 8:20] = 0.9
+    probs[0] = 0.05
+
+    verts = np.array([[_voxel_center(14), _voxel_center(14), _voxel_center(14)]],
+                     dtype=np.float64)
+    gate = np.ones((GRID, GRID, GRID), dtype=np.int64)
+    gate[8:20, 8:20, 8:20] = 0  # 牙齿类全被门控挡掉
+
+    out = propagate_probs_trilinear(verts, probs, gate=gate, blur_sigma=0.0)
+    assert out[0] == 0, f"gate 屏蔽后应归背景, got {out[0]}"
+    out2 = propagate_probs_trilinear(verts, probs, blur_sigma=0.0)
+    assert out2[0] == 1, f"无 gate 时应归 class1, got {out2[0]}"
+
+
 def main():
     tests = [
         test_soft_propagation_subvoxel_boundary,
         test_soft_propagation_gate,
+        test_trilinear_subvoxel_boundary,
+        test_trilinear_blur_suppresses_thin,
+        test_trilinear_gate_and_background_channel,
         test_filter_vertex_components,
         test_filter_vertex_components_unwelded,
         test_restrict_by_class_anchors,
