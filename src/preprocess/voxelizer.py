@@ -53,7 +53,14 @@ def voxelize(verts, faces, grid_size=GRID_SIZE):
 
     origin = np.asarray(voxel_grid.bounds[0], dtype=np.float64)
     world_points = origin + (indices.astype(np.float64) + 0.5) * PITCH
-    final_idx = np.round((world_points - MIN_BOUND) / PITCH - 0.5).astype(np.int64)
+    # 世界坐标 → 网格索引（体素中心约定 min+(i+0.5)*pitch ⇒ i = floor((w-min)/pitch)）。
+    # 2026-10-03 修复：原实现 np.round(x - 0.5) 在 trimesh 栅格原点导致的
+    # 半整数偏移（实测 [5.5,16.5,36.5] 等，全项目系统性如此）上触发 numpy
+    # 银行家舍入，把相邻两片合并到同一索引——三轴各 2× 塌缩（斑马格，
+    # 输入密度损失 ~7×，奇数切片全空）。floor 无 tie 歧义、无碰撞，
+    # 且与 label_parser / 传播的体素中心约定一致。回归测试:
+    # tests/test_voxelizer_remap.py
+    final_idx = np.floor((world_points - MIN_BOUND) / PITCH).astype(np.int64)
 
     valid = np.all((final_idx >= 0) & (final_idx < grid_size), axis=1)
     final_idx = final_idx[valid]
