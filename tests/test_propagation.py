@@ -20,6 +20,7 @@ from inference.predictor import (  # noqa: E402
     filter_vertex_components,
     propagate_probs_to_mesh,
     propagate_probs_trilinear,
+    refine_seams_by_crease,
     weld_mesh_vertices,
 )
 
@@ -255,6 +256,54 @@ def test_trilinear_gate_and_background_channel():
     assert out2[0] == 1, f"无 gate 时应归 class1, got {out2[0]}"
 
 
+def _bump_valley_mesh(flat=False):
+    """双峰+山谷高度场网格（山谷在 x=0，谷底凹度 ≈ +0.006 与真实牙缝同量级；
+    flat=True 时全平无凹槽）。"""
+    nx, ny = 61, 21
+    xs = np.linspace(-1, 1, nx)
+    ys = np.linspace(-0.4, 0.4, ny)
+    X, Y = np.meshgrid(xs, ys, indexing="ij")
+    if flat:
+        Z = np.zeros_like(X)
+    else:
+        Z = -np.cos(np.pi * X / 0.8)   # 谷在 x=0，峰在 ±0.4
+    verts = np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1)
+    idx = np.arange(nx * ny).reshape(nx, ny)
+    f1 = np.stack([idx[:-1, :-1].ravel(), idx[1:, :-1].ravel(),
+                   idx[:-1, 1:].ravel()], axis=1)
+    f2 = np.stack([idx[1:, :-1].ravel(), idx[1:, 1:].ravel(),
+                   idx[:-1, 1:].ravel()], axis=1)
+    faces = np.concatenate([f1, f2]).astype(np.int64)
+    return verts, faces
+
+
+def test_crease_seam_snap():
+    """缝被模型标偏(0.15)时，凹槽分水岭应把缝拉回山谷(x≈0)。"""
+    verts, faces = _bump_valley_mesh()
+    x = verts[:, 0]
+    labels = np.where(x < 0.15, 1, 2).astype(np.int64)   # 模拟缝猜偏
+    out = refine_seams_by_crease(labels.copy(), verts, faces)
+
+    band = (np.abs(verts[:, 1]) < 0.1) & (np.abs(x) < 0.3)
+    if not (out[band] == 1).any() or not (out[band] == 2).any():
+        raise AssertionError("缝区两侧应都有类")
+    seam_x = x[band & (out == 1)].max()
+    assert abs(seam_x) < 0.08, \
+        f"缝应被拉回山谷(|x|<0.08)，实际 seam_x={seam_x:.3f}（原始错位 0.15）"
+    # 远场不动
+    far = np.abs(x) > 0.5
+    assert np.array_equal(out[far], labels[far]), "远离缝区不应被改动"
+
+
+def test_crease_seam_flat_noop():
+    """无凹槽（平地）时保持原样，不产生副作用。"""
+    verts, faces = _bump_valley_mesh(flat=True)
+    x = verts[:, 0]
+    labels = np.where(x < 0.15, 1, 2).astype(np.int64)
+    out = refine_seams_by_crease(labels.copy(), verts, faces)
+    assert np.array_equal(out, labels), "平地无凹槽时不应改动标签"
+
+
 def main():
     tests = [
         test_soft_propagation_subvoxel_boundary,
@@ -262,6 +311,8 @@ def main():
         test_trilinear_subvoxel_boundary,
         test_trilinear_blur_suppresses_thin,
         test_trilinear_gate_and_background_channel,
+        test_crease_seam_snap,
+        test_crease_seam_flat_noop,
         test_filter_vertex_components,
         test_filter_vertex_components_unwelded,
         test_restrict_by_class_anchors,

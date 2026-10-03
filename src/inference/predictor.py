@@ -643,6 +643,184 @@ def propagate_probs_trilinear(verts_norm: np.ndarray,
     return acc.argmax(axis=0).astype(np.int64)
 
 
+def refine_seams_by_crease(vertex_labels: np.ndarray,
+                           verts_norm: np.ndarray,
+                           faces: np.ndarray,
+                           zone_rings: int = 7,
+                           crease_pct: float = 85.0,
+                           crease_min: float = 0.00015,
+                           min_zone: int = 40,
+                           max_crease_frac: float = 0.6) -> np.ndarray:
+    """凹槽吸附切缝（2026-10-03）：相邻类交界的顶点按 mesh 自身凹槽重新归属。
+
+    动机: 牙缝凹槽在 0.87mm 体素化后消失（逐层剖面实测无凹陷），模型在接
+    触壁上"看不见缝"，缝位置是位置先验盲猜 ±1 体素 → 切分导出错位/台阶/
+    碎条。凹槽检测器实证: 真缝顶点 97% 凹（均 +0.014）vs 牙体 36%（-0.002）。
+
+    做法: 对每对相邻类别 (A,B) 的当前交界取 K 环测地邻域为缝区；缝区内按
+    一环质心凹度取凹槽带（高分位 + 绝对下限，膨胀 1 环补断口）；凹槽带作为
+    分水岭屏障，缝区顶点按"不跨屏障"的测地距离归给 A/B 深区中更近的一方，
+    凹槽带顶点随后按新的一环多数定类——缝因此落在凹槽脊上。
+    找不到可信凹槽（臼齿深接触可能无表面沟）→ 该对保持原样。
+
+    参数:
+        vertex_labels: (N,) 顶点类别（0=bg，1..14=牙）
+        verts_norm / faces: 网格（与标签同一空间/顺序）
+        zone_rings:    缝区测地半径（环数；网格边约 0.26 PITCH，7 环 ≈ ±1.8 体素）
+        crease_pct:    缝区内凹度分位阈值（凹槽带 = 高于该分位）
+        crease_min:    凹度绝对下限（全平区域防误检）
+        min_zone / max_crease_frac: 缝区最小顶点数 / 凹槽带占缝区上限（防退化）
+    返回:
+        refined: (N,) 新标签（只改动接触缝区，其余原样）
+    """
+    from collections import deque
+
+    labels = np.asarray(vertex_labels).copy()
+    verts = np.asarray(verts_norm, dtype=np.float64)
+    f = np.asarray(faces, dtype=np.int64)
+    n = len(labels)
+
+    # ── 邻接（CSR，无向）──
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    eu = np.unique(np.sort(e, axis=1), axis=0)
+    src = np.concatenate([eu[:, 0], eu[:, 1]])
+    dst = np.concatenate([eu[:, 1], eu[:, 0]])
+    order = np.argsort(src, kind="stable")
+    indices = dst[order]
+    indptr = np.searchsorted(src[order], np.arange(n + 1))
+
+    # ── 顶点凹度: dot(法线, 一环质心 - 顶点)，统一为 正=凹谷、负=凸脊 ──
+    # 注意 1: 量纲 ∝ 边长²，本函数在归一化空间（box 2.0）标定，阈值默认
+    #         crease_min=0.00015 对应实测缝 +0.00034 / 牙体 -0.00004。
+    # 注意 2: normalize_and_align 的 y/z 镜像未翻面片绕向，不同网格的
+    #         trimesh 法线可能朝里朝外不一（两例实测相反）——按"凸面占
+    #         多数"自动校准符号。
+    mesh = trimesh.Trimesh(vertices=verts, faces=f, process=False)
+    nrm = np.asarray(mesh.vertex_normals, dtype=np.float64)
+    s = np.zeros((n, 3)); c = np.zeros(n)
+    np.add.at(s, eu[:, 0], verts[eu[:, 1]]); np.add.at(c, eu[:, 0], 1)
+    np.add.at(s, eu[:, 1], verts[eu[:, 0]]); np.add.at(c, eu[:, 1], 1)
+    conc = ((s / np.maximum(c, 1)[:, None] - verts) * nrm).sum(axis=1)
+    if conc.mean() > 0:
+        conc = -conc
+
+    def bfs_dist(seeds_mask, allowed, max_depth=None, targets=None):
+        """多源 BFS 环距。max_depth 封顶（超出的顶点保持 -1=不可达），
+        targets 全部到达即提前返回（d_a/d_b 只需要缝区处的距离）。"""
+        dist = np.full(n, -1, dtype=np.int32)
+        dq = deque(int(v) for v in np.flatnonzero(seeds_mask & allowed))
+        for v in dq:
+            dist[v] = 0
+        remaining = (int(np.count_nonzero(targets & (dist < 0)))
+                     if targets is not None else None)
+        while dq:
+            v = dq.popleft()
+            d1 = dist[v] + 1
+            if max_depth is not None and d1 > max_depth:
+                continue
+            for u in indices[indptr[v]:indptr[v + 1]]:
+                if allowed[u] and dist[u] < 0:
+                    dist[u] = d1
+                    dq.append(u)
+                    if remaining is not None and targets[u]:
+                        remaining -= 1
+                        if remaining <= 0:
+                            return dist
+        return dist
+
+    # ── 逐相邻类对处理（含 0=牙龈：牙↔牙龈边界同样吸附到牙龈沟凹槽）──
+    # 牙龈沟实测: 边界顶点 conc +0.00027（75% 超阈值）vs 牙体 -0.00005，
+    # 与牙缝同量级可检测；牙龈面本身有轻微正噪声（~20-25%），靠分位阈值
+    # + 灾难护栏兜底。
+    lu, lv = labels[eu[:, 0]], labels[eu[:, 1]]
+    pair_mask = lu != lv
+    pairs = set()
+    for a, b in zip(lu[pair_mask].tolist(), lv[pair_mask].tolist()):
+        pairs.add((min(a, b), max(a, b)))
+
+    n_refined = 0
+    for a, b in sorted(pairs):
+        sub = (labels == a) | (labels == b)
+        be = eu[pair_mask & (((lu == a) & (lv == b)) | ((lu == b) & (lv == a)))]
+        bverts = np.unique(be)
+        seeds_b = np.zeros(n, dtype=bool); seeds_b[bverts] = True
+        dist_b = bfs_dist(seeds_b, sub, max_depth=zone_rings + 1)
+        zone = np.flatnonzero(sub & (dist_b >= 0) & (dist_b <= zone_rings))
+        if zone.size < min_zone:
+            continue
+
+        zc = conc[zone]
+        thr = max(float(crease_min), float(np.percentile(zc, crease_pct)))
+        crease = zone[zc >= thr]
+        if crease.size < 3 or crease.size > max_crease_frac * zone.size:
+            continue
+
+        # 凹槽带膨胀 1 环（补断口），作为不可穿越屏障
+        band = set(int(v) for v in crease)
+        for v in crease:
+            for u in indices[indptr[v]:indptr[v + 1]]:
+                if sub[u]:
+                    band.add(int(u))
+        band_arr = np.array(sorted(band), dtype=np.int64)
+        allowed = sub.copy(); allowed[band_arr] = False
+
+        deep = (dist_b > zone_rings) | (dist_b < 0)
+        src_a = (labels == a) & deep & sub
+        src_b = (labels == b) & deep & sub
+        if not src_a.any() or not src_b.any():
+            continue
+        zv = zone[allowed[zone]]
+        tgt = np.zeros(n, dtype=bool); tgt[zv] = True
+        d_a = bfs_dist(src_a, allowed, max_depth=4 * zone_rings, targets=tgt)
+        d_b = bfs_dist(src_b, allowed, max_depth=4 * zone_rings, targets=tgt)
+
+        # 缝区（非屏障）顶点: 按不跨凹槽的测地距离归边（向量化）
+        m_pre = (((labels[eu[:, 0]] == a) & (labels[eu[:, 1]] == b)) |
+                 ((labels[eu[:, 0]] == b) & (labels[eu[:, 1]] == a)))
+        b0 = int(m_pre.sum())
+        changed_log = []
+        da_v, db_v = d_a[zv], d_b[zv]
+        take_a = (da_v >= 0) & ((db_v < 0) | (da_v < db_v))
+        take_b = (db_v >= 0) & ((da_v < 0) | (db_v < da_v)) & ~take_a
+        for v in zv[take_a & (labels[zv] != a)]:
+            changed_log.append((int(v), int(labels[v])))
+            labels[v] = a
+        for v in zv[take_b & (labels[zv] != b)]:
+            changed_log.append((int(v), int(labels[v])))
+            labels[v] = b
+        # 屏障顶点: 按新标签的一环多数定类（缝落到凹槽脊上）
+        for v in band_arr:
+            cnt = {a: 0, b: 0}
+            for u in indices[indptr[v]:indptr[v + 1]]:
+                if labels[u] in cnt:
+                    cnt[labels[u]] += 1
+            if cnt[a] > cnt[b]:
+                if labels[v] != a:
+                    changed_log.append((int(v), int(labels[v])))
+                    labels[v] = a
+            elif cnt[b] > cnt[a]:
+                if labels[v] != b:
+                    changed_log.append((int(v), int(labels[v])))
+                    labels[v] = b
+
+        # 灾难护栏：吸附后 (A,B) 交界边数暴增（>2 倍）说明凹槽检测在该区域
+        # 失效、分水岭把缝切乱 → 整对回滚。注意普通增加不等于变差：缝贴着
+        # 凹槽走本来就会变长（弯曲），实测有病态区域级的对会 +10~15% 属正常，
+        # 故只拦 2 倍以上的灾难情形。
+        if changed_log:
+            m_now = (((labels[eu[:, 0]] == a) & (labels[eu[:, 1]] == b)) |
+                     ((labels[eu[:, 0]] == b) & (labels[eu[:, 1]] == a)))
+            b1 = int(m_now.sum())
+            if b1 > 2 * b0 + 20:
+                for v, old in changed_log:
+                    labels[v] = old
+            else:
+                n_refined += len(changed_log)
+    if n_refined:
+        print(f"[缝吸附] 凹槽切缝调整 {n_refined} 个顶点（{len(pairs)} 对相邻类）")
+    return labels
+
+
 def weld_mesh_vertices(verts: np.ndarray, faces: np.ndarray,
                        extras: tuple = (), decimals: int = 7):
     """按坐标焊接重复顶点（STL 等格式每个三角面自带 3 个独立顶点）。
@@ -907,7 +1085,7 @@ def fill_label_holes(vertex_labels: np.ndarray, faces: np.ndarray,
 
 def predict_single(file_path: str, jaw_type: str = "lower",
                    model=None, device=None, output_dir: str = None,
-                   export_mode: str = "split"):
+                   export_mode: str = "split", seam_refine: bool = True):
     """单个文件端到端推理：mesh → 预处理 → 推理 → 后处理 → 导出。
 
     参数:
@@ -989,6 +1167,10 @@ def predict_single(file_path: str, jaw_type: str = "lower",
         vertex_labels = fill_label_holes(vertex_labels, faces_w)
         vertex_labels = filter_vertex_components(
             vertex_labels, faces_w, min_frac=0.02, verts=verts_w)
+        # 凹槽吸附切缝（2026-10-03）：切分前把相邻类交界贴合到 mesh 凹槽上
+        if seam_refine:
+            vertex_labels = refine_seams_by_crease(
+                vertex_labels, verts_norm_w, faces_w)
         vertex_labels = fill_label_holes(vertex_labels, faces_w, iterations=3)
         n1 = int((vertex_labels == 0).sum())
         if n1 < n0:
@@ -1043,6 +1225,7 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
                             smooth_iters: int = 2,
                             propagate_mode: str = "trilinear",
                             trilinear_blur: float = 0.7,
+                            seam_refine: bool = True,
                             index_mapping: str = "floor",
                             protect_thin: bool = True,
                             thin_free: float = 2.5,
@@ -1233,6 +1416,13 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
     if smooth_iters > 0:
         vertex_labels = smooth_vertex_labels(
             vertex_labels, faces_orig, iterations=smooth_iters)
+
+    # ── 4.2 凹槽吸附切缝（2026-10-03）────────────────────
+    # 牙缝凹槽在体素化后消失、模型盲猜缝位置 ±1 体素；把相邻类交界的缝
+    # 用 mesh 自身凹槽重新切（凹槽为分水岭），治切分导出的错位/台阶/碎条
+    if seam_refine:
+        vertex_labels = refine_seams_by_crease(
+            vertex_labels, verts_norm, faces_orig)
 
     # ── 4.5 补漏涂（2026-10）──────────────────────────────
     # 模型漏涂在表面上是成片的 0 顶点（牙龈缘/牙根尤甚）。同类邻居
