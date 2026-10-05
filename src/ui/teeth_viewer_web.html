@@ -1155,6 +1155,27 @@ body {
 
         <div style="border-top:1px solid rgba(26,94,58,0.15); margin:8px 0;"></div>
 
+        <!-- 预处理查看 / 切割预览（2026-10-05 新增，原按钮不动） -->
+        <input type="file" id="preprocInput" accept=".obj,.ply,.stl" style="position:fixed;left:-9999px;top:-9999px;opacity:0;">
+
+        <div class="quick-action-btn" onclick="pickPreprocFile('preprocess')" style="margin-bottom:8px;">
+          <span class="qa-icon">🧪</span>
+          <div class="qa-text">
+            <div class="qa-title">查看预处理</div>
+            <div class="qa-desc">归一化网格 + 128³ 体素（模型真实输入）</div>
+          </div>
+        </div>
+
+        <div class="quick-action-btn" onclick="pickPreprocFile('cut')" style="margin-bottom:8px;">
+          <span class="qa-icon">✂️</span>
+          <div class="qa-text">
+            <div class="qa-title">切割预览（12.stl 式）</div>
+            <div class="qa-desc">切掉牙龈下方 → 牙冠域，含下载</div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid rgba(26,94,58,0.15); margin:8px 0;"></div>
+
         <div id="localDropZone" class="drop-zone-enhanced" style="padding:14px;">
           <span class="drop-icon" style="font-size:20px;">📂</span>
           <span class="drop-text" style="font-size:12px;">或拖拽 .obj / .ply / .stl 文件到此处</span>
@@ -1375,6 +1396,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
    ══════════════════════════════════════════════════════ */
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
+// 视口背景：深绿（2026-10-05）
+scene.background = new THREE.Color('#1e4a34');
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({
@@ -1516,6 +1539,15 @@ function clearModel() {
     }
     scene.remove(currentMesh);
     currentMesh = null;
+  }
+  // 附加视角对象（预处理体素点云等）一并清理（2026-10-05）
+  if (window.__auxView) {
+    window.__auxView.forEach(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+      scene.remove(o);
+    });
+    window.__auxView = null;
   }
   document.getElementById('statVertices').textContent = '—';
   document.getElementById('statFaces').textContent = '—';
@@ -2785,6 +2817,180 @@ document.getElementById('localObjInput').addEventListener('change', async (e) =>
   if (!file) return;
   await loadLocalMesh(file);
 });
+
+/* ══════════ 预处理查看 / 切割预览（2026-10-05 新增） ══════════
+   与原有按钮完全独立；支持【查看预处理 → 切割】连续操作同一文件 */
+let preprocFile = null;
+let preprocAction = 'preprocess';
+
+function pickPreprocFile(action) {
+  preprocAction = action;
+  // “查看预处理 → 切割”链：切割时复用上次所选文件，无需重新选
+  if (action === 'cut' && preprocFile) {
+    runPreprocAction();
+    return;
+  }
+  document.getElementById('preprocInput').click();
+}
+window.pickPreprocFile = pickPreprocFile;
+
+document.getElementById('preprocInput').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  preprocFile = f;
+  runPreprocAction();
+});
+
+async function runPreprocAction() {
+  const file = preprocFile;
+  const action = preprocAction;
+  if (!file) return;
+  const overlay = document.getElementById('loadingOverlay');
+  const loadingText = document.getElementById('loadingText');
+  const loadingTitle = document.getElementById('loadingTitle');
+  try {
+    if (!serverConnected || !serverBase) {
+      showToast('🔄 正在尝试连接服务器…', 1500);
+      await connectServer();
+      if (!serverConnected || !serverBase) {
+        showToast('⚠️ 无法连接服务器，请检查服务器是否运行', 3000, true);
+        return;
+      }
+    }
+    const jaw = document.getElementById('jawType').value;
+    loadingTitle.textContent = action === 'cut' ? '✂️ 切割预览' : '🧪 预处理查看';
+    loadingText.textContent = `${file.name} → 服务器处理中…`;
+    overlay.classList.add('active');
+
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('jaw_type', jaw);
+    const url = serverBase + (action === 'cut' ? '/cut-preview' : '/preprocess-view');
+    const resp = await fetch(url, { method: 'POST', body: fd });
+    const result = await resp.json();
+    console.log('[预处理查看] 服务器返回:', result);
+    if (result.code !== 0) {
+      showToast('❌ ' + result.msg, 3500, true);
+      return;
+    }
+    if (action === 'cut') renderCutView(result, file);
+    else renderPreprocView(result, file);
+  } catch (err) {
+    console.error('[预处理查看] 错误:', err);
+    showToast('❌ 请求失败：' + err.message, 3500, true);
+  } finally {
+    overlay.classList.remove('active');
+  }
+}
+
+function _buildGeomSimple(verts, faces) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(verts.length * 3);
+  for (let i = 0; i < verts.length; i++) {
+    positions[i * 3] = verts[i][0];
+    positions[i * 3 + 1] = verts[i][1];
+    positions[i * 3 + 2] = verts[i][2];
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const index = new Uint32Array(faces.length * 3);
+  for (let i = 0; i < faces.length; i++) {
+    index[i * 3] = faces[i][0];
+    index[i * 3 + 1] = faces[i][1];
+    index[i * 3 + 2] = faces[i][2];
+  }
+  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/* 预处理查看：归一化网格（半透明）+ 体素点云（绿） */
+function renderPreprocView(data, file) {
+  clearModel();
+  document.getElementById('watermark').style.display = 'none';
+  const geometry = _buildGeomSimple(data.verts, data.faces);
+  const material = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#cfe8d6'), roughness: 0.9, metalness: 0.0,
+    transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox;
+  const center = new THREE.Vector3(
+    (box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
+  modelCenter.copy(center);
+  modelSize = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, 0.1);
+  mesh.position.set(-center.x, -center.y, -center.z);
+
+  // 体素点云（线性索引 → i,j,k → 世界坐标）
+  const GRID = 128;
+  const lin = data.voxel_lin, pitch = data.pitch, mb = data.min_bound;
+  const pos = new Float32Array(lin.length * 3);
+  for (let n = 0; n < lin.length; n++) {
+    const v = lin[n];
+    const i = Math.floor(v / (GRID * GRID));
+    const j = Math.floor(v / GRID) % GRID;
+    const k = v % GRID;
+    pos[n * 3] = mb + (i + 0.5) * pitch;
+    pos[n * 3 + 1] = mb + (j + 0.5) * pitch;
+    pos[n * 3 + 2] = mb + (k + 0.5) * pitch;
+  }
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pmat = new THREE.PointsMaterial({
+    color: new THREE.Color('#3ddc84'), size: pitch * 1.15, sizeAttenuation: true,
+  });
+  const points = new THREE.Points(pgeo, pmat);
+  points.position.copy(mesh.position);
+
+  scene.add(mesh);
+  currentMesh = mesh;
+  window.__auxView = [points];
+  scene.add(points);
+  resetView();
+
+  document.getElementById('statVertices').textContent = fmt(data.verts.length);
+  document.getElementById('statFaces').textContent = fmt(data.faces.length);
+  document.getElementById('statTeeth').textContent = `${fmt(data.n_voxels)} 体素`;
+  const fileInfoEl = document.getElementById('localFileInfo');
+  fileInfoEl.style.display = 'block';
+  document.getElementById('localFileName').textContent =
+    `🧪 ${file.name} · 体素 ${fmt(data.n_voxels)} · 前景占比 ${(data.fg_ratio * 100).toFixed(2)}%`;
+  showToast(`🧪 预处理查看完成 · 体素 ${fmt(data.n_voxels)} · 前景 ${(data.fg_ratio * 100).toFixed(2)}%`, 2600);
+}
+
+/* 切割预览：切割后网格（实色）+ 下载链接 */
+function renderCutView(data, file) {
+  clearModel();
+  document.getElementById('watermark').style.display = 'none';
+  const geometry = _buildGeomSimple(data.verts, data.faces);
+  const material = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#e8b45c'), roughness: 0.5, metalness: 0.05,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox;
+  const center = new THREE.Vector3(
+    (box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
+  modelCenter.copy(center);
+  modelSize = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, 0.1);
+  mesh.position.set(-center.x, -center.y, -center.z);
+  scene.add(mesh);
+  currentMesh = mesh;
+  resetView();
+
+  document.getElementById('statVertices').textContent = fmt(data.verts.length);
+  document.getElementById('statFaces').textContent = fmt(data.faces.length);
+  document.getElementById('statTeeth').textContent = '—';
+  const safeName = file.name.replace(/[<>&"]/g, '');
+  const fileInfoEl = document.getElementById('localFileInfo');
+  fileInfoEl.style.display = 'block';
+  document.getElementById('localFileName').innerHTML =
+    `✂️ ${safeName} · ${data.msg} · <a href="${serverBase}${data.download_url}" target="_blank" ` +
+    `style="color:#ffffff;background:#1a5e3a;padding:1px 8px;border-radius:8px;text-decoration:none;">⬇ 下载切割结果</a>`;
+  showToast(`✂️ 切割完成 · 保留 ${(data.kept_frac * 100).toFixed(0)}% 顶点 · ${data.anchor}`, 3000);
+}
 
 // 本地拖拽上传
 (function initLocalDropZone() {
