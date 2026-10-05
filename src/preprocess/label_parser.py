@@ -223,8 +223,13 @@ def voxelize_by_nearest_vertex(verts, raw_labels, fdi_map, grid_size=GRID_SIZE, 
 
 
 def parse_labels(verts, faces, json_path, grid_size=GRID_SIZE, jaw="lower",
-                 max_dist_pitches=None, rule="nearest"):
-    """rule='nearest'：最近顶点归属（v3，默认）；rule='firstwin'：旧先到先得（A/B 对照）。"""
+                 max_dist_pitches=None, rule="nearest", raw_labels=None):
+    """rule='nearest'：最近顶点归属（v3，默认）；rule='firstwin'：旧先到先得（A/B 对照）。
+
+    raw_labels: 可选的逐顶点 FDI 数组（如切割后的子集标注）——提供时直接使用，
+                不再读 json_path（长度需与 verts 一致）。切割管线用此参数避免
+                临时写盘。
+    """
     if grid_size != GRID_SIZE:
         raise ValueError(f"当前项目固定使用 {GRID_SIZE}^3。")
 
@@ -237,16 +242,19 @@ def parse_labels(verts, faces, json_path, grid_size=GRID_SIZE, jaw="lower",
     mesh_min, mesh_max = verts.min(axis=0), verts.max(axis=0)
     print(f"Mesh 范围: min={mesh_min}, max={mesh_max}")
 
-    if not os.path.isfile(json_path):
-        raise FileNotFoundError(f"JSON 文件不存在: {json_path}")
+    if raw_labels is None:
+        if not os.path.isfile(json_path):
+            raise FileNotFoundError(f"JSON 文件不存在: {json_path}")
 
-    with open(json_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+        with open(json_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
 
-    if "labels" not in data:
-        raise KeyError(f"JSON 中没有找到 'labels' 字段: {json_path}")
+        if "labels" not in data:
+            raise KeyError(f"JSON 中没有找到 'labels' 字段: {json_path}")
 
-    raw_labels = np.asarray(data["labels"], dtype=np.int64)
+        raw_labels = np.asarray(data["labels"], dtype=np.int64)
+    else:
+        raw_labels = np.asarray(raw_labels, dtype=np.int64)
 
     # 🔴 智齿 38/48 当背景忽略，避免 ValueError
     raw_labels = np.where(np.isin(raw_labels, [38, 48]), 0, raw_labels)

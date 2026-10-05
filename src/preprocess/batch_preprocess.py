@@ -31,18 +31,41 @@ from utils.paths import (
 
 
 def _process_one(task):
-    """处理单个 .obj 文件。返回 (base_name, ok, message, elapsed)。"""
-    obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches, rule = task
+    """处理单个 .obj 文件（默认先做牙冠域切割，再归一化/体素化/生成标签）。
+
+    切割（2026-10-05 集成）：用同名标注锚定，在最低牙齿顶点下方切掉牙龈/封底，
+    输出 12.stl 式牙冠域对象；标注子集化后直接传给 parse_labels，不落临时文件。
+    切割失败（标注异常等）视为该例失败，避免混入与其余病例不同形态的数据。
+    返回 (base_name, ok, message, elapsed)。
+    """
+    (obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches, rule,
+     trim_crown) = task
     base_name = os.path.splitext(os.path.basename(obj_path))[0]
 
     t0 = time.time()
     try:
+        import json as _json
+
         from preprocess.mesh_loader import load_mesh_as_arrays
         from preprocess.normalization import normalize_and_align
         from preprocess.voxelizer import voxelize
         from preprocess.label_parser import parse_labels
+        from preprocess.synth_crown_only import trim_crown_only
 
         verts, faces = load_mesh_as_arrays(obj_path)
+
+        labels_cut = None
+        trim_note = "未切割"
+        if trim_crown:
+            if not os.path.exists(json_path):
+                trim_note = "未切割(无JSON)"
+            else:
+                with open(json_path, "r", encoding="utf-8") as fh:
+                    raw_labels = np.asarray(_json.load(fh)["labels"], dtype=np.int64)
+                verts, faces, labels_cut, _used, tinfo = trim_crown_only(
+                    verts, faces, raw_labels)
+                trim_note = f"切割保留{tinfo['frac']:.0%}"
+
         verts, faces = normalize_and_align(verts, faces, jaw=jaw)
 
         # voxel 独立生成（推理时也能复现）
@@ -50,15 +73,16 @@ def _process_one(task):
         np.save(voxel_out, voxel_array)
 
         if not os.path.exists(json_path):
-            return base_name, True, "无 JSON，跳过 label", time.time() - t0
+            return base_name, True, f"无 JSON，跳过 label ({trim_note})", time.time() - t0
 
         label_array = parse_labels(verts, faces, json_path, grid_size=128, jaw=jaw,
-                                   max_dist_pitches=max_dist_pitches, rule=rule)
+                                   max_dist_pitches=max_dist_pitches, rule=rule,
+                                   raw_labels=labels_cut)
         np.save(label_out, label_array)
 
         vox_ratio = (voxel_array > 0).mean()
         lab_ratio = (label_array > 0).mean()
-        msg = f"voxel={vox_ratio:.3f} label={lab_ratio:.3f}"
+        msg = f"voxel={vox_ratio:.3f} label={lab_ratio:.3f} ({trim_note})"
         return base_name, True, msg, time.time() - t0
 
     except Exception as e:
@@ -66,7 +90,8 @@ def _process_one(task):
 
 
 def batch_preprocess(jaw: str = "lower", workers: int = 7,
-                     max_dist_pitches: float = None, rule: str = "nearest") -> None:
+                     max_dist_pitches: float = None, rule: str = "nearest",
+                     trim_crown: bool = True) -> None:
     if jaw not in ("lower", "upper"):
         raise ValueError(f"jaw 必须是 'lower' 或 'upper'，收到 '{jaw}'。")
 
@@ -77,6 +102,7 @@ def batch_preprocess(jaw: str = "lower", workers: int = 7,
 
     print("=" * 60)
     print(f"🚀 并行批量处理 [{jaw.upper()}]  workers={workers}")
+    print(f"   牙冠域切割: {'开（12.stl 式，标注锚定）' if trim_crown else '关'}")
     print(f"   raw_dir  = {raw_dir}")
     print(f"   anno_dir = {anno_dir}")
     print(f"   out_dir  = {TRAIN_PROCESSED_DIR}")
@@ -96,7 +122,8 @@ def batch_preprocess(jaw: str = "lower", workers: int = 7,
         json_path = os.path.join(anno_dir, f"{base_name}.json")
         voxel_out = os.path.join(TRAIN_PROCESSED_DIR, f"{base_name}_voxel.npy")
         label_out = os.path.join(TRAIN_PROCESSED_DIR, f"{base_name}_label.npy")
-        tasks.append((obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches, rule))
+        tasks.append((obj_path, json_path, voxel_out, label_out, jaw,
+                      max_dist_pitches, rule, trim_crown))
 
     success, fail = 0, 0
     t0 = time.time()
@@ -133,7 +160,10 @@ if __name__ == "__main__":
                         help="标签壳厚度（PITCH 单位），默认用 label_parser 的 1.2；旧版为 2.5")
     parser.add_argument("--rule", type=str, default="nearest", choices=["nearest", "firstwin"],
                         help="归属规则：nearest=最近顶点(v3, 默认)；firstwin=旧先到先得(A/B)")
+    parser.add_argument("--no-trim-crown", action="store_true",
+                        help="关闭牙冠域切割（默认开启：预处理时先切成 12.stl 式牙冠域）")
     args = parser.parse_args()
 
     batch_preprocess(jaw=args.jaw, workers=args.workers,
-                     max_dist_pitches=args.max_dist_pitch, rule=args.rule)
+                     max_dist_pitches=args.max_dist_pitch, rule=args.rule,
+                     trim_crown=not args.no_trim_crown)
