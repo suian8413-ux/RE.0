@@ -415,7 +415,19 @@ def postprocess_pipeline(
     if use_voxel_mask:
         pred = restrict_to_voxel(pred, voxel)
 
-    # Step 2: 形态学清理 + 连通域过滤
+    # Step 2a: 网格距离过滤（防幻觉主防线）——**必须先于 keep_largest 跑一次**。
+    # 2026-10-06 实测 bug：幻觉块（如 class 4 在空域里的 103 万体素）常常是该类
+    # 的最大连通域，先 keep_largest 会把该类真正贴在牙面上的小连通域（FDI 34
+    # 的 911 体素）当作"非最大"删掉，随后 Step 4 再把幻觉块清空 → 整颗牙消失
+    # （模型其实把 34 判对了 96%，UI 上表现为"完美地漏了一颗牙"）。
+    # 距离过滤只对前景体素做 KDTree 查询，先跑一次后 Step 4 的查询量只剩几千点，
+    # 总开销基本不变；闭运算/回缩也因此不再被百万级幻觉块干扰。
+    if verts_norm is not None and keep_largest:
+        pred = restrict_by_mesh_distance(
+            pred, verts_norm, max_distance=max_mesh_distance
+        )
+
+    # Step 2b: 形态学清理 + 连通域过滤
     pred = clean_prediction(
         pred,
         close_iterations=close_iterations,
