@@ -26,10 +26,11 @@ for _p in (_PROJECT_ROOT, _SRC_DIR):
         sys.path.insert(0, _p)
 
 from utils.paths import (ANNOTATIONS_LOWER_DIR, ANNOTATIONS_UPPER_DIR,
-                         OUTPUT_DIR, SRC_DIR)
+                         OUTPUT_DIR, SRC_DIR, find_annotation)
 from inference.predictor import (predict_single, predict_single_enhanced,
                                  load_model, preprocess_mesh, run_inference,
-                                 weld_mesh_vertices)
+                                 weld_mesh_vertices, CrownInputError,
+                                 MissingCrownAnchorError)
 from preprocess.voxelizer import GRID_SIZE, MIN_BOUND, PITCH, voxelize
 from preprocess.mesh_loader import load_mesh_as_arrays
 from preprocess.normalization import normalize_and_align
@@ -45,6 +46,14 @@ app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # 200 MB
 # 全局模型（启动时预加载）
 _model = None
 _device = None
+
+# 无同名标注 → 无法锚定牙冠域切面时的提示（2026-10-06：新模型下"不切割"不再产垃圾，
+# 改为放行 + 显眼警告；用户勾选「此文件无牙龈」可静默）。
+# 实测：新模型切割域逐类 Dice 0.869，未切割域 0.425~0.540。
+NO_CUT_WARNING = ("未做牙冠域切割（找不到同名标注，无法锚定切面）。"
+                  "若这是带牙龈的临床扫描，准确率会明显下降"
+                  "（实测逐类 Dice 0.43~0.54，有标注时 0.87）。"
+                  "若该文件本身无牙龈（牙模/牙冠域对象），可勾选「此文件无牙龈」跳过本提示。")
 
 
 def get_model():
@@ -116,17 +125,27 @@ def segment():
     tmp_dir = tempfile.mkdtemp(prefix="teeth_upload_")
     tmp_path = os.path.join(tmp_dir, f"input{ext}")
     file.save(tmp_path)
+    # 原始文件名必须留着：牙冠域切割的锚点靠它找同名标注 JSON
+    upload_name = os.path.basename(file.filename)
+    # 用户声明"此文件无牙龈"（牙模/已是牙冠域）→ 无标注时静默，不报警告
+    assume_crown = request.form.get("assume_crown", "0") in ("1", "true", "True")
 
     try:
         model, device = get_model()
 
-        # 推理
+        # 推理（无同名标注时放行但不切割，见 NO_CUT_WARNING）
+        cut_meta = {}
         results = predict_single(
             file_path=tmp_path,
             jaw_type=jaw_type,
             model=model,
             device=device,
+            base_name=upload_name,
+            on_missing_anchor="pass",
+            meta_out=cut_meta,
         )
+        if not cut_meta.get("applied") and not assume_crown:
+            cut_meta["warning"] = NO_CUT_WARNING
 
         if not results:
             return jsonify({
@@ -149,12 +168,24 @@ def segment():
                 "glb_url": glb_url,
             })
 
+        msg = f"分割完成，共 {len(teeth)} 颗牙齿"
+        if cut_meta.get("warning"):
+            msg += " · ⚠ " + cut_meta["warning"]
         return jsonify({
             "code": 0,
             "teeth": teeth,
             "sample_name": sample_name,
-            "msg": f"分割完成，共 {len(teeth)} 颗牙齿",
+            "cut": cut_meta,
+            "msg": msg,
         })
+
+    except MissingCrownAnchorError as e:
+        # 缺同名标注：模型只在切割域上训练过，明确失败而不是静默产出垃圾
+        return jsonify({"code": 1, "reason": "no_annotation", "msg": str(e)}), 400
+
+    except CrownInputError as e:
+        # 切割异常（标注长度不匹配 / 保留比例越界）
+        return jsonify({"code": 1, "reason": "cut_failed", "msg": str(e)}), 422
 
     except Exception as e:
         import traceback
@@ -209,17 +240,26 @@ def segment_enhanced():
     tmp_dir = tempfile.mkdtemp(prefix="teeth_upload_")
     tmp_path = os.path.join(tmp_dir, f"input{ext}")
     file.save(tmp_path)
+    # 原始文件名必须留着：牙冠域切割的锚点靠它找同名标注 JSON
+    upload_name = os.path.basename(file.filename)
+    # 用户声明"此文件无牙龈"（牙模/已是牙冠域）→ 无标注时静默，不报警告
+    assume_crown = request.form.get("assume_crown", "0") in ("1", "true", "True")
 
     try:
         model, device = get_model()
 
-        # 增强版推理
+        # 增强版推理（无同名标注时放行但不切割，见 NO_CUT_WARNING）
         result = predict_single_enhanced(
             file_path=tmp_path,
             jaw_type=jaw_type,
             model=model,
             device=device,
+            base_name=upload_name,
+            on_missing_anchor="pass",
         )
+        cut_meta = dict(result.get('cut') or {})
+        if not cut_meta.get("applied") and not assume_crown:
+            cut_meta["warning"] = NO_CUT_WARNING
 
         if not result['teeth_info']:
             return jsonify({
@@ -235,8 +275,17 @@ def segment_enhanced():
             "faces": result['faces_orig'].tolist(),
             "vertex_labels": result['vertex_labels'].tolist(),
             "teeth_info": result['teeth_info'],
+            "cut": cut_meta,
             "msg": f"增强分割完成，共 {len(result['teeth_info'])} 颗牙齿",
         })
+
+    except MissingCrownAnchorError as e:
+        # 缺同名标注：模型只在切割域上训练过，明确失败而不是静默产出垃圾
+        return jsonify({"code": 1, "reason": "no_annotation", "msg": str(e)}), 400
+
+    except CrownInputError as e:
+        # 切割异常（标注长度不匹配 / 保留比例越界）
+        return jsonify({"code": 1, "reason": "cut_failed", "msg": str(e)}), 422
 
     except Exception as e:
         import traceback
@@ -378,7 +427,9 @@ def preprocess_view():
                         remap[used] = np.arange(len(used))
                         normed_verts = vn_u[used]
                         faces = remap[faces_uncut[keep_f]]
-                        cut_note = f"牙冠域切割·模型锚定（保留 {keep_v.mean():.0%}）"
+                        # 2026-10-06 实测：未切割输入上模型预测不可靠，该锚点偏 3.5~15mm
+                        cut_note = (f"牙冠域切割·模型锚定（保留 {keep_v.mean():.0%}）"
+                                    f" · 警告：模型锚点实测偏 3.5~15mm，仅供参考")
                     else:
                         cut_note = "未切割（模型锚定异常）"
                 else:
@@ -424,10 +475,8 @@ CUT_MARGIN_PITCH = 0.015
 
 
 def _find_annotation(base_name, jaw_type):
-    """训练样例 QC：按文件名到标注目录找同名 JSON。"""
-    d = ANNOTATIONS_LOWER_DIR if jaw_type == "lower" else ANNOTATIONS_UPPER_DIR
-    p = os.path.join(d, base_name + ".json")
-    return p if os.path.isfile(p) else None
+    """训练样例 QC：按文件名到标注目录找同名 JSON（共享 helper，2026-10-06 下沉）。"""
+    return find_annotation(base_name, jaw_type)
 
 
 def _write_obj(path, verts, faces):
@@ -476,7 +525,8 @@ def cut_preview():
             if len(fgi) == 0:
                 return jsonify({"code": 1, "msg": "模型未检出牙齿，无法锚定切割"}), 400
             z_low = float(MIN_BOUND[2]) + (float(fgi[:, 2].min()) + 0.5) * float(PITCH)
-            anchor = "模型预测锚定"
+            # 2026-10-06 实测：未切割输入上模型预测不可靠，该锚点偏 3.5~15mm
+            anchor = "模型预测锚定（警告：锚点实测偏 3.5~15mm，仅供参考）"
 
         z_cut = z_low - CUT_MARGIN_PITCH
         keep_v = vnw[:, 2] >= z_cut

@@ -8,6 +8,7 @@
       src.preprocess.voxelizer, src.train.model, src.utils.paths
 """
 
+import json
 import os
 import sys
 import numpy as np
@@ -24,9 +25,10 @@ for _p in (_PROJECT_ROOT, _SRC_DIR):
     if _p and _p not in sys.path:
         sys.path.insert(0, _p)
 
-from utils.paths import FINETUNED_DIR, OUTPUT_DIR
+from utils.paths import FINETUNED_DIR, OUTPUT_DIR, find_annotation
 from preprocess.mesh_loader import load_mesh_as_arrays
 from preprocess.normalization import normalize_and_align
+from preprocess.synth_crown_only import trim_crown_only
 from preprocess.voxelizer import voxelize
 from train.model import UNet3D
 from inference.postprocess import postprocess_pipeline, restrict_by_class_anchors
@@ -51,6 +53,14 @@ FDI_MAP_UPPER = {
 
 # morphological 结构元
 _CUBE3 = np.ones((3, 3, 3), dtype=bool)
+
+# 顶点级后处理的默认概率场平滑宽度（体素单位）。
+# 2026-10-06 在新（牙冠域）模型上重标定，0.7 → 1.2：
+#   01343APK 误涂 52.4% → 36.7%（漏涂 0.0% → 0.5%）
+#   013H3Y8H 误涂 38.0% → 27.6%（漏涂 0.3% → 1.3%）
+#   错类率与连通片数不变；erode 路线出局（1.0 不如它，1.5 漏涂飙到 21%）。
+# 标定脚本: scripts/calibrate_crown_postprocess.py
+DEFAULT_TRILINEAR_BLUR = 1.2
 
 
 # ══════════════════════════════════════════════════════════
@@ -110,6 +120,37 @@ def preprocess_mesh(file_path: str, jaw_type: str = "lower"):
     verts_orig, faces_orig = load_mesh_as_arrays(file_path)
 
     # 归一化前记录参数（用于逆变换）
+    norm_params = _legacy_norm_params(verts_orig)
+
+    # 用正式的 normalize_and_align 处理
+    verts_norm, faces_norm = normalize_and_align(verts_orig, faces_orig, jaw=jaw_type)
+
+    # 体素化
+    voxel_array = voxelize(verts_norm, faces_norm, grid_size=GRID_SIZE)
+
+    return voxel_array, verts_orig, faces_orig, norm_params, verts_norm
+
+
+# ══════════════════════════════════════════════════════════
+#  牙冠域切割输入（与训练同口径，2026-10-06）
+# ══════════════════════════════════════════════════════════
+
+class CrownInputError(Exception):
+    """推理输入无法按训练口径准备（缺标注 / 切割异常）。"""
+
+
+class MissingCrownAnchorError(CrownInputError):
+    """输入没有同名标注 JSON，无法锚定牙冠域切割面。"""
+
+
+def _legacy_norm_params(verts_orig):
+    """旧版 mc 导出用的归一化逆变换参数（手工复刻）。
+
+    2026-10-06 从 preprocess_mesh 原地抽出，供切割后的 mc 对照分支复用。
+    ⚠ 已知与 normalize_and_align 实际变换不一致：缺 y/z 符号翻转
+    （normalization.py:105-109）与 clip（:120，且 clip 不可逆）。
+    仅 legacy mc 分支使用，split / enhanced 链路不依赖它。
+    """
     keep_mask_temp = _detect_base_plane_simple(verts_orig)
     tooth_verts_temp = verts_orig[keep_mask_temp]
     center = (tooth_verts_temp.min(axis=0) + tooth_verts_temp.max(axis=0)) / 2.0
@@ -127,19 +168,93 @@ def preprocess_mesh(file_path: str, jaw_type: str = "lower"):
     longest_edge = tooth_sizes.max()
     scale = 2.0 / longest_edge
 
-    norm_params = {
+    return {
         "center": center,
         "rotation": rotation,       # 正变换: verts @ rotation.T
         "scale": scale,             # 正变换: * scale
     }
 
-    # 用正式的 normalize_and_align 处理
-    verts_norm, faces_norm = normalize_and_align(verts_orig, faces_orig, jaw=jaw_type)
 
-    # 体素化
+def base_name_of(path_or_name: str) -> str:
+    """从文件路径/文件名推样本基名（去扩展名与 _lower/_upper 后缀）。"""
+    base = os.path.splitext(os.path.basename(str(path_or_name)))[0]
+    for suf in (".obj", ".stl", ".ply", "_lower", "_upper"):
+        base = base.replace(suf, "")
+    return base
+
+
+def prepare_crown_input(file_path: str, jaw_type: str = "lower",
+                        base_name: str = None,
+                        on_missing_anchor: str = "error"):
+    """与训练**完全同口径**的推理输入：牙冠域切割 → 归一化 → 体素化。
+
+    训练侧唯一定义处 batch_preprocess._process_one:
+        load → trim_crown_only(原始空间) → normalize_and_align → voxelize
+
+    2026-10-06：新权重在「切割域」上训练（验证样本逐类 Dice 0.79），
+    而旧推理口径不切割（0.18~0.27），且切割发生在归一化之前会改变
+    PCA 主轴与缩放系数——不是多几层牙龈，是另一个坐标系。故推理端补齐。
+
+    锚点：同名标注 JSON（data/annotations/{jaw}/<base>.json）里的牙齿顶点，
+    由 trim_crown_only 在原始坐标空间定位切面（margin 0.5mm，与训练一致）。
+    无标注时无法可靠锚定（实测模型锚定偏 3.5~15mm、常数切面样本间极差 15mm），
+    默认直接报错而不是静默产出垃圾。
+
+    参数:
+        file_path: .obj / .stl / .ply
+        jaw_type: 'lower' | 'upper'
+        base_name: 样本基名（找同名标注用）；None 则从 file_path 推导
+        on_missing_anchor: 'error'（默认）| 'pass'（不切割，退回旧口径；
+                           供"已是牙冠域"的无标注牙模或对照实验临时使用）
+
+    返回:
+        voxel_array (128³ uint8), verts_cut, faces_cut, verts_norm, cut_info
+        cut_info: dict(applied, anchor, kept_frac, base_name, nv_in, nv_out)
+    """
+    if on_missing_anchor not in ("error", "pass"):
+        raise ValueError(f"on_missing_anchor 必须是 'error'/'pass'，收到 {on_missing_anchor!r}")
+
+    name = base_name or os.path.basename(file_path)
+
+    # 先查锚点再读网格：缺标注是"快失败"，不该等加载完几十万顶点的网格才报
+    anno_path = find_annotation(name, jaw_type)
+    if anno_path is None and on_missing_anchor == "error":
+        raise MissingCrownAnchorError(
+            f"找不到与「{os.path.basename(name)}」同名的标注 JSON，"
+            f"无法锚定牙冠域切割面（模型只在切割域上训练过）。"
+            f"请把该样本的标注放到 data/annotations/{jaw_type}/ 下同名存放。"
+        )
+
+    verts, faces = load_mesh_as_arrays(file_path)
+    cut_info = {
+        "applied": False, "anchor": None, "kept_frac": 1.0,
+        "base_name": base_name_of(name), "nv_in": int(len(verts)),
+        "nv_out": int(len(verts)), "nf_in": int(len(faces)),
+        "nf_out": int(len(faces)),
+    }
+
+    if anno_path is None:
+        print(f"[切割] 无同名标注（{os.path.basename(name)}），按未切割旧口径继续")
+        verts_cut, faces_cut = verts, faces
+    else:
+        with open(anno_path, "r", encoding="utf-8") as f:
+            raw_labels = np.asarray(json.load(f)["labels"], dtype=np.int64)
+        try:
+            verts_cut, faces_cut, _lab, _used, info = trim_crown_only(
+                verts, faces, raw_labels)
+        except ValueError as ex:
+            raise CrownInputError(
+                f"牙冠域切割失败（{os.path.basename(anno_path)}）: {ex}") from ex
+        cut_info.update(applied=True, anchor=os.path.basename(anno_path),
+                        kept_frac=float(info["frac"]), nv_out=int(len(verts_cut)),
+                        nf_out=int(info["nf_out"]))
+        print(f"[切割] 标注锚定 {os.path.basename(anno_path)}："
+              f"顶点 {len(verts):,} → {len(verts_cut):,}（保留 {info['frac']:.0%}）")
+
+    verts_norm, faces_norm = normalize_and_align(verts_cut, faces_cut, jaw=jaw_type)
+    verts_norm = np.asarray(verts_norm, dtype=np.float64)
     voxel_array = voxelize(verts_norm, faces_norm, grid_size=GRID_SIZE)
-
-    return voxel_array, verts_orig, faces_orig, norm_params, verts_norm
+    return voxel_array, verts_cut, faces_cut, verts_norm, cut_info
 
 
 def _detect_base_plane_simple(verts, dist_thresh_ratio=0.02, n_iterations=50, seed=42):
@@ -1085,7 +1200,9 @@ def fill_label_holes(vertex_labels: np.ndarray, faces: np.ndarray,
 
 def predict_single(file_path: str, jaw_type: str = "lower",
                    model=None, device=None, output_dir: str = None,
-                   export_mode: str = "split", seam_refine: bool = True):
+                   export_mode: str = "split", seam_refine: bool = True,
+                   base_name: str = None, on_missing_anchor: str = "error",
+                   meta_out: dict = None):
     """单个文件端到端推理：mesh → 预处理 → 推理 → 后处理 → 导出。
 
     参数:
@@ -1097,6 +1214,11 @@ def predict_single(file_path: str, jaw_type: str = "lower",
         export_mode: 'split'（默认，2026-10 导出改造）= 按顶点标签切分
                      原始网格导出，保留全部表面纹理/沟壑；
                      'mc' = 旧版 marching_cubes 重建（无纹理，仅作对照）
+        base_name: 样本基名（找同名标注用）；None 则从 file_path 推导
+        on_missing_anchor: 无同名标注时 'error'（默认，抛 CrownInputError）
+                     或 'pass'（不切割按旧口径继续）
+        meta_out: 传入 dict 时写入切割信息（cut_info：applied/anchor/kept_frac/
+                     nv_in/nv_out/nf_in/nf_out/base_name），供服务端回传前端
 
     返回:
         list[dict]: [{name, fdi_id, stl_path, glb_path, ...}, ...]
@@ -1108,15 +1230,16 @@ def predict_single(file_path: str, jaw_type: str = "lower",
 
     # 输出目录
     if output_dir is None:
-        base_name = os.path.splitext(os.path.basename(file_path))[0]
-        for ext in (".obj", ".stl", ".ply", "_lower", "_upper"):
-            base_name = base_name.replace(ext, "")
-        output_dir = os.path.join(OUTPUT_DIR, base_name)
+        output_dir = os.path.join(OUTPUT_DIR, base_name_of(base_name or file_path))
     os.makedirs(output_dir, exist_ok=True)
 
-    # ── 1. 预处理 ────────────────────────────────────────
+    # ── 1. 预处理（牙冠域切割 → 归一化 → 体素化，与训练同口径）──
     print(f"[预处理] 读取 {file_path} ...")
-    voxel_array, verts_orig, faces_orig, norm_params, verts_norm = preprocess_mesh(file_path, jaw_type)
+    voxel_array, verts_orig, faces_orig, verts_norm, cut_info = prepare_crown_input(
+        file_path, jaw_type, base_name=base_name,
+        on_missing_anchor=on_missing_anchor)
+    if meta_out is not None:
+        meta_out.update(cut_info)
     fg_ratio = (voxel_array > 0).mean()
     print(f"[预处理] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}")
 
@@ -1160,7 +1283,8 @@ def predict_single(file_path: str, jaw_type: str = "lower",
 
         # 2026-10-03：切分缝改用三线性概率传播（亚体素平滑、缝更居中，
         # 见 propagate_probs_trilinear 标定）
-        vertex_labels = propagate_probs_trilinear(verts_norm_w, probs, gate=pred)
+        vertex_labels = propagate_probs_trilinear(
+            verts_norm_w, probs, gate=pred, blur_sigma=DEFAULT_TRILINEAR_BLUR)
         # 补 -> 滤 -> 补：先补洞把根部与冠部连成整体（否则孤岛清理会把
         # 根尖当碎块删掉，根部破碎），再清真孤岛，最后补清零留下的小坑。
         n0 = int((vertex_labels == 0).sum())
@@ -1198,8 +1322,9 @@ def predict_single(file_path: str, jaw_type: str = "lower",
         if tooth_mesh_norm is None:
             continue
 
-        # 逆变换回原始坐标
-        tooth_mesh_orig = transform_to_original(tooth_mesh_norm, norm_params)
+        # 逆变换回原始坐标（旧版手工参数，见 _legacy_norm_params 的已知限制）
+        tooth_mesh_orig = transform_to_original(
+            tooth_mesh_norm, _legacy_norm_params(verts_orig))
 
         # 导出
         info = export_tooth(tooth_mesh_orig, output_dir, fdi_id)
@@ -1224,13 +1349,15 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
                             refine_pass: bool = True,
                             smooth_iters: int = 2,
                             propagate_mode: str = "trilinear",
-                            trilinear_blur: float = 0.7,
+                            trilinear_blur: float = DEFAULT_TRILINEAR_BLUR,
                             seam_refine: bool = True,
                             index_mapping: str = "floor",
                             protect_thin: bool = True,
                             thin_free: float = 2.5,
-                            end_zone: float = 0.65):
-    """增强版推理：返回原始 mesh + 顶点标签（用于高质量可视化）。
+                            end_zone: float = 0.65,
+                            base_name: str = None,
+                            on_missing_anchor: str = "error"):
+    """增强版推理：返回牙冠域 mesh + 顶点标签（用于高质量可视化）。
 
     与 predict_single 的区别：
     - 不做 marching cubes（避免锯齿），几何永远是原始 mesh
@@ -1241,8 +1368,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
     三线性概率传播）:
       run_inference(概率场)
       -> postprocess_pipeline(close=0, fill_holes=False, shrink=r, mesh 距离过滤)
-      -> [trilinear] propagate_probs_trilinear(gate=pred, blur=0.7)
-                                                        默认，2026-10-03 标定
+      -> [trilinear] propagate_probs_trilinear(gate=pred, blur=1.2)
+                                            默认，2026-10-06 牙冠域模型重标定
          [hard] propagate_label_to_mesh(index_mapping)   单点查表
          [soft] propagate_probs_to_mesh(gate=pred, σ, τ) KNN 投票
       -> filter_vertex_components(min_frac)            [1.5 顶点连通域]
@@ -1281,8 +1408,9 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         smooth_iters:    邻接投票平滑迭代（0=关闭）
         propagate_mode:  'trilinear'（默认，概率场平滑+三线性采样，2026-10-03
                          三例标定胜出）、'hard'（单体素查表）或 'soft'（KNN 投票）
-        trilinear_blur:  三线性模式的概率场平滑宽度（体素单位，默认 0.7；
-                         1.2 = 误涂优先档，误涂 10.8~13.7% 但漏涂 0.6~2.7%）
+        trilinear_blur:  三线性模式的概率场平滑宽度（体素单位）。默认取自
+                         DEFAULT_TRILINEAR_BLUR = 1.2（2026-10-06 牙冠域模型
+                         重标定：误涂 52.4/38.0% → 36.7/27.6%，漏涂 +0.5~1.3%）
         index_mapping:   硬查表索引映射 'floor'（默认，体素中心约定
                          min+(i+0.5)*pitch 的几何一致映射）或 'round'。
                          2026-10-03 薄标签模型重标定：floor 全面优于 round
@@ -1311,15 +1439,14 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
 
     # 输出目录（用于保存中间结果）
     if output_dir is None:
-        base_name = os.path.splitext(os.path.basename(file_path))[0]
-        for ext in (".obj", ".stl", ".ply", "_lower", "_upper"):
-            base_name = base_name.replace(ext, "")
-        output_dir = os.path.join(OUTPUT_DIR, base_name)
+        output_dir = os.path.join(OUTPUT_DIR, base_name_of(base_name or file_path))
     os.makedirs(output_dir, exist_ok=True)
 
-    # ── 1. 预处理 ────────────────────────────────────────
+    # ── 1. 预处理（牙冠域切割 → 归一化 → 体素化，与训练同口径）──
     print(f"[增强模式] 预处理 {file_path} ...")
-    voxel_array, verts_orig, faces_orig, norm_params, verts_norm = preprocess_mesh(file_path, jaw_type)
+    voxel_array, verts_orig, faces_orig, verts_norm, cut_info = prepare_crown_input(
+        file_path, jaw_type, base_name=base_name,
+        on_missing_anchor=on_missing_anchor)
 
     # STL 等格式顶点不共享（每面 3 个独立顶点），拓扑操作前先焊接，
     # 否则连通域/平滑会把整网格当碎块（2026-10 12.stl 全清零 bug）
@@ -1338,7 +1465,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
             'verts_orig': verts_orig,
             'faces_orig': faces_orig,
             'vertex_labels': np.zeros(len(verts_orig), dtype=np.int64),
-            'teeth_info': []
+            'teeth_info': [],
+            'cut': cut_info,
         }
 
     # ── 2. 推理（概率场）──────────────────────────────────
@@ -1459,4 +1587,5 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         'vertex_labels': vertex_labels,
         'conf': conf,
         'teeth_info': teeth_info,
+        'cut': cut_info,
     }

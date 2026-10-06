@@ -66,3 +66,40 @@ OUTPUT_DIR = os.path.join(ROOT_DIR, "output")
 # ------------------------------------------------------------------
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
+
+
+# ------------------------------------------------------------------
+# 标注查找（训练样例 QC：按文件名找同名标注 JSON）
+# ------------------------------------------------------------------
+def strip_jaw_suffix(name: str) -> str:
+    """去掉扩展名与 _lower/_upper 后缀，得到样本基名。"""
+    base = os.path.splitext(os.path.basename(str(name)))[0]
+    for suf in ("_lower", "_upper"):
+        if base.endswith(suf):
+            base = base[: -len(suf)]
+    return base
+
+
+def annotation_candidates(name: str, jaw: str = "lower"):
+    """候选标注文件名（按序去重，不含 .json 后缀）。
+
+    顺序：原 stem（训练集命名 `<id>_lower`）→ 补颌后缀（上传时不带后缀）
+    → 去后缀基名。jaw 目录本身是权威，不跨颌查找。
+    """
+    stem = os.path.splitext(os.path.basename(str(name)))[0]
+    stripped = strip_jaw_suffix(stem)
+    out = []
+    for cand in (stem, f"{stripped}_{jaw}", stripped):
+        if cand and cand not in out:
+            out.append(cand)
+    return out
+
+
+def find_annotation(name: str, jaw: str = "lower"):
+    """按样本名到标注目录找同名 JSON，找不到返回 None。"""
+    d = ANNOTATIONS_LOWER_DIR if jaw == "lower" else ANNOTATIONS_UPPER_DIR
+    for cand in annotation_candidates(name, jaw):
+        p = os.path.join(d, cand + ".json")
+        if os.path.isfile(p):
+            return p
+    return None

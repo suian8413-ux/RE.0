@@ -1131,6 +1131,13 @@ body {
           <span id="serverFileName" style="font-size:12px;color:#4a7a5a"></span>
         </div>
 
+        <!-- 无牙龈声明（2026-10-06）：勾选后无同名标注时不报"未切割"警告 -->
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#4a7a5a;cursor:pointer;user-select:none;">
+          <input type="checkbox" id="assumeCrown"
+                 style="width:15px;height:15px;cursor:pointer;accent-color:#2d7a4a;flex-shrink:0;">
+          <span>此文件无牙龈（牙模 / 已是牙冠域）</span>
+        </label>
+
         <button class="btn btn-primary btn-block" onclick="uploadAndSegment()" style="font-size:16px;padding:16px 28px;margin-top:12px;">
           <span class="icon">⚙</span> 进行牙齿分割
         </button>
@@ -1873,6 +1880,7 @@ async function uploadAndSegment() {
     const formData = new FormData();
     formData.append('file', selectedServerFile);
     formData.append('jaw_type', jawType);
+    formData.append('assume_crown', document.getElementById('assumeCrown').checked ? '1' : '0');
 
     console.log('[分割] 开始上传...');
     // 上传阶段
@@ -2272,6 +2280,7 @@ async function uploadAndSegmentEnhanced() {
     const formData = new FormData();
     formData.append('file', selectedServerFile);
     formData.append('jaw_type', jawType);
+    formData.append('assume_crown', document.getElementById('assumeCrown').checked ? '1' : '0');
 
     console.log('[增强分割] 开始上传...');
     // 上传阶段
@@ -2299,14 +2308,32 @@ async function uploadAndSegmentEnhanced() {
 
     stepDone.className = 'ai-step done';
     loadingText.textContent = `增强分割完成，共 ${result.teeth_info.length} 颗牙齿`;
-    statusEl.innerHTML = `<span style="color:var(--green)">● 增强分割完成</span> <span style="font-size:10px;color:#4a7a5a">${result.teeth_info.length} 颗牙齿</span>`;
+
+    // 牙冠域切割信息（2026-10-06：推理端与训练同口径，模型只在切割域上训练过）
+    const cut = result.cut || {};
+    let cutText;
+    if (cut.applied) {
+      cutText = `牙冠域切割·标注锚定（保留 ${Math.round((cut.kept_frac || 0) * 100)}% 几何）`;
+    } else if (cut.warning) {
+      cutText = '⚠ 未做牙冠域切割';
+    } else {
+      cutText = '未切割（已声明无牙龈）';
+    }
+    if (cut.warning) {
+      statusEl.innerHTML = `<span style="color:var(--red)">● 分割完成，但未切割</span> <span style="font-size:10px;color:#4a7a5a">${result.teeth_info.length} 颗牙齿</span>`;
+      showToast('⚠️ ' + cut.warning, 9000, true);
+    } else {
+      statusEl.innerHTML = `<span style="color:var(--green)">● 增强分割完成</span> <span style="font-size:10px;color:#4a7a5a">${result.teeth_info.length} 颗牙齿 · ${cutText}</span>`;
+    }
 
     // 渲染增强版 mesh
     loadingTitle.textContent = '加载高质量 3D 模型';
     loadingText.textContent = '正在渲染顶点颜色…';
     await renderEnhancedMesh(result.verts, result.faces, result.vertex_labels, result.teeth_info);
 
-    showToast(`✅ 增强分割完成 · ${result.teeth_info.length} 颗牙齿`);
+    if (!cut.warning) {
+      showToast(`✅ 增强分割完成 · ${result.teeth_info.length} 颗牙齿 · ${cutText}`);
+    }
   } catch (err) {
     console.error('[增强分割] 错误:', err);
     document.getElementById('serverStatus').innerHTML = `<span style="color:var(--red)">● 请求失败</span> <span style="font-size:10px;color:#4a7a5a">${err.message}</span>`;
