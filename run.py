@@ -48,7 +48,7 @@ def main():
         print("[OK] 模型加载完成!\n")
     except FileNotFoundError as e:
         print(f"[ERROR] {e}")
-        print("请确保 models/finetuned/lower_unet_best.pth  存在")
+        print("请确保 models/finetuned/lower_unet_best.pth   存在")
         sys.exit(1)
 
     # 创建应用
