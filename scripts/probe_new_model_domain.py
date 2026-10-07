@@ -28,6 +28,7 @@ from preprocess.synth_crown_only import trim_crown_only         # noqa: E402
 from preprocess.voxelizer import GRID_SIZE, voxelize            # noqa: E402
 from preprocess.label_parser import parse_labels                # noqa: E402
 from inference.predictor import load_model, run_inference       # noqa: E402
+from preprocess.curvature import build_model_input              # noqa: E402
 
 RAW = _ROOT / "data/raw/train/lower"
 ANNO = _ROOT / "data/annotations/lower"
@@ -61,7 +62,7 @@ def run_case(model, device, tag, base, cut):
     gt = parse_labels(vn, fn, str(js), grid_size=GRID_SIZE, jaw="lower",
                       max_dist_pitches=None, rule="nearest", raw_labels=labels_cut)
     t0 = time.time()
-    pred, _ = run_inference(model, vox, device)
+    pred, _ = run_inference(model, build_model_input(vox, vn, fn), device)
     d, hit = dice_per_class(pred, gt)
     print(f"\n──── {base}  输入={tag}（{note}）")
     print(f"   体素前景 {float((vox>0).mean()):.4f}   GT前景 {float((gt>0).mean()):.4f}"

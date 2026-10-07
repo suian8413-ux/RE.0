@@ -190,12 +190,14 @@ def section_e(tag, voxel):
 
 
 # ── [F] 模型预测 ─────────────────────────────────────────────
-def section_f(tag, model, device, voxel, label_npy=None):
+def section_f(tag, model, device, voxel, label_npy=None, vn=None, fn=None):
     sep(f"[F] 模型预测 — {tag}")
     from inference.predictor import run_inference
+    from preprocess.curvature import build_model_input
 
     t0 = time.time()
-    pred, _ = run_inference(model, voxel, device)
+    model_in = build_model_input(voxel, vn, fn) if vn is not None else voxel
+    pred, _ = run_inference(model, model_in, device)
     print(f"推理耗时 {time.time()-t0:.1f}s")
     print(f"预测出现的类别: {sorted(np.unique(pred).tolist())}")
     for c in range(1, 15):
@@ -264,7 +266,8 @@ def main():
             base = Path(args.train_obj).stem
             cand = _ROOT / "data/processed/train" / f"{base}_label.npy"
             label_npy = str(cand) if cand.exists() else None
-        section_f(tag, model, device, cases[tag]["voxel"], label_npy=label_npy)
+        section_f(tag, model, device, cases[tag]["voxel"], label_npy=label_npy,
+                   vn=cases[tag]["vn"], fn=cases[tag]["fn"])
 
     # ── [G] 可视化 dump ──
     sep("[G] 可视化 dump")

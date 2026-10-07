@@ -25,6 +25,7 @@ for _p in (_ROOT / "src", _ROOT):
 from preprocess.mesh_loader import load_mesh_as_arrays                # noqa: E402
 from preprocess.synth_crown_only import trim_crown_only               # noqa: E402
 from preprocess.voxelizer import GRID_SIZE, voxelize                  # noqa: E402
+from preprocess.curvature import build_model_input                    # noqa: E402
 from preprocess.label_parser import parse_labels                      # noqa: E402
 from inference.predictor import (load_model, prepare_crown_input,     # noqa: E402
                                  weld_mesh_vertices, run_inference,
@@ -63,7 +64,7 @@ def main():
             gt[lab_w == fdi] = k
 
         vox = voxelize(np.asarray(vn_w, np.float64), fw, grid_size=GRID_SIZE)
-        pred, probs = run_inference(model, vox, device)
+        pred, probs = run_inference(model, build_model_input(vox, vn_w, fw), device)
         p = postprocess_pipeline(pred, vox, np.asarray(vn_w, np.float64),
                                  close_iterations=0, keep_largest=True,
                                  max_mesh_distance=0.03, fill_holes=False)

@@ -20,6 +20,7 @@ from preprocess.normalization import normalize_and_align    # noqa: E402
 from preprocess.synth_crown_only import trim_crown_only     # noqa: E402
 from preprocess.voxelizer import GRID_SIZE, PITCH, voxelize  # noqa: E402
 from inference.predictor import load_model, run_inference   # noqa: E402
+from preprocess.curvature import build_model_input          # noqa: E402
 
 RAW = _ROOT / "data/raw/train/lower"
 ANNO = _ROOT / "data/annotations/lower"
@@ -34,7 +35,7 @@ def main():
     vox = voxelize(vn, fn, grid_size=GRID_SIZE)
 
     model, device = load_model("lower")
-    pred, _ = run_inference(model, vox, device)
+    pred, _ = run_inference(model, build_model_input(vox, vn, fn), device)
 
     fg = vox > 0
     # 网格表面周围 1 体素带（顶点传播实际会采样到的范围）

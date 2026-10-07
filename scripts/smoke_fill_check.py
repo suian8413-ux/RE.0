@@ -65,7 +65,8 @@ def main():
     model, device = load_model(jaw)
     voxel_array, verts_orig, faces_orig, norm_params, verts_norm = preprocess_mesh(
         mesh_path, jaw)
-    pred, _ = run_inference(model, voxel_array, device)
+    from preprocess.curvature import build_model_input
+    pred, _ = run_inference(model, build_model_input(voxel_array, verts_norm, faces_orig), device)
     pred = postprocess_pipeline(pred, voxel_array, verts_norm,
                                 close_iterations=2, keep_largest=True,
                                 max_mesh_distance=0.05)
