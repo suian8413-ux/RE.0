@@ -129,7 +129,10 @@ def train(jaw="lower", epochs=150, batch_size=4, learning_rate=3e-4, num_workers
                             num_workers=num_workers, pin_memory=True,
                             persistent_workers=num_workers > 0)
 
-    model = UNet3D(in_channels=1, out_channels=15, base_channels=16).to(device)
+    # 输入通道数跟随数据集：有凹度通道就是 2（占据+凹度），否则 1
+    in_ch = 2 if train_ds.use_curv else 1
+    print(f"模型输入通道: {in_ch}（{'占据+凹度' if in_ch == 2 else '仅占据'}）")
+    model = UNet3D(in_channels=in_ch, out_channels=15, base_channels=16).to(device)
 
     # 背景权重 0.05，前景 5.0（前景太稀疏，重罚前景）
     class_weights = torch.ones(15, dtype=torch.float32)

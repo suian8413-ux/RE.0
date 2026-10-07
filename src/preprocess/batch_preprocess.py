@@ -1,4 +1,10 @@
-"""批量预处理：遍历指定 jaw 目录下的 .obj 文件，生成体素和标签 .npy。
+"""批量预处理：遍历指定 jaw 目录下的 .obj 文件，生成体素 / 标签 / 凹度通道 .npy。
+
+产出（每例三个文件，缺一不可）：
+    <id>_voxel.npy  二值占据栅格          uint8    (128³)  —— 模型输入通道 0
+    <id>_label.npy  逐体素类别（1..14）  int64    (128³)  —— 监督目标
+    <id>_curv.npy   逐体素凹度（0..1）   float16  (128³)  —— 模型输入通道 1
+凹度通道定义见 src/preprocess/curvature.py（训练/推理唯一定义处）。
 
 用法：
     python batch_preprocess.py --jaw lower --workers 7
@@ -38,8 +44,8 @@ def _process_one(task):
     切割失败（标注异常等）视为该例失败，避免混入与其余病例不同形态的数据。
     返回 (base_name, ok, message, elapsed)。
     """
-    (obj_path, json_path, voxel_out, label_out, jaw, max_dist_pitches, rule,
-     trim_crown) = task
+    (obj_path, json_path, voxel_out, label_out, curv_out, jaw, max_dist_pitches,
+     rule, trim_crown) = task
     base_name = os.path.splitext(os.path.basename(obj_path))[0]
 
     t0 = time.time()
@@ -51,6 +57,7 @@ def _process_one(task):
         from preprocess.voxelizer import voxelize
         from preprocess.label_parser import parse_labels
         from preprocess.synth_crown_only import trim_crown_only
+        from preprocess.curvature import concavity_volume
 
         verts, faces = load_mesh_as_arrays(obj_path)
 
@@ -72,8 +79,15 @@ def _process_one(task):
         voxel_array = voxelize(verts, faces, grid_size=128)
         np.save(voxel_out, voxel_array)
 
+        # 凹度通道（2026-10-07）：与 voxel 同网格同归一化，必须先于任何焊接/
+        # 重排计算。float16 存盘（值域 0..1，精度足够）省一半磁盘。
+        curv = concavity_volume(verts, faces)
+        np.save(curv_out, curv.astype(np.float16))
+        curv_hi = float((curv > 0.5).mean())
+
         if not os.path.exists(json_path):
-            return base_name, True, f"无 JSON，跳过 label ({trim_note})", time.time() - t0
+            return (base_name, True,
+                    f"无 JSON，跳过 label ({trim_note})", time.time() - t0)
 
         label_array = parse_labels(verts, faces, json_path, grid_size=128, jaw=jaw,
                                    max_dist_pitches=max_dist_pitches, rule=rule,
@@ -82,7 +96,8 @@ def _process_one(task):
 
         vox_ratio = (voxel_array > 0).mean()
         lab_ratio = (label_array > 0).mean()
-        msg = f"voxel={vox_ratio:.3f} label={lab_ratio:.3f} ({trim_note})"
+        msg = (f"voxel={vox_ratio:.3f} label={lab_ratio:.3f} curv>{0.5}={curv_hi:.5f} "
+               f"({trim_note})")
         return base_name, True, msg, time.time() - t0
 
     except Exception as e:
@@ -122,7 +137,8 @@ def batch_preprocess(jaw: str = "lower", workers: int = 7,
         json_path = os.path.join(anno_dir, f"{base_name}.json")
         voxel_out = os.path.join(TRAIN_PROCESSED_DIR, f"{base_name}_voxel.npy")
         label_out = os.path.join(TRAIN_PROCESSED_DIR, f"{base_name}_label.npy")
-        tasks.append((obj_path, json_path, voxel_out, label_out, jaw,
+        curv_out = os.path.join(TRAIN_PROCESSED_DIR, f"{base_name}_curv.npy")
+        tasks.append((obj_path, json_path, voxel_out, label_out, curv_out, jaw,
                       max_dist_pitches, rule, trim_crown))
 
     success, fail = 0, 0

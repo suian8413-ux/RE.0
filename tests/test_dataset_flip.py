@@ -28,15 +28,22 @@ def test_flip_remap_quadrant_swap():
 
 
 def _make_case(td):
-    """合成样本: 左侧(axis0 小) class1 块, 右侧 class8 块。"""
+    """合成样本: 左侧(axis0 小) class1 块, 右侧 class8 块。
+
+    同时写凹度通道（2026-10-07 起输入为双通道：占据 + 凹度），
+    否则 ToothDataset 会因缺 _curv.npy 跳过该样本。
+    """
     rng = np.random.default_rng(0)
     voxel = (rng.random((32, 32, 32)) > 0.5).astype(np.uint8)
     label = np.zeros((32, 32, 32), dtype=np.int64)
     label[2:10, 2:10, 2:10] = 1
     label[22:30, 22:30, 22:30] = 8
+    curv = np.zeros((32, 32, 32), dtype=np.float16)
+    curv[2:10, 2:10, 2:10] = 0.6          # 与 class1 块同位置，便于验证同步翻转
     np.save(os.path.join(td, "T0001_lower_voxel.npy"), voxel)
     np.save(os.path.join(td, "T0001_lower_label.npy"), label)
-    return voxel, label
+    np.save(os.path.join(td, "T0001_lower_curv.npy"), curv)
+    return voxel, label, curv
 
 
 def _forced_getitem(td, rand_value):
@@ -53,12 +60,13 @@ def _forced_getitem(td, rand_value):
 def test_augment_flip_remaps_labels():
     """翻转后类号必须随几何互换: 原 class1 -> 翻转位 class8, 原 class8 -> class1。"""
     with tempfile.TemporaryDirectory() as td:
-        voxel, label = _make_case(td)
+        voxel, label, curv = _make_case(td)
 
         # rand=0.0 < 0.5 -> 必翻转（只翻 axis 0，y/z 不动）
         v_out, l_out = _forced_getitem(td, 0.0)
         l_out = l_out.numpy()
-        v_out = v_out.numpy()[0]
+        x_out = v_out.numpy()          # (2, 32, 32, 32) 双通道
+        v_out, c_out = x_out[0], x_out[1]
 
         # class1 块 [2:10,2:10,2:10] -> x 翻到 [22:30,2:10,2:10]，类号 1->8
         assert (l_out[22:30, 2:10, 2:10] == 8).all(), \
@@ -68,6 +76,9 @@ def test_augment_flip_remaps_labels():
             f"原 class8 翻转后应为 class1, got {np.unique(l_out[2:10, 22:30, 22:30])}"
         # 体素几何同步翻转
         assert (v_out == voxel[::-1].copy()).all()
+        # 凹度通道同步翻转（输入通道不做任何重映射，只跟着几何翻）
+        assert abs(float(c_out[22:30, 2:10, 2:10].mean()) - 0.6) < 1e-3, \
+            "凹度通道没跟着翻转——增广后通道与几何错位"
 
         # rand=1.0 >= 0.5 -> 不翻转，原样保留
         v2, l2 = _forced_getitem(td, 1.0)

@@ -35,6 +35,7 @@ from preprocess.voxelizer import GRID_SIZE, MIN_BOUND, PITCH, voxelize
 from preprocess.mesh_loader import load_mesh_as_arrays
 from preprocess.normalization import normalize_and_align
 from preprocess.synth_crown_only import trim_crown_only
+from preprocess.curvature import build_model_input
 
 # ══════════════════════════════════════════════════════════
 #  Flask 应用初始化
@@ -412,7 +413,8 @@ def preprocess_view():
                 # 无同名标注：先用未切割体素跑模型，取最低牙齿体素定切面（归一化空间）
                 voxel_uncut, _vo, faces_uncut, _npx, verts_uncut = preprocess_mesh(tmp_path, jaw_type)
                 model, device = get_model()
-                pred, _probs = run_inference(model, voxel_uncut, device)
+                model_in = build_model_input(voxel_uncut, verts_uncut, faces_uncut)
+                pred, _probs = run_inference(model, model_in, device)
                 fgi = np.argwhere(pred > 0)
                 if len(fgi):
                     z_cut = (float(MIN_BOUND[2])
@@ -501,6 +503,8 @@ def cut_preview():
     tmp_dir, tmp_path, jaw_type, base = task
     try:
         voxel, verts_orig, faces_orig, _np, verts_norm = preprocess_mesh(tmp_path, jaw_type)
+        # 双通道输入须在焊接前拼（凹度逐顶点算，顶点集不能变）
+        model_in = build_model_input(voxel, verts_norm, faces_orig)
         vw, fw, (vnw,), inv = weld_mesh_vertices(verts_orig, faces_orig, extras=(verts_norm,))
         vnw = np.asarray(vnw, dtype=np.float64)
         fw = np.asarray(fw, dtype=np.int64)
@@ -520,7 +524,7 @@ def cut_preview():
             if jaw_type != "lower":
                 return jsonify({"code": 1, "msg": "无同名标注且上颌无模型，无法锚定切割"}), 400
             model, device = get_model()
-            pred, _probs = run_inference(model, voxel, device)
+            pred, _probs = run_inference(model, model_in, device)
             fgi = np.argwhere(pred > 0)
             if len(fgi) == 0:
                 return jsonify({"code": 1, "msg": "模型未检出牙齿，无法锚定切割"}), 400

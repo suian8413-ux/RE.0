@@ -29,8 +29,9 @@ from utils.paths import FINETUNED_DIR, OUTPUT_DIR, find_annotation
 from preprocess.mesh_loader import load_mesh_as_arrays
 from preprocess.normalization import normalize_and_align
 from preprocess.synth_crown_only import trim_crown_only
+from preprocess.curvature import build_model_input, concavity_volume
 from preprocess.voxelizer import voxelize
-from train.model import UNet3D
+from train.model import UNet3D, infer_in_channels
 from inference.postprocess import postprocess_pipeline, restrict_by_class_anchors
 
 # ── 常量 ─────────────────────────────────────────────────
@@ -89,13 +90,16 @@ def load_model(jaw_type: str = "lower", device: str = None):
             f"请确保 {FINETUNED_DIR} 目录下有 {jaw_type}_unet_best.pth"
         )
 
-    # 使用 model.py 的架构（与训练一致）
-    model = UNet3D(in_channels=1, out_channels=NUM_CLASSES, base_channels=16)
+    # 使用 model.py 的架构（与训练一致）。输入通道数由权重自己决定：
+    # 1 = 旧（仅占据），2 = 新（占据 + 凹度通道，2026-10-07）。
     state = torch.load(model_path, map_location=device_obj, weights_only=True)
+    in_ch = infer_in_channels(state)
+    model = UNet3D(in_channels=in_ch, out_channels=NUM_CLASSES, base_channels=16)
     model.load_state_dict(state)
     model.to(device_obj)
     model.eval()
-    print(f"[OK] 模型已加载: {model_path} -> {device}")
+    print(f"[OK] 模型已加载: {model_path} -> {device}"
+          f"（输入 {in_ch} 通道{'：占据+凹度' if in_ch == 2 else '：仅占据'}）")
     return model, device_obj
 
 
@@ -316,15 +320,30 @@ def run_inference(model, voxel_array, device):
 
     参数:
         model: 已加载的 UNet3D
-        voxel_array: (128, 128, 128) uint8
+        voxel_array: (128,128,128) 单通道，或 (C,128,128,128) 多通道
+                     （C=2 时通道0=占据、通道1=凹度，见
+                      preprocess.curvature.build_model_input）
         device: torch.device
 
     返回:
         pred:  (128, 128, 128) int64 预测标签
         probs: (15, 128, 128, 128) float32 softmax 概率场
+
+    通道适配（2026-10-07）：模型要几通道由权重决定。输入多出来的通道被丢掉
+    （旧的单通道权重仍可跑双通道输入，便于新旧对照）；输入不够则明确报错。
     """
-    x = torch.from_numpy(voxel_array.astype(np.float32)).unsqueeze(0).unsqueeze(0)
-    x = x.to(device)
+    x = np.asarray(voxel_array, dtype=np.float32)
+    if x.ndim == 3:
+        x = x[None]                                   # (1, G, G, G)
+    expect = infer_in_channels(model.state_dict())
+    if x.shape[0] > expect:
+        x = x[:expect]
+    elif x.shape[0] < expect:
+        raise ValueError(
+            f"模型需要 {expect} 个输入通道，但只给了 {x.shape[0]} 个"
+            f"（凹度通道缺失？用 preprocess.curvature.build_model_input 拼输入）")
+
+    x = torch.from_numpy(x).unsqueeze(0).to(device)
 
     with torch.inference_mode():
         if device.type == "cuda":
@@ -1240,8 +1259,12 @@ def predict_single(file_path: str, jaw_type: str = "lower",
         on_missing_anchor=on_missing_anchor)
     if meta_out is not None:
         meta_out.update(cut_info)
+    # 拼双通道输入（占据 + 凹度）。必须在任何焊接/重排之前算——凹度是逐顶点算的，
+    # 顶点集一变就与训练侧对不上了。
+    model_in = build_model_input(voxel_array, verts_norm, faces_orig)
     fg_ratio = (voxel_array > 0).mean()
-    print(f"[预处理] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}")
+    print(f"[预处理] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}, "
+          f"输入通道={model_in.shape[0]}")
 
     if fg_ratio < 1e-5:
         print("[警告] 体素化结果为空，无法推理")
@@ -1249,7 +1272,7 @@ def predict_single(file_path: str, jaw_type: str = "lower",
 
     # ── 2. 推理 ──────────────────────────────────────────
     print(f"[推理] 设备: {device}")
-    pred, probs = run_inference(model, voxel_array, device)
+    pred, probs = run_inference(model, model_in, device)
     unique_classes = np.unique(pred)
     print(f"[推理] 预测类别: {sorted(unique_classes.tolist())}")
 
@@ -1448,6 +1471,10 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         file_path, jaw_type, base_name=base_name,
         on_missing_anchor=on_missing_anchor)
 
+    # 拼双通道输入（占据 + 凹度）——必须在下面焊接之前算：凹度逐顶点算，
+    # 焊接会改顶点数，之后再算就与训练侧口径不一致了。
+    model_in = build_model_input(voxel_array, verts_norm, faces_orig)
+
     # STL 等格式顶点不共享（每面 3 个独立顶点），拓扑操作前先焊接，
     # 否则连通域/平滑会把整网格当碎块（2026-10 12.stl 全清零 bug）
     n_before = len(verts_orig)
@@ -1457,7 +1484,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         print(f"[增强模式] 顶点焊接: {n_before:,} -> {len(verts_orig):,}")
 
     fg_ratio = (voxel_array > 0).mean()
-    print(f"[增强模式] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}")
+    print(f"[增强模式] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}, "
+          f"输入通道={model_in.shape[0]}")
 
     if fg_ratio < 1e-5:
         print("[警告] 体素化结果为空，无法推理")
@@ -1471,7 +1499,7 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
 
     # ── 2. 推理（概率场）──────────────────────────────────
     print(f"[增强模式] 推理设备: {device}")
-    pred, probs = run_inference(model, voxel_array, device)
+    pred, probs = run_inference(model, model_in, device)
     unique_classes = np.unique(pred)
     print(f"[增强模式] 预测类别: {sorted(unique_classes.tolist())}")
 

@@ -26,7 +26,7 @@ for _p in (_PROJECT_ROOT, _SRC_DIR):
     if _p and _p not in sys.path:
         sys.path.insert(0, _p)
 
-from train.model import UNet3D
+from train.model import UNet3D, infer_in_channels
 from utils.paths import FINETUNED_DIR
 
 # 实心 3×3×3 结构元
@@ -73,9 +73,16 @@ def load_model(jaw_type='lower'):
             )
 
     print(f"[OK] 成功加载模型权重: {model_path}")
-    # 使用 model.py 的架构参数（与训练一致）
+    # 使用 model.py 的架构参数（与训练一致）。输入通道数由权重自己决定。
+    state = torch.load(model_path, map_location=DEVICE, weights_only=True)
+    in_ch = infer_in_channels(state)
+    if in_ch != 1:
+        raise NotImplementedError(
+            f"该权重需要 {in_ch} 个输入通道（占据 + 凹度），本脚本只产单通道输入。"
+            f"请改用 src/inference/predictor.py 的 predict_single / "
+            f"predict_single_enhanced（它们会拼凹度通道）。")
     model = UNet3D(in_channels=1, out_channels=NUM_CLASSES, base_channels=16)
-    model.load_state_dict(torch.load(model_path, map_location=DEVICE, weights_only=True))
+    model.load_state_dict(state)
     model.to(DEVICE)
     model.eval()
     return model

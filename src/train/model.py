@@ -4,6 +4,21 @@ import torch
 from torch import nn
 
 
+def infer_in_channels(state_dict, default: int = 1) -> int:
+    """从 state_dict 推断输入通道数（第一层卷积 weight.shape[1]）。
+
+    2026-10-07 加凹度通道后，权重可能是 1 通道（旧）或 2 通道（新）。与其让
+    调用方各自写死，不如让权重自己说话——旧权重仍可加载比对。
+    """
+    key = "encoders.0.double_conv.layers.0.weight"
+    if key in state_dict:
+        return int(state_dict[key].shape[1])
+    for k, v in state_dict.items():          # 兜底：找第一个 5 维卷积核
+        if k.endswith(".weight") and getattr(v, "ndim", 0) == 5:
+            return int(v.shape[1])
+    return default
+
+
 class DoubleConv3D(nn.Module):
     """Two consecutive Conv3d -> BatchNorm3d -> ReLU blocks."""
 
