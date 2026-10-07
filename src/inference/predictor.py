@@ -829,6 +829,9 @@ def refine_seams_by_crease(vertex_labels: np.ndarray,
     # 注意 2: normalize_and_align 的 y/z 镜像未翻面片绕向，不同网格的
     #         trimesh 法线可能朝里朝外不一（两例实测相反）——按"凸面占
     #         多数"自动校准符号。
+    # 注意 3: 本实现假定网格已焊接（两处调用点都先走 weld_mesh_vertices）。
+    #         喂三角汤（STL 每面自带独立顶点）会得到恒零凹度、凹槽检测静默
+    #         失效——与 curvature.vertex_concavity（已内部焊接）的差异在此。
     mesh = trimesh.Trimesh(vertices=verts, faces=f, process=False)
     nrm = np.asarray(mesh.vertex_normals, dtype=np.float64)
     s = np.zeros((n, 3)); c = np.zeros(n)
@@ -1259,8 +1262,9 @@ def predict_single(file_path: str, jaw_type: str = "lower",
         on_missing_anchor=on_missing_anchor)
     if meta_out is not None:
         meta_out.update(cut_info)
-    # 拼双通道输入（占据 + 凹度）。必须在任何焊接/重排之前算——凹度是逐顶点算的，
-    # 顶点集一变就与训练侧对不上了。
+    # 拼双通道输入（占据 + 凹度）。凹度必须与 voxel_array 同一套网格与
+    # 归一化（训练侧由 batch_preprocess 一并产出）；三角汤（STL 每面独立
+    # 顶点）由 curvature._welded_topology 内部焊接后算一环，这里无需先焊接。
     model_in = build_model_input(voxel_array, verts_norm, faces_orig)
     fg_ratio = (voxel_array > 0).mean()
     print(f"[预处理] 体素 shape={voxel_array.shape}, 前景占比={fg_ratio:.4f}, "
@@ -1471,8 +1475,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         file_path, jaw_type, base_name=base_name,
         on_missing_anchor=on_missing_anchor)
 
-    # 拼双通道输入（占据 + 凹度）——必须在下面焊接之前算：凹度逐顶点算，
-    # 焊接会改顶点数，之后再算就与训练侧口径不一致了。
+    # 拼双通道输入（占据 + 凹度）。凹度与体素网格共用同一套归一化顶点；
+    # 三角汤（STL）由 curvature 内部焊接后算一环，不必先走下面的焊接。
     model_in = build_model_input(voxel_array, verts_norm, faces_orig)
 
     # STL 等格式顶点不共享（每面 3 个独立顶点），拓扑操作前先焊接，

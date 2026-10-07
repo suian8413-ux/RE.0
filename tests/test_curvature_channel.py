@@ -169,9 +169,38 @@ def test_dataset_two_channels_and_flip():
         assert len(ds2) == 0, "缺凹度通道的样本不该进数据集"
 
 
+def test_triangle_soup_concavity():
+    """三角汤（STL 每面自带 3 个独立顶点）必须与焊接网格算出同一条通道。
+
+    2026-10-07 修的历史 bug：一环质心落在自身三角形平面内 → 凹度恒 0 →
+    通道全零 → 模型塌（实测把通道置零，正确输入上牙齿体素 9,956→5）。
+    症状：上传 STL 只切出零星碎片。
+    """
+    if not _HAS:
+        print("    (跳过：缺样本或标注)")
+        return
+
+    v, f = load_mesh_as_arrays(_SAMPLE)
+    raw = np.asarray(json.load(open(_ANNO, encoding="utf-8"))["labels"], np.int64)
+    vc, fc, _lab, _u, _i = trim_crown_only(v, f, raw)
+    vn, fn = normalize_and_align(vc, fc, jaw="lower")
+    curv_welded = concavity_volume(vn, fn)
+
+    # 铁汤化：每个三角面自带 3 个独立顶点（12.stl 的形态）
+    soup_v = np.asarray(vn, np.float64)[np.asarray(fn, np.int64).reshape(-1)]
+    soup_f = np.arange(len(soup_v), dtype=np.int64).reshape(-1, 3)
+    assert len(soup_v) == 3 * len(fn)
+
+    curv_soup = concavity_volume(soup_v, soup_f)
+    assert int((curv_soup > 0.5).sum()) > 0, "三角汤的凹度通道全零——一环拓扑没有焊接"
+    assert np.allclose(curv_soup, curv_welded, atol=1e-6), (
+        "三角汤与焊接网格算出的通道不一致，STL 上传会喂给模型不同的输入")
+
+
 def main():
     tests = [test_train_infer_parity, test_seam_voxels_brighter_than_body,
-             test_model_channel_adaptation, test_dataset_two_channels_and_flip]
+             test_model_channel_adaptation, test_dataset_two_channels_and_flip,
+             test_triangle_soup_concavity]
     failed = 0
     for t in tests:
         try:

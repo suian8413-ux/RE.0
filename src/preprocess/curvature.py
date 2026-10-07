@@ -35,6 +35,38 @@ PITCH = (MAX_BOUND - MIN_BOUND) / GRID_SIZE
 CONC_SCALE = 1e-3
 
 
+# 焊接重复顶点的坐标精度（与 predictor.weld_mesh_vertices 同口径）。
+_WELD_DECIMALS = 7
+
+
+def _welded_topology(verts, faces):
+    """把网格按坐标焊接成"共享顶点"拓扑，返回 (v_top, f_top, to_orig)。
+
+    to_orig: (N,) 原顶点 -> 焊接后顶点 的索引；已焊接（无重复顶点）时返回
+    None，调用方走原路径，保证已焊接网格的数值逐位不变。
+
+    为什么必须焊接（2026-10-07 修）: 凹度是 dot(顶点法线, 一环质心 - 顶点)。
+    STL 等"三角汤"格式每个三角面自带 3 个独立顶点（12.stl: 1,026,486 顶点
+    = 342,162 面 × 3，完全不共享），此时每个顶点的一环只有它自己那个三角形，
+    一环质心恒落在该三角形平面内 → 与顶点法线点乘**恒为 0**，整个凹度通道
+    退化成全零（实测 max=0.000000）。而模型完全依赖这个通道：把训练好的模型
+    的凹度通道置零，正确输入上的牙齿体素从 9,956 塌到 5。症状是上传 STL 后
+    只切出零星碎片。
+    """
+    verts = np.asarray(verts, dtype=np.float64)
+    faces = np.asarray(faces, dtype=np.int64)
+    key = np.round(verts, _WELD_DECIMALS)
+    _, first_idx, inverse = np.unique(key, axis=0, return_index=True,
+                                      return_inverse=True)
+    inverse = inverse.reshape(-1)
+    if len(first_idx) == len(verts):
+        return verts, faces, None          # 已焊接：原样，逐位不变
+    f_top = inverse[faces]
+    good = ((f_top[:, 0] != f_top[:, 1]) & (f_top[:, 1] != f_top[:, 2])
+            & (f_top[:, 0] != f_top[:, 2]))
+    return verts[first_idx], f_top[good], inverse
+
+
 def vertex_concavity(verts, faces):
     """逐顶点凹度：dot(顶点法线, 一环质心 - 顶点)，符号自校准为 正=凹谷。
 
@@ -42,9 +74,13 @@ def vertex_concavity(verts, faces):
     翻转"的符号自校准（normalize_and_align 的 y/z 镜像不翻面片绕向，不同网格
     的 trimesh 法线可能朝里朝外不一，实测两例相反）。
 
+    三角汤（STL 等顶点不共享的网格）先按坐标焊接再算一环，否则凹度恒为 0，
+    见 _welded_topology。已焊接的网格走原路径，数值逐位不变。
+
     量纲 ∝ 边长²，故只在归一化空间（box 2.0）内使用。不同网格的三角形边长
     不同会带来数值尺度差异——本模块用固定 CONC_SCALE 归一，暂不做边长归一化；
-    若将来喂进边长差异很大的扫描，需先复核 CONC_SCALE。
+    若将来喂进边长差异很大的扫描，需先复核 CONC_SCALE（实测 12.stl 焊接后
+    通道量级约比训练扫描弱 2~6 倍，模型仍可用）。
 
     参数:
         verts: (N,3) 归一化空间顶点
@@ -54,24 +90,28 @@ def vertex_concavity(verts, faces):
     """
     verts = np.asarray(verts, dtype=np.float64)
     faces = np.asarray(faces, dtype=np.int64)
-    n = len(verts)
 
-    e = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    v_top, f_top, to_orig = _welded_topology(verts, faces)
+    n = len(v_top)
+
+    e = np.concatenate([f_top[:, [0, 1]], f_top[:, [1, 2]], f_top[:, [2, 0]]])
     eu = np.unique(np.sort(e, axis=1), axis=0)
 
-    mesh = trimesh.Trimesh(vertices=verts, faces=faces, process=False)
+    mesh = trimesh.Trimesh(vertices=v_top, faces=f_top, process=False)
     nrm = np.asarray(mesh.vertex_normals, dtype=np.float64)
 
     s = np.zeros((n, 3))
     c = np.zeros(n)
-    np.add.at(s, eu[:, 0], verts[eu[:, 1]])
+    np.add.at(s, eu[:, 0], v_top[eu[:, 1]])
     np.add.at(c, eu[:, 0], 1)
-    np.add.at(s, eu[:, 1], verts[eu[:, 0]])
+    np.add.at(s, eu[:, 1], v_top[eu[:, 0]])
     np.add.at(c, eu[:, 1], 1)
-    conc = ((s / np.maximum(c, 1)[:, None] - verts) * nrm).sum(axis=1)
+    conc = ((s / np.maximum(c, 1)[:, None] - v_top) * nrm).sum(axis=1)
     if conc.mean() > 0:          # 符号自校准：凸面应占多数 → 翻转使正=凹
         conc = -conc
-    return conc
+    if to_orig is None:
+        return conc
+    return conc[to_orig]         # 焊接值映回原顶点（重合顶点同值）
 
 
 def concavity_volume(verts_norm, faces, grid_size=GRID_SIZE):
