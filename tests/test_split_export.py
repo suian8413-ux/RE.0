@@ -89,6 +89,39 @@ def test_single_vertex_tooth_wins_background():
     assert parts2 == {}, f"1-1-0 歧义面应丢弃, got {sorted(parts2)}"
 
 
+def test_subvertex_cut_moves_boundary_onto_contour():
+    """给出逐顶点概率时，切缝应落在 p_A=p_B 的交点，而不是整顶点归属。
+
+    两个共边三角形 (0,1,2)/(1,3,2)，v0 是牙、其余为牙龈。整顶点切法会把
+    整个 face0 归牙（1-0-0 规则）；亚顶点切法只保留 v0 附近的一个角三角形，
+    两条切口分别落在边 (0,1) 与 (2,0) 的概率交点上。
+    """
+    verts = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]], dtype=np.float64)
+    faces = np.array([[0, 1, 2], [1, 3, 2]], dtype=np.int64)
+    labels = np.array([1, 0, 0, 0], dtype=np.int64)
+
+    probs = np.zeros((4, 15), dtype=np.float64)
+    probs[:, 1] = [0.9, 0.2, 0.2, 0.1]
+    probs[:, 0] = [0.1, 0.8, 0.8, 0.9]
+
+    # 旧行为（无概率）：1-0-0 规则 -> face0 整个归 class1
+    old = split_mesh_by_vertex_labels(verts, faces, labels)
+    assert set(old.keys()) == {1} and len(old[1][1]) == 1
+    assert len(old[1][0]) == 3, f"整面归属应有 3 顶点, got {len(old[1][0])}"
+
+    # 亚顶点：face0 被切成角三角形 + 四边形，牙只留角；face1 全是背景
+    new = split_mesh_by_vertex_labels(verts, faces, labels, vert_probs=probs)
+    assert set(new.keys()) == {1}, f"应只有 class1, got {sorted(new.keys())}"
+    v1, f1 = new[1]
+    assert len(f1) == 1, f"牙侧应只剩 1 个角三角形, got {len(f1)}"
+    assert len(v1) == 3
+    # 两个新顶点应落在两条边的 p_A=p_B 交点上: t = 0.8/(0.8+0.6) ≈ 0.5714
+    t = 0.8 / 1.4
+    coords = sorted(v1.tolist())
+    assert any(abs(p[0] - t) < 1e-6 and abs(p[1]) < 1e-9 for p in coords), coords
+    assert any(abs(p[1] - t) < 1e-6 and abs(p[0]) < 1e-9 for p in coords), coords
+
+
 def test_empty_labels():
     """全 0 标签 -> 无输出。"""
     verts, faces, _ = _make_two_blobs()
@@ -101,6 +134,7 @@ def main():
         test_split_two_classes,
         test_boundary_face_majority,
         test_single_vertex_tooth_wins_background,
+        test_subvertex_cut_moves_boundary_onto_contour,
         test_empty_labels,
     ]
     failed = 0

@@ -499,8 +499,117 @@ def export_tooth(mesh, output_dir, fdi_id):
     return {"name": f"{name}.stl", "stl_path": stl_path, "glb_path": glb_path}
 
 
+def _partition_faces_at_boundary(verts, faces, vertex_labels, vert_probs,
+                                 t_min: float = 0.05, t_max: float = 0.95):
+    """亚顶点切缝（marching triangles）：按概率等值线把每个面真正分给两侧。
+
+    动机（2026-10-17）：按顶点标签"整面归属"时，切缝只能落在网格边上——一条
+    数字曲线在相邻顶点间来回跳，视觉上就是一圈密集梳齿。仅"在边上插点但保留
+    整个面"没有用（面还是整个归一边）；必须沿等值线把面切成两部分，各归各侧。
+
+    做法：
+      1. 每条无向边若两端顶点标签不同 → 该边被等值线穿过；沿边线性插值
+         d(t)=p_A(t)-p_B(t)，零点即交点（两端同号时退回边中点）；
+      2. 逐面按cut边数分 0/1/2/3 种情形切开：
+           - 1 条：切成两个三角形，各归该边两端的类；
+           - 2 条：切出一个角三角形 + 一个四边形，角归该角点的类；
+           - 3 条：三个角三角形 + 中心三角形，中心按三顶点概率均值的 argmax 定；
+      3. 相邻面共享同一个交点坐标 → 两侧严丝合缝拼接，无缝隙无重叠。
+
+    所有原顶点原样保留（纹理/窝沟不变），只在跨类边上新增顶点。
+
+    参数:
+        verts:         (N, 3) 顶点坐标
+        faces:         (M, 3) 面片
+        vertex_labels: (N,) 顶点标签（0=bg，1..14=牙；用后处理后的标签）
+        vert_probs:    (N, C) 每顶点类别概率（sample_probs_trilinear 的输出）
+    返回:
+        (verts2, faces2, owner2)，face 数会因切分增加
+    """
+    V = np.asarray(verts, dtype=np.float64)
+    F = np.asarray(faces, dtype=np.int64)
+    lab = np.asarray(vertex_labels).astype(np.int64).reshape(-1)
+    P = np.asarray(vert_probs, dtype=np.float64)
+    M = len(F)
+    if M == 0:
+        return V, F, np.zeros(0, dtype=np.int64)
+
+    # ── 跨类边 → 交点顶点 ──
+    ev = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=0)
+    key = np.sort(ev, axis=1)
+    uniq, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    a, b = uniq[:, 0], uniq[:, 1]
+    cut_idx = np.flatnonzero(lab[a] != lab[b])
+    edge_new = np.full(len(uniq), -1, np.int64)
+    if cut_idx.size:
+        i, j = a[cut_idx], b[cut_idx]
+        la, lb = lab[i], lab[j]
+        d_i = P[i, la] - P[i, lb]
+        d_j = P[j, la] - P[j, lb]
+        den = d_i - d_j
+        safe = np.abs(den) > 1e-12
+        t = np.where(safe, d_i / np.where(safe, den, 1.0), 0.5)
+        # 等值线不穿过该边（两端同号）→ 边中点
+        t = np.where(np.sign(d_i) == np.sign(d_j), 0.5, t)
+        t = np.clip(t, t_min, t_max)
+        newV = V[i] + t[:, None] * (V[j] - V[i])
+        V2 = np.vstack([V, newV])
+        edge_new[cut_idx] = len(V) + np.arange(len(cut_idx))
+    else:
+        V2 = V
+
+    # ── 逐面按 cut 边数切分并归属 ──
+    out_f = []
+    out_owner = []
+    Fc = F.tolist()
+    inv_l = inv.tolist()
+    en_l = edge_new.tolist()
+    lab_l = lab.tolist()
+    for m in range(M):
+        c0, c1, c2 = Fc[m]
+        l0, l1, l2 = lab_l[c0], lab_l[c1], lab_l[c2]
+        m0 = en_l[inv_l[m]]            # 边 (c0,c1)
+        m1 = en_l[inv_l[M + m]]        # 边 (c1,c2)
+        m2 = en_l[inv_l[2 * M + m]]    # 边 (c2,c0)
+        n = (m0 >= 0) + (m1 >= 0) + (m2 >= 0)
+        if n == 0:
+            out_f.append((c0, c1, c2)); out_owner.append(l0)
+        elif n == 1:
+            if m0 >= 0:
+                out_f.append((c0, m0, c2)); out_owner.append(l0)
+                out_f.append((m0, c1, c2)); out_owner.append(l1)
+            elif m1 >= 0:
+                out_f.append((c1, m1, c0)); out_owner.append(l1)
+                out_f.append((m1, c2, c0)); out_owner.append(l2)
+            else:
+                out_f.append((c2, m2, c1)); out_owner.append(l2)
+                out_f.append((m2, c0, c1)); out_owner.append(l0)
+        elif n == 2:
+            if m0 < 0:                 # 切 e1,e2 -> 角 c2 + 四边形(c1,m1,m2,c0)
+                out_f.append((m1, c2, m2)); out_owner.append(l2)
+                out_f.append((c1, m1, m2)); out_owner.append(l1)
+                out_f.append((c1, m2, c0)); out_owner.append(l1)
+            elif m1 < 0:               # 切 e2,e0 -> 角 c0 + 四边形(c1,m0,m2,c2)
+                out_f.append((m2, c0, m0)); out_owner.append(l0)
+                out_f.append((c1, m0, m2)); out_owner.append(l1)
+                out_f.append((c1, m2, c2)); out_owner.append(l1)
+            else:                      # 切 e0,e1 -> 角 c1 + 四边形(c0,m0,m1,c2)
+                out_f.append((m0, c1, m1)); out_owner.append(l1)
+                out_f.append((c0, m0, m1)); out_owner.append(l0)
+                out_f.append((c0, m1, c2)); out_owner.append(l0)
+        else:
+            out_f.append((m2, c0, m0)); out_owner.append(l0)
+            out_f.append((m0, c1, m1)); out_owner.append(l1)
+            out_f.append((m1, c2, m2)); out_owner.append(l2)
+            pc = P[c0] + P[c1] + P[c2]
+            out_f.append((m0, m1, m2)); out_owner.append(int(pc.argmax()))
+
+    return V2, np.asarray(out_f, dtype=np.int64), np.asarray(out_owner, dtype=np.int64)
+
+
 def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
-                                vertex_labels: np.ndarray):
+                                vertex_labels: np.ndarray, vert_probs: np.ndarray = None):
     """按顶点标签把原始网格切成单颗牙子网格（2026-10 导出改造）。
 
     与 marching_cubes 重建的区别：子网格顶点坐标与输入 verts 完全一致，
@@ -512,13 +621,20 @@ def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
         否则切口会沿牙缘掉一圈面）
       - 其余（两牙一龈 1-1-0、三方 1-1-1 等歧义面）-> 丢弃
 
+    2026-10-17 亚顶点切缝：传入 vert_probs 时，先按 `_split_faces_at_owner_boundary`
+    在跨界边上插入概率等值线交点再切。原顶点坐标不变，切口从"顶点级梳齿"
+    变成连续曲线——这是消除导出牙模边缘锯齿的关键一步。
+
     参数:
         verts:         (N, 3) 原始坐标系顶点
         faces:         (M, 3) 面片索引
         vertex_labels: (N,) 顶点标签 (0=bg/gum, 1..14=tooth)
+        vert_probs:    (N, C) 可选，每顶点类别概率（sample_probs_trilinear）。
+                       传 None = 旧行为（整顶点归属，切口落在网格边上）。
 
     返回:
-        dict: {cls_id -> (sub_verts, sub_faces)}，sub_verts 为 verts 的子集
+        dict: {cls_id -> (sub_verts, sub_faces)}，sub_verts 为 verts（+交界
+        新增顶点）的子集
     """
     verts = np.asarray(verts, dtype=np.float64)
     faces = np.asarray(faces, dtype=np.int64)
@@ -527,21 +643,26 @@ def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
         raise ValueError(
             f"标签数 ({len(labels)}) 与顶点数 ({len(verts)}) 不匹配")
 
-    fl = labels[faces]                     # (M, 3) 每面 3 顶点的标签
-    n_faces = len(faces)
-    face_owner = np.zeros(n_faces, dtype=np.int64)
+    if vert_probs is not None:
+        # 亚顶点切缝：按概率等值线把每个面切成两侧，各归各类。
+        # 不再需要"多数票/1-1-0 归牙"这类整面规则——等值线自然落在面内。
+        verts, faces, face_owner = _partition_faces_at_boundary(
+            verts, faces, labels, vert_probs)
+    else:
+        fl = labels[faces]                 # (M, 3) 每面 3 顶点的标签
+        face_owner = np.zeros(len(faces), dtype=np.int64)
 
-    # 规则 1: 多数票（2 或 3 个顶点同类）
-    for cls_id in range(1, NUM_CLASSES):
-        cnt = (fl == cls_id).sum(axis=1)
-        face_owner[cnt >= 2] = cls_id      # 同一面不可能有两类同时 >=2
+        # 规则 1: 多数票（2 或 3 个顶点同类）
+        for cls_id in range(1, NUM_CLASSES):
+            cnt = (fl == cls_id).sum(axis=1)
+            face_owner[cnt >= 2] = cls_id  # 同一面不可能有两类同时 >=2
 
-    # 规则 2: 单顶点为牙、其余为背景 -> 归该牙（牙缘边界环）
-    zero_cnt = (fl == 0).sum(axis=1)
-    for cls_id in range(1, NUM_CLASSES):
-        cnt = (fl == cls_id).sum(axis=1)
-        take = (cnt == 1) & (zero_cnt == 2) & (face_owner == 0)
-        face_owner[take] = cls_id
+        # 规则 2: 单顶点为牙、其余为背景 -> 归该牙（牙缘边界环）
+        zero_cnt = (fl == 0).sum(axis=1)
+        for cls_id in range(1, NUM_CLASSES):
+            cnt = (fl == cls_id).sum(axis=1)
+            take = (cnt == 1) & (zero_cnt == 2) & (face_owner == 0)
+            face_owner[take] = cls_id
 
     parts = {}
     for cls_id in range(1, NUM_CLASSES):
@@ -558,7 +679,8 @@ def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
 
 def export_teeth_split(verts: np.ndarray, faces: np.ndarray,
                        vertex_labels: np.ndarray, output_dir: str,
-                       jaw_type: str = "lower", min_faces: int = 30):
+                       jaw_type: str = "lower", min_faces: int = 30,
+                       vert_probs: np.ndarray = None):
     """按顶点标签切分原始网格并导出每颗牙 STL/GLB（原坐标系）。
 
     2026-10 导出改造：取代 marching_cubes 重建（重建会丢掉全部表面
@@ -571,6 +693,8 @@ def export_teeth_split(verts: np.ndarray, faces: np.ndarray,
         output_dir:       导出目录
         jaw_type:         'lower' / 'upper'（决定 FDI 映射）
         min_faces:        少于该面数的碎片不导出（噪声过滤）
+        vert_probs:       (N, C) 每顶点类别概率（可选）。给出时做亚顶点
+                          切缝：切口落在概率等值线上，消除顶点级梳齿。
 
     返回:
         list[dict]: [{name, fdi_id, stl_path, glb_path, vertex_count, face_count}]
@@ -578,7 +702,8 @@ def export_teeth_split(verts: np.ndarray, faces: np.ndarray,
     fdi_map = FDI_MAP_LOWER if jaw_type == "lower" else FDI_MAP_UPPER
     id_to_fdi = {v: k for k, v in fdi_map.items()}
 
-    parts = split_mesh_by_vertex_labels(verts, faces, vertex_labels)
+    parts = split_mesh_by_vertex_labels(verts, faces, vertex_labels,
+                                        vert_probs=vert_probs)
     results = []
     for cls_id in sorted(parts):
         sub_v, sub_f = parts[cls_id]
@@ -763,6 +888,30 @@ def propagate_probs_trilinear(verts_norm: np.ndarray,
     返回:
         vertex_labels: (N,) int64 顶点类别标签（0=背景胜出）
     """
+    return sample_probs_trilinear(
+        verts_norm, probs, gate=gate, grid_size=grid_size,
+        min_bound=min_bound, max_bound=max_bound,
+        blur_sigma=blur_sigma).argmax(axis=1).astype(np.int64)
+
+
+def sample_probs_trilinear(verts_norm: np.ndarray,
+                           probs: np.ndarray,
+                           gate: np.ndarray = None,
+                           grid_size: int = None,
+                           min_bound: float = MIN_BOUND,
+                           max_bound: float = MAX_BOUND,
+                           blur_sigma: float = DEFAULT_TRILINEAR_BLUR) -> np.ndarray:
+    """三线性采样每个顶点的完整类别概率向量（供亚顶点切缝定位等值线）。
+
+    propagate_probs_trilinear 的"取整前的中间结果"：同一套平滑/门控/坐标
+    约定，返回 (N, C) 而不是 argmax。亚顶点切缝沿网格边解 p_A(t)=p_B(t)
+    求交点，必须用连续概率，不能只用离散标签。
+
+    参数同 propagate_probs_trilinear。
+
+    返回:
+        probs_v: (N, C) float64，每顶点各类概率（未归一化也可，切缝只用比值）
+    """
     verts = np.asarray(verts_norm, dtype=np.float64)
     if grid_size is None:
         grid_size = int(probs.shape[1])
@@ -783,7 +932,7 @@ def propagate_probs_trilinear(verts_norm: np.ndarray,
     for k in range(n_cls):
         acc[k] = ndimage.map_coordinates(p[k], coords, order=1,
                                          mode="constant", cval=0.0)
-    return acc.argmax(axis=0).astype(np.int64)
+    return acc.T
 
 
 def refine_seams_by_crease(vertex_labels: np.ndarray,
@@ -793,7 +942,8 @@ def refine_seams_by_crease(vertex_labels: np.ndarray,
                            crease_pct: float = 85.0,
                            crease_min: float = 0.00015,
                            min_zone: int = 40,
-                           max_crease_frac: float = 0.6) -> np.ndarray:
+                           max_crease_frac: float = 0.6,
+                           include_bg: bool = True) -> np.ndarray:
     """凹槽吸附切缝（2026-10-03）：相邻类交界的顶点按 mesh 自身凹槽重新归属。
 
     动机: 牙缝凹槽在 0.87mm 体素化后消失（逐层剖面实测无凹陷），模型在接
@@ -813,6 +963,10 @@ def refine_seams_by_crease(vertex_labels: np.ndarray,
         crease_pct:    缝区内凹度分位阈值（凹槽带 = 高于该分位）
         crease_min:    凹度绝对下限（全平区域防误检）
         min_zone / max_crease_frac: 缝区最小顶点数 / 凹槽带占缝区上限（防退化）
+        include_bg:  是否也处理含背景(0)的相邻对（牙↔牙龈的龈缘吸附）。
+                     2026-10-17 渲染实测：龈缘的凹槽分位检测（默认 85 分位）
+                     在平缓牙龈上会散成碎带，分水岭绕碎带切出长毛刺；关闭
+                     它只保留牙↔牙吸附，边缘明显干净。默认仍开，供 A/B。
     返回:
         refined: (N,) 新标签（只改动接触缝区，其余原样）
     """
@@ -886,6 +1040,8 @@ def refine_seams_by_crease(vertex_labels: np.ndarray,
 
     n_refined = 0
     for a, b in sorted(pairs):
+        if not include_bg and (a == 0 or b == 0):
+            continue
         sub = (labels == a) | (labels == b)
         be = eu[pair_mask & (((lu == a) & (lv == b)) | ((lu == b) & (lv == a)))]
         bverts = np.unique(be)
@@ -1318,26 +1474,33 @@ def predict_single(file_path: str, jaw_type: str = "lower",
             print(f"[导出] 顶点焊接: {n_before:,} -> {len(verts_w):,}")
 
         # 2026-10-03：切分缝改用三线性概率传播（亚体素平滑、缝更居中，
-        # 见 propagate_probs_trilinear 标定）
-        vertex_labels = propagate_probs_trilinear(
+        # 见 propagate_probs_trilinear 标定）。
+        # 2026-10-17：同时保留逐顶点概率向量，导出时做亚顶点切缝
+        # （_partition_faces_at_boundary），消除顶点级梳齿。
+        vert_probs = sample_probs_trilinear(
             verts_norm_w, probs, gate=pred, blur_sigma=DEFAULT_TRILINEAR_BLUR)
+        vertex_labels = vert_probs.argmax(axis=1).astype(np.int64)
         # 补 -> 滤 -> 补：先补洞把根部与冠部连成整体（否则孤岛清理会把
         # 根尖当碎块删掉，根部破碎），再清真孤岛，最后补清零留下的小坑。
         n0 = int((vertex_labels == 0).sum())
         vertex_labels = fill_label_holes(vertex_labels, faces_w)
         vertex_labels = filter_vertex_components(
             vertex_labels, faces_w, min_frac=0.02, verts=verts_w)
-        # 凹槽吸附切缝（2026-10-03）：切分前把相邻类交界贴合到 mesh 凹槽上
+        # 凹槽吸附切缝（2026-10-03）：切分前把相邻类交界贴合到 mesh 凹槽上。
+        # 2026-10-17：只做牙↔牙（include_bg=False）——龈缘的凹槽分位检测在
+        # 平缓牙龈上会散成碎带，分水岭绕碎带切出长毛刺（渲染实测）。
+        # 关掉龈缘吸附后牙-牙缝不变（0.95x GT），龈缘明显干净。
         if seam_refine:
             vertex_labels = refine_seams_by_crease(
-                vertex_labels, verts_norm_w, faces_w)
+                vertex_labels, verts_norm_w, faces_w, include_bg=False)
         vertex_labels = fill_label_holes(vertex_labels, faces_w, iterations=3)
         n1 = int((vertex_labels == 0).sum())
         if n1 < n0:
             print(f"[导出] 补漏涂: 背景顶点 {n0:,} -> {n1:,} (补回 {n0 - n1:,})")
 
         results = export_teeth_split(
-            verts_w, faces_w, vertex_labels, output_dir, jaw_type)
+            verts_w, faces_w, vertex_labels, output_dir, jaw_type,
+            vert_probs=vert_probs)
         print(f"[完成] 共 {len(results)} 颗牙齿 -> {output_dir}")
         return results
 
@@ -1592,8 +1755,9 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
     # 牙缝凹槽在体素化后消失、模型盲猜缝位置 ±1 体素；把相邻类交界的缝
     # 用 mesh 自身凹槽重新切（凹槽为分水岭），治切分导出的错位/台阶/碎条
     if seam_refine:
+        # 只吸附牙↔牙（龈缘吸附会产生长毛刺，见 predict_single 处说明）
         vertex_labels = refine_seams_by_crease(
-            vertex_labels, verts_norm, faces_orig)
+            vertex_labels, verts_norm, faces_orig, include_bg=False)
 
     # ── 4.5 补漏涂（2026-10）──────────────────────────────
     # 模型漏涂在表面上是成片的 0 顶点（牙龈缘/牙根尤甚）。同类邻居
