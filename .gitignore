@@ -1,11 +1,15 @@
-# ─── 数据与模型（大文件 / 隐私，绝不入库）───
+# ─── 数据与模型（数据不入库；权重按用户要求入库，2026-10-17）───
 data/raw/
 data/annotations/
 data/processed/
 data/*.log
 output/
 outputs/
-models/
+# models/ 只放行 finetuned 下的 .pth（训练日志/断点临时文件仍忽略）
+models/*
+!models/finetuned/
+models/finetuned/*
+!models/finetuned/*.pth
 
 # ─── Python ───
 __pycache__/
