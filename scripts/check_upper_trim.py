@@ -22,8 +22,30 @@ for _p in (_ROOT, os.path.join(_ROOT, "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from preprocess.synth_crown_only import (  # noqa: E402
-    TOOTH_FDI, KEEP_FRAC_RANGE, estimate_up_axis, trim_crown_only)
+# 不依赖云端 synth_crown_only.py 的版本：常量/up 轴估计在本脚本内自包含。
+# 云端那份文件可能较旧（实测缺 TOOTH_FDI），只把 trim_crown_only 作为可选项。
+TOOTH_FDI = set(range(11, 49))
+KEEP_FRAC_RANGE = (0.05, 0.98)
+try:
+    from preprocess.synth_crown_only import trim_crown_only  # noqa: E402
+except Exception:  # noqa: BLE001
+    trim_crown_only = None
+
+
+def estimate_up_axis(verts, tooth_mask):
+    """与 synth_crown_only.estimate_up_axis 同式（本地自包含副本）。"""
+    v_tooth, v_other = verts[tooth_mask], verts[~tooth_mask]
+    if len(v_other) >= 50:
+        c = v_other - v_other.mean(axis=0)
+        _, evec = np.linalg.eigh(c.T @ c / len(c))
+        up = evec[:, 0]
+    else:
+        d = (v_tooth.mean(axis=0) - v_other.mean(axis=0)
+             if len(v_other) else np.array([0.0, 0.0, 1.0]))
+        up = d / max(np.linalg.norm(d), 1e-9)
+    if np.dot(up, v_tooth.mean(axis=0) - v_other.mean(axis=0)) < 0:
+        up = -up
+    return up / np.linalg.norm(up)
 
 
 def _norm_base(name):
@@ -121,7 +143,10 @@ def check_one(base, obj, js, raw_dir, anno_dir):
         reasons.append("正常，可以切割")
     print("  结论：" + "；".join(reasons))
 
-    # 用真实函数复跑一遍，确认报错一致
+    # 用真实函数复跑一遍，确认报错一致（云端模块导入失败则跳过）
+    if trim_crown_only is None:
+        print("  trim_crown_only -> 云端模块导入失败，跳过复跑（不影响上面的统计）")
+        return
     try:
         _, _, _, _, info = trim_crown_only(v, f, raw)
         print(f"  trim_crown_only -> 成功: {info}")
