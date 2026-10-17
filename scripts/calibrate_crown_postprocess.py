@@ -32,12 +32,12 @@ from inference.predictor import (load_model, predict_single_enhanced,  # noqa: E
 
 CONFIGS = [
     # (trilinear_blur, erode_pitches, seam_refine)
-    (0.7, 0.0, True),    # 现行默认
-    (1.0, 0.0, True),
-    (1.2, 0.0, True),
-    (1.2, 0.0, False),   # 关缝吸附（看锯齿归谁）
-    (0.7, 1.0, True),    # erode<1 无操作（EDT 从 1.0 起步），必须 ≥1
-    (1.2, 1.5, True),
+    (1.2, 0.0, True),    # 旧默认（对照）
+    (1.4, 0.0, True),    # 漏涂优先档（漏涂 ~3-4%）
+    (1.5, 0.0, True),    # 现默认（牙缝 <1.0x GT，误涂个位数）
+    (1.6, 0.0, True),    # 误涂优先档（漏涂 ~7-9%）
+    (1.5, 0.0, False),   # 关缝吸附（看锯齿归谁）
+    (1.5, 1.0, True),    # erode 路线对照（1.0 起才有效）
 ]
 
 

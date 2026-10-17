@@ -56,12 +56,20 @@ FDI_MAP_UPPER = {
 _CUBE3 = np.ones((3, 3, 3), dtype=bool)
 
 # 顶点级后处理的默认概率场平滑宽度（体素单位）。
-# 2026-10-06 在新（牙冠域）模型上重标定，0.7 → 1.2：
-#   01343APK 误涂 52.4% → 36.7%（漏涂 0.0% → 0.5%）
-#   013H3Y8H 误涂 38.0% → 27.6%（漏涂 0.3% → 1.3%）
-#   错类率与连通片数不变；erode 路线出局（1.0 不如它，1.5 漏涂飙到 21%）。
+# 2026-10-17 在当前（双通道、薄标签）权重上重扫 1.2→2.4（2 例；牙-牙界边
+# 以同名标注 GT 的同口径值为分母，<1.0 即比人工标注更平滑）:
+#   blur   漏涂      错类      误涂        牙-牙界边
+#   1.2    0.4/1.1%  1.1/1.0%  22.3/24.9%  1.35x/1.31x
+#   1.4    3.0/4.0%  0.9/1.0%   9.5/13.3%  1.07x/1.06x
+#   1.5    5.0/6.4%  0.9/1.0%   6.0/ 9.0%  0.91x/0.93x   <- 现默认
+#   1.6    7.3/8.8%  0.7/0.9%   3.5/ 6.3%  0.74x/0.79x
+#   2.0    51%+（概率场被抹平，前景塌缩，不可用）
+# 取 1.5 的理由：牙缝毛度压到标注以下，同时误涂降到个位数。
+# 漏涂代价的空间分布：76~78% 落在离龈缘 <=2 环的窄带（表现为牙冠略短），
+# 深部(>5 环) 只占全部牙顶点的 ~0.2%（真正被磨掉的牙尖）。
+# 要保漏涂可退回 1.4（漏涂 3~4%，缝 1.06x，误涂 9.5~13.3%）。
 # 标定脚本: scripts/calibrate_crown_postprocess.py
-DEFAULT_TRILINEAR_BLUR = 1.2
+DEFAULT_TRILINEAR_BLUR = 1.5
 
 
 # ══════════════════════════════════════════════════════════
@@ -727,7 +735,7 @@ def propagate_probs_trilinear(verts_norm: np.ndarray,
                               grid_size: int = None,
                               min_bound: float = MIN_BOUND,
                               max_bound: float = MAX_BOUND,
-                              blur_sigma: float = 0.7) -> np.ndarray:
+                              blur_sigma: float = DEFAULT_TRILINEAR_BLUR) -> np.ndarray:
     """概率场高斯平滑 + 顶点处三线性采样 argmax（2026-10-03 三例标定）。
 
     与 propagate_probs_to_mesh（3×3×3 高斯加权投票）不同：
@@ -750,7 +758,8 @@ def propagate_probs_trilinear(verts_norm: np.ndarray,
         probs:       (C, G, G, G) float softmax 概率场
         gate:        (G, G, G) int 可选门控（如后处理后的 pred）；gate==0
                      的体素禁止牙齿类别通道（1..14）参与，背景通道不受限
-        blur_sigma:  概率场高斯平滑宽度（体素单位，0=不平滑，默认 0.7）
+        blur_sigma:  概率场高斯平滑宽度（体素单位，0=不平滑；
+                     默认 DEFAULT_TRILINEAR_BLUR=1.5，2026-10-17 重标定）
     返回:
         vertex_labels: (N,) int64 顶点类别标签（0=背景胜出）
     """
@@ -1395,8 +1404,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
     三线性概率传播）:
       run_inference(概率场)
       -> postprocess_pipeline(close=0, fill_holes=False, shrink=r, mesh 距离过滤)
-      -> [trilinear] propagate_probs_trilinear(gate=pred, blur=1.2)
-                                            默认，2026-10-06 牙冠域模型重标定
+      -> [trilinear] propagate_probs_trilinear(gate=pred, blur=1.5)
+                                            默认，2026-10-17 重标定（缝 <1.0x GT）
          [hard] propagate_label_to_mesh(index_mapping)   单点查表
          [soft] propagate_probs_to_mesh(gate=pred, σ, τ) KNN 投票
       -> filter_vertex_components(min_frac)            [1.5 顶点连通域]
@@ -1436,8 +1445,10 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         propagate_mode:  'trilinear'（默认，概率场平滑+三线性采样，2026-10-03
                          三例标定胜出）、'hard'（单体素查表）或 'soft'（KNN 投票）
         trilinear_blur:  三线性模式的概率场平滑宽度（体素单位）。默认取自
-                         DEFAULT_TRILINEAR_BLUR = 1.2（2026-10-06 牙冠域模型
-                         重标定：误涂 52.4/38.0% → 36.7/27.6%，漏涂 +0.5~1.3%）
+                         DEFAULT_TRILINEAR_BLUR = 1.5（2026-10-17 重标定：
+                         牙-牙缝毛度 1.35x → 0.91x GT，误涂 22.3/24.9% →
+                         6.0/9.0%；漏涂 0.4/1.1% → 5.0/6.4%，其中 76~78%
+                         落在龈缘 <=2 环窄带）。保漏涂可显式传 1.4。
         index_mapping:   硬查表索引映射 'floor'（默认，体素中心约定
                          min+(i+0.5)*pitch 的几何一致映射）或 'round'。
                          2026-10-03 薄标签模型重标定：floor 全面优于 round
