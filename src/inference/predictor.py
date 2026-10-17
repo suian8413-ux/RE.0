@@ -624,30 +624,26 @@ def _partition_faces_at_boundary(verts, faces, vertex_labels, vert_probs,
     return V2, np.asarray(out_f, dtype=np.int64), np.asarray(out_owner, dtype=np.int64)
 
 
-def _cap_inner_holes(verts, faces):
-    """封住子网格的内部孔洞（保留每个面连通片的外边界）。
+def _boundary_loop_info(V, F):
+    """边界环信息（供单牙/跨牙封孔共用）。
 
-    2026-10-17 亚顶点切缝的配套：三岔口（牙A/牙B/背景）处可能出现一圈
-    被牙面包围的背景碎块，导出后就是牙模上的一个小孔（边界内环）。
-    标签层不能填它（真牙缝也长这样，见 test_fill_label_holes），故在
-    几何层兜底：每个面连通片保留最长的边界环（外边界），其余环用
-    质心扇形封住。孔洞都很小（实测 9~14 个交点、周长 ~0.4~0.7），
-    扇形封口足够。
-
-    参数:
-        verts: (N,3) 子网格顶点
-        faces: (M,3) 子网格面片（局部索引）
-    返回:
-        (verts2, faces2)，新增每个孔洞一个质心顶点 + 三角扇
+    返回 dict:
+      be           (E,2) 边界边的无向顶点对
+      b_face       (E,)  每条边界边所属的唯一面
+      loop_of_edge (E,)  边界边 -> 边界环 id
+      loop_len     (L,)  各环周长（顶点坐标单位）
+      inner        list  内环 id：每个面连通片除最长环（外边界）外的所有环
+    无边界边时 inner=[]。
     """
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
 
-    V = np.asarray(verts, dtype=np.float64)
-    F = np.asarray(faces, dtype=np.int64)
     M = len(F)
+    info = {"be": np.zeros((0, 2), np.int64), "b_face": np.zeros(0, np.int64),
+            "loop_of_edge": np.zeros(0, np.int64),
+            "loop_len": np.zeros(0, np.float64), "inner": []}
     if M == 0:
-        return V, F
+        return info
 
     # 有向边 -> 无向边 id / 计数
     de = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=0)
@@ -656,7 +652,7 @@ def _cap_inner_holes(verts, faces):
                                return_counts=True)
     inv = inv.reshape(-1)
     if not (cnt == 1).any():
-        return V, F                      # 无外边界（封闭网格）或全边界
+        return info                      # 无外边界（封闭网格）或全边界
 
     # 面连通片（共享边）
     # de 的排列是 [所有面的边0, 所有面的边1, 所有面的边2] —— 面索引必须
@@ -675,7 +671,7 @@ def _cap_inner_holes(verts, faces):
     else:
         face_comp = np.arange(M)
 
-    # 边界边（只属于 1 个面）：边 id + 所属面 + 无向顶点对（同一顺序）
+    # 边界边（只属于 1 个面）：所属面 + 无向顶点对（同一顺序）
     is_b = cnt[inv] == 1
     b_edge = inv[is_b]
     b_face = face_of_de[is_b]
@@ -707,18 +703,53 @@ def _cap_inner_holes(verts, faces):
             continue
         if p not in outer or loop_len[lp] > loop_len[outer[p]]:
             outer[p] = lp
-    caps = [lp for lp in range(nloop)
-            if loop_patch[lp] >= 0 and lp != outer[int(loop_patch[lp])]]
-    if not caps:
+
+    # 只把闭合环当孔：原始网格里的非流形裂缝会形成开放链（端点在环内
+    # 度=1），封它会补出错误几何。实测 00OMSZGW 就有一条 0.16mm 的链，
+    # 修复前被误计成"空洞"。
+    inner = []
+    for lp in range(nloop):
+        p = int(loop_patch[lp])
+        if p < 0 or lp == outer[p]:
+            continue
+        verts = be[loop_of_edge == lp].ravel()
+        _, cnts = np.unique(verts, return_counts=True)
+        if np.all(cnts == 2):
+            inner.append(lp)
+    info.update(be=be, b_face=b_face, loop_of_edge=loop_of_edge,
+                loop_len=loop_len, inner=inner)
+    return info
+
+
+def _cap_inner_holes(verts, faces):
+    """封住子网格的内部孔洞（保留每个面连通片的外边界）。
+
+    2026-10-17 亚顶点切缝的配套：三岔口（牙A/牙B/背景）处可能出现一圈
+    被牙面包围的背景碎块，导出后就是牙模上的一个小孔（边界内环）。
+    标签层不能填它（真牙缝也长这样，见 test_fill_label_holes），故在
+    几何层兜底：每个面连通片保留最长的边界环（外边界），其余环用
+    质心扇形封住。孔洞都很小（实测 9~14 个交点、周长 ~0.4~0.7），
+    扇形封口足够。
+
+    参数:
+        verts: (N,3) 子网格顶点
+        faces: (M,3) 子网格面片（局部索引）
+    返回:
+        (verts2, faces2)，新增每个孔洞一个质心顶点 + 三角扇
+    """
+    V = np.asarray(verts, dtype=np.float64)
+    F = np.asarray(faces, dtype=np.int64)
+    info = _boundary_loop_info(V, F)
+    if not info["inner"]:
         return V, F
 
+    be, b_face, loop_of_edge = info["be"], info["b_face"], info["loop_of_edge"]
     new_v = list(V)
     new_f = [tuple(t) for t in F.tolist()]
-    for lp in caps:
+    for lp in info["inner"]:
         sel = np.flatnonzero(loop_of_edge == lp)
         edges = be[sel]
-        verts_loop = np.unique(edges)
-        cen = V[verts_loop].mean(axis=0)
+        cen = V[np.unique(edges)].mean(axis=0)
         ci = len(new_v)
         new_v.append(cen)
         for (u, v), fi in zip(edges.tolist(), b_face[sel].tolist()):
@@ -730,6 +761,95 @@ def _cap_inner_holes(verts, faces):
             else:
                 new_f.append((u, v, ci))
     return np.asarray(new_v, dtype=np.float64), np.asarray(new_f, dtype=np.int64)
+
+
+def _cap_union_holes(parts):
+    """跨牙封孔：两牙共同围出的内环小洞（2026-10-17）。
+
+    单牙内部孔洞由 _cap_inner_holes 封；但两牙在接触处各贡献一半边界时，
+    洞不在任何单牙的内环里——把各牙拼成一个网格后才能看到（实测 12.stl
+    的 43↔44、44↔45、31↔32 三处，周长 0.9~2.9mm，就是界面上的"牙间小洞"）。
+    做法：拼接 + 焊接 → 找内环 → 环上每条边归其相邻面所属的牙，各牙从
+    同一质心扇形补自己那半边；两半拼起来正好封住整个洞。只动导出几何，
+    不改标签/概率，不产生额外牙龈误涂。
+
+    参数:
+        parts: {cls_id: (verts, faces)}，原地修改
+    """
+    keys = list(parts.keys())
+    if len(keys) < 2:
+        return
+    Vcat, Fcat = [], []
+    voff, foff, fpart = [], [], []
+    vo = fo = 0
+    for pi, k in enumerate(keys):
+        v, f = parts[k]
+        v = np.asarray(v, dtype=np.float64)
+        f = np.asarray(f, dtype=np.int64)
+        voff.append((vo, vo + len(v)))
+        foff.append(fo)
+        Vcat.append(v)
+        Fcat.append(f + vo)
+        fpart.append(np.full(len(f), pi, np.int64))
+        vo += len(v)
+        fo += len(f)
+    if not Fcat:
+        return
+    Vcat = np.vstack(Vcat)
+    Fcat = np.vstack(Fcat)
+    fpart = np.concatenate(fpart)
+    foff = np.asarray(foff)
+    Vw, Fw, _, inv = weld_mesh_vertices(Vcat, Fcat)
+    Vw = np.asarray(Vw, dtype=np.float64)
+    Fw = np.asarray(Fw, dtype=np.int64)
+    inv = np.asarray(inv)
+    info = _boundary_loop_info(Vw, Fw)
+    if not info["inner"]:
+        return
+
+    voff = np.asarray(voff)
+    seg_cache = {}
+
+    def local_index(pi, wid):
+        seg = seg_cache.get(pi)
+        if seg is None:
+            a, b = voff[pi]
+            seg = inv[a:b]
+            seg_cache[pi] = seg
+        hits = np.flatnonzero(seg == wid)
+        return int(hits[0]) if len(hits) else -1
+
+    add_v = {k: [] for k in keys}
+    add_f = {k: [] for k in keys}
+    for lp in info["inner"]:
+        sel = np.flatnonzero(info["loop_of_edge"] == lp)
+        edges = info["be"][sel]
+        cen = Vw[np.unique(edges)].mean(axis=0)
+        cen_idx = {}                     # 每个洞独立质心（按牙各一份）
+        for (u, v), fi in zip(edges.tolist(), info["b_face"][sel].tolist()):
+            pi = int(fpart[fi])
+            k = keys[pi]
+            if pi not in cen_idx:
+                cen_idx[pi] = len(parts[k][0]) + len(add_v[k])
+                add_v[k].append(cen)
+            ci = cen_idx[pi]
+            u_l = local_index(pi, int(u))
+            v_l = local_index(pi, int(v))
+            if u_l < 0 or v_l < 0:
+                continue
+            f0, f1, f2 = (int(x) for x in parts[k][1][fi - foff[pi]])
+            if (f0, f1) == (u_l, v_l) or (f1, f2) == (u_l, v_l) \
+                    or (f2, f0) == (u_l, v_l):
+                add_f[k].append((v_l, u_l, ci))
+            else:
+                add_f[k].append((u_l, v_l, ci))
+
+    for k in keys:
+        if not add_f[k]:
+            continue
+        v, f = parts[k]
+        parts[k] = (np.vstack([v, np.asarray(add_v[k], dtype=np.float64)]),
+                    np.vstack([f, np.asarray(add_f[k], dtype=np.int64)]))
 
 
 def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
@@ -800,6 +920,8 @@ def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
         # 几何封孔：三岔口背景碎块会在导出牙模上留下内环小孔
         sub_v, sub_f = _cap_inner_holes(verts[used].copy(), remap[sub_f])
         parts[cls_id] = (sub_v, sub_f)
+    # 跨牙封孔：两牙共同围出的小洞（单牙视角只是外边界）
+    _cap_union_holes(parts)
     return parts
 
 

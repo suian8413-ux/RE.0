@@ -10,7 +10,8 @@ import numpy as np
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(_ROOT, "src"))
 
-from inference.predictor import split_mesh_by_vertex_labels  # noqa: E402
+from inference.predictor import (split_mesh_by_vertex_labels,  # noqa: E402
+                                 weld_mesh_vertices, _boundary_loop_info)
 
 
 def _make_two_blobs():
@@ -158,6 +159,49 @@ def test_inner_hole_capped_outer_kept():
     assert len(v2) == s * s and len(f2) == len(faces)
 
 
+def test_union_hole_capped_between_teeth():
+    """两牙共同围出的内环小洞（跨牙）应被封住。
+
+    单牙视角下这个洞只是各自外边界的一部分（没有内环），所以单牙封孔
+    （_cap_inner_holes）看不到它；必须把两牙拼起来。孔的四条边分属两牙，
+    封口时两牙各加一个质心扇形，拼起来正好封住。
+    """
+    s = 4
+    verts = np.asarray([[float(i), float(j), 0.0]
+                        for j in range(s) for i in range(s)])
+    faces = []
+    for j in range(s - 1):
+        for i in range(s - 1):
+            a = j * s + i
+            b, c, d = a + 1, a + s, a + s + 1
+            faces.append([a, b, d])
+            faces.append([a, d, c])
+    faces = np.asarray(faces, dtype=np.int64)
+    # 去掉中心格 (1,1) -> 内部 4 边孔；孔边分属左右两半
+    cell = 1 * (s - 1) + 1
+    keep = [k for k in range(len(faces)) if k not in (2 * cell, 2 * cell + 1)]
+    holed = faces[keep]
+    labels = np.where(np.arange(s * s) % s <= 1, 1, 2)   # 左两列=class1
+
+    parts = split_mesh_by_vertex_labels(verts, holed, labels)
+    assert set(parts.keys()) == {1, 2}, f"应切成两类, got {sorted(parts)}"
+
+    # 合并焊接后不允许还有内环
+    Vc, Fc, off = [], [], 0
+    for k in sorted(parts):
+        v, f = parts[k]
+        Vc.append(v)
+        Fc.append(f + off)
+        off += len(v)
+    Vw, Fw, _, _ = weld_mesh_vertices(np.vstack(Vc), np.vstack(Fc))
+    info = _boundary_loop_info(np.asarray(Vw), np.asarray(Fw))
+    assert info["inner"] == [], f"跨牙封孔后仍有内环: {info['inner']}"
+    # 该切法下孔边分属两牙 -> 每牙各加 1 个质心（原始顶点都是整数坐标）
+    n_added = sum(int((np.abs(parts[k][0] - np.round(parts[k][0]))
+                       .max(axis=1) > 1e-9).sum()) for k in parts)
+    assert n_added == 2, f"应在两牙各加 1 个质心, got {n_added}"
+
+
 def test_empty_labels():
     """全 0 标签 -> 无输出。"""
     verts, faces, _ = _make_two_blobs()
@@ -172,6 +216,7 @@ def main():
         test_single_vertex_tooth_wins_background,
         test_subvertex_cut_moves_boundary_onto_contour,
         test_inner_hole_capped_outer_kept,
+        test_union_hole_capped_between_teeth,
         test_empty_labels,
     ]
     failed = 0
