@@ -122,6 +122,42 @@ def test_subvertex_cut_moves_boundary_onto_contour():
     assert any(abs(p[1] - t) < 1e-6 and abs(p[0]) < 1e-9 for p in coords), coords
 
 
+def test_inner_hole_capped_outer_kept():
+    """内部孔洞（三岔口背景碎块）应被扇形封住；外边界保持开放。"""
+    s = 5
+    verts = np.asarray([[float(i), float(j), 0.0]
+                        for j in range(s) for i in range(s)])
+    faces = []
+    for j in range(s - 1):
+        for i in range(s - 1):
+            a = j * s + i
+            b, c, d = a + 1, a + s, a + s + 1
+            faces.append([a, b, d])
+            faces.append([a, d, c])
+    faces = np.asarray(faces, dtype=np.int64)
+
+    # 去掉中心格 (2,2) 的两个三角 -> 内部 4 边孔；外边界是大的 16 边环
+    cell_idx = 2 * (s - 1) + 2
+    hole_faces = {2 * cell_idx, 2 * cell_idx + 1}
+    keep = [k for k in range(len(faces)) if k not in hole_faces]
+    holed = faces[keep]
+    labels = np.ones(len(verts), dtype=np.int64)
+
+    parts = split_mesh_by_vertex_labels(verts, holed, labels)
+    v1, f1 = parts[1]
+    # 封孔：+1 质心顶点，+4 个扇形三角
+    assert len(v1) == s * s + 1, f"应新增 1 个质心顶点, got {len(v1)}"
+    assert len(f1) == len(holed) + 4, (
+        f"应补 4 个封口三角, got {len(f1)}")
+    # 封口后不再有内环：4 个新面 + 外边界
+    assert len(v1) == 26 and len(f1) == 34
+
+    # 无孔网格不应被改动
+    parts2 = split_mesh_by_vertex_labels(verts, faces, labels)
+    v2, f2 = parts2[1]
+    assert len(v2) == s * s and len(f2) == len(faces)
+
+
 def test_empty_labels():
     """全 0 标签 -> 无输出。"""
     verts, faces, _ = _make_two_blobs()
@@ -135,6 +171,7 @@ def main():
         test_boundary_face_majority,
         test_single_vertex_tooth_wins_background,
         test_subvertex_cut_moves_boundary_onto_contour,
+        test_inner_hole_capped_outer_kept,
         test_empty_labels,
     ]
     failed = 0

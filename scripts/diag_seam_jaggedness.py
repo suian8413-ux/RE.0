@@ -32,7 +32,7 @@ from inference.predictor import (load_model, prepare_crown_input,     # noqa: E4
                                  propagate_probs_trilinear, smooth_vertex_labels,
                                  refine_seams_by_crease, filter_vertex_components,
                                  fill_label_holes, FDI_MAP_LOWER,
-                                 DEFAULT_TRILINEAR_BLUR)
+                                 DEFAULT_TRILINEAR_BLUR, DEFAULT_BG_BLUR)
 from inference.postprocess import postprocess_pipeline                # noqa: E402
 
 
@@ -71,14 +71,20 @@ def main():
                                  max_mesh_distance=0.03, fill_holes=False)
 
         variants = {}
-        variants["raw(仅传播)"] = propagate_probs_trilinear(vn_w, probs, gate=p, blur_sigma=DEFAULT_TRILINEAR_BLUR)
-        vl = propagate_probs_trilinear(vn_w, probs, gate=p, blur_sigma=DEFAULT_TRILINEAR_BLUR)
+        variants["raw(仅传播)"] = propagate_probs_trilinear(
+            vn_w, probs, gate=p, blur_sigma=DEFAULT_TRILINEAR_BLUR,
+            bg_blur_sigma=DEFAULT_BG_BLUR)
+        vl = propagate_probs_trilinear(
+            vn_w, probs, gate=p, blur_sigma=DEFAULT_TRILINEAR_BLUR,
+            bg_blur_sigma=DEFAULT_BG_BLUR)
         vl = filter_vertex_components(vl, fw, min_frac=0.02, verts=vn_w)
         vl = smooth_vertex_labels(vl, fw, iterations=2)
         variants["noSeam"] = fill_label_holes(refine_seams_by_crease(
             vl.copy(), vn_w, fw), fw, iterations=3)
         v2 = filter_vertex_components(
-            propagate_probs_trilinear(vn_w, probs, gate=p, blur_sigma=DEFAULT_TRILINEAR_BLUR),
+            propagate_probs_trilinear(
+                vn_w, probs, gate=p, blur_sigma=DEFAULT_TRILINEAR_BLUR,
+                bg_blur_sigma=DEFAULT_BG_BLUR),
             fw, min_frac=0.02, verts=vn_w)
         v2 = smooth_vertex_labels(v2, fw, iterations=2)
         variants["full(现行默认)"] = fill_label_holes(

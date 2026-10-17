@@ -31,13 +31,15 @@ from inference.predictor import (load_model, predict_single_enhanced,  # noqa: E
                                  FDI_MAP_LOWER)
 
 CONFIGS = [
-    # (trilinear_blur, erode_pitches, seam_refine)
-    (1.2, 0.0, True),    # 旧默认（对照）
-    (1.4, 0.0, True),    # 漏涂优先档（漏涂 ~3-4%）
-    (1.5, 0.0, True),    # 现默认（牙缝 <1.0x GT，误涂个位数）
-    (1.6, 0.0, True),    # 误涂优先档（漏涂 ~7-9%）
-    (1.5, 0.0, False),   # 关缝吸附（看锯齿归谁）
-    (1.5, 1.0, True),    # erode 路线对照（1.0 起才有效）
+    # (trilinear_blur, bg_blur, erode_pitches, seam_refine)
+    (1.2, 1.2, 0.0, True),    # 旧默认（对照）
+    (1.4, 1.4, 0.0, True),    # 单 blur 漏涂优先档（漏涂 ~3-4%）
+    (1.5, 1.5, 0.0, True),    # 2026-10-17 前的现默认（牙缝最平滑）
+    (1.5, 1.0, 0.0, True),    # 2026-10-17 现默认：牙缝 1.5 + 龈缘锐化
+    (1.5, 1.2, 0.0, True),    # 保守档（漏涂减半，误涂小幅上升）
+    (1.6, 1.6, 0.0, True),    # 误涂优先档（漏涂 ~7-9%）
+    (1.5, 1.0, 0.0, False),   # 关缝吸附（看锯齿归谁）
+    (1.5, 1.0, 1.0, True),    # erode 路线对照（1.0 起才有效）
 ]
 
 
@@ -97,15 +99,16 @@ def main():
         tooth, bg = gt > 0, gt == 0
         tree = cKDTree(vn_w[tooth])
         print(f"\n{'='*100}\n样本 {base}   牙齿顶点 {int(tooth.sum()):,} / 背景 {int(bg.sum()):,}\n{'='*100}")
-        print(f"{'blur':>5} {'erode':>6} {'seam':>5} | {'漏涂':>6} {'错类':>6} {'误涂':>6} "
+        print(f"{'blur':>5} {'bg':>5} {'erode':>6} {'seam':>5} | {'漏涂':>6} {'错类':>6} {'误涂':>6} "
               f"{'误涂≤1vox':>9} {'误涂>3vox':>9} {'边界顶点':>8} {'碎片片数':>8} {'耗时':>5}")
-        for blur, erode, seam in CONFIGS:
+        for blur, bg_blur, erode, seam in CONFIGS:
             t0 = time.time()
             r = predict_single_enhanced(
                 str(_ROOT / "data/raw/train/lower" / f"{base}_lower.obj"),
                 "lower", model=model, device=device,
                 output_dir=str(_ROOT / "output" / f"_calib_{base}"),
-                trilinear_blur=blur, erode_pitches=erode, seam_refine=seam)
+                trilinear_blur=blur, bg_blur_sigma=bg_blur,
+                erode_pitches=erode, seam_refine=seam)
             vl = np.asarray(r["vertex_labels"])
             over = bg & (vl > 0)
             nb = max(int(bg.sum()), 1)
@@ -116,7 +119,7 @@ def main():
             else:
                 near = far = float("nan")
             nbd = boundary_verts(vl, fw)
-            print(f"{blur:>5} {erode:>6} {str(seam):>5} | "
+            print(f"{blur:>5} {bg_blur:>5} {erode:>6} {str(seam):>5} | "
                   f"{float((vl[tooth]==0).mean()):>6.1%} "
                   f"{float(((vl[tooth]>0)&(vl[tooth]!=gt[tooth])).mean()):>6.1%} "
                   f"{float(over.sum())/nb:>6.1%} {near:>9.1%} {far:>9.1%} "

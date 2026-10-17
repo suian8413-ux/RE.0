@@ -68,8 +68,24 @@ _CUBE3 = np.ones((3, 3, 3), dtype=bool)
 # 漏涂代价的空间分布：76~78% 落在离龈缘 <=2 环的窄带（表现为牙冠略短），
 # 深部(>5 环) 只占全部牙顶点的 ~0.2%（真正被磨掉的牙尖）。
 # 要保漏涂可退回 1.4（漏涂 3~4%，缝 1.06x，误涂 9.5~13.3%）。
-# 标定脚本: scripts/calibrate_crown_postprocess.py
+# 2026-10-17 补充：漏涂集中在龈缘（牙冠被平滑吃短，视觉像空洞）。不动
+# 牙-牙缝的前提下，把背景通道单独降回 1.0（DEFAULT_BG_BLUR）即可把漏涂
+# 拉回 ~1%，见下方常量。标定脚本: scripts/calibrate_crown_postprocess.py
 DEFAULT_TRILINEAR_BLUR = 1.5
+
+# 背景通道单独平滑宽度（2026-10-17）。blur=1.5 的漏涂几乎全在龈缘——牙冠
+# 被"吃短"，视觉上像边缘空洞。原因是背景概率被 1.5 的平滑扩散进牙冠表面。
+# 只把背景通道降回 1.0、牙类通道保持 1.5，可同时保住：
+#   - 牙↔牙缝仍走 1.5 的平滑场（缝毛度不回升）；
+#   - 牙↔牙龈边界恢复锐利（漏涂回到 1.5 之前的水平）。
+# 3 例实测（predict_single 链路，漏涂/误涂）:
+#   两者 1.5        4.35/6.05/6.09%   0.71/2.12/0.84%
+#   背景 1.0        0.93/1.01/1.08%   2.62/5.85/4.06%
+#   背景 1.2        2.02/2.37/2.53%   1.63/3.98/2.27%
+# 导出边界平均转角：背景1.0 21.0~24.8°，背景1.2 18.9~21.0°，
+# 两者1.5 18.2~20.1°，GT 标注 33.6~39.7°（仍显著平滑于标注）。
+# 想更保守可把本值调到 1.2（漏涂减半、误涂仅小幅上升）。
+DEFAULT_BG_BLUR = 1.0
 
 
 # ══════════════════════════════════════════════════════════
@@ -608,6 +624,114 @@ def _partition_faces_at_boundary(verts, faces, vertex_labels, vert_probs,
     return V2, np.asarray(out_f, dtype=np.int64), np.asarray(out_owner, dtype=np.int64)
 
 
+def _cap_inner_holes(verts, faces):
+    """封住子网格的内部孔洞（保留每个面连通片的外边界）。
+
+    2026-10-17 亚顶点切缝的配套：三岔口（牙A/牙B/背景）处可能出现一圈
+    被牙面包围的背景碎块，导出后就是牙模上的一个小孔（边界内环）。
+    标签层不能填它（真牙缝也长这样，见 test_fill_label_holes），故在
+    几何层兜底：每个面连通片保留最长的边界环（外边界），其余环用
+    质心扇形封住。孔洞都很小（实测 9~14 个交点、周长 ~0.4~0.7），
+    扇形封口足够。
+
+    参数:
+        verts: (N,3) 子网格顶点
+        faces: (M,3) 子网格面片（局部索引）
+    返回:
+        (verts2, faces2)，新增每个孔洞一个质心顶点 + 三角扇
+    """
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    V = np.asarray(verts, dtype=np.float64)
+    F = np.asarray(faces, dtype=np.int64)
+    M = len(F)
+    if M == 0:
+        return V, F
+
+    # 有向边 -> 无向边 id / 计数
+    de = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], axis=0)
+    und = np.sort(de, axis=1)
+    uniq, inv, cnt = np.unique(und, axis=0, return_inverse=True,
+                               return_counts=True)
+    inv = inv.reshape(-1)
+    if not (cnt == 1).any():
+        return V, F                      # 无外边界（封闭网格）或全边界
+
+    # 面连通片（共享边）
+    # de 的排列是 [所有面的边0, 所有面的边1, 所有面的边2] —— 面索引必须
+    # 用 tile 而不是 repeat（2026-10-17 修：repeat 会错位连面）。
+    face_of_de = np.tile(np.arange(M), 3)
+    order = np.argsort(inv, kind="stable")
+    e_sorted = inv[order]
+    f_sorted = face_of_de[order]
+    same = e_sorted[1:] == e_sorted[:-1]
+    rows = f_sorted[:-1][same]
+    cols = f_sorted[1:][same]
+    if len(rows):
+        fadj = coo_matrix((np.ones(len(rows), np.int8), (rows, cols)),
+                          shape=(M, M))
+        _, face_comp = connected_components(fadj, directed=False)
+    else:
+        face_comp = np.arange(M)
+
+    # 边界边（只属于 1 个面）：边 id + 所属面 + 无向顶点对（同一顺序）
+    is_b = cnt[inv] == 1
+    b_edge = inv[is_b]
+    b_face = face_of_de[is_b]
+    be = uniq[b_edge]
+
+    n = len(V)
+    # 环图节点用 (面连通片, 顶点) 编码：不同碎片即使共用一个顶点，
+    # 边界环也不能连成一条，否则会把碎片的外边界当成"内环"封掉。
+    b_patch = face_comp[b_face]
+    node = b_patch[:, None] * n + be
+    flat = node.ravel()
+    _, node_inv = np.unique(flat, return_inverse=True)
+    nn = int(node_inv.max()) + 1
+    r = node_inv[0::2]
+    c = node_inv[1::2]
+    ladj = coo_matrix((np.ones(len(r), np.int8), (r, c)), shape=(nn, nn))
+    nloop, lcomp = connected_components(ladj, directed=False)
+    loop_of_edge = lcomp[node_inv[0::2]]
+
+    # 每条边界环所属的面连通片；每片的最长环=外边界，其余=孔
+    loop_patch = np.full(nloop, -1, dtype=np.int64)
+    loop_patch[loop_of_edge] = face_comp[b_face]
+    elen = np.linalg.norm(V[be[:, 0]] - V[be[:, 1]], axis=1)
+    loop_len = np.bincount(loop_of_edge, weights=elen, minlength=nloop)
+    outer = {}
+    for lp in range(nloop):
+        p = int(loop_patch[lp])
+        if p < 0:
+            continue
+        if p not in outer or loop_len[lp] > loop_len[outer[p]]:
+            outer[p] = lp
+    caps = [lp for lp in range(nloop)
+            if loop_patch[lp] >= 0 and lp != outer[int(loop_patch[lp])]]
+    if not caps:
+        return V, F
+
+    new_v = list(V)
+    new_f = [tuple(t) for t in F.tolist()]
+    for lp in caps:
+        sel = np.flatnonzero(loop_of_edge == lp)
+        edges = be[sel]
+        verts_loop = np.unique(edges)
+        cen = V[verts_loop].mean(axis=0)
+        ci = len(new_v)
+        new_v.append(cen)
+        for (u, v), fi in zip(edges.tolist(), b_face[sel].tolist()):
+            u, v = int(u), int(v)
+            f0, f1, f2 = (int(x) for x in F[fi])
+            # 沿相邻面的绕向反向封口，保证法线一致
+            if (f0, f1) == (u, v) or (f1, f2) == (u, v) or (f2, f0) == (u, v):
+                new_f.append((v, u, ci))
+            else:
+                new_f.append((u, v, ci))
+    return np.asarray(new_v, dtype=np.float64), np.asarray(new_f, dtype=np.int64)
+
+
 def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
                                 vertex_labels: np.ndarray, vert_probs: np.ndarray = None):
     """按顶点标签把原始网格切成单颗牙子网格（2026-10 导出改造）。
@@ -673,7 +797,9 @@ def split_mesh_by_vertex_labels(verts: np.ndarray, faces: np.ndarray,
         used = np.unique(sub_f)
         remap = np.zeros(len(verts), dtype=np.int64)
         remap[used] = np.arange(len(used))
-        parts[cls_id] = (verts[used].copy(), remap[sub_f])
+        # 几何封孔：三岔口背景碎块会在导出牙模上留下内环小孔
+        sub_v, sub_f = _cap_inner_holes(verts[used].copy(), remap[sub_f])
+        parts[cls_id] = (sub_v, sub_f)
     return parts
 
 
@@ -860,7 +986,8 @@ def propagate_probs_trilinear(verts_norm: np.ndarray,
                               grid_size: int = None,
                               min_bound: float = MIN_BOUND,
                               max_bound: float = MAX_BOUND,
-                              blur_sigma: float = DEFAULT_TRILINEAR_BLUR) -> np.ndarray:
+                              blur_sigma: float = DEFAULT_TRILINEAR_BLUR,
+                              bg_blur_sigma: float = None) -> np.ndarray:
     """概率场高斯平滑 + 顶点处三线性采样 argmax（2026-10-03 三例标定）。
 
     与 propagate_probs_to_mesh（3×3×3 高斯加权投票）不同：
@@ -885,13 +1012,17 @@ def propagate_probs_trilinear(verts_norm: np.ndarray,
                      的体素禁止牙齿类别通道（1..14）参与，背景通道不受限
         blur_sigma:  概率场高斯平滑宽度（体素单位，0=不平滑；
                      默认 DEFAULT_TRILINEAR_BLUR=1.5，2026-10-17 重标定）
+        bg_blur_sigma: 背景通道单独平滑宽度（None=与 blur_sigma 相同）。
+                     传 DEFAULT_BG_BLUR=1.0 可恢复龈缘锐度、消除 blur=1.5
+                     在龈缘造成的牙冠缩短（漏涂），牙↔牙缝仍用 blur_sigma。
     返回:
         vertex_labels: (N,) int64 顶点类别标签（0=背景胜出）
     """
     return sample_probs_trilinear(
         verts_norm, probs, gate=gate, grid_size=grid_size,
         min_bound=min_bound, max_bound=max_bound,
-        blur_sigma=blur_sigma).argmax(axis=1).astype(np.int64)
+        blur_sigma=blur_sigma, bg_blur_sigma=bg_blur_sigma
+    ).argmax(axis=1).astype(np.int64)
 
 
 def sample_probs_trilinear(verts_norm: np.ndarray,
@@ -900,14 +1031,25 @@ def sample_probs_trilinear(verts_norm: np.ndarray,
                            grid_size: int = None,
                            min_bound: float = MIN_BOUND,
                            max_bound: float = MAX_BOUND,
-                           blur_sigma: float = DEFAULT_TRILINEAR_BLUR) -> np.ndarray:
+                           blur_sigma: float = DEFAULT_TRILINEAR_BLUR,
+                           bg_blur_sigma: float = None) -> np.ndarray:
     """三线性采样每个顶点的完整类别概率向量（供亚顶点切缝定位等值线）。
 
     propagate_probs_trilinear 的"取整前的中间结果"：同一套平滑/门控/坐标
     约定，返回 (N, C) 而不是 argmax。亚顶点切缝沿网格边解 p_A(t)=p_B(t)
     求交点，必须用连续概率，不能只用离散标签。
 
-    参数同 propagate_probs_trilinear。
+    参数:
+        bg_blur_sigma: 背景通道(0)单独使用的平滑宽度（None=与 blur_sigma 相同）。
+            2026-10-17 标定（3 例，predict_single 链路）：
+              两者都 1.5        漏涂 4.35/6.05/6.09%  误涂 0.71/2.12/0.84%
+              背景 1.0 + 牙 1.5 漏涂 0.93/1.01/1.08%  误涂 2.62/5.85/4.06%
+            牙-牙缝仍用 1.5 的平滑场（缝的毛度不变），只把牙齿↔牙龈的
+            决策恢复锐利——blur=1.5 的漏涂几乎全在龈缘（牙冠被吃短）。
+            导出边界平均转角 21.0°/21.2°（blur1.5 为 20.1°/18.2°，
+            GT 标注 39.7°/33.6°），锯齿仍远好于标注。
+
+    其余参数同 propagate_probs_trilinear。
 
     返回:
         probs_v: (N, C) float64，每顶点各类概率（未归一化也可，切缝只用比值）
@@ -919,8 +1061,17 @@ def sample_probs_trilinear(verts_norm: np.ndarray,
 
     p = np.asarray(probs, dtype=np.float64)
     if blur_sigma and blur_sigma > 0:
-        p = ndimage.gaussian_filter(
-            p, sigma=(0.0, float(blur_sigma), float(blur_sigma), float(blur_sigma)))
+        sigma_fg = float(blur_sigma)
+        sigma_bg = sigma_fg if bg_blur_sigma is None else float(bg_blur_sigma)
+        if sigma_bg == sigma_fg:
+            p = ndimage.gaussian_filter(
+                p, sigma=(0.0, sigma_fg, sigma_fg, sigma_fg))
+        else:
+            # 背景通道单独平滑：避免 1.5 的平滑把牙龈概率扩散进牙冠表面
+            p_bg = ndimage.gaussian_filter(p[0], sigma=sigma_bg)
+            p_fg = ndimage.gaussian_filter(
+                p[1:], sigma=(0.0, sigma_fg, sigma_fg, sigma_fg))
+            p = np.concatenate([p_bg[None], p_fg], axis=0)
     if gate is not None:
         p = p.copy()
         p[1:, np.asarray(gate) == 0] = 0.0
@@ -1297,6 +1448,8 @@ def fill_label_holes(vertex_labels: np.ndarray, faces: np.ndarray,
     2) 连通块整补：剩余 0 连通块若 (a) 边界邻居全是同一类、(b) 不接触
        网格外缘、(c) 尺寸 <= max_comp_frac*N，整块补成该类。专治环扩
        补不到的深层大补丁；块级外缘门禁只在这一级。
+    （多类邻接的封闭块按"牙缝"保留——它可能是真牙缝。亚顶点导出时由
+    export_teeth_split 的几何封孔兜底，不改标签。）
 
     参数:
         vertex_labels: (N,) 顶点标签
@@ -1478,7 +1631,9 @@ def predict_single(file_path: str, jaw_type: str = "lower",
         # 2026-10-17：同时保留逐顶点概率向量，导出时做亚顶点切缝
         # （_partition_faces_at_boundary），消除顶点级梳齿。
         vert_probs = sample_probs_trilinear(
-            verts_norm_w, probs, gate=pred, blur_sigma=DEFAULT_TRILINEAR_BLUR)
+            verts_norm_w, probs, gate=pred,
+            blur_sigma=DEFAULT_TRILINEAR_BLUR,
+            bg_blur_sigma=DEFAULT_BG_BLUR)
         vertex_labels = vert_probs.argmax(axis=1).astype(np.int64)
         # 补 -> 滤 -> 补：先补洞把根部与冠部连成整体（否则孤岛清理会把
         # 根尖当碎块删掉，根部破碎），再清真孤岛，最后补清零留下的小坑。
@@ -1549,6 +1704,7 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
                             smooth_iters: int = 2,
                             propagate_mode: str = "trilinear",
                             trilinear_blur: float = DEFAULT_TRILINEAR_BLUR,
+                            bg_blur_sigma: float = DEFAULT_BG_BLUR,
                             seam_refine: bool = True,
                             index_mapping: str = "floor",
                             protect_thin: bool = True,
@@ -1612,6 +1768,10 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
                          牙-牙缝毛度 1.35x → 0.91x GT，误涂 22.3/24.9% →
                          6.0/9.0%；漏涂 0.4/1.1% → 5.0/6.4%，其中 76~78%
                          落在龈缘 <=2 环窄带）。保漏涂可显式传 1.4。
+        bg_blur_sigma:  背景通道单独平滑宽度，默认 DEFAULT_BG_BLUR=1.0。
+                         牙类通道仍用 trilinear_blur，牙-牙缝不受影响；
+                         背景更锐利 → 龈缘不再被平滑吃短（漏涂回到 ~1%），
+                         代价是龈缘误涂略升。详见 sample_probs_trilinear。
         index_mapping:   硬查表索引映射 'floor'（默认，体素中心约定
                          min+(i+0.5)*pitch 的几何一致映射）或 'round'。
                          2026-10-03 薄标签模型重标定：floor 全面优于 round
@@ -1701,7 +1861,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
     if propagate_mode == "trilinear":
         print(f"[增强模式] 三线性概率传播到 mesh 顶点 (blur={trilinear_blur})...")
         vertex_labels = propagate_probs_trilinear(
-            verts_norm, probs, gate=pred, blur_sigma=trilinear_blur)
+            verts_norm, probs, gate=pred, blur_sigma=trilinear_blur,
+            bg_blur_sigma=bg_blur_sigma)
         conf = np.ones(len(vertex_labels), dtype=np.float64)
     elif propagate_mode == "hard":
         print(f"[增强模式] 硬传播标签到原始 mesh 顶点 (mapping={index_mapping})...")
@@ -1731,7 +1892,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
         )
         if propagate_mode == "trilinear":
             vertex_labels = propagate_probs_trilinear(
-                verts_norm, probs, gate=pred, blur_sigma=trilinear_blur)
+                verts_norm, probs, gate=pred, blur_sigma=trilinear_blur,
+                bg_blur_sigma=bg_blur_sigma)
             conf = np.ones(len(vertex_labels), dtype=np.float64)
         elif propagate_mode == "hard":
             vertex_labels = propagate_label_to_mesh(

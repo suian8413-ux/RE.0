@@ -25,6 +25,7 @@
 
 import numpy as np
 from scipy import ndimage
+from scipy.spatial import cKDTree as KDTree
 from skimage.measure import label as sk_label
 
 
@@ -94,26 +95,23 @@ def clean_prediction(
             ).astype(np.uint8)
 
         # 连通域过滤
+        # 2026-10-17 性能修复：原先逐连通域扫描整幅 128³ 求面积
+        # （O(连通域数 × 体素总数)），幻觉碎块多时会成为分钟级热点；
+        # 改为一次 bincount（O(体素数)）。语义不变。
         if keep_largest or min_component_size > 0:
             labeled_arr, num_comp = sk_label(mask, return_num=True)
             if num_comp > 0:
+                sizes = np.bincount(labeled_arr.ravel())
                 if keep_largest:
-                    # 只保留最大连通域
-                    best_area = 0
-                    best_id = 1
-                    for rid in range(1, num_comp + 1):
-                        area = int((labeled_arr == rid).sum())
-                        if area > best_area:
-                            best_area = area
-                            best_id = rid
+                    # 只保留最大连通域（并列时取编号最小，与原循环一致）
+                    sizes[0] = 0
+                    best_id = int(sizes.argmax())
                     mask = (labeled_arr == best_id).astype(np.uint8)
                 else:
-                    # 保留所有大于阈值的连通域
-                    keep = np.zeros_like(mask)
-                    for rid in range(1, num_comp + 1):
-                        if int((labeled_arr == rid).sum()) >= min_component_size:
-                            keep[labeled_arr == rid] = 1
-                    mask = keep
+                    # 保留所有大于阈值的连通域（0=背景，不参与）
+                    keep_ids = np.flatnonzero(sizes >= min_component_size)
+                    keep_ids = keep_ids[keep_ids != 0]
+                    mask = np.isin(labeled_arr, keep_ids).astype(np.uint8)
 
         # 填充内部空洞
         if fill_holes:
@@ -135,6 +133,7 @@ def restrict_by_mesh_distance(
     max_distance: float = 0.08,
     min_bound: float = -1.0,
     max_bound: float = 1.0,
+    tree=None,
 ) -> np.ndarray:
     """用归一化空间中的原始网格顶点做距离过滤。
 
@@ -143,6 +142,12 @@ def restrict_by_mesh_distance(
 
     使用 KDTree 加速最近邻查询。
 
+    2026-10-17 性能修复（12.stl 实测）：查询原先无距离上界，每个幻觉体素
+    都要求精确最近邻——92.6 万前景体素时单次 190s+，占整条推理链 94%。
+    加 distance_upper_bound 后超出阈值的点直接返回 inf，同例 0.12s；
+    workers=-1 并行。语义不变（inf > max_distance，同样清零）。
+    tree 可由调用方传入复用（postprocess_pipeline 建一次、滤两遍）。
+
     参数:
         pred:        (128,128,128) int 预测标签
         verts_norm:  (N,3) float 归一化空间中的网格顶点坐标
@@ -150,15 +155,11 @@ def restrict_by_mesh_distance(
         max_distance: 最大允许距离（归一化空间，推荐 0.05~0.12）
         min_bound:   体素空间最小边界
         max_bound:   体素空间最大边界
+        tree:        可选，已构建的 KDTree（顶点与 verts_norm 一致）
 
     返回:
         pred_filtered: (128,128,128) int 距离过滤后的预测
     """
-    try:
-        from scipy.spatial import cKDTree as KDTree
-    except ImportError:
-        from scipy.spatial import KDTree
-
     # 找到所有前景体素的坐标
     fg_mask = pred > 0
     fg_indices = np.argwhere(fg_mask)  # (M, 3) 体素索引
@@ -169,11 +170,14 @@ def restrict_by_mesh_distance(
     pitch = (max_bound - min_bound) / grid_size
     fg_world = min_bound + (fg_indices.astype(np.float64) + 0.5) * pitch
 
-    # 构建 KDTree（网格顶点）
-    tree = KDTree(verts_norm.astype(np.float64))
+    if tree is None:
+        tree = KDTree(verts_norm.astype(np.float64))
 
-    # 查询每个前景体素到最近顶点的距离
-    dists, _ = tree.query(fg_world, k=1)
+    # 查询每个前景体素到最近顶点的距离。上界内找不到 → inf（= 超阈值清零）。
+    query_kw = {"k": 1, "workers": -1}
+    if max_distance is not None and max_distance > 0:
+        query_kw["distance_upper_bound"] = float(max_distance)
+    dists, _ = tree.query(fg_world, **query_kw)
 
     # 距离超过阈值的体素清零
     pred_filtered = pred.copy()
@@ -216,11 +220,6 @@ def restrict_by_class_anchors(
     返回:
     pred_filtered:  (G,G,G) int 过滤后的预测
     """
-    try:
-        from scipy.spatial import cKDTree as KDTree
-    except ImportError:
-        from scipy.spatial import KDTree
-
     pred_out = pred.copy()
     if grid_size is None:
         grid_size = int(pred.shape[0])
@@ -254,7 +253,10 @@ def restrict_by_class_anchors(
             continue
 
         tree = KDTree(verts[anchor_mask])
-        dists, _ = tree.query(fg_world[sel], k=1)
+        query_kw = {"k": 1, "workers": -1}
+        if max_distance > 0:
+            query_kw["distance_upper_bound"] = float(max_distance)
+        dists, _ = tree.query(fg_world[sel], **query_kw)
         far = dists > max_distance
         if far.any():
             k = kill_idx[far]
@@ -415,6 +417,11 @@ def postprocess_pipeline(
     if use_voxel_mask:
         pred = restrict_to_voxel(pred, voxel)
 
+    # 距离过滤的 KDTree 两遍共用（顶点集不变）。2026-10-17：原先每遍各建
+    # 一次，大网格（百万级 STL 顶点汤）重复建树是纯浪费。
+    dist_tree = (KDTree(np.asarray(verts_norm, dtype=np.float64))
+                 if verts_norm is not None else None)
+
     # Step 2a: 网格距离过滤（防幻觉主防线）——**必须先于 keep_largest 跑一次**。
     # 2026-10-06 实测 bug：幻觉块（如 class 4 在空域里的 103 万体素）常常是该类
     # 的最大连通域，先 keep_largest 会把该类真正贴在牙面上的小连通域（FDI 34
@@ -424,7 +431,7 @@ def postprocess_pipeline(
     # 总开销基本不变；闭运算/回缩也因此不再被百万级幻觉块干扰。
     if verts_norm is not None and keep_largest:
         pred = restrict_by_mesh_distance(
-            pred, verts_norm, max_distance=max_mesh_distance
+            pred, verts_norm, max_distance=max_mesh_distance, tree=dist_tree
         )
 
     # Step 2b: 形态学清理 + 连通域过滤
@@ -445,7 +452,7 @@ def postprocess_pipeline(
     # Step 4: 网格距离过滤（防幻觉主防线）
     if verts_norm is not None:
         pred = restrict_by_mesh_distance(
-            pred, verts_norm, max_distance=max_mesh_distance
+            pred, verts_norm, max_distance=max_mesh_distance, tree=dist_tree
         )
 
     return pred
