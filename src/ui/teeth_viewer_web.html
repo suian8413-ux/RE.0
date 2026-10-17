@@ -1332,7 +1332,7 @@ body {
   <!-- Tips -->
   <div class="tips-bar">
     <div class="tips-inner">
-      <span>🖱 左键旋转</span>
+      <span>🖱 左键自由旋转</span>
       <span class="tips-divider"></span>
       <span>🔍 滚轮缩放</span>
       <span class="tips-divider"></span>
@@ -1396,7 +1396,7 @@ body {
 
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 
 /* ══════════════════════════════════════════════════════
    Scene setup
@@ -1431,15 +1431,36 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.set(4, 3, 8);
 camera.lookAt(0, 0, 0);
 
-// OrbitControls
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
+// TrackballControls（2026-10-07 换掉 OrbitControls）
+// OrbitControls 是"转盘式"的：水平拖拽永远绕世界 Y 轴、俯仰被夹在两个
+// 极点之间（翻不过去、也滚不了），autoRotate 更是永远绕世界 Y。
+// TrackballControls 是真三维翻滚：任意方向拖拽、无圈数限制，而且它会
+// 把 camera.up 一起翻——自转因此可以绕"当前视角的竖直轴"。
+const controls = new TrackballControls(camera, renderer.domElement);
+controls.rotateSpeed = 1.0;
+controls.zoomSpeed = 1.6;           // 手感参数，嫌快/慢改这里
+controls.panSpeed = 0.8;
+controls.staticMoving = false;      // false = 松手带惯性
+controls.dynamicDampingFactor = 0.12;
 controls.minDistance = 0.05;
 controls.maxDistance = 80;
-controls.zoomSpeed = 2.0;
 controls.target.set(0, 0, 0);
 controls.update();
+
+/* 自转：绕"当前视角的竖直轴"(camera.up) 过 target 旋转。
+   绕 camera.up 转，camera.up 本身不变，随后 controls.update() 会用
+   lookAt(target) 重新对准——翻滚到任意姿态后，自转都跟着当下的视角走。 */
+const MAIN_AUTO_ROTATE_DPS = 9.0;    // 度/秒（原 autoRotateSpeed=1.5 ≈ 9°/s）
+const MODAL_AUTO_ROTATE_DPS = 12.0;  // 弹窗（原 2.0 ≈ 12°/s）
+const viewClock = new THREE.Clock();
+const _spinAxis = new THREE.Vector3();
+const _spinQuat = new THREE.Quaternion();
+
+function spinAroundViewUp(cam, ctrl, degrees) {
+  _spinAxis.copy(cam.up).normalize();
+  _spinQuat.setFromAxisAngle(_spinAxis, degrees * Math.PI / 180);
+  cam.position.sub(ctrl.target).applyQuaternion(_spinQuat).add(ctrl.target);
+}
 
 /* ══════════════════════════════════════════════════════
    Lighting — 3-point setup
@@ -1478,28 +1499,15 @@ rimLight.position.set(0, -1, 5);
 scene.add(rimLight);
 
 /* ══════════════════════════════════════════════════════
-   Environment / ground
+   Environment — 2026-10-07 移除地面板 + 极坐标网格
    ══════════════════════════════════════════════════════ */
-// Subtle ground plane for shadow reception
-const groundGeo = new THREE.PlaneGeometry(40, 40);
-const groundMat = new THREE.MeshStandardMaterial({
-  color: '#e8f4f0',
-  roughness: 0.95,
-  metalness: 0.02,
-  transparent: true,
-  opacity: 0.3,
-});
-const ground = new THREE.Mesh(groundGeo, groundMat);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -5;
-ground.receiveShadow = true;
-ground.name = 'ground';
-scene.add(ground);
-
-// Subtle grid
-const gridHelper = new THREE.PolarGridHelper(5, 40, 30, 64, '#c8dcc8', '#dce8dc');
-gridHelper.position.y = -4.99;
-scene.add(gridHelper);
+// 这里原来有一块 40×40 的半透明地面板（y=-5，receiveShadow）加一个
+// PolarGridHelper（半径 5、30 个同心圈 + 40 条辐射线）。自由翻滚之后它们
+// 会横在模型前面挡视线——画面上就是一块灰方块 + 一堆圈，按用户要求去掉。
+// 牙齿网格自身的 castShadow/receiveShadow 都是开的，牙与牙之间的自阴影
+// 不受影响；只少了"投在地面上的那一层影子"。
+// 想把落地投影找回来：不要恢复那块半透明板，改用一块 ShadowMaterial 的
+// 隐形接影板（只显影子不显面）。
 
 /* ══════════════════════════════════════════════════════
    State
@@ -1583,6 +1591,9 @@ window.resetView = function () {
   distance *= 1.5; // 留出边距
 
   // 设置相机位置（稍微偏上的角度）
+  // ⚠ 自由翻滚会把 camera.up 一起带歪，重置必须把它也掰回世界竖直，
+  // 否则"重置"只回到位置、姿态还是歪的。
+  camera.up.set(0, 1, 0);
   camera.position.set(
     center.x + distance * 0.5,
     center.y + distance * 0.4,
@@ -1607,8 +1618,8 @@ window.toggleWireframe = function () {
 
 window.toggleAutoRotate = function () {
   isAutoRotate = !isAutoRotate;
-  controls.autoRotate = isAutoRotate;
-  controls.autoRotateSpeed = 1.5;
+  // 自转由 animate() 里调 spinAroundViewUp 驱动（TrackballControls 没有
+  // autoRotate 属性），这里只翻状态位。
   const btn = document.getElementById('btnAutoRotate');
   btn.classList.toggle('active', isAutoRotate);
   showToast(isAutoRotate ? '↻ 自动旋转：开' : '⏸ 自动旋转：关');
@@ -1653,6 +1664,7 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+  controls.handleResize();   // TrackballControls 不自己监听尺寸
 });
 
 /* ══════════════════════════════════════════════════════
@@ -1660,13 +1672,13 @@ window.addEventListener('resize', () => {
    ══════════════════════════════════════════════════════ */
 function animate() {
   requestAnimationFrame(animate);
+  const dt = viewClock.getDelta();   // 每帧都取，开启自转的瞬间才不会跳一大步
+  if (isAutoRotate) spinAroundViewUp(camera, controls, MAIN_AUTO_ROTATE_DPS * dt);
   controls.update();
   renderer.render(scene, camera);
 }
 
 // Start
-controls.autoRotate = isAutoRotate;
-controls.autoRotateSpeed = 1.5;
 animate();
 
 console.log('🦷 牙齿 3D 可视化 v3.0 已就绪');
@@ -2497,12 +2509,15 @@ async function openToothModal(index) {
   modalScene.add(key);
   modalScene.add(new THREE.DirectionalLight('#e8f4f0', 2.0).translateX(-4).translateY(2).translateZ(-3));
 
-  // 控制器
-  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
-  modalControls = new OrbitControls(modalCamera, modalRenderer.domElement);
-  modalControls.enableDamping = true;
-  modalControls.autoRotate = true;
-  modalControls.autoRotateSpeed = 2.0;
+  // 控制器（与主视图同款：自由翻滚 + 绕当前视角竖直轴自转）
+  const { TrackballControls } = await import('three/addons/controls/TrackballControls.js');
+  modalControls = new TrackballControls(modalCamera, modalRenderer.domElement);
+  modalControls.rotateSpeed = 1.0;
+  modalControls.zoomSpeed = 1.6;
+  modalControls.panSpeed = 0.8;
+  modalControls.staticMoving = false;
+  modalControls.dynamicDampingFactor = 0.12;
+  modalControls.handleResize();   // 弹窗已 active，按当前画布尺寸定一次边界
 
   // 加载 GLB
   try {
@@ -2542,9 +2557,12 @@ async function openToothModal(index) {
     showToast('❌ 加载失败', 3000, true);
   }
 
-  // 渲染循环
+  // 渲染循环（弹窗自转：同样绕当前视角的竖直轴）
+  const modalClock = new THREE.Clock();
   function animateModal() {
     modalAnimId = requestAnimationFrame(animateModal);
+    spinAroundViewUp(modalCamera, modalControls,
+                     MODAL_AUTO_ROTATE_DPS * modalClock.getDelta());
     modalControls.update();
     modalRenderer.render(modalScene, modalCamera);
   }
