@@ -79,6 +79,7 @@ class ExplainFdiArgs(BaseModel):
 class SearchDocsArgs(BaseModel):
     query: str = Field(min_length=1)
     top_k: int = Field(5, ge=1, le=20)
+    rebuild: bool = False
 
 
 # ══════════════════════════════════════════════════════════
@@ -112,6 +113,7 @@ class ProjectToolbox:
             r"D:\RE.0_agent\.venv\Scripts\python.exe")
         self.agent_python = Path(agent_python or default_python)
         self._jaw_classifier = None
+        self._retriever = None
         self.registry = ToolRegistry(
             audit_logger=AuditLogger(self.output_root))
         self._register_tools()
@@ -340,42 +342,19 @@ class ProjectToolbox:
         }
 
     def _search_docs(self, args: SearchDocsArgs) -> dict[str, Any]:
-        """轻量关键词检索；Day 6 可替换为 embedding RAG。"""
+        """BM25 项目知识检索；结果带 path/heading/lines 引用。"""
         query = args.query.strip()
-        terms = [term for term in re.split(r"\s+", query.lower()) if term]
-        if not terms:
+        if not query:
             return {"query": query, "results": [], "available": True}
-        candidates: list[Path] = []
-        readme = self.root_dir / "README.md"
-        if readme.is_file():
-            candidates.append(readme)
-        docs_dir = self.root_dir / "docs"
-        if docs_dir.is_dir():
-            candidates.extend(sorted(docs_dir.rglob("*.md")))
-        results: list[dict[str, Any]] = []
-        for path in candidates:
-            try:
-                lines = path.read_text(encoding="utf-8").splitlines()
-            except OSError:
-                continue
-            for number, line in enumerate(lines, 1):
-                lowered = line.lower()
-                score = sum(lowered.count(term) for term in terms)
-                if score <= 0:
-                    continue
-                results.append({
-                    "path": str(path.relative_to(self.root_dir)),
-                    "line": number,
-                    "text": line.strip()[:300],
-                    "score": score,
-                })
-        results.sort(key=lambda item: item["score"], reverse=True)
-        return {
-            "query": query,
-            "results": results[:args.top_k],
-            "available": True,
-            "note": "当前为关键词检索；Day 6 接 embedding RAG",
-        }
+        if self._retriever is None or args.rebuild:
+            from src.agent.rag.index import (
+                build_index, default_index_path, load_index)
+            from src.agent.rag.retriever import RagRetriever
+            index_path = default_index_path(self.root_dir)
+            if args.rebuild or not index_path.is_file():
+                build_index(self.root_dir, index_path)
+            self._retriever = RagRetriever.load(index_path)
+        return self._retriever.search_result(query, top_k=args.top_k)
 
     # ── SAFE_ACTION ──────────────────────────────────────
 

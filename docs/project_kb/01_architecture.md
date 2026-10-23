@@ -1,0 +1,60 @@
+# RE.0 架构总览
+
+## 项目是什么
+
+RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 网格，输出每颗牙的 STL/GLB，并可选生成质检指标与多视图渲染。
+
+它不是 DICOM/NIfTI 体数据管线；当前输入是**表面网格**，不是 CBCT 原始体数据。
+
+## 分层
+
+```text
+preprocess/   网格加载、牙冠域切割、PCA 归一化、体素化、凹度通道
+train/        3D U-Net 结构、数据集、训练器
+inference/    predictor、后处理、切分导出
+server/       Flask API 与查看器（/segment、/segment-enhanced）
+agent/        Agent 层：判颌、工具、渲染/指标、RAG、未来 VLM
+```
+
+## 核心文件
+
+- `src/inference/predictor.py`：推理主链路 `predict_single` / `predict_single_enhanced`
+- `src/train/model.py`：`UNet3D`，2 通道输入、15 类输出
+- `src/agent/backends/segmentation.py`：`SegmentationBackend`，支持 `jaw="auto"`
+- `src/agent/tools/jaw_classifier.py`：上下颌分类器
+- `src/agent/tools/render.py`：pyvista 多视图渲染
+- `src/agent/tools/metrics.py`：拓扑/距离/凹度指标
+- `src/agent/tools/project_tools.py`：Agent 可调用的项目工具
+- `src/agent/tools/registry.py`：工具注册表、权限、审计
+- `src/agent/rag/`：项目知识库检索
+
+## 模型
+
+- 3D U-Net，`base_channels=16`，约 5.65M 参数；
+- 输入 `2 × 128 × 128 × 128`：占据 + 凹度；
+- 输出 `15 × 128³`：背景 + 14 颗牙；
+- 上下颌各一个权重：`models/finetuned/lower_unet_best.pth`、`upper_unet_best.pth`。
+
+## Agent 层
+
+Agent 目前是**后置质检与项目操作层**，不修改分割核心：
+
+```text
+输入网格
+  → JawClassifier（可选，jaw=auto）
+  → 3D U-Net 分割
+  → output/<sample>/tooth_<FDI>.stl/glb
+  → Renderer + Metrics
+  → ToolRegistry / RAG
+  → 未来 Qwen2-VL-2B 评估/对话
+```
+
+工具权限：
+
+- READ：列病例、查 manifest、查指标、判颌、解释 FDI、检索文档；
+- SAFE_ACTION：跑分割、渲染、导出报告；
+- DANGEROUS：删除、重训、改配置，默认不注册。
+
+## 单向依赖
+
+`src/inference/predictor.py` 和 `src/server/app.py` **不 import Agent**。Agent 只通过 `SegmentationBackend` 和文件契约调用分割核心，保证以后改分割模型不会反向影响 Agent。

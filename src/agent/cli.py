@@ -1,6 +1,7 @@
 
 import argparse
 import json
+import os
 import sys
 
 from pydantic import ValidationError
@@ -19,6 +20,13 @@ def main():
         description="RE.0 牙齿分割 Backend"
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    chat_parser = subparsers.add_parser("chat", help="交互式 Agent 对话")
+    chat_parser.add_argument("--sample", default=None, help="初始 sample_id")
+    chat_parser.add_argument(
+        "--memory",
+        default=os.path.join("data", "processed", "agent_chat", "memory.json"),
+        help="对话记忆 JSON 路径")
 
     subparsers.add_parser("tools", help="列出 Agent 可用工具")
 
@@ -59,6 +67,40 @@ def main():
     )
 
     args = parser.parse_args()
+
+    if args.command == "chat":
+        from src.agent.chat.agent import ChatAgent
+        agent = ChatAgent(memory_path=args.memory,
+                          initial_sample=args.sample)
+        print("=" * 55)
+        print("  RE.0 齿科 3D 助手（规则版）")
+        print("  输入 exit/退出 结束；clear 清空记忆；sample <id> 切换病例")
+        print("=" * 55)
+        try:
+            while True:
+                try:
+                    text = input("你> ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    print()
+                    break
+                if not text:
+                    continue
+                lowered = text.lower()
+                if lowered in ("exit", "quit", "退出", "再见"):
+                    break
+                if lowered == "clear":
+                    agent.clear_memory()
+                    print("RE.0> 已清空当前对话记忆。")
+                    continue
+                if lowered.startswith("sample "):
+                    agent.set_sample(text.split(maxsplit=1)[1].strip())
+                    print(f"RE.0> 当前病例已切换为 {agent.memory.current_sample}。")
+                    continue
+                reply = agent.respond(text)
+                print(f"RE.0> {reply.text}")
+        finally:
+            agent.close()
+        return 0
 
     if args.command == "tools":
         from src.agent.tools.project_tools import build_registry
