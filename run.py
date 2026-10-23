@@ -41,15 +41,23 @@ def main():
     print(f"  按 Ctrl+C 停止服务器")
     print("=" * 55)
 
-    # 预加载模型
-    print("\n[*] 正在加载模型（首次可能较慢）...")
-    try:
-        get_model()
-        print("[OK] 模型加载完成!\n")
-    except FileNotFoundError as e:
-        print(f"[ERROR] {e}")
-        print("请确保 models/finetuned/lower_unet_best.pth   存在")
+    # 预加载模型（上下颌各一份，缺哪个就只提示哪个）
+    print("\n[*] 正在加载模型（上下颌各一份，首次可能较慢）...")
+    missing = []
+    for jaw in ("lower", "upper"):
+        try:
+            get_model(jaw)
+        except FileNotFoundError as e:
+            missing.append(jaw)
+            print(f"[WARN] {jaw} 模型未找到: {e}")
+    if len(missing) == 2:
+        print("[ERROR] 上下颌权重都不存在，无法启动。")
+        print("请把 *_unet_best.pth 放到 models/finetuned/ 下")
         sys.exit(1)
+    if missing:
+        print(f"[WARN] 缺少 {', '.join(missing)} 权重："
+              f"选择该颌上传会返回加载失败。")
+    print("[OK] 模型加载完成!\n")
 
     # 创建应用
     app = create_app()

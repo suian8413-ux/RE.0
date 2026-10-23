@@ -103,6 +103,8 @@ def load_model(jaw_type: str = "lower", device: str = None):
         model: 已设为 eval 模式的 UNet3D
         device: 实际使用的设备
     """
+    if jaw_type not in ("lower", "upper"):
+        raise ValueError(f"jaw_type 必须是 'lower' 或 'upper'，收到 {jaw_type!r}")
     if device is None:
         device = "cuda" if torch.cuda.is_available() else "cpu"
     device_obj = torch.device(device)
@@ -209,6 +211,20 @@ def base_name_of(path_or_name: str) -> str:
     for suf in (".obj", ".stl", ".ply", "_lower", "_upper"):
         base = base.replace(suf, "")
     return base
+
+
+def output_sample_name(path_or_name: str, jaw_type: str = "lower",
+                       base_name: str = None) -> str:
+    """输出目录名：上颌加 `_upper`，避免同患者上下颌互相覆盖。
+
+    2026-10-17：base_name_of 会把 `_upper/_lower` 都剥掉，同一患者的上、
+    下颌若共用一个输出目录，后跑的会覆盖先跑的单牙文件（历史记录也会混）。
+    下颌保持旧命名不变，上颌追加后缀。
+    """
+    sample = base_name_of(base_name or path_or_name)
+    if jaw_type == "upper" and not sample.endswith("_upper"):
+        sample += "_upper"
+    return sample
 
 
 def prepare_crown_input(file_path: str, jaw_type: str = "lower",
@@ -1692,7 +1708,8 @@ def predict_single(file_path: str, jaw_type: str = "lower",
 
     # 输出目录
     if output_dir is None:
-        output_dir = os.path.join(OUTPUT_DIR, base_name_of(base_name or file_path))
+        output_dir = os.path.join(OUTPUT_DIR,
+                                  output_sample_name(file_path, jaw_type, base_name))
     os.makedirs(output_dir, exist_ok=True)
 
     # ── 1. 预处理（牙冠域切割 → 归一化 → 体素化，与训练同口径）──
@@ -1922,7 +1939,8 @@ def predict_single_enhanced(file_path: str, jaw_type: str = "lower",
 
     # 输出目录（用于保存中间结果）
     if output_dir is None:
-        output_dir = os.path.join(OUTPUT_DIR, base_name_of(base_name or file_path))
+        output_dir = os.path.join(OUTPUT_DIR,
+                                  output_sample_name(file_path, jaw_type, base_name))
     os.makedirs(output_dir, exist_ok=True)
 
     # ── 1. 预处理（牙冠域切割 → 归一化 → 体素化，与训练同口径）──

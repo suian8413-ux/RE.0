@@ -30,7 +30,7 @@ pip install -r requirements.txt
 | 原始网格 `*_lower.obj` / `*_upper.obj` | `data/raw/train/lower/` `data/raw/train/upper/` |
 | 逐顶点标注 JSON | `data/annotations/lower/` `annotations/upper/` |
 | 处理后体素/标签 npy | `data/processed/train/` |
-| 训练权重 | `models/finetuned/lower_unet_best.pth` |
+| 训练权重 | `models/finetuned/lower_unet_best.pth` / `upper_unet_best.pth` |
 
 ## 使用
 
@@ -50,4 +50,5 @@ python tests/test_split_export.py
 python tests/test_fill_label_holes.py
 python tests/test_dataset_flip.py
 python tests/test_propagation.py
+python tests/test_jaw_interface.py
 ```

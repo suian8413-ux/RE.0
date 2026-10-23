@@ -44,9 +44,8 @@ from preprocess.curvature import build_model_input
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # 200 MB
 
-# 全局模型（启动时预加载）
-_model = None
-_device = None
+# 全局模型缓存：按颌各一份（2026-10-17 上颌权重就位，上下颌都要能分割）
+_models = {}
 
 # 无同名标注 → 无法锚定牙冠域切面时的提示（2026-10-06：新模型下"不切割"不再产垃圾，
 # 改为放行 + 显眼警告；用户勾选「此文件无牙龈」可静默）。
@@ -56,13 +55,54 @@ NO_CUT_WARNING = ("未做牙冠域切割（找不到同名标注，无法锚定�
                   "（实测逐类 Dice 0.43~0.54，有标注时 0.87）。"
                   "若该文件本身无牙龈（牙模/牙冠域对象），可勾选「此文件无牙龈」跳过本提示。")
 
+# 切割面在牙齿锚点外侧保留的余量（归一化单位；≈0.5mm 量级）
+CUT_MARGIN_PITCH = 0.015
 
-def get_model():
-    """获取全局模型单例。"""
-    global _model, _device
-    if _model is None:
-        _model, _device = load_model("lower")
-    return _model, _device
+
+def get_model(jaw_type: str = "lower"):
+    """获取全局模型单例，上下颌分别缓存。
+
+    参数:
+        jaw_type: 'lower' 或 'upper'
+
+    返回:
+        (model, device)。同一 jaw 只加载一次。
+    """
+    if jaw_type not in ("lower", "upper"):
+        raise ValueError(f"jaw_type 必须是 lower 或 upper，收到 {jaw_type!r}")
+    if jaw_type not in _models:
+        _models[jaw_type] = load_model(jaw_type)
+    return _models[jaw_type]
+
+
+def _anchor_cut_keep(vn_z, pred, jaw_type: str):
+    """模型预测锚定的牙冠域切面（归一化空间 z 轴，两端点共用）。
+
+    normalize_and_align 的朝向约定（见 normalization.py:105-109）：
+      - lower: 牙齿朝 +z，切掉最低牙齿体素下方的牙龈，保留 z >= z_cut；
+      - upper: y/z 镜像后牙齿朝 -z，切掉最高牙齿体素上方的牙龈/腭侧，
+               保留 z <= z_cut。
+
+    参数:
+        vn_z:  (N,) 归一化空间顶点 z 坐标
+        pred:  (128,128,128) 体素预测（>0 为牙齿）
+        jaw_type: 'lower' / 'upper'
+
+    返回:
+        (keep_mask, z_cut)；模型未检出牙齿时 (None, None)。
+    """
+    fgi = np.argwhere(pred > 0)
+    if len(fgi) == 0:
+        return None, None
+    if jaw_type == "lower":
+        z_cut = (float(MIN_BOUND[2])
+                 + (float(fgi[:, 2].min()) + 0.5) * float(PITCH)
+                 - CUT_MARGIN_PITCH)
+        return np.asarray(vn_z) >= z_cut, z_cut
+    z_cut = (float(MIN_BOUND[2])
+             + (float(fgi[:, 2].max()) + 0.5) * float(PITCH)
+             + CUT_MARGIN_PITCH)
+    return np.asarray(vn_z) <= z_cut, z_cut
 
 
 # ══════════════════════════════════════════════════════════
@@ -114,10 +154,6 @@ def segment():
     if jaw_type not in ("lower", "upper"):
         return jsonify({"code": 1, "msg": "jaw_type 必须是 lower 或 upper"}), 400
 
-    # 当前仅支持下颌
-    if jaw_type == "upper":
-        return jsonify({"code": 1, "msg": "上颌模型暂未训练，目前仅支持下颌"}), 400
-
     # 保存上传文件到临时目录
     ext = os.path.splitext(file.filename)[1].lower()
     if ext not in (".obj", ".stl", ".ply"):
@@ -132,7 +168,7 @@ def segment():
     assume_crown = request.form.get("assume_crown", "0") in ("1", "true", "True")
 
     try:
-        model, device = get_model()
+        model, device = get_model(jaw_type)
 
         # 推理（无同名标注时放行但不切割，见 NO_CUT_WARNING）
         cut_meta = {}
@@ -229,10 +265,6 @@ def segment_enhanced():
     if jaw_type not in ("lower", "upper"):
         return jsonify({"code": 1, "msg": "jaw_type 必须是 lower 或 upper"}), 400
 
-    # 当前仅支持下颌
-    if jaw_type == "upper":
-        return jsonify({"code": 1, "msg": "上颌模型暂未训练，目前仅支持下颌"}), 400
-
     # 保存上传文件到临时目录
     ext = os.path.splitext(file.filename)[1].lower()
     if ext not in (".obj", ".stl", ".ply"):
@@ -247,7 +279,7 @@ def segment_enhanced():
     assume_crown = request.form.get("assume_crown", "0") in ("1", "true", "True")
 
     try:
-        model, device = get_model()
+        model, device = get_model(jaw_type)
 
         # 增强版推理（无同名标注时放行但不切割，见 NO_CUT_WARNING）
         result = predict_single_enhanced(
@@ -384,7 +416,7 @@ def preprocess_view():
 
     与 batch_preprocess 同口径：默认先做牙冠域切割（12.stl 式）——
       ① 服务器存在同名标注 JSON → 标注锚定切割（与切割管线同款，原始空间）
-      ② 否则（如下颌临床文件）→ 模型预测锚定（归一化空间切割）
+      ② 否则（临床文件）→ 对应颌的模型预测锚定（归一化空间切割）
     传表单 cut=0 可查看未切割的原始预处理结果。
     返回: {code, verts, faces, voxel_lin, pitch, min_bound, fg_ratio, n_voxels, cut, msg}
     """
@@ -409,19 +441,15 @@ def preprocess_view():
                                 f"（{os.path.basename(jp)}，保留 {tinfo['frac']:.0%}）")
                 except ValueError as ex:
                     cut_note = f"未切割（标注锚定失败: {ex}）"
-            elif jaw_type == "lower":
-                # 无同名标注：先用未切割体素跑模型，取最低牙齿体素定切面（归一化空间）
+            else:
+                # 无同名标注：先用对应颌的模型跑未切割体素，按牙齿锚点定切面
                 voxel_uncut, _vo, faces_uncut, _npx, verts_uncut = preprocess_mesh(tmp_path, jaw_type)
-                model, device = get_model()
+                model, device = get_model(jaw_type)
                 model_in = build_model_input(voxel_uncut, verts_uncut, faces_uncut)
                 pred, _probs = run_inference(model, model_in, device)
-                fgi = np.argwhere(pred > 0)
-                if len(fgi):
-                    z_cut = (float(MIN_BOUND[2])
-                             + (float(fgi[:, 2].min()) + 0.5) * float(PITCH)
-                             - CUT_MARGIN_PITCH)
-                    vn_u = np.asarray(verts_uncut, dtype=np.float64)
-                    keep_v = vn_u[:, 2] >= z_cut
+                vn_u = np.asarray(verts_uncut, dtype=np.float64)
+                keep_v, z_cut = _anchor_cut_keep(vn_u[:, 2], pred, jaw_type)
+                if keep_v is not None:
                     keep_f = keep_v[faces_uncut].all(axis=1)
                     if keep_v.mean() > 0.05 and int(keep_f.sum()) > 0:
                         used = np.unique(faces_uncut[keep_f])
@@ -472,10 +500,6 @@ def preprocess_view():
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
-# 切割面在最低牙齿锚点下方保留的余量（归一化单位；≈0.5mm 量级）
-CUT_MARGIN_PITCH = 0.015
-
-
 def _find_annotation(base_name, jaw_type):
     """训练样例 QC：按文件名到标注目录找同名 JSON（共享 helper，2026-10-06 下沉）。"""
     return find_annotation(base_name, jaw_type)
@@ -491,11 +515,11 @@ def _write_obj(path, verts, faces):
 
 @app.route("/cut-preview", methods=["POST"])
 def cut_preview():
-    """牙模化切割预览：切掉牙龈下方 → 12.stl 式牙冠域（返回切割后网格 + 下载链接）。
+    """牙模化切割预览：切掉牙龈 → 12.stl 式牙冠域（返回切割后网格 + 下载链接）。
 
-    切割锚定（归一化空间，z 轴 = 牙齿朝上）：
+    切割锚定（归一化空间；下颌牙齿朝 +z、上颌朝 -z，见 _anchor_cut_keep）：
       ① 服务器存在同名标注 JSON → 标注锚定（与 synth_crown_only 同口径）
-      ② 否则 → 模型预测锚定（pred>0 的最低体素，仅下颌）
+      ② 否则 → 对应颌的模型预测锚定（下颌取最低 / 上颌取最高牙齿体素）
     """
     task, err = _accept_mesh_upload()
     if err is not None:
@@ -518,22 +542,24 @@ def cut_preview():
             tooth = lab_w > 0
             if int(tooth.sum()) < 100:
                 return jsonify({"code": 1, "msg": "同名标注里牙齿顶点过少"}), 400
-            z_low = float(np.percentile(vnw[tooth, 2], 0.5))
+            if jaw_type == "lower":
+                # 牙冠朝 +z：切在最低牙齿顶点的牙龈侧
+                z_cut = float(np.percentile(vnw[tooth, 2], 0.5)) - CUT_MARGIN_PITCH
+                keep_v = vnw[:, 2] >= z_cut
+            else:
+                # 牙冠朝 -z：切在最高牙齿顶点的牙龈侧
+                z_cut = float(np.percentile(vnw[tooth, 2], 99.5)) + CUT_MARGIN_PITCH
+                keep_v = vnw[:, 2] <= z_cut
             anchor = f"标注锚定（{os.path.basename(jp)}）"
         else:
-            if jaw_type != "lower":
-                return jsonify({"code": 1, "msg": "无同名标注且上颌无模型，无法锚定切割"}), 400
-            model, device = get_model()
+            model, device = get_model(jaw_type)
             pred, _probs = run_inference(model, model_in, device)
-            fgi = np.argwhere(pred > 0)
-            if len(fgi) == 0:
+            keep_v, z_cut = _anchor_cut_keep(vnw[:, 2], pred, jaw_type)
+            if keep_v is None:
                 return jsonify({"code": 1, "msg": "模型未检出牙齿，无法锚定切割"}), 400
-            z_low = float(MIN_BOUND[2]) + (float(fgi[:, 2].min()) + 0.5) * float(PITCH)
             # 2026-10-06 实测：未切割输入上模型预测不可靠，该锚点偏 3.5~15mm
             anchor = "模型预测锚定（警告：锚点实测偏 3.5~15mm，仅供参考）"
 
-        z_cut = z_low - CUT_MARGIN_PITCH
-        keep_v = vnw[:, 2] >= z_cut
         keep_f = keep_v[fw].all(axis=1)
         if keep_v.mean() < 0.05 or int(keep_f.sum()) == 0:
             return jsonify({"code": 1, "msg": "切割后几何为空（锚定异常）"}), 500
@@ -669,9 +695,13 @@ if __name__ == "__main__":
     print(f"查看器地址: http://localhost:8000/viewer")
     print("=" * 50)
 
-    # 预加载模型
+    # 预加载模型（上下颌各一份）
     print("正在加载模型...")
-    get_model()
+    for _jaw in ("lower", "upper"):
+        try:
+            get_model(_jaw)
+        except FileNotFoundError as e:
+            print(f"[WARN] {_jaw} 模型未找到（该颌请求会失败）: {e}")
     print("模型加载完成！\n")
 
     app.run(host="0.0.0.0", port=8000, debug=False)
