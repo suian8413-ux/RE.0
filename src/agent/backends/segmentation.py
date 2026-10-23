@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 from src.agent.schemas import (
+    DetectedInfo,
     Manifest,
     SegmentationRequest,
     SegmentationResult,
@@ -21,7 +22,20 @@ FDI_PATTERN = re.compile(r"^tooth_(\d+)\.(stl|glb)$", re.IGNORECASE)
 
 
 class AutoNotImplemented(NotImplementedError):
-    """自动判断上下颌暂未实现。"""
+    """自动判颌不可用（例如判颌模型缺失）。"""
+
+
+class AutoLowConfidence(RuntimeError):
+    """自动判颌置信度不足，需要用户明确指定上下颌。"""
+
+    def __init__(self, predicted_jaw: str, confidence: float,
+                 probabilities: dict | None = None) -> None:
+        self.predicted_jaw = predicted_jaw
+        self.confidence = float(confidence)
+        self.probabilities = probabilities or {}
+        super().__init__(
+            f"自动判颌置信度不足：预测 {predicted_jaw}，"
+            f"confidence={self.confidence:.3f}。请明确指定 --jaw lower 或 --jaw upper。")
 
 
 class SegmentationBackendError(RuntimeError):
@@ -58,9 +72,6 @@ class SegmentationBackend:
     def run(self, req: SegmentationRequest) -> SegmentationResult:
         input_path = Path(req.input_path).expanduser().resolve()
 
-        if req.jaw == "auto":
-            raise AutoNotImplemented("jaw=auto 暂未实现，请明确指定 lower 或 upper。")
-
         if not input_path.is_file():
             raise FileNotFoundError(f"输入文件不存在：{input_path}")
 
@@ -70,16 +81,39 @@ class SegmentationBackend:
                 f"允许格式：{', '.join(sorted(ALLOWED_EXTENSIONS))}"
             )
 
-        jaw: Literal["lower", "upper"] = req.jaw
+        auto_info = None
+        if req.jaw == "auto":
+            # 延迟导入：显式指定 jaw 时不需要加载 torch/trimesh 分类器。
+            from src.agent.tools.jaw_classifier import resolve_auto_jaw
+            try:
+                auto_info = resolve_auto_jaw(
+                    input_path, confidence_threshold=0.70)
+            except FileNotFoundError as exc:
+                raise AutoNotImplemented(
+                    f"{exc}\n（jaw=auto 需要先训练判颌分类器）") from exc
+
+            jaw: Literal["lower", "upper"] = auto_info["jaw"]
+            if auto_info.get("low_confidence"):
+                raise AutoLowConfidence(
+                    jaw,
+                    float(auto_info["confidence"]),
+                    auto_info.get("probabilities"),
+                )
+        else:
+            jaw = req.jaw
+
         annotation_path = find_annotation(input_path.name, jaw)
 
         if req.mode == "auto":
             if annotation_path:
                 mode = "cut"
+                mode_source = "annotation"
             else:
                 mode = "no_cut"
+                mode_source = "no_annotation"
         else:
             mode = req.mode
+            mode_source = "explicit"
 
         warnings = []
         if mode == "no_cut" and annotation_path is None:
@@ -88,6 +122,18 @@ class SegmentationBackend:
         if mode == "cut" and annotation_path is None:
             raise SegmentationBackendError(
                 f"mode=cut 需要标注文件，但未找到同颌标注：{input_path.name}"
+            )
+
+        detected = None
+        if auto_info is not None:
+            detected = DetectedInfo(
+                jaw=jaw,
+                jaw_confidence=float(auto_info["confidence"]),
+                jaw_probabilities=auto_info.get("probabilities"),
+                jaw_source="classifier",
+                mode=mode,
+                mode_source=mode_source,
+                low_confidence=bool(auto_info.get("low_confidence", False)),
             )
 
         sample_id = output_sample_name(input_path.name, jaw)
@@ -180,6 +226,7 @@ class SegmentationBackend:
             fdi_ids=[tooth.fdi_id for tooth in teeth],
             teeth=teeth,
             warnings=warnings,
+            detected=detected,
         )
 
         manifest_path = output_dir / "manifest.json"
@@ -204,4 +251,5 @@ class SegmentationBackend:
             fdi_ids=[tooth.fdi_id for tooth in teeth],
             warnings=warnings,
             manifest_path=str(manifest_path.resolve()),
+            detected=detected,
         )

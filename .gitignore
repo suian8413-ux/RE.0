@@ -5,11 +5,14 @@ data/processed/
 data/*.log
 output/
 outputs/
-# models/ 只放行 finetuned 下的 .pth（训练日志/断点临时文件仍忽略）
+# models/ 只放行 finetuned 与 agent 下的 .pth（训练日志/断点临时文件仍忽略）
 models/*
 !models/finetuned/
 models/finetuned/*
 !models/finetuned/*.pth
+!models/agent/
+models/agent/*
+!models/agent/*.pth
 
 # ─── Python ───
 __pycache__/

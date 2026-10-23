@@ -1,0 +1,515 @@
+"""RE.0 项目工具：给 Agent/VLM 调用的受控文件与流程操作。
+
+工具分三类：
+  READ          list_samples / get_sample_info / get_metrics /
+                get_render_summary / detect_jaw / explain_fdi / search_docs
+  SAFE_ACTION   run_segmentation / render_sample / export_report
+  DANGEROUS     不注册（删除、重训、改配置等）
+
+统一通过 ToolRegistry 调用，带参数校验、权限与审计。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from src.agent.io.audit import AuditLogger
+from src.agent.tools.registry import (
+    PermissionLevel,
+    ToolExecutionError,
+    ToolRegistry,
+    ToolSpec,
+)
+
+
+# ══════════════════════════════════════════════════════════
+#  参数模型
+# ══════════════════════════════════════════════════════════
+
+class ListSamplesArgs(BaseModel):
+    limit: int = Field(20, ge=1, le=500)
+    offset: int = Field(0, ge=0)
+
+
+class SampleArgs(BaseModel):
+    sample_id: str
+
+
+class MetricsArgs(BaseModel):
+    sample_id: str
+    tooth_id: int | None = Field(None, ge=11, le=48)
+
+
+class DetectJawArgs(BaseModel):
+    input_path: str
+
+
+class RunSegmentationArgs(BaseModel):
+    input_path: str
+    jaw: Literal["lower", "upper", "auto"] = "auto"
+    mode: Literal["auto", "cut", "no_cut"] = "auto"
+    output_dir: str | None = None
+    overwrite: bool = False
+
+
+class RenderSampleArgs(BaseModel):
+    sample_id: str
+    force: bool = False
+    size: int = Field(512, ge=256, le=1024)
+
+
+class ExportReportArgs(BaseModel):
+    sample_id: str
+    include_renders: bool = True
+
+
+class ExplainFdiArgs(BaseModel):
+    tooth_id: int = Field(ge=11, le=48)
+
+
+class SearchDocsArgs(BaseModel):
+    query: str = Field(min_length=1)
+    top_k: int = Field(5, ge=1, le=20)
+
+
+# ══════════════════════════════════════════════════════════
+#  工具实现
+# ══════════════════════════════════════════════════════════
+
+_SAMPLE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_ALLOWED_INPUT_SUFFIXES = {".obj", ".stl", ".ply"}
+
+_FDI_POSITION_NAMES = {
+    1: "中切牙", 2: "侧切牙", 3: "尖牙",
+    4: "第一前磨牙", 5: "第二前磨牙",
+    6: "第一磨牙", 7: "第二磨牙", 8: "第三磨牙/智齿",
+}
+_FDI_ARCH = {1: "upper", 2: "upper", 3: "lower", 4: "lower"}
+_FDI_SIDE = {1: "right", 2: "left", 3: "left", 4: "right"}
+
+
+class ProjectToolbox:
+    """绑定项目根/输出根/渲染环境的一组工具。"""
+
+    def __init__(self, root_dir: str | Path | None = None,
+                 output_root: str | Path | None = None,
+                 agent_python: str | Path | None = None) -> None:
+        self.root_dir = Path(
+            root_dir or Path(__file__).resolve().parents[3]).resolve()
+        self.output_root = Path(
+            output_root or self.root_dir / "output").resolve()
+        default_python = os.environ.get(
+            "RE0_AGENT_PYTHON",
+            r"D:\RE.0_agent\.venv\Scripts\python.exe")
+        self.agent_python = Path(agent_python or default_python)
+        self._jaw_classifier = None
+        self.registry = ToolRegistry(
+            audit_logger=AuditLogger(self.output_root))
+        self._register_tools()
+
+    # ── 基础设施 ─────────────────────────────────────────
+
+    def _register_tools(self) -> None:
+        add = self.registry.register
+        add(ToolSpec(
+            "list_samples", "列出 output/ 下的病例及牙数/检测结果",
+            PermissionLevel.READ, ListSamplesArgs, self._list_samples,
+            tags=["project", "read"]))
+        add(ToolSpec(
+            "get_sample_info", "读取病例 manifest：jaw/mode/detected/teeth/warnings",
+            PermissionLevel.READ, SampleArgs, self._get_sample_info,
+            tags=["project", "read"]))
+        add(ToolSpec(
+            "get_metrics", "读取 agent/metrics.json（整体或单牙指标）",
+            PermissionLevel.READ, MetricsArgs, self._get_metrics,
+            tags=["qc", "read"]))
+        add(ToolSpec(
+            "get_render_summary", "读取 agent/render_summary.json（拼图与问题牙）",
+            PermissionLevel.READ, SampleArgs, self._get_render_summary,
+            tags=["qc", "read"]))
+        add(ToolSpec(
+            "detect_jaw", "自动判断输入网格是上颌还是下颌",
+            PermissionLevel.READ, DetectJawArgs, self._detect_jaw,
+            tags=["mode", "read"]))
+        add(ToolSpec(
+            "explain_fdi", "解释 FDI 牙位：象限、牙名、是否在当前模型类别内",
+            PermissionLevel.READ, ExplainFdiArgs, self._explain_fdi,
+            tags=["knowledge", "read"]))
+        add(ToolSpec(
+            "search_docs", "项目文档关键词检索（RAG 占位）",
+            PermissionLevel.READ, SearchDocsArgs, self._search_docs,
+            tags=["knowledge", "read"]))
+        add(ToolSpec(
+            "run_segmentation", "调用 SegmentationBackend 执行分割",
+            PermissionLevel.SAFE_ACTION, RunSegmentationArgs,
+            self._run_segmentation, requires_confirmation=True,
+            timeout_s=300, tags=["segmentation", "write"]))
+        add(ToolSpec(
+            "render_sample", "调用 pyvista 渲染病例多视图与拼图",
+            PermissionLevel.SAFE_ACTION, RenderSampleArgs,
+            self._render_sample, requires_confirmation=True,
+            timeout_s=600, tags=["render", "write"]))
+        add(ToolSpec(
+            "export_report", "把 manifest/metrics/renders 打包为 zip",
+            PermissionLevel.SAFE_ACTION, ExportReportArgs,
+            self._export_report, requires_confirmation=False,
+            timeout_s=120, tags=["report", "write"]))
+
+    def _validate_sample_id(self, sample_id: str) -> str:
+        if not _SAMPLE_ID_RE.match(sample_id) or sample_id in (".", ".."):
+            raise ToolExecutionError(
+                "invalid_sample_id",
+                f"非法 sample_id：{sample_id!r}；只允许字母数字 . _ -")
+        return sample_id
+
+    def _sample_dir(self, sample_id: str) -> Path:
+        sample_id = self._validate_sample_id(sample_id)
+        candidate = (self.output_root / sample_id).resolve()
+        if not candidate.is_relative_to(self.output_root):
+            raise ToolExecutionError(
+                "invalid_sample_id", "sample_id 越出 output 目录")
+        if not candidate.is_dir():
+            raise ToolExecutionError(
+                "sample_not_found", f"病例不存在：{sample_id}")
+        return candidate
+
+    @staticmethod
+    def _read_json(path: Path) -> dict[str, Any]:
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                return json.load(handle)
+        except json.JSONDecodeError as exc:
+            raise ToolExecutionError(
+                "invalid_json", f"JSON 解析失败：{path}：{exc}") from exc
+
+    def _validate_input_path(self, input_path: str) -> Path:
+        path = Path(input_path).expanduser().resolve()
+        if not path.is_file():
+            raise ToolExecutionError(
+                "input_not_found", f"输入文件不存在：{path}")
+        if path.suffix.lower() not in _ALLOWED_INPUT_SUFFIXES:
+            raise ToolExecutionError(
+                "invalid_input_format",
+                f"不支持的格式：{path.suffix}；允许 "
+                f"{', '.join(sorted(_ALLOWED_INPUT_SUFFIXES))}")
+        return path
+
+    # ── READ ─────────────────────────────────────────────
+
+    def _list_samples(self, args: ListSamplesArgs) -> dict[str, Any]:
+        if not self.output_root.is_dir():
+            return {"samples": [], "total": 0}
+        rows: list[dict[str, Any]] = []
+        for directory in self.output_root.iterdir():
+            if not directory.is_dir() or directory.name.startswith("."):
+                continue
+            if directory.name in {"_agent", "_reports", "cut_preview"}:
+                continue
+            manifest_path = directory / "manifest.json"
+            tooth_count = len(list(directory.glob("tooth_*.stl")))
+            if not manifest_path.is_file() and tooth_count == 0:
+                continue
+            manifest = None
+            if manifest_path.is_file():
+                try:
+                    manifest = self._read_json(manifest_path)
+                except ToolExecutionError:
+                    manifest = None
+            rows.append({
+                "sample_id": directory.name,
+                "jaw": (manifest or {}).get("jaw"),
+                "mode": (manifest or {}).get("mode"),
+                "detected_jaw": ((manifest or {}).get("detected") or {}).get("jaw"),
+                "tooth_count": tooth_count,
+                "has_manifest": manifest_path.is_file(),
+                "has_metrics": (directory / "agent" / "metrics.json").is_file(),
+                "has_renders": (directory / "agent" / "render_summary.json").is_file(),
+                "mtime": directory.stat().st_mtime,
+            })
+        rows.sort(key=lambda item: item["mtime"], reverse=True)
+        total = len(rows)
+        subset = rows[args.offset: args.offset + args.limit]
+        for row in subset:
+            row.pop("mtime", None)
+        return {"samples": subset, "total": total}
+
+    def _get_sample_info(self, args: SampleArgs) -> dict[str, Any]:
+        sample_dir = self._sample_dir(args.sample_id)
+        manifest_path = sample_dir / "manifest.json"
+        tooth_count = len(list(sample_dir.glob("tooth_*.stl")))
+        if not manifest_path.is_file():
+            return {
+                "sample_id": args.sample_id,
+                "sample_dir": str(sample_dir),
+                "manifest": None,
+                "tooth_count": tooth_count,
+                "warnings": ["manifest_missing"],
+            }
+        manifest = self._read_json(manifest_path)
+        return {
+            "sample_id": args.sample_id,
+            "sample_dir": str(sample_dir),
+            "manifest": manifest,
+            "tooth_count": tooth_count,
+            "has_metrics": (sample_dir / "agent" / "metrics.json").is_file(),
+            "has_renders": (sample_dir / "agent" / "render_summary.json").is_file(),
+        }
+
+    def _get_metrics(self, args: MetricsArgs) -> dict[str, Any]:
+        sample_dir = self._sample_dir(args.sample_id)
+        metrics_path = sample_dir / "agent" / "metrics.json"
+        if not metrics_path.is_file():
+            return {
+                "sample_id": args.sample_id,
+                "available": False,
+                "message": "agent/metrics.json 不存在；先运行 render_sample",
+            }
+        payload = self._read_json(metrics_path)
+        if args.tooth_id is None:
+            return {
+                "sample_id": args.sample_id,
+                "available": True,
+                "metrics": payload,
+            }
+        for tooth in payload.get("teeth", []):
+            if int(tooth.get("fdi_id", -1)) == args.tooth_id:
+                return {
+                    "sample_id": args.sample_id,
+                    "available": True,
+                    "tooth": tooth,
+                    "summary": payload.get("summary"),
+                }
+        raise ToolExecutionError(
+            "tooth_not_found",
+            f"metrics 中没有 FDI {args.tooth_id}")
+
+    def _get_render_summary(self, args: SampleArgs) -> dict[str, Any]:
+        sample_dir = self._sample_dir(args.sample_id)
+        summary_path = sample_dir / "agent" / "render_summary.json"
+        if not summary_path.is_file():
+            return {
+                "sample_id": args.sample_id,
+                "available": False,
+                "message": "agent/render_summary.json 不存在；先运行 render_sample",
+            }
+        return {
+            "sample_id": args.sample_id,
+            "available": True,
+            "summary": self._read_json(summary_path),
+        }
+
+    def _detect_jaw(self, args: DetectJawArgs) -> dict[str, Any]:
+        input_path = self._validate_input_path(args.input_path)
+        if self._jaw_classifier is None:
+            from src.agent.tools.jaw_classifier import JawClassifier
+            self._jaw_classifier = JawClassifier.load()
+        result = self._jaw_classifier.predict_file(input_path)
+        result["input_path"] = str(input_path)
+        return result
+
+    def _explain_fdi(self, args: ExplainFdiArgs) -> dict[str, Any]:
+        tooth_id = int(args.tooth_id)
+        quadrant = tooth_id // 10
+        position = tooth_id % 10
+        if quadrant not in _FDI_ARCH or position not in _FDI_POSITION_NAMES:
+            raise ToolExecutionError(
+                "invalid_tooth_id", f"不是合法 FDI 牙位：{tooth_id}")
+        supported = (
+            11 <= tooth_id <= 17 or 21 <= tooth_id <= 27 or
+            31 <= tooth_id <= 37 or 41 <= tooth_id <= 47
+        )
+        return {
+            "tooth_id": tooth_id,
+            "quadrant": quadrant,
+            "arch": _FDI_ARCH[quadrant],
+            "side": _FDI_SIDE[quadrant],
+            "position": position,
+            "name": _FDI_POSITION_NAMES[position],
+            "supported_by_current_model": supported,
+            "note": ("当前 14 类分割覆盖 11–17 / 21–27 / 31–37 / 41–47；"
+                     "18/28/38/48 智齿未分割"),
+        }
+
+    def _search_docs(self, args: SearchDocsArgs) -> dict[str, Any]:
+        """轻量关键词检索；Day 6 可替换为 embedding RAG。"""
+        query = args.query.strip()
+        terms = [term for term in re.split(r"\s+", query.lower()) if term]
+        if not terms:
+            return {"query": query, "results": [], "available": True}
+        candidates: list[Path] = []
+        readme = self.root_dir / "README.md"
+        if readme.is_file():
+            candidates.append(readme)
+        docs_dir = self.root_dir / "docs"
+        if docs_dir.is_dir():
+            candidates.extend(sorted(docs_dir.rglob("*.md")))
+        results: list[dict[str, Any]] = []
+        for path in candidates:
+            try:
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                continue
+            for number, line in enumerate(lines, 1):
+                lowered = line.lower()
+                score = sum(lowered.count(term) for term in terms)
+                if score <= 0:
+                    continue
+                results.append({
+                    "path": str(path.relative_to(self.root_dir)),
+                    "line": number,
+                    "text": line.strip()[:300],
+                    "score": score,
+                })
+        results.sort(key=lambda item: item["score"], reverse=True)
+        return {
+            "query": query,
+            "results": results[:args.top_k],
+            "available": True,
+            "note": "当前为关键词检索；Day 6 接 embedding RAG",
+        }
+
+    # ── SAFE_ACTION ──────────────────────────────────────
+
+    def _run_segmentation(self, args: RunSegmentationArgs) -> dict[str, Any]:
+        input_path = self._validate_input_path(args.input_path)
+        if args.output_dir:
+            output_dir = Path(args.output_dir).expanduser().resolve()
+            if not output_dir.is_relative_to(self.output_root):
+                raise ToolExecutionError(
+                    "invalid_output_dir",
+                    f"output_dir 必须位于 {self.output_root} 下")
+        from src.agent.backends.segmentation import (
+            SegmentationBackend, SegmentationRequest)
+        request = SegmentationRequest(
+            input_path=str(input_path),
+            jaw=args.jaw,
+            mode=args.mode,
+            output_dir=args.output_dir,
+            overwrite=args.overwrite,
+        )
+        result = SegmentationBackend().run(request)
+        return result.model_dump(mode="json")
+
+    def _render_sample(self, args: RenderSampleArgs) -> dict[str, Any]:
+        sample_dir = self._sample_dir(args.sample_id)
+        manifest_path = sample_dir / "manifest.json"
+        if not manifest_path.is_file():
+            raise ToolExecutionError(
+                "manifest_missing",
+                f"病例缺少 manifest.json：{args.sample_id}")
+        summary_path = sample_dir / "agent" / "render_summary.json"
+        if summary_path.is_file() and not args.force:
+            return {
+                "sample_id": args.sample_id,
+                "reused": True,
+                "summary": self._read_json(summary_path),
+            }
+        if not self.agent_python.is_file():
+            raise ToolExecutionError(
+                "render_env_missing",
+                f"渲染环境解释器不存在：{self.agent_python}；"
+                f"可设置 RE0_AGENT_PYTHON")
+        command = [
+            str(self.agent_python), "-m", "src.agent.tools.render",
+            "--manifest", str(manifest_path),
+            "--size", str(args.size),
+        ]
+        environment = dict(os.environ)
+        environment.setdefault("PYTHONIOENCODING", "utf-8")
+        try:
+            completed = subprocess.run(
+                command, cwd=str(self.root_dir),
+                capture_output=True, text=True, timeout=600,
+                env=environment, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise ToolExecutionError(
+                "render_timeout", "渲染超时（600s）") from exc
+        if completed.returncode != 0:
+            tail = (completed.stderr or completed.stdout or "")[-2000:]
+            raise ToolExecutionError(
+                "render_failed",
+                f"渲染失败（exit={completed.returncode}）：{tail}")
+        if not summary_path.is_file():
+            raise ToolExecutionError(
+                "render_summary_missing",
+                "渲染进程结束但未生成 render_summary.json")
+        return {
+            "sample_id": args.sample_id,
+            "reused": False,
+            "summary": self._read_json(summary_path),
+        }
+
+    def _export_report(self, args: ExportReportArgs) -> dict[str, Any]:
+        sample_dir = self._sample_dir(args.sample_id)
+        files: list[Path] = []
+        for relative in (
+            "manifest.json",
+            "agent/metrics.json",
+            "agent/render_summary.json",
+            "agent/qc_report.json",
+            "agent/patient_note.txt",
+        ):
+            path = sample_dir / relative
+            if path.is_file():
+                files.append(path)
+        if args.include_renders:
+            renders_dir = sample_dir / "agent" / "renders"
+            if renders_dir.is_dir():
+                files.extend(
+                    path for path in renders_dir.rglob("*") if path.is_file())
+        if not files:
+            raise ToolExecutionError(
+                "nothing_to_export",
+                f"病例没有可导出的报告/渲染文件：{args.sample_id}")
+        reports_dir = sample_dir / "agent" / "reports"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        zip_path = reports_dir / f"{args.sample_id}_report_{stamp}.zip"
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
+            for path in files:
+                archive.write(path, arcname=str(path.relative_to(sample_dir)))
+        return {
+            "sample_id": args.sample_id,
+            "zip_path": str(zip_path.resolve()),
+            "file_count": len(files),
+            "size_bytes": zip_path.stat().st_size,
+            "include_renders": args.include_renders,
+        }
+
+
+def build_registry(root_dir: str | Path | None = None,
+                   output_root: str | Path | None = None,
+                   agent_python: str | Path | None = None) -> ToolRegistry:
+    """便捷入口：构建带全部 RE.0 工具的注册表。"""
+    return ProjectToolbox(
+        root_dir=root_dir, output_root=output_root,
+        agent_python=agent_python).registry
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="RE.0 Agent 工具")
+    parser.add_argument("tool", nargs="?", help="工具名；缺省列出全部")
+    parser.add_argument("--args", default="{}", help="JSON 参数")
+    parser.add_argument("--confirm", action="store_true")
+    args = parser.parse_args()
+
+    registry = build_registry()
+    if not args.tool:
+        print(json.dumps(registry.specs(), ensure_ascii=False, indent=2))
+    else:
+        payload = json.loads(args.args)
+        print(json.dumps(
+            registry.call(args.tool, payload, confirm=args.confirm)
+            .model_dump(mode="json"),
+            ensure_ascii=False, indent=2))

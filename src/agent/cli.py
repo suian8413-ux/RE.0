@@ -6,6 +6,7 @@ import sys
 from pydantic import ValidationError
 
 from src.agent.backends.segmentation import (
+    AutoLowConfidence,
     AutoNotImplemented,
     SegmentationBackend,
     SegmentationBackendError,
@@ -18,6 +19,15 @@ def main():
         description="RE.0 牙齿分割 Backend"
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    subparsers.add_parser("tools", help="列出 Agent 可用工具")
+
+    call_parser = subparsers.add_parser("call", help="调用 Agent 工具")
+    call_parser.add_argument("tool", help="工具名")
+    call_parser.add_argument("--args", default="{}", help="JSON 参数")
+    call_parser.add_argument(
+        "--confirm", action="store_true",
+        help="确认执行 SAFE_ACTION 工具")
 
     segment_parser = subparsers.add_parser(
         "segment",
@@ -50,6 +60,32 @@ def main():
 
     args = parser.parse_args()
 
+    if args.command == "tools":
+        from src.agent.tools.project_tools import build_registry
+        print(json.dumps(build_registry().specs(),
+                         ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "call":
+        from src.agent.tools.project_tools import build_registry
+        try:
+            payload = json.loads(args.args)
+        except json.JSONDecodeError as exc:
+            print(f"参数错误：--args 不是合法 JSON：{exc}", file=sys.stderr)
+            return 2
+        if not isinstance(payload, dict):
+            print("参数错误：--args 必须是 JSON 对象", file=sys.stderr)
+            return 2
+        result = build_registry().call(
+            args.tool, payload, confirm=args.confirm)
+        print(json.dumps(result.model_dump(mode="json"),
+                         ensure_ascii=False, indent=2))
+        if result.ok:
+            return 0
+        if result.error is not None and result.error.code == "confirmation_required":
+            return 7
+        return 1
+
     try:
         request = SegmentationRequest(
             input_path=args.input,
@@ -71,9 +107,18 @@ def main():
             print(f"牙位编号：{result.fdi_ids}")
             print(f"清单：{result.manifest_path}")
             print(f"警告：{result.warnings}")
+            if result.detected is not None:
+                print(
+                    f"自动判颌：{result.detected.jaw} "
+                    f"(confidence={result.detected.jaw_confidence:.3f}, "
+                    f"mode={result.detected.mode}, "
+                    f"source={result.detected.mode_source})")
 
         return 0
 
+    except AutoLowConfidence as exc:
+        print(f"自动判颌失败：{exc}", file=sys.stderr)
+        return 6
     except AutoNotImplemented as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 5

@@ -18,6 +18,18 @@ class ToothOutput(BaseModel):
     glb_path: str
 
 
+class DetectedInfo(BaseModel):
+    """自动判颌/模式的结果；仅在 jaw=auto 时写入。"""
+
+    jaw: Literal["lower", "upper"]
+    jaw_confidence: float
+    jaw_probabilities: dict[str, float] | None = None
+    jaw_source: str = "classifier"
+    mode: Literal["cut", "no_cut"] | None = None
+    mode_source: str | None = None
+    low_confidence: bool = False
+
+
 class Manifest(BaseModel):
     schema_version: str = "1.0"
     sample_id: str
@@ -30,6 +42,7 @@ class Manifest(BaseModel):
     fdi_ids: list[int] = Field(default_factory=list)
     teeth: list[ToothOutput] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    detected: DetectedInfo | None = None
 
 
 class SegmentationResult(BaseModel):
@@ -41,3 +54,4 @@ class SegmentationResult(BaseModel):
     fdi_ids: list[int] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     manifest_path: str | None = None
+    detected: DetectedInfo | None = None
