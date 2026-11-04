@@ -242,7 +242,8 @@ class AgentRouter:
     # ------------------------------------------------------------------
 
     def route(self, query: str, params: dict[str, Any] | None = None,
-              confirm: bool = False) -> RouteResult:
+              confirm: bool = False,
+              file_path: str | None = None) -> RouteResult:
         params = dict(params or {})
         steps: list[str] = []
         steps.append(f"分类查询：{query!r}")
@@ -261,7 +262,7 @@ class AgentRouter:
         # V3.0 阶段三：多步任务计划（优先于单工具旁路——
         # "分割结果帮我检查质量"这类多步意图不应被单工具劫持）
         from src.agent.planner import build_plan, execute_plan, save_plan
-        plan = build_plan(query, self.root_dir)
+        plan = build_plan(query, self.root_dir, file_path=file_path)
         if plan is not None:
             steps.append(f"命中任务计划模板：{plan.kind}（{len(plan.steps)} 步）")
             if plan.status == "needs_input":

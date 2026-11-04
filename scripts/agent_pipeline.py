@@ -93,9 +93,11 @@ class AssistantPipeline:
 
     # ── 主入口 ───────────────────────────────────────────
 
-    def answer(self, query: str, confirm: bool = False) -> dict:
+    def answer(self, query: str, confirm: bool = False,
+               file_path: str | None = None) -> dict:
         t0 = time.time()
-        result = self.router.route(query, confirm=confirm)
+        result = self.router.route(query, confirm=confirm,
+                                   file_path=file_path)
         fb = result.fallback or {}
         out: dict = {"query": query, "status": result.status,
                      "steps": result.steps, "evidence": result.evidence,

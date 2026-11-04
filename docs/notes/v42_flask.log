@@ -1,0 +1,81 @@
+==================================================
+[*] 牙齿分割服务器
+==================================================
+项目根目录: d:\RE.0
+输出目录  : d:\RE.0\output
+查看器地址: http://localhost:8000/viewer
+==================================================
+正在加载模型...
+[OK] 模型已加载: d:\RE.0\models\finetuned\lower_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+[OK] 模型已加载: d:\RE.0\models\finetuned\upper_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+模型加载完成！
+
+ * Serving Flask app 'app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8000
+ * Running on http://192.168.8.33:8000
+Press CTRL+C to quit
+127.0.0.1 - - [05/Nov/2026 07:24:11] "GET /api/tasks HTTP/1.1" 200 -
+127.0.0.1 - - [05/Nov/2026 07:24:13] "POST /agent/v3/chat HTTP/1.1" 200 -
+127.0.0.1 - - [05/Nov/2026 07:24:13] "POST /agent/v3/chat HTTP/1.1" 200 -
+127.0.0.1 - - [05/Nov/2026 07:24:13] "POST /agent/v3/chat HTTP/1.1" 400 -
+127.0.0.1 - - [05/Nov/2026 07:24:14] "POST /agent/v3/chat HTTP/1.1" 400 -
+127.0.0.1 - - [05/Nov/2026 07:24:14] "POST /agent/v3/chat HTTP/1.1" 200 -
+127.0.0.1 - - [05/Nov/2026 07:24:14] "GET /api/mcp/status HTTP/1.1" 200 -
+[11/05/26 07:24:14] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:14] "GET /api/mcp/status                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:14] "GET /api/tasks?limit=5 HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:14] "GET /api/tasks?limit=5                 
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:14] "POST /agent/v3/chat HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:14] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:14] "POST /agent/v3/chat HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:14] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:28] "POST /agent/v3/chat HTTP/1.1" 400 -
+[11/05/26 07:24:28] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:28] "[31m[1mPOST                            
+                             /agent/v3/chat HTTP/1.1[0m" 400 -                 
+127.0.0.1 - - [05/Nov/2026 07:24:51] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 07:24:51] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:51] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:51] "POST /agent/v3/chat HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:51] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:51] "POST /agent/v3/chat HTTP/1.1" 400 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:51] "[31m[1mPOST                            
+                             /agent/v3/chat HTTP/1.1[0m" 400 -                 
+127.0.0.1 - - [05/Nov/2026 07:24:51] "POST /agent/v3/chat HTTP/1.1" 400 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:51] "[31m[1mPOST                            
+                             /agent/v3/chat HTTP/1.1[0m" 400 -                 
+127.0.0.1 - - [05/Nov/2026 07:24:52] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 07:24:52] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:52] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:52] "GET /api/mcp/status HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:52] "GET /api/mcp/status                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:52] "GET /api/tasks?limit=5 HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:52] "GET /api/tasks?limit=5                 
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:52] "POST /agent/v3/chat HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:52] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:24:52] "POST /agent/v3/chat HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:24:52] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   

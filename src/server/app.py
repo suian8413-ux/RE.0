@@ -280,20 +280,56 @@ def agent_chat():
 
 @app.route("/agent/v3/chat", methods=["POST"])
 def agent_v3_chat():
-    """V4.1：专业助手管道端点（AgentRouter：权限/视觉/计划/QC/任务记录）。
+    """V4.1/V4.2：专业助手管道端点（AgentRouter 全管道）。
 
-    body: {message, confirm?, enable_vlm?}
-    返回结构化 status/plan/steps/evidence，前端据此渲染状态徽章与计划步骤。
+    JSON：{message, confirm?}
+    multipart：message + file（.obj/.stl/.ply，可选）+ confirm
+    上传安全：secure_filename + 扩展名白名单 + 会话隔离目录 + 空文件拒绝；
+    file_path 显式注入计划器（不拼接进用户文本）。
     """
-    data = request.get_json(silent=True) or {}
-    message = str(data.get("message", "")).strip()
-    confirm = bool(data.get("confirm", False))
-    if not message:
+    confirm = False
+    message = ""
+    file_path = None
+    uploaded = request.files.get("file")
+    if uploaded is not None:
+        if not uploaded.filename:
+            return jsonify({"code": 1, "msg": "文件名为空"}), 400
+        extension = os.path.splitext(uploaded.filename)[1].lower()
+        if extension not in (".obj", ".stl", ".ply"):
+            return jsonify({"code": 1,
+                            "msg": f"不支持的文件格式: {extension}"}), 400
+        message = request.form.get("message", "").strip()
+        confirm = request.form.get("confirm") in ("1", "true", "True")
+        safe_name = secure_filename(uploaded.filename)
+        if not safe_name or not safe_name.lower().endswith(extension):
+            safe_name = f"upload_{uuid.uuid4().hex[:8]}{extension}"
+        upload_dir = os.path.join(
+            _PROJECT_ROOT, "data", "processed", "agent_uploads",
+            "v3", uuid.uuid4().hex[:8])
+        os.makedirs(upload_dir, exist_ok=True)
+        file_path = os.path.join(upload_dir, safe_name)
+        try:
+            uploaded.save(file_path)
+        except OSError as exc:
+            shutil.rmtree(upload_dir, ignore_errors=True)  # 失败清理
+            return jsonify({"code": 1, "msg": f"保存失败: {exc}"}), 500
+        if os.path.getsize(file_path) == 0:  # 空文件拒绝 + 清理
+            shutil.rmtree(upload_dir, ignore_errors=True)
+            return jsonify({"code": 1, "msg": "上传文件为空"}), 400
+        file_path = os.path.abspath(file_path)
+    else:
+        data = request.get_json(silent=True) or {}
+        message = str(data.get("message", "")).strip()
+        confirm = bool(data.get("confirm", False))
+
+    if not message and not file_path:
         return jsonify({"code": 1, "msg": "message 不能为空"}), 400
     try:
         with _v3_pipeline_lock:
             pipeline = _get_v3_pipeline()
-            out = pipeline.answer(message, confirm=confirm)
+            out = pipeline.answer(message, confirm=confirm,
+                                  file_path=file_path)
+        out["uploaded_file"] = os.path.basename(file_path) if file_path else None
         return jsonify({"code": 0, **out})
     except Exception as exc:  # noqa: BLE001
         import traceback
@@ -310,6 +346,59 @@ def api_qc(sample_id: str):
                         **run_full_qc(sample_id, _PROJECT_ROOT)})
     except Exception as exc:  # noqa: BLE001
         return jsonify({"code": 1, "msg": f"QC 失败: {exc}"}), 500
+
+
+@app.route("/api/mcp/status")
+def api_mcp_status():
+    """V4.2：MCP 生态真实状态（不虚构连接状态）。
+
+    架构事实：MCP Server 为 stdio 传输，由 MCP 客户端按需拉起子进程；
+    Flask 进程内不存在常驻 MCP 连接——connection_state 如实标
+    not_applicable。本地 13 工具的最近调用来自 AuditLogger 真实日志。
+    """
+    import asyncio
+
+    from src.agent.mcp_server.server import build_server
+
+    # MCP 注册清单（真实实例化获取）
+    server = build_server()
+
+    async def _collect():
+        tools = await server.list_tools()
+        return [{"name": t.name,
+                 "description": (t.description or "")[:120],
+                 "read_only": bool(t.annotations and t.annotations.read_only_hint)
+                 if t.annotations else None} for t in tools]
+
+    mcp_tools = asyncio.run(_collect())
+
+    # 本地工具最近调用（AuditLogger 真实日志，output/_agent/audit.jsonl）
+    audit_path = os.path.join(_PROJECT_ROOT, "output", "_agent",
+                              "audit.jsonl")
+    recent: dict[str, dict] = {}
+    if os.path.isfile(audit_path):
+        with open(audit_path, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()[-500:]
+        for line in lines:
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            tool = entry.get("tool")
+            if tool:
+                recent[tool] = {"ok": entry.get("ok"),
+                                "timestamp": entry.get("timestamp", "")}
+    return jsonify({
+        "code": 0,
+        "service": "re0-project",
+        "transport": "stdio（由 MCP 客户端按需拉起，无常驻连接）",
+        "connection_state": "not_applicable（stdio 按需拉起，无持久连接可测）",
+        "in_flask_process": False,
+        "mcp_registered_tools": mcp_tools,
+        "local_tools_recent_calls": recent,
+        "note": ("'最近调用'仅覆盖本地 ToolRegistry 工具（审计日志）;"
+                 "MCP 协议级调用发生在 MCP 客户端进程，本服务无法检测。"),
+    })
 
 
 @app.route("/api/tasks")

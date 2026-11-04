@@ -65,8 +65,12 @@ def _find_sample_id(query: str, root: Path) -> str | None:
     return None
 
 
-def build_plan(query: str, root_dir: str | Path) -> TaskPlan | None:
-    """意图模板命中则返回 TaskPlan；单步意图返回 None（走原 Skill 路径）。"""
+def build_plan(query: str, root_dir: str | Path,
+               file_path: str | None = None) -> TaskPlan | None:
+    """意图模板命中则返回 TaskPlan；单步意图返回 None（走原 Skill 路径）。
+
+    file_path：上传文件的服务器路径（V4.2）——显式注入计划步骤，
+    不拼接进用户文本，杜绝路径注入。"""
     root = Path(root_dir)
     text = (query or "").lower()
     plan_id = f"plan_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
@@ -78,7 +82,8 @@ def build_plan(query: str, root_dir: str | Path) -> TaskPlan | None:
     # ── 模板 1：分割 + 检查 ──────────────────────────────
     if ("分割" in text or "切分" in text) and any(
             k in text for k in ("检查", "质检", "结果", "质量")):
-        input_path = _has_input_file(query)
+        # V4.2：上传文件优先于用户口述路径（显式参数，杜绝路径注入）
+        input_path = file_path or _has_input_file(query)
         sample_id = _find_sample_id(query, root)
         steps: list[PlanStep] = []
         if sample_id and not input_path:
@@ -183,8 +188,18 @@ def execute_plan(plan: TaskPlan, registry: Any,
         step.status = "running"
         try:
             args = dict(step.args)
+            # 仅对需要确认的工具（SAFE_ACTION）走确认回调，READ 工具直通
+            spec = None
+            if hasattr(registry, "get"):
+                try:
+                    spec = registry.get(step.action)
+                except Exception:
+                    spec = None
+            needs_confirm = bool(
+                spec and getattr(spec, "requires_confirmation", False))
             step_confirm = confirm
-            if not step_confirm and confirm_callback is not None:
+            if needs_confirm and not step_confirm \
+                    and confirm_callback is not None:
                 step_confirm = bool(confirm_callback(step.action, args))
             tr = registry.call(step.action, args, confirm=step_confirm)
             if tr.ok:

@@ -1547,6 +1547,23 @@ body {
       </div>
     </div>
 
+    <!-- V4.2：MCP 工具生态状态（折叠） -->
+    <div class="sidebar-section">
+      <div class="collapsible-header" onclick="toggleCollapse('mcpBody')">
+        <div class="section-label" style="margin-bottom:0;">🔌 MCP 工具状态</div>
+        <span class="collapse-icon" id="mcpBodyIcon">▶</span>
+      </div>
+      <div class="collapsible-body collapsed" id="mcpBody">
+        <div style="margin-top:8px;">
+          <button class="mode-btn" onclick="loadMcpStatus()">刷新状态</button>
+        </div>
+        <div id="mcpStatusBox" style="margin-top:8px;font-size:12px;line-height:1.5;">
+          尚未加载。MCP 服务为 stdio 按需拉起（由 MCP 客户端启动），
+          本页面展示注册清单与本地工具最近调用。
+        </div>
+      </div>
+    </div>
+
     <!-- 模型信息（折叠） -->
     <div class="sidebar-section">
       <div class="collapsible-header" onclick="toggleCollapse('statsBody')">
@@ -2130,7 +2147,7 @@ if (legacyChatSession) {
   }
   sessionStorage.removeItem('re0_chat_session');
 }
-const pendingChatFiles = { rule: null, vlm: null };
+const pendingChatFiles = { rule: null, vlm: null, router: null };
 
 function chatBox(mode = chatAgentMode) {
   if (mode === 'vlm') return document.getElementById('chatMessagesVlm');
@@ -2327,18 +2344,61 @@ function routerStatusBadge(status) {
 }
 
 function renderPlanSteps(plan) {
-  const rows = (plan.steps || []).map((s) => {
+  const steps = plan.steps || [];
+  const done = steps.filter(
+    (s) => s.status === 'succeeded' || s.status === 'skipped').length;
+  const finished = plan.status === 'completed'
+    || plan.status === 'failed'
+    || plan.status === 'needs_confirmation';
+  // 步骤完成比例（非真实耗时进度——任务书 §7.3）
+  const progress = finished
+    ? '' : `<div style="color:#555;">执行进度：${done}/${steps.length} 步`
+      + `（步骤完成比例，非耗时进度）</div>`;
+  const rows = steps.map((s) => {
     const icon = STEP_STATUS_ICON[s.status] || '·';
     const err = s.error ? ` — <span style="color:#c62828;">${s.error}</span>`
       : '';
     return `<div style="margin:2px 0;">${icon} <b>${s.step_id}</b> `
       + `${s.action}：${s.description || ''}${err}</div>`;
   }).join('');
+  // 分割成功结果卡：结构化展示 + 3D 查看入口 + QC 关联
+  let resultCard = '';
+  if (plan.status === 'completed') {
+    const seg = steps.find((s) => s.action === 'run_segmentation'
+                             && s.status === 'succeeded');
+    const info = steps.find((s) => s.action === 'get_sample_info'
+                            && s.status === 'succeeded');
+    let sid = '';
+    let card = '';
+    if (seg && seg.result && seg.result.output_dir) {
+      sid = seg.result.output_dir.split(/[\\/]/).pop();
+      card += `<div>输出目录：${seg.result.output_dir}</div>`;
+    }
+    if (info && info.result && info.result.manifest) {
+      const man = info.result.manifest;
+      card += `<div>颌位=${man.jaw} 模式=${man.mode}`
+        + ` 单牙 STL=${info.result.tooth_count} 颗</div>`;
+      if (!sid && info.result.sample_id) sid = info.result.sample_id;
+    }
+    if (sid) {
+      card += `<div style="margin-top:4px;display:flex;gap:8px;">
+        <button class="mode-btn" onclick="loadSampleTeeth('${sid}')`
+        + `.then(()=>loadSamples())">📂 在 3D 查看器加载</button>`
+        + `<button class="mode-btn" onclick="document.getElementById(`
+        + `'qcSampleInput').value='${sid}';loadQcReport();"`
+        + `>🧪 查看质检报告</button></div>`;
+    }
+    if (card) {
+      resultCard = `<div style="border:1px solid #c8e6c9;border-radius:8px;`
+        + `background:#f1f8e9;padding:6px 8px;margin:6px 0;">`
+        + `<div style="font-weight:600;">分割结果</div>${card}</div>`;
+    }
+  }
   return `<div style="border:1px solid #ddd;border-radius:8px;"
     style2="padding:6px 8px;margin:6px 0;background:#fafafa;">
     <div style="font-weight:600;">任务目标：${plan.goal}</div>${rows}
-    <div style="margin-top:4px;">计划状态：${plan.status}
-    （已落盘 output/agent/plans/）</div></div>`;
+    ${progress}<div style="margin-top:4px;">计划状态：${plan.status}
+    （已落盘 output/agent/plans/）</div></div>${resultCard}`;
 }
 
 function appendRouterReply(data, originalQuery) {
@@ -2450,9 +2510,57 @@ async function loadTaskHistory() {
         目标：${t.goal || ''}<br>步骤：
         ${(t.steps || []).map((s) => `${s.step_id}:${s.action}:${s.status}`)
           .join('，')}${t.error_message
-          ? '<br>错误：' + t.error_message : ''}</div></div>`;
+          ? '<br>错误：' + t.error_message : ''}
+        ${(t.sample_ids || []).length
+          ? `<div style="margin-top:4px;"><button class="mode-btn"`
+          + ` onclick="document.getElementById('qcSampleInput')`
+          + `.value='${t.sample_ids[0]}';loadQcReport();`
+          + `toggleCollapse('qcBody');">🧪 查看该样本 QC 报告</button>`
+          + `</div>` : ''}</div></div>`;
     }).join('');
     box.innerHTML = rows;
+  } catch (err) {
+    box.innerHTML = `<span style="color:#c62828;">加载失败：`
+      + `${err.message}</span>`;
+  }
+}
+
+async function loadMcpStatus() {
+  const box = document.getElementById('mcpStatusBox');
+  box.innerHTML = '⏳ 加载中…';
+  try {
+    const resp = await fetch(serverBase + '/api/mcp/status');
+    const data = await resp.json();
+    if (!resp.ok || data.code !== 0) {
+      throw new Error(data.msg || ('HTTP ' + resp.status));
+    }
+    let html = `<div><b>服务：</b>${data.service}</div>`
+      + `<div><b>传输：</b>${data.transport}</div>`
+      + `<div><b>连接状态：</b><span style="color:#757575;">`
+      + `${data.connection_state}</span></div>`
+      + `<div style="margin-top:6px;font-weight:600;">MCP 注册工具`
+      + `（${data.mcp_registered_tools.length}）</div>`;
+    (data.mcp_registered_tools || []).forEach((t) => {
+      const ro = t.read_only === null ? '' :
+        (t.read_only ? ' <span style="color:#2e7d32;">只读</span>'
+                     : ' <span style="color:#b26a00;">受限执行</span>');
+      html += `<div title="${t.description}">· ${t.name}${ro}</div>`;
+    });
+    const recent = data.local_tools_recent_calls || {};
+    const keys = Object.keys(recent);
+    html += `<div style="margin-top:6px;font-weight:600;">本地工具最近`
+      + `调用（审计日志，${keys.length} 个工具有记录）</div>`;
+    keys.slice(0, 8).forEach((k) => {
+      const r = recent[k];
+      const ok = r.ok === true;
+      html += `<div>· ${k}：`
+        + `<span style="color:${ok ? '#2e7d32' : '#c62828'};">`
+        + `${ok ? '最近成功' : '最近失败'}</span>`
+        + ` <span style="color:#888;">${(r.timestamp || '').slice(0, 19)}`
+        + `</span></div>`;
+    });
+    html += `<div style="margin-top:6px;color:#757575;">${data.note}</div>`;
+    box.innerHTML = html;
   } catch (err) {
     box.innerHTML = `<span style="color:#c62828;">加载失败：`
       + `${err.message}</span>`;
@@ -2490,18 +2598,47 @@ async function sendChatText(text, displayText = null, options = {}) {
 
     // V4.1：专业版模式走 V3.0 管道（/agent/v3/chat）
     if (requestMode === 'router') {
-      const resp = await fetch(serverBase + '/agent/v3/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: value,
-          confirm: options.confirm === true,
-        }),
-      });
-      const data = await resp.json();
+      // V4.2：支持附件上传（multipart），file_path 由后端显式注入计划
+      let resp, data;
+      try {
+        if (attached) {
+          const form = new FormData();
+          form.append('message', value);
+          if (options.confirm !== undefined) {
+            form.append('confirm', options.confirm ? 'true' : 'false');
+          }
+          form.append('file', attached, attached.name);
+          resp = await fetch(serverBase + '/agent/v3/chat',
+                             { method: 'POST', body: form });
+        } else {
+          resp = await fetch(serverBase + '/agent/v3/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: value,
+              confirm: options.confirm === true,
+            }),
+          });
+        }
+        data = await resp.json();
+      } catch (err) {
+        if (typing) typing.remove();
+        appendChatMessage('error', '请求失败：' + err.message,
+                          { mode: 'router' });
+        chatBusy = false;
+        sendBtn.disabled = false;
+        input.disabled = false;
+        input.focus();
+        return;
+      }
       if (typing) typing.remove();
       if (!resp.ok || data.code !== 0) {
         throw new Error(data.msg || ('HTTP ' + resp.status));
+      }
+      if (data.uploaded_file) {
+        appendChatMessage('assistant',
+          '📎 已接收上传文件：' + data.uploaded_file
+          + '（已通过格式与空文件校验）', { mode: 'router' });
       }
       appendRouterReply(data, value);
       if (data.plan && data.plan.steps && data.plan.steps.some(
@@ -2509,6 +2646,10 @@ async function sendChatText(text, displayText = null, options = {}) {
                 || s.action === 'render_sample')) {
         loadSamples();
       }
+      chatBusy = false;
+      sendBtn.disabled = false;
+      input.disabled = false;
+      input.focus();
       return;
     }
 

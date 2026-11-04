@@ -1,0 +1,71 @@
+{
+  "created_at": "2026-11-05 07:24:52",
+  "summary": {
+    "n": 10,
+    "passed": 10,
+    "rate": 1.0,
+    "elapsed_s": 0.9
+  },
+  "detail": [
+    {
+      "id": "U1",
+      "scene": "上传 OBJ",
+      "passed": true,
+      "detail": "v42_case.obj"
+    },
+    {
+      "id": "U2",
+      "scene": "上传 STL 并进入计划",
+      "passed": true,
+      "detail": "d:\\RE.0\\data\\processed\\agent_uploads\\v3\\60f62ad0\\v42_case.stl"
+    },
+    {
+      "id": "U3",
+      "scene": "不支持格式拒绝",
+      "passed": true,
+      "detail": "HTTP 400 不支持的文件格式: .exe"
+    },
+    {
+      "id": "U4",
+      "scene": "空文件拒绝",
+      "passed": true,
+      "detail": "HTTP 400 上传文件为空"
+    },
+    {
+      "id": "U5",
+      "scene": "上传消解缺参（不重复要路径）",
+      "passed": true,
+      "detail": "missing=[]"
+    },
+    {
+      "id": "M1",
+      "scene": "MCP 注册 11 工具 + stdio 如实",
+      "passed": true,
+      "detail": "tools=11"
+    },
+    {
+      "id": "M2",
+      "scene": "本地工具最近调用来自审计日志",
+      "passed": true,
+      "detail": "tools_with_history=13"
+    },
+    {
+      "id": "T1",
+      "scene": "任务记录可查",
+      "passed": true,
+      "detail": "total=5"
+    },
+    {
+      "id": "T2",
+      "scene": "V4.1 缺参诚实回归",
+      "passed": true,
+      "detail": "blocked"
+    },
+    {
+      "id": "T3",
+      "scene": "V4.1 视觉边界回归",
+      "passed": true,
+      "detail": "completed"
+    }
+  ]
+}
