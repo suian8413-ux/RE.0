@@ -274,6 +274,9 @@ class AgentRouter:
                 plan = execute_plan(plan, self.tool_registry,
                                     self.confirm_callback)
                 saved = save_plan(plan, self.root_dir)
+                # V3.0 阶段五：执行类计划写入任务记录（tasks.jsonl）
+                from src.agent.taskstore import record_task
+                record_task(plan.to_dict(), self.root_dir)
                 steps.append(f"计划执行：{plan.status}（落盘 {saved.name}）")
                 mapped = ("completed" if plan.status == "completed"
                           else "needs_confirmation"

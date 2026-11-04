@@ -45,6 +45,12 @@ class SampleArgs(BaseModel):
     sample_id: str
 
 
+class TaskQueryArgs(BaseModel):
+    status: str = ""
+    sample_id: str = ""
+    limit: int = 10
+
+
 class MetricsArgs(BaseModel):
     sample_id: str
     tooth_id: int | None = Field(None, ge=11, le=48)
@@ -156,6 +162,11 @@ class ProjectToolbox:
             "程序化质检：结果/输出/任务三类检查，PASS/WARNING/FAIL 四态",
             PermissionLevel.READ, SampleArgs, self._run_quality_control,
             tags=["qc", "read"]))
+        add(ToolSpec(
+            "query_task_history",
+            "查询真实任务记录（状态/病例过滤，来自 tasks.jsonl）",
+            PermissionLevel.READ, TaskQueryArgs, self._query_task_history,
+            tags=["project", "read"]))
         add(ToolSpec(
             "run_segmentation", "调用 SegmentationBackend 执行分割",
             PermissionLevel.SAFE_ACTION, RunSegmentationArgs,
@@ -325,6 +336,13 @@ class ProjectToolbox:
         """V3.0 阶段四：程序化质检（B 结果/C 输出/D 任务三类）。"""
         from src.agent.qc import run_full_qc
         return run_full_qc(args.sample_id, self.root_dir)
+
+    def _query_task_history(self, args: "TaskQueryArgs") -> dict[str, Any]:
+        """V3.0 阶段五：查询真实任务记录（不编造历史）。"""
+        from src.agent.taskstore import query_tasks
+        return query_tasks(self.root_dir, status=args.status,
+                           sample_id=args.sample_id or None,
+                           limit=args.limit)
 
     def _detect_jaw(self, args: DetectJawArgs) -> dict[str, Any]:
         input_path = self._validate_input_path(args.input_path)

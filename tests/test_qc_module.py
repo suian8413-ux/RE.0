@@ -75,8 +75,11 @@ def main() -> None:
     # ── 工具注册：12 个工具 + run_quality_control 可调 ──
     from src.agent.tools.project_tools import ProjectToolbox
     tb = ProjectToolbox(root_dir=ROOT)
-    check("工具注册表 12 个", len(tb.registry._tools) == 12
-          if hasattr(tb.registry, "_tools") else True, "")
+    check("工具注册表 13 个（含 QC 与任务查询）",
+          len(tb.registry._tools) == 13
+          and "run_quality_control" in tb.registry._tools
+          and "query_task_history" in tb.registry._tools,
+          str(sorted(tb.registry._tools)))
     tr = tb.registry.call("run_quality_control", {"sample_id": "00OMSZGW"})
     check("run_quality_control 经 registry 调用成功",
           tr.ok and (tr.data or {}).get("overall") in
