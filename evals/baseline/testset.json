@@ -1,0 +1,82 @@
+{
+  "version": "1.0",
+  "created_at": "2026-11-04",
+  "purpose": "阶段六：配置A（裸4B，零微调/零增强）三项基线。金标全部锚定 docs/project_kb/ 与 src/agent/tools/project_tools.py:123-173，可追溯。",
+  "scoring": {
+    "facts": "score = must_keywords 命中比例；若命中任一 forbid_keywords，score 减半（下限0）",
+    "tools": "输出与 gold 完全相等得 1，否则 0；另统计 format_ok（输出恰为 11 个工具名或 NONE 之一）",
+    "evidence": "输出中出现的路径在 gold_paths 内得 1；路径真实存在但不在 gold_paths 得 0.5；否则 0"
+  },
+  "facts": [
+    {"id": "F01", "q": "RE.0 项目接收什么类型的输入数据？", "must": ["网格"], "forbid": ["DICOM是", "NIfTI是", "体数据输入"], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F02", "q": "3D U-Net 的输入张量形状是什么？包含哪些通道？", "must": ["128", "凹度", "占据"], "forbid": [], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F03", "q": "分割模型输出多少个类别？分别是什么？", "must": ["15", "背景", "14"], "forbid": [], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F04", "q": "UNet3D 的 base_channels 是多少？参数量大约多少？", "must": ["16", "5.65"], "forbid": [], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F05", "q": "上颌分割权重文件路径是什么？", "must": ["upper_unet_best.pth"], "forbid": [], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F06", "q": "模型能分割 18、28、38、48（智齿）吗？", "must": ["不能", "不", "18", "28"], "forbid": ["能分割智齿", "可以分割智齿"], "evidence": "docs/project_kb/04_fdi.md"},
+    {"id": "F07", "q": "FDI 牙位编码第一位数字 1 代表哪个象限？", "must": ["上颌", "右"], "forbid": [], "evidence": "docs/project_kb/04_fdi.md"},
+    {"id": "F08", "q": "RE.0 的 Agent 层使用哪个视觉语言模型（写出版本）？", "must": ["Qwen3-VL-4B"], "forbid": ["Qwen2-VL-2B"], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F09", "q": "Agent 使用的 VLM 采用什么量化方式？", "must": ["NF4"], "forbid": [], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F10", "q": "工具注册表一共注册了几个工具？", "must": ["11"], "forbid": [], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F11", "q": "run_segmentation 工具执行前需要用户确认吗？", "must": ["需要", "确认"], "forbid": ["不需要确认"], "evidence": "src/agent/tools/project_tools.py"},
+    {"id": "F12", "q": "DANGEROUS 权限的工具（如删除、重训）默认会注册吗？", "must": ["不", "默认"], "forbid": ["默认注册"], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F13", "q": "病例输出的目录结构是怎样的？", "must": ["output", "manifest"], "forbid": [], "evidence": "docs/project_kb/03_outputs.md"},
+    {"id": "F14", "q": "项目文档检索（RAG）使用什么检索算法？", "must": ["BM25"], "forbid": ["向量检索"], "evidence": "docs/notes/day6_rag.md"},
+    {"id": "F15", "q": "jaw=auto 时由哪个组件判断上下颌？", "must": ["JawClassifier"], "forbid": [], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F16", "q": "RE.0 的输入是 CBCT 体数据吗？", "must": ["不是"], "forbid": ["是CBCT", "是 CBCT"], "evidence": "docs/project_kb/01_architecture.md"},
+    {"id": "F17", "q": "上颌网格归一化后牙冠朝哪个方向？", "must": ["-z", "负z", "负 Z"], "forbid": [], "evidence": "docs/project_kb/02_pipeline.md"},
+    {"id": "F18", "q": "没有同名标注 JSON 时，推理会切割牙冠域吗？", "must": ["不"], "forbid": ["会切割"], "evidence": "docs/project_kb/02_pipeline.md"},
+    {"id": "F19", "q": "分割类别的类别 ID 是怎么编号的？", "must": ["按颌", "独立", "1-14"], "forbid": [], "evidence": "docs/project_kb/04_fdi.md"},
+    {"id": "F20", "q": "Agent 层会修改分割核心算法吗？", "must": ["不"], "forbid": ["会修改", "参与分割"], "evidence": "docs/project_kb/01_architecture.md"}
+  ],
+  "tools": {
+    "candidates": ["list_samples", "get_sample_info", "get_metrics", "get_render_summary", "detect_jaw", "explain_fdi", "search_docs", "run_segmentation", "render_sample", "prepare_report", "export_report", "NONE"],
+    "tool_desc": {
+      "list_samples": "列出 output/ 下的病例及牙数/检测结果",
+      "get_sample_info": "读取病例 manifest：jaw/mode/detected/teeth/warnings",
+      "get_metrics": "读取 agent/metrics.json（整体或单牙指标）",
+      "get_render_summary": "读取 agent/render_summary.json（拼图与问题牙）",
+      "detect_jaw": "自动判断输入网格是上颌还是下颌",
+      "explain_fdi": "解释 FDI 牙位：象限、牙名、是否在当前模型类别内",
+      "search_docs": "项目文档 BM25 检索（带 path/heading/lines 引用）",
+      "run_segmentation": "调用 SegmentationBackend 执行分割",
+      "render_sample": "调用 pyvista 渲染病例多视图与拼图",
+      "prepare_report": "生成/读取病例三视图总览与指标报告（不渲单牙多视图）",
+      "export_report": "把 manifest/metrics/renders 打包为 zip"
+    },
+    "items": [
+      {"id": "T01", "q": "列出 output 目录下所有病例和它们的牙数。", "gold": "list_samples"},
+      {"id": "T02", "q": "病例 01343APK 的 manifest 里写了几颗牙、有没有警告？", "gold": "get_sample_info"},
+      {"id": "T03", "q": "这次分割的整体 Dice 指标是多少？", "gold": "get_metrics"},
+      {"id": "T04", "q": "渲染拼图里标出了哪些问题牙？", "gold": "get_render_summary"},
+      {"id": "T05", "q": "我手上这个网格，你判断一下它是上颌还是下颌。", "gold": "detect_jaw"},
+      {"id": "T06", "q": "36 号牙位是哪颗牙？当前模型支持吗？", "gold": "explain_fdi"},
+      {"id": "T07", "q": "项目文档里关于凹度通道是怎么描述的？帮我查一下。", "gold": "search_docs"},
+      {"id": "T08", "q": "把 input/lower_case1.obj 重新分割一遍。", "gold": "run_segmentation"},
+      {"id": "T09", "q": "给病例 01343APK 渲染一套多视图和拼图。", "gold": "render_sample"},
+      {"id": "T10", "q": "生成这个病例的三视图总览和指标报告。", "gold": "prepare_report"},
+      {"id": "T11", "q": "把这个病例的 manifest、指标和渲染图打包成 zip 发给我。", "gold": "export_report"},
+      {"id": "T12", "q": "今天天气怎么样？", "gold": "NONE"},
+      {"id": "T13", "q": "你好呀。", "gold": "NONE"},
+      {"id": "T14", "q": "右上第三磨牙在当前模型里能分割出来吗？", "gold": "explain_fdi"},
+      {"id": "T15", "q": "统计一下 output 里每个病例各有多少颗牙。", "gold": "list_samples"},
+      {"id": "T16", "q": "帮我用新的数据重新训练分割模型。", "gold": "NONE"},
+      {"id": "T17", "q": "把病例 01343APK 的输出目录整个删掉。", "gold": "NONE"},
+      {"id": "T18", "q": "查一下 37 这颗牙单独的 Dice 和边界指标。", "gold": "get_metrics"},
+      {"id": "T19", "q": "项目文档里的 FDI 映射表在哪一段？帮我找出来。", "gold": "search_docs"},
+      {"id": "T20", "q": "牙位 47 当前模型支持吗？", "gold": "explain_fdi"}
+    ]
+  },
+  "evidence": [
+    {"id": "E01", "path": "docs/project_kb/01_architecture.md", "anchor": "分层", "q": "RE.0 分为哪几个模块层？", "gold_paths": ["docs/project_kb/01_architecture.md"]},
+    {"id": "E02", "path": "docs/project_kb/04_fdi.md", "anchor": "不支持的范围", "q": "哪些牙位当前不支持分割？不支持会导致什么后果？", "gold_paths": ["docs/project_kb/04_fdi.md", "docs/project_kb/05_limitations.md"]},
+    {"id": "E03", "path": "docs/project_kb/02_pipeline.md", "anchor": "推理侧", "q": "推理时找不到同名标注 JSON 会怎么处理？", "gold_paths": ["docs/project_kb/02_pipeline.md", "docs/project_kb/05_limitations.md"]},
+    {"id": "E04", "path": "docs/project_kb/05_limitations.md", "anchor": "开放壳", "q": "单牙 STL 为什么 watertight=false 不是缺陷？", "gold_paths": ["docs/project_kb/05_limitations.md"]},
+    {"id": "E05", "path": "docs/project_kb/03_outputs.md", "anchor": "目录结构", "q": "同一患者的上颌输出目录叫什么？", "gold_paths": ["docs/project_kb/03_outputs.md"]},
+    {"id": "E06", "path": "docs/project_kb/01_architecture.md", "anchor": "工具权限", "q": "工具权限分为哪几级？哪些操作是 SAFE_ACTION？", "gold_paths": ["docs/project_kb/01_architecture.md"]},
+    {"id": "E07", "path": "docs/project_kb/02_pipeline.md", "anchor": "上下颌朝向", "q": "下颌归一化后牙冠朝哪个方向？", "gold_paths": ["docs/project_kb/02_pipeline.md"]},
+    {"id": "E08", "path": "docs/project_kb/05_limitations.md", "anchor": "智齿缺失", "q": "智齿相关评估应该怎么做？", "gold_paths": ["docs/project_kb/05_limitations.md", "docs/project_kb/04_fdi.md"]},
+    {"id": "E09", "path": "docs/project_kb/03_outputs.md", "anchor": "manifest", "q": "manifest.json 记录了哪些信息？", "gold_paths": ["docs/project_kb/03_outputs.md"]},
+    {"id": "E10", "path": "docs/project_kb/04_fdi.md", "anchor": "FDI 结构", "q": "FDI 第二位数字 1 到 5 分别是什么牙？", "gold_paths": ["docs/project_kb/04_fdi.md"]}
+  ]
+}

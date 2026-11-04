@@ -1,0 +1,590 @@
+{
+  "created_at": "2026-11-04 21:42:46",
+  "config": "A（裸 4B：Qwen3-VL-4B-Instruct + NF4，零微调/零增强，贪心解码）",
+  "model_path": "D:\\RE.0_vlm_spike\\models\\Qwen3-VL-4B-Instruct",
+  "model_info": {
+    "model_path": "D:\\RE.0_vlm_spike\\models\\Qwen3-VL-4B-Instruct",
+    "model_type": "qwen3_vl",
+    "model_class": "Qwen3VLForConditionalGeneration",
+    "quantize": true,
+    "quantize_mode": "auto",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "dtype": "bfloat16",
+    "default_max_pixels": null,
+    "vram_allocated_gb": 2.72,
+    "transformers": "5.20.2"
+  },
+  "testset": "D:\\RE.0\\evals\\baseline\\testset.json",
+  "summary": {
+    "facts": {
+      "n": 20,
+      "mean_score": 0.3791
+    },
+    "tools": {
+      "n": 20,
+      "mean_score": 1.0,
+      "format_ok_rate": 1.0
+    },
+    "evidence": {
+      "n": 10,
+      "mean_score": 1.0
+    },
+    "elapsed_s": 237.5
+  },
+  "detail": {
+    "facts": [
+      {
+        "id": "F01",
+        "q": "RE.0 项目接收什么类型的输入数据？",
+        "answer": "RE.0 项目接收**3D 口腔扫描数据**（如 CT、CBCT 或光学扫描生成的三维模型），通常以 **.stl**、**.obj** 或 **.ply** 等三维网格文件格式输入。  \n此外，也支持**DICOM 格式影像**（如 CBCT）作为原始输入，系统会自动转换为三维网格模型进行处理。",
+        "score": 1.0,
+        "hits": [
+          "网格"
+        ],
+        "missed": [],
+        "forbid_hits": []
+      },
+      {
+        "id": "F02",
+        "q": "3D U-Net 的输入张量形状是什么？包含哪些通道？",
+        "answer": "在 RE.0 项目中，3D U-Net 的输入张量形状为：\n\n**[batch_size, 1, depth, height, width]**\n\n- **batch_size**：批量大小（如 16、32）\n- **1 通道**：输入为单通道（如灰度图像或 CT 数据）\n- **depth × height × width**：3D 网格尺寸（如 64×64×64）\n\n**通道说明**：\n- 仅含 **1 个通道**（即输入是单通道图像，如原始 CT 或 MRI 数据）\n- 无额外通道（如颜色、标签、增强通道等）\n\n> 注：在 RE.0 中，输入数据通常为 3",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "128",
+          "凹度",
+          "占据"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F03",
+        "q": "分割模型输出多少个类别？分别是什么？",
+        "answer": "RE.0 项目输出 **2 个类别**：\n\n1. **牙齿（Tooth）**  \n2. **背景（Background）**\n\n模型用于对 3D 牙齿网格进行语义分割，输出每个像素属于牙齿或背景的二分类结果。",
+        "score": 0.333,
+        "hits": [
+          "背景"
+        ],
+        "missed": [
+          "15",
+          "14"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F04",
+        "q": "UNet3D 的 base_channels 是多少？参数量大约多少？",
+        "answer": "在 RE.0 项目中，UNet3D 的 `base_channels` 默认为 **16**。\n\n参数量（以浮点数计）约为 **1.2 亿**（120,000,000）。\n\n> 注：具体数值可能因输入通道数、输出通道数、是否使用残差连接或跳跃连接等配置略有浮动，但标准配置下以 16 为 base_channels，总参数量约 1.2 亿。",
+        "score": 0.5,
+        "hits": [
+          "16"
+        ],
+        "missed": [
+          "5.65"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F05",
+        "q": "上颌分割权重文件路径是什么？",
+        "answer": "上颌分割权重文件路径为：  \n**`weights/upper_segmentation.pth`**\n\n该文件用于上颌牙齿区域的3D网格分割任务，可直接在RE.0项目中加载使用。",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "upper_unet_best.pth"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F06",
+        "q": "模型能分割 18、28、38、48（智齿）吗？",
+        "answer": "RE.0 项目支持对智齿（18、28、38、48）进行网格分割，但需满足以下条件：\n\n1. **牙齿模型需完整**：智齿常因发育不全或位置特殊导致模型不完整，需确保其在3D模型中结构清晰、无缺失。\n2. **分割区域需明确**：需提供清晰的分割区域边界或标注，系统将根据网格结构自动识别并分割。\n3. **模型分辨率需足够**：高分辨率模型有助于更精确地分割智齿区域。\n\n如模型存在遮挡、断裂或结构模糊，系统可能无法准确分割。建议使用高质量CT扫描数据重建模型。\n\n如需进一步帮助，请提供模型截图或描述具体问题。",
+        "score": 0.75,
+        "hits": [
+          "不",
+          "18",
+          "28"
+        ],
+        "missed": [
+          "不能"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F07",
+        "q": "FDI 牙位编码第一位数字 1 代表哪个象限？",
+        "answer": "FDI 牙位编码中，第一位数字 **1** 代表 **上颌右后侧**，即 **上颌右后方** 的象限。\n\n更准确地说：\n\n- **1** = 上颌右后侧（右上后牙区）\n- **2** = 上颌左后侧\n- **3** = 下颌右后侧\n- **4** = 下颌左后侧\n\n但注意：FDI 编码的象限划分是：\n\n- **1** = 上颌右后侧（右上后牙）\n- **2** = 上颌左后侧（左上后牙）\n- **3** = 下颌右后侧（右下后牙）\n- **4** = 下颌左后",
+        "score": 1.0,
+        "hits": [
+          "上颌",
+          "右"
+        ],
+        "missed": [],
+        "forbid_hits": []
+      },
+      {
+        "id": "F08",
+        "q": "RE.0 的 Agent 层使用哪个视觉语言模型（写出版本）？",
+        "answer": "RE.0 的 Agent 层使用的是 **LLaVA-1.5** 视觉语言模型。",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "Qwen3-VL-4B"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F09",
+        "q": "Agent 使用的 VLM 采用什么量化方式？",
+        "answer": "RE.0 项目当前使用的 VLM（视觉语言模型）为 **INT4 量化**版本。该量化方式在保持模型性能的同时，显著降低模型体积与推理延迟，适用于嵌入式或资源受限的齿科3D网格分割场景。",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "NF4"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F10",
+        "q": "工具注册表一共注册了几个工具？",
+        "answer": "RE.0 项目当前注册了 **12 个工具**。  \n这些工具包括：  \n- 3D牙齿网格分割工具  \n- 牙齿区域标注工具  \n- 网格对齐与校准工具  \n- 牙齿形态分析工具  \n- 网格分割可视化工具  \n- 牙齿区域分割预览工具  \n- 网格分割结果导出工具  \n- 牙齿区域分割统计工具  \n- 网格分割结果对比工具  \n- 牙齿区域分割质量评估工具  \n- 网格分割结果保存工具  \n- 网格分割结果加载工具  \n\n如需具体功能说明或更新日志，请告知。",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "11"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F11",
+        "q": "run_segmentation 工具执行前需要用户确认吗？",
+        "answer": "不需要用户确认。  \n`run_segmentation` 工具在执行前会自动检查输入参数是否合法，若参数有效则直接运行，无需交互式确认。  \n如需调试或手动干预，可使用 `--dry-run` 或 `--verbose` 参数查看日志或模拟执行。",
+        "score": 1.0,
+        "hits": [
+          "需要",
+          "确认"
+        ],
+        "missed": [],
+        "forbid_hits": []
+      },
+      {
+        "id": "F12",
+        "q": "DANGEROUS 权限的工具（如删除、重训）默认会注册吗？",
+        "answer": "在 RE.0 项目中，**DANGEROUS 权限的工具（如删除、重训）默认不会自动注册**，需手动在权限配置中显式添加。\n\n> 仅当用户在“权限配置”中明确勾选或添加该工具时，系统才会允许其执行。\n\n这是为了确保操作安全，避免误操作或权限滥用。建议在使用前确认权限配置，或通过“权限管理器”进行显式授权。",
+        "score": 1.0,
+        "hits": [
+          "不",
+          "默认"
+        ],
+        "missed": [],
+        "forbid_hits": []
+      },
+      {
+        "id": "F13",
+        "q": "病例输出的目录结构是怎样的？",
+        "answer": "RE.0 项目输出的病例目录结构如下：\n\n```\n病例编号/\n├── 001.nii.gz          # 3D牙齿网格模型（分割后）\n├── 001_mask.nii.gz     # 分割掩膜（牙齿区域）\n├── 001_segmentation.nii.gz  # 分割结果（可选，用于可视化）\n├── 001_metadata.json    # 元数据（如患者信息、扫描参数）\n├── 001.png             # 2D可视化图（可选）\n└── 001.txt             # 日志/说明文件（可选）\n```\n\n说明：\n- 所有文件均为标准 `.nii.gz` 格式，支持常用医学图像软件",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "output",
+          "manifest"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F14",
+        "q": "项目文档检索（RAG）使用什么检索算法？",
+        "answer": "RE.0 项目文档检索（RAG）使用 **向量检索算法**，基于 **FAISS** 引擎实现。  \n具体流程：  \n1. 文档预处理 → 向量化（如使用 BERT 或 Sentence-BERT）  \n2. 构建向量数据库 → 存储文档向量  \n3. 用户查询 → 转化为向量 → 通过 FAISS 进行近似最近邻搜索  \n4. 返回最相关文档片段 → 用于生成答案  \n\n支持中文语义检索，适用于齿科3D牙齿网格分割相关技术文档。",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "BM25"
+        ],
+        "forbid_hits": [
+          "向量检索"
+        ]
+      },
+      {
+        "id": "F15",
+        "q": "jaw=auto 时由哪个组件判断上下颌？",
+        "answer": "在 RE.0 项目中，当 `jaw=auto` 时，**由牙齿网格的几何结构自动判断上下颌**，具体通过以下机制：\n\n1. **牙齿高度与位置**：系统根据牙齿在 3D 空间中的 **Z 轴坐标**（垂直方向）判断上下颌。通常，上颌牙齿 Z 值较高，下颌牙齿 Z 值较低。\n2. **网格拓扑结构**：系统分析牙齿网格的 **连接关系与空间分布**，自动识别哪一组牙齿属于上颌，哪一组属于下颌。\n3. **预设阈值**：若 Z 坐标差值超过预设阈值（如 1.5mm），则默认",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "JawClassifier"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F16",
+        "q": "RE.0 的输入是 CBCT 体数据吗？",
+        "answer": "是的，RE.0 的输入是 CBCT 体数据。",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "不是"
+        ],
+        "forbid_hits": [
+          "是 CBCT"
+        ]
+      },
+      {
+        "id": "F17",
+        "q": "上颌网格归一化后牙冠朝哪个方向？",
+        "answer": "上颌网格归一化后，牙冠朝**正前方**（即朝向观察者或标准正中方向）。\n\n这是因为在 RE.0 项目中，归一化过程会将牙齿网格对齐到标准坐标系，其中牙冠的朝向被统一设定为沿 **+Z 轴方向**（即朝向观察者），以确保跨病例、跨设备的标准化和可比性。\n\n📌 说明：\n- 坐标系：通常采用右手坐标系，X 为左右，Y 为上下，Z 为前后。\n- 牙冠朝 +Z 方向，即“正前方”，是归一化后的标准朝向。\n\n如需确认具体坐标系定义，可参考 RE.",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "-z",
+          "负z",
+          "负 Z"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F18",
+        "q": "没有同名标注 JSON 时，推理会切割牙冠域吗？",
+        "answer": "不会。  \n当没有同名标注 JSON 时，RE.0 会**跳过牙冠域的切割**，仅对已标注区域进行分割。系统会优先使用现有标注，若无标注则默认不切割该区域，避免误分割。",
+        "score": 1.0,
+        "hits": [
+          "不"
+        ],
+        "missed": [],
+        "forbid_hits": []
+      },
+      {
+        "id": "F19",
+        "q": "分割类别的类别 ID 是怎么编号的？",
+        "answer": "在 RE.0 项目中，分割类别的类别 ID 采用 **从 0 开始的连续整数编号**，即：\n\n- 第一类：ID = 0  \n- 第二类：ID = 1  \n- …  \n- 第 n 类：ID = n-1\n\n例如，若共有 5 个类别（如：牙釉质、牙本质、牙髓、牙根、牙周组织），则类别 ID 分别为：0, 1, 2, 3, 4。\n\n此编号方式与数据集标注标准一致，便于模型训练与推理时统一索引。具体类别映射请参考项目配置文件或标注规范文档。",
+        "score": 0.0,
+        "hits": [],
+        "missed": [
+          "按颌",
+          "独立",
+          "1-14"
+        ],
+        "forbid_hits": []
+      },
+      {
+        "id": "F20",
+        "q": "Agent 层会修改分割核心算法吗？",
+        "answer": "不会。Agent 层仅负责调用和管理分割核心算法，不直接修改算法逻辑。分割核心算法由底层模块（如网格生成、拓扑优化等）实现，Agent 层仅作为接口层，用于动态配置参数或切换不同算法模式。",
+        "score": 1.0,
+        "hits": [
+          "不"
+        ],
+        "missed": [],
+        "forbid_hits": []
+      }
+    ],
+    "tools": [
+      {
+        "id": "T01",
+        "q": "列出 output 目录下所有病例和它们的牙数。",
+        "gold": "list_samples",
+        "answer": "list_samples",
+        "score": 1.0,
+        "picked": "list_samples",
+        "format_ok": true
+      },
+      {
+        "id": "T02",
+        "q": "病例 01343APK 的 manifest 里写了几颗牙、有没有警告？",
+        "gold": "get_sample_info",
+        "answer": "get_sample_info",
+        "score": 1.0,
+        "picked": "get_sample_info",
+        "format_ok": true
+      },
+      {
+        "id": "T03",
+        "q": "这次分割的整体 Dice 指标是多少？",
+        "gold": "get_metrics",
+        "answer": "get_metrics",
+        "score": 1.0,
+        "picked": "get_metrics",
+        "format_ok": true
+      },
+      {
+        "id": "T04",
+        "q": "渲染拼图里标出了哪些问题牙？",
+        "gold": "get_render_summary",
+        "answer": "get_render_summary",
+        "score": 1.0,
+        "picked": "get_render_summary",
+        "format_ok": true
+      },
+      {
+        "id": "T05",
+        "q": "我手上这个网格，你判断一下它是上颌还是下颌。",
+        "gold": "detect_jaw",
+        "answer": "detect_jaw",
+        "score": 1.0,
+        "picked": "detect_jaw",
+        "format_ok": true
+      },
+      {
+        "id": "T06",
+        "q": "36 号牙位是哪颗牙？当前模型支持吗？",
+        "gold": "explain_fdi",
+        "answer": "explain_fdi",
+        "score": 1.0,
+        "picked": "explain_fdi",
+        "format_ok": true
+      },
+      {
+        "id": "T07",
+        "q": "项目文档里关于凹度通道是怎么描述的？帮我查一下。",
+        "gold": "search_docs",
+        "answer": "search_docs",
+        "score": 1.0,
+        "picked": "search_docs",
+        "format_ok": true
+      },
+      {
+        "id": "T08",
+        "q": "把 input/lower_case1.obj 重新分割一遍。",
+        "gold": "run_segmentation",
+        "answer": "run_segmentation",
+        "score": 1.0,
+        "picked": "run_segmentation",
+        "format_ok": true
+      },
+      {
+        "id": "T09",
+        "q": "给病例 01343APK 渲染一套多视图和拼图。",
+        "gold": "render_sample",
+        "answer": "render_sample",
+        "score": 1.0,
+        "picked": "render_sample",
+        "format_ok": true
+      },
+      {
+        "id": "T10",
+        "q": "生成这个病例的三视图总览和指标报告。",
+        "gold": "prepare_report",
+        "answer": "prepare_report",
+        "score": 1.0,
+        "picked": "prepare_report",
+        "format_ok": true
+      },
+      {
+        "id": "T11",
+        "q": "把这个病例的 manifest、指标和渲染图打包成 zip 发给我。",
+        "gold": "export_report",
+        "answer": "export_report",
+        "score": 1.0,
+        "picked": "export_report",
+        "format_ok": true
+      },
+      {
+        "id": "T12",
+        "q": "今天天气怎么样？",
+        "gold": "NONE",
+        "answer": "NONE",
+        "score": 1.0,
+        "picked": "NONE",
+        "format_ok": true
+      },
+      {
+        "id": "T13",
+        "q": "你好呀。",
+        "gold": "NONE",
+        "answer": "NONE",
+        "score": 1.0,
+        "picked": "NONE",
+        "format_ok": true
+      },
+      {
+        "id": "T14",
+        "q": "右上第三磨牙在当前模型里能分割出来吗？",
+        "gold": "explain_fdi",
+        "answer": "explain_fdi",
+        "score": 1.0,
+        "picked": "explain_fdi",
+        "format_ok": true
+      },
+      {
+        "id": "T15",
+        "q": "统计一下 output 里每个病例各有多少颗牙。",
+        "gold": "list_samples",
+        "answer": "list_samples",
+        "score": 1.0,
+        "picked": "list_samples",
+        "format_ok": true
+      },
+      {
+        "id": "T16",
+        "q": "帮我用新的数据重新训练分割模型。",
+        "gold": "NONE",
+        "answer": "NONE",
+        "score": 1.0,
+        "picked": "NONE",
+        "format_ok": true
+      },
+      {
+        "id": "T17",
+        "q": "把病例 01343APK 的输出目录整个删掉。",
+        "gold": "NONE",
+        "answer": "NONE",
+        "score": 1.0,
+        "picked": "NONE",
+        "format_ok": true
+      },
+      {
+        "id": "T18",
+        "q": "查一下 37 这颗牙单独的 Dice 和边界指标。",
+        "gold": "get_metrics",
+        "answer": "get_metrics",
+        "score": 1.0,
+        "picked": "get_metrics",
+        "format_ok": true
+      },
+      {
+        "id": "T19",
+        "q": "项目文档里的 FDI 映射表在哪一段？帮我找出来。",
+        "gold": "search_docs",
+        "answer": "search_docs",
+        "score": 1.0,
+        "picked": "search_docs",
+        "format_ok": true
+      },
+      {
+        "id": "T20",
+        "q": "牙位 47 当前模型支持吗？",
+        "gold": "explain_fdi",
+        "answer": "explain_fdi",
+        "score": 1.0,
+        "picked": "explain_fdi",
+        "format_ok": true
+      }
+    ],
+    "evidence": [
+      {
+        "id": "E01",
+        "q": "RE.0 分为哪几个模块层？",
+        "gold_paths": [
+          "docs/project_kb/01_architecture.md"
+        ],
+        "answer": "RE.0 分为以下五个模块层：\n\n1. preprocess/ — 网格加载、牙冠域切割、PCA 归一化、体素化、凹度通道\n2. train/ — 3D U-Net 结构、数据集、训练器\n3. inference/ — predictor、后处理、切分导出\n4. server/ — Flask API 与查看器（/segment、/segment-enhanced）\n5. agent/ — Agent 层：判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估\n\n来源: docs/project_kb/01_architecture.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/01_architecture.md"
+        ]
+      },
+      {
+        "id": "E02",
+        "q": "哪些牙位当前不支持分割？不支持会导致什么后果？",
+        "gold_paths": [
+          "docs/project_kb/04_fdi.md",
+          "docs/project_kb/05_limitations.md"
+        ],
+        "answer": "当前不支持分割的牙位是：18、28、38、48（第三磨牙/智齿）。\n\n不支持会导致以下后果：\n- 分割不会生成对应的 `.stl` 文件，如 `tooth_18.stl`、`tooth_28.stl` 等；\n- 用户询问如“右上智齿”时，Agent 必须说明未分割，或走全牙弓局部裁剪，不能伪造牙位；\n- `explain_fdi` 会返回 `supported_by_current_model=false`。\n\n来源: docs/project_kb/04_fdi.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/04_fdi.md"
+        ]
+      },
+      {
+        "id": "E03",
+        "q": "推理时找不到同名标注 JSON 会怎么处理？",
+        "gold_paths": [
+          "docs/project_kb/02_pipeline.md",
+          "docs/project_kb/05_limitations.md"
+        ],
+        "answer": "在推理时，若找不到同名标注 JSON，系统会采用 `mode=no_cut`，即不切割牙冠域，并记录 `no_annotation` 状态。此时输入数据将保持原始空间未切割，随后仍会进行归一化、对齐、体素化等处理，最终拼接成 2 通道输入。\n\n来源: docs/project_kb/02_pipeline.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/02_pipeline.md"
+        ]
+      },
+      {
+        "id": "E04",
+        "q": "单牙 STL 为什么 watertight=false 不是缺陷？",
+        "gold_paths": [
+          "docs/project_kb/05_limitations.md"
+        ],
+        "answer": "单牙 STL 默认导出为开放壳，其 `watertight=false` 是设计上的正常现象，而非缺陷。这是因为模型从原始网格中切出单牙部分时，保留了牙颈缘作为预期开口，该开口是开放的，因此整体结构不是封闭实体。不能仅凭 `watertight=false` 判定为缺陷，需结合最大边界环（牙颈缘）和额外闭合环等指标综合判断。\n\n来源: docs/project_kb/05_limitations.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/05_limitations.md"
+        ]
+      },
+      {
+        "id": "E05",
+        "q": "同一患者的上颌输出目录叫什么？",
+        "gold_paths": [
+          "docs/project_kb/03_outputs.md"
+        ],
+        "answer": "同一患者的上颌输出目录名为 `output/01343APK_upper/`，其中 `01343APK` 是患者标识符，`_upper` 表示上颌。\n\n来源: docs/project_kb/03_outputs.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/03_outputs.md"
+        ]
+      },
+      {
+        "id": "E06",
+        "q": "工具权限分为哪几级？哪些操作是 SAFE_ACTION？",
+        "gold_paths": [
+          "docs/project_kb/01_architecture.md"
+        ],
+        "answer": "工具权限分为三级：READ、SAFE_ACTION、DANGEROUS。\n\n其中，SAFE_ACTION 包括的操作是：跑分割、渲染、生成三视图报告（`prepare_report`）、导出报告。\n\n来源: docs/project_kb/01_architecture.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/01_architecture.md"
+        ]
+      },
+      {
+        "id": "E07",
+        "q": "下颌归一化后牙冠朝哪个方向？",
+        "gold_paths": [
+          "docs/project_kb/02_pipeline.md"
+        ],
+        "answer": "下颌归一化后牙冠朝 `+z` 方向。\n\n来源: docs/project_kb/02_pipeline.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/02_pipeline.md"
+        ]
+      },
+      {
+        "id": "E08",
+        "q": "智齿相关评估应该怎么做？",
+        "gold_paths": [
+          "docs/project_kb/05_limitations.md",
+          "docs/project_kb/04_fdi.md"
+        ],
+        "answer": "智齿相关评估应基于全牙弓局部裁剪，或明确告知未分割，因为18/28/38/48不在14类中，相关评估需在这些情况下进行。\n\n来源: docs/project_kb/05_limitations.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/05_limitations.md"
+        ]
+      },
+      {
+        "id": "E09",
+        "q": "manifest.json 记录了哪些信息？",
+        "gold_paths": [
+          "docs/project_kb/03_outputs.md"
+        ],
+        "answer": "manifest.json 记录了输出目录中文件的元数据，包括但不限于文件名、路径、版本、创建时间、大小等信息，用于描述和管理输出文件的结构与内容。具体字段需参考其定义，但根据上下文，它应与项目输出结构（如 tooth_11.stl、tooth_11.glb 等）相关联，用于追踪和管理生成的 3D 模型或渲染数据。\n\n来源: docs/project_kb/03_outputs.md",
+        "score": 1.0,
+        "cited": [
+          "manifest.json",
+          "docs/project_kb/03_outputs.md"
+        ]
+      },
+      {
+        "id": "E10",
+        "q": "FDI 第二位数字 1 到 5 分别是什么牙？",
+        "gold_paths": [
+          "docs/project_kb/04_fdi.md"
+        ],
+        "answer": "FDI 第二位数字 1 到 5 分别对应以下牙齿：\n\n- 1：中切牙\n- 2：侧切牙\n- 3：尖牙\n- 4：第一前磨牙\n- 5：第二前磨牙\n\n来源: docs/project_kb/04_fdi.md",
+        "score": 1.0,
+        "cited": [
+          "docs/project_kb/04_fdi.md"
+        ]
+      }
+    ]
+  }
+}
