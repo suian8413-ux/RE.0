@@ -1,0 +1,40 @@
+{
+  "created_at": "2026-11-05 00:50:17",
+  "summary": {
+    "n": 4,
+    "exec_success_rate": 1.0,
+    "detection_rate": 1.0,
+    "false_alarm_rate": 0.0,
+    "elapsed_s": 2.4
+  },
+  "cases": [
+    {
+      "id": "C1",
+      "case": "健康病例 00OMSZGW",
+      "expect": "无 FAIL 误报",
+      "pass": true,
+      "overall": "PASS"
+    },
+    {
+      "id": "C2",
+      "case": "无 manifest 病例 01343APK",
+      "expect": "overall FAIL",
+      "pass": true,
+      "overall": "FAIL"
+    },
+    {
+      "id": "C3",
+      "case": "构造缺牙位（删 34）",
+      "expect": "tooth_count FAIL 且指出缺失",
+      "pass": true,
+      "overall": "FAIL"
+    },
+    {
+      "id": "C4",
+      "case": "构造空 STL",
+      "expect": "tooth_mesh_health FAIL 指出空网格",
+      "pass": true,
+      "overall": "FAIL"
+    }
+  ]
+}

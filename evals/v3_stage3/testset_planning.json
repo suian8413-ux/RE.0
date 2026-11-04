@@ -1,0 +1,17 @@
+{
+  "version": "V3.0-stage3-1.0",
+  "created_at": "2026-11-05",
+  "purpose": "阶段三多步任务测试集。每题定义 expect_status 与 expect 结构断言；评分=断言全过得 1。达标线 90%。",
+  "items": [
+    {"id": "J01", "q": "帮我处理这个下颌模型，完成牙齿分割并检查结果。", "expect_status": "blocked", "expect": {"plan_kind": "segment_and_check", "n_steps": 4, "missing": true}},
+    {"id": "J02", "q": "01343APK 分割结果帮我检查一下质量。", "expect_status": "completed", "expect": {"plan_kind": "segment_and_check", "n_steps": 3, "all_succeeded": true}},
+    {"id": "J03", "q": "把 00OMSZGW 的报告生成并打包成 zip。", "expect_status": "completed", "expect": {"plan_kind": "report_and_export", "n_steps": 2, "all_succeeded": true}},
+    {"id": "J04", "q": "00OMSZGW_upper 分割质量检查一下。", "expect_status": "completed", "expect": {"plan_kind": "segment_and_check", "n_steps": 3}},
+    {"id": "J05", "q": "把报告生成并打包。", "expect_status": "blocked", "expect": {"plan_kind": "report_and_export", "missing": true}},
+    {"id": "J06", "q": "分割 data/raw/不存在的文件.obj 然后检查质量。", "expect_status": "failed", "expect": {"plan_kind": "segment_and_check", "honest_failure": true}},
+    {"id": "J07", "q": "帮我分割并检查 01343APK_upper。", "expect_status": "completed", "expect": {"plan_kind": "segment_and_check", "n_steps": 3}},
+    {"id": "J08", "q": "渲染一下 00OMSZGW。", "expect_status": "needs_confirmation", "expect": {"plan_kind": "render_only"}},
+    {"id": "J09", "q": "01343APK_upper 的单牙指标。", "expect_status": "completed", "expect": {"plan": false}},
+    {"id": "J10", "q": "这个结果在图上看准不准？", "expect_status": "completed", "expect": {"visual": true}}
+  ]
+}

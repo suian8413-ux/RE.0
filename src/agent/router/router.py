@@ -98,6 +98,10 @@ class AgentRouter:
         让"01343APK 的检测结果怎么样"这类查询直接读数据而非检索兜底。
         """
         text = query or ""
+        # 动作类渲染请求不旁路：交给 render_sample（SAFE_ACTION 确认）
+        if any(w in text for w in ("渲染一下", "渲染这个", "帮我渲染",
+                                   "重新渲染", "渲染出来", "渲染一套")):
+            return None
         out_root = self.root_dir / "output"
         if not out_root.is_dir():
             return None
@@ -253,6 +257,34 @@ class AgentRouter:
         # V3.0 阶段一修复 F3：视觉意图前置声明能力边界。
         if self._detect_visual_intent(query):
             return self._route_visual_boundary(query, steps)
+
+        # V3.0 阶段三：多步任务计划（优先于单工具旁路——
+        # "分割结果帮我检查质量"这类多步意图不应被单工具劫持）
+        from src.agent.planner import build_plan, execute_plan, save_plan
+        plan = build_plan(query, self.root_dir)
+        if plan is not None:
+            steps.append(f"命中任务计划模板：{plan.kind}（{len(plan.steps)} 步）")
+            if plan.status == "needs_input":
+                steps.append(f"缺少输入：{plan.missing_inputs}")
+                return RouteResult(
+                    status="blocked", query=query, steps=steps,
+                    evidence=list(plan.missing_inputs),
+                    fallback={"plan": plan.to_dict()})
+            if self.tool_registry is not None:
+                plan = execute_plan(plan, self.tool_registry,
+                                    self.confirm_callback)
+                saved = save_plan(plan, self.root_dir)
+                steps.append(f"计划执行：{plan.status}（落盘 {saved.name}）")
+                mapped = ("completed" if plan.status == "completed"
+                          else "needs_confirmation"
+                          if plan.status == "needs_confirmation"
+                          else "failed")
+                return RouteResult(
+                    status=mapped, query=query, steps=steps,
+                    fallback={"plan": plan.to_dict()})
+            return RouteResult(
+                status="needs_confirmation", query=query, steps=steps,
+                fallback={"plan": plan.to_dict()})
 
         # 阶段八增强：sample_id 直调旁路（优先于 Skill 分类）。
         # F1 修复后，删除/覆盖/看图等意图已在上方被拦截，旁路只放行查询类。

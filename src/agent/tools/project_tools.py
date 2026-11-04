@@ -152,6 +152,11 @@ class ProjectToolbox:
             PermissionLevel.READ, SearchDocsArgs, self._search_docs,
             tags=["knowledge", "read"]))
         add(ToolSpec(
+            "run_quality_control",
+            "程序化质检：结果/输出/任务三类检查，PASS/WARNING/FAIL 四态",
+            PermissionLevel.READ, SampleArgs, self._run_quality_control,
+            tags=["qc", "read"]))
+        add(ToolSpec(
             "run_segmentation", "调用 SegmentationBackend 执行分割",
             PermissionLevel.SAFE_ACTION, RunSegmentationArgs,
             self._run_segmentation, requires_confirmation=True,
@@ -315,6 +320,11 @@ class ProjectToolbox:
             "available": True,
             "summary": self._read_json(summary_path),
         }
+
+    def _run_quality_control(self, args: SampleArgs) -> dict[str, Any]:
+        """V3.0 阶段四：程序化质检（B 结果/C 输出/D 任务三类）。"""
+        from src.agent.qc import run_full_qc
+        return run_full_qc(args.sample_id, self.root_dir)
 
     def _detect_jaw(self, args: DetectJawArgs) -> dict[str, Any]:
         input_path = self._validate_input_path(args.input_path)

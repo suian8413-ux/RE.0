@@ -123,6 +123,23 @@ class AssistantPipeline:
     def _format_skill(self, result) -> str:
         lines = [result.summary()]
         fb = result.fallback or {}
+        plan = fb.get("plan")
+        if plan:
+            lines.append(f"  目标：{plan['goal']}")
+            if plan.get("missing_inputs"):
+                lines.append(f"  缺少输入：{plan['missing_inputs']}")
+                lines.append("  请补充后重试；我不会在缺参时虚构执行。")
+                return "\n".join(lines)
+            for s in plan["steps"]:
+                lines.append(f"  · [{s['status']}] {s['step_id']} "
+                             f"{s['action']}: {s['description']}")
+                if s.get("error"):
+                    lines.append(f"      错误：{s['error']}")
+            if plan["status"] == "needs_confirmation":
+                lines.append("  该计划包含需确认的操作：请在交互式终端中"
+                             "确认，或明确回复同意后重试。")
+            lines.append(f"  计划状态：{plan['status']}（已落盘 output/agent/plans/）")
+            return "\n".join(lines)
         perm = fb.get("permission_explanation")
         if perm:
             lines.append(f"  拒绝：{perm['refuse']}")
