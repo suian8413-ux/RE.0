@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
 from agent.vlm.qwen2vl import Qwen2VLClient, resolve_model_path  # noqa: E402
 
@@ -114,6 +115,8 @@ def main() -> None:
     parser.add_argument("--out", default=str(RESULT_PATH))
     parser.add_argument("--adapter", default=None,
                         help="可选 PEFT adapter 目录；传入即为配置 B 评测")
+    parser.add_argument("--rag", action="store_true",
+                        help="事实题注入 BM25 检索片段（配置 C 评测）")
     parser.add_argument("--tag", default="A-bare-4B",
                         help="结果文件中的配置标签")
     args = parser.parse_args()
@@ -132,16 +135,44 @@ def main() -> None:
 
     tools_block = _load_tools_block(testset)
     candidates = testset["tools"]["candidates"]
+
+    retriever = None
+    if args.rag:
+        from agent.rag.index import (
+            build_index, default_index_path, index_is_stale)
+        from agent.rag.retriever import RagRetriever
+        index_path = default_index_path(ROOT)
+        if index_is_stale(index_path, ROOT):
+            build_index(ROOT, index_path)
+        retriever = RagRetriever.load(index_path)
+        print(f"[baseline] rag index = {index_path} "
+              f"({len(retriever.documents)} docs)")
+
+    def facts_question(item: dict) -> str:
+        if retriever is None:
+            return item["q"]
+        hits = retriever.search(item["q"], top_k=3)
+        if not hits:
+            return item["q"]
+        ctx = "\n\n".join(
+            f"【片段{i+1} | {h['path']} | {h['heading']} | "
+            f"lines {h['lines']}】\n{h['text']}"
+            for i, h in enumerate(hits))
+        return (f"以下是项目文档检索片段，请仅依据片段回答；"
+                f"末尾单独一行输出：来源: <文件路径>\n\n{ctx}"
+                f"\n\n问题：{item['q']}")
+
     detail: dict[str, list] = {"facts": [], "tools": [], "evidence": []}
     t0 = time.time()
 
     facts = testset["facts"][:1] if args.smoke else testset["facts"]
     for item in facts:
         msgs = [{"role": "system", "content": FACTS_SYSTEM},
-                {"role": "user", "content": item["q"]}]
-        ans = client.generate(msgs, max_new_tokens=160, do_sample=False)
+                {"role": "user", "content": facts_question(item)}]
+        ans = client.generate(msgs, max_new_tokens=220, do_sample=False)
         s = score_fact(item, ans)
         detail["facts"].append({"id": item["id"], "q": item["q"],
+                                "rag": bool(retriever),
                                 "answer": ans, **s})
         print(f"[facts] {item['id']} score={s['score']}")
 
@@ -181,8 +212,9 @@ def main() -> None:
 
     result = {
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "config": args.tag,
+        "config": args.tag + ("-rag" if args.rag else ""),
         "adapter": args.adapter,
+        "rag": args.rag,
         "model_info": client.info,
         "testset": str(TESTSET),
         "summary": summary,
