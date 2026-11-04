@@ -41,7 +41,7 @@ python scripts/train_jaw_classifier.py --epochs 80
 
 READ：`list_samples`、`get_sample_info`、`get_metrics`、`get_render_summary`、`detect_jaw`、`explain_fdi`、`search_docs`。
 
-SAFE_ACTION：`run_segmentation`、`render_sample`、`export_report`。
+SAFE_ACTION：`run_segmentation`、`render_sample`、`prepare_report`、`export_report`（共 11 个工具，以注册表代码为准）。
 
 DANGEROUS（不注册）：删除、重训、改配置、执行 shell。
 

@@ -165,7 +165,7 @@ class QCEvaluator:
                 messages, max_new_tokens=512, max_pixels=self.max_pixels)
             report, notes = validate_sample_analysis_payload(payload, compact)
         except VLMError as exc:
-            # 2B 偶尔把规则复述进字符串导致 JSON 不合法：改问一次
+            # 模型偶尔把规则复述进字符串导致 JSON 不合法：改问一次
             # 纯自然语言分析，保证用户一定拿到文字结论。
             plain_text = ""
             try:

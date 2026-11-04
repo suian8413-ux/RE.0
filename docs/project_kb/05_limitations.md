@@ -42,6 +42,19 @@
 - 可用环境变量 `RE0_AGENT_PYTHON` 覆盖；
 - 项目主 `.venv` 没有 pyvista，这是刻意隔离。
 
-## VLM 尚未接入
+## VLM 现状（2026-11-04）
 
-当前 `search_docs` 是检索层；Qwen2-VL-2B 的 Router/Evaluator 属于后续阶段。确定性指标是事实来源，VLM 只负责解释和话术。
+- 默认模型为 **`Qwen3-VL-4B-Instruct`**，以 NF4 4bit 量化在 GPU 推理（显存约 2.71 GB）；
+  设 `RE0_VLM_MODEL` 指向 2B 目录可回退，`RE0_VLM_QUANTIZE=auto` 按权重体积自动开关量化。
+- 接入链路：`run.py` 在独立 venv 拉起 `scripts/vlm_service.py`（`127.0.0.1:8010`），
+  主服务经 `HttpVLMClient` 调用 `/generate`、`/health`、`/model`。
+- VLM 已承担：Router 意图判断（`src/agent/vlm/router.py`）、样本/单牙 QC 视觉评估
+  （`src/agent/vlm/evaluator.py`）、回复话术改写（`src/agent/vlm/responder.py`）。
+- **确定性指标仍是事实来源**：与 `metrics.json` 矛盾的缺陷结论会被
+  `src/agent/vlm/validators.py` 丢弃，VLM 不改写指标。
+- `search_docs` 是 BM25 项目知识检索（`src/agent/rag/`），与 VLM 是两条独立链路；
+  源文件比索引新时会自动重建，避免把过期事实回答给用户。
+- 图像分辨率：样本级分析默认不限制（原图），可用 `RE0_VLM_MAX_PIXELS` 或
+  `--max-pixels` 限速；该值参与 `sample_analysis.json` 的缓存键。
+- 已知边界：工具调用是 prompt 约束的 JSON-in-content，未使用原生 Function Calling；
+  不含视觉微调；`run_qc` 尚未注册为独立聊天工具；`docs/notes/` 默认不进 RAG 索引。

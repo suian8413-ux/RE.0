@@ -2,6 +2,15 @@
 
 日期：2026-10-23
 
+> **历史记录提示（2026-11-04）**：本文记录 2026-10-23 当时的 2B 实现，
+> **不代表当前状态**。当前默认模型是 `Qwen3-VL-4B-Instruct` + NF4，
+> 权重解析顺序、图像分辨率策略均已变化，以 `README.md`、
+> `docs/project_kb/05_limitations.md` 与 `src/agent/vlm/qwen2vl.py` 为准。
+> 另：本文第 56 行所述的"低置信度回退规则版"与第 71–74 行所述的
+> "VLMRouter 对 clarify 做规则复核"在当前代码中**均不存在**
+> （confidence 只作诊断字段；输出非法走 `_rescue_answer` 而非回退规则）。
+> 本文"已知限制"中"图像分辨率 256/512"也已失效：样本级分析默认原图。
+
 ## 环境与权重
 
 - 权重：`D:\RE.0_vlm_spike\models\Qwen2-VL-2B-Instruct`（外部目录，不进 git）

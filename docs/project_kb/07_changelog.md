@@ -1,4 +1,10 @@
-# 变更记录（2026-10）
+# 变更记录（2026-10 起）
+
+> **当前状态提示（2026-11-04）**：本文件 2026-10 的条目是**当时的历史记录**，
+> 其中"Qwen2-VL-2B""10 个工具"等描述已不代表当前实现。
+> 当前默认 VLM 为 `Qwen3-VL-4B-Instruct` + NF4，注册表为 11 个工具；
+> 以 `README.md`、`docs/project_kb/05_limitations.md` 与代码为准。
+> 2026-11-04 的变更记录见文末。
 
 ## 2026-10-17
 
@@ -80,6 +86,19 @@
   主服务不再依赖 transformers，VLM 失败只影响“模型版”。
 - 聊天标题栏可切换「规则版 / 模型版」；模型版懒加载 Qwen2-VL-2B；
 - 无同名标注时不能自动切冠，界面明确提示按未切割处理。
+
+## 2026-11-04（4B 升级与安全修复）
+
+- VLM 默认切换为 `Qwen3-VL-4B-Instruct` + NF4（权重 8.28 GB，显存 2.71 GB），
+  2B 目录保留为回退；`RE0_VLM_QUANTIZE=auto` 按权重体积自动开关量化。
+- 样本级分析移除硬编码 `512*512` 像素上限，默认原图；`max_pixels` 纳入缓存键。
+- 新增独立 VLM HTTP 服务 `/generate`、`/health`、`/model` 与 38 项后端契约测试。
+- 新增阶段一项目只读审计报告 `docs/agent/phase1_audit_report.md`。
+- 修复高风险项：`05_limitations.md` 的 VLM 状态事实错误；RAG 索引新增
+  基于源文件 mtime 的失效检查与自动重建；`prepare_report` 补上 VLM 路由映射；
+  VLM 服务恢复后清除失败锁；训练空数据集给出明确错误；判颌默认权重名修正；
+  契约/架构/FAQ/README/依赖清单口径同步。
+- 详细评估与实测数据见 `docs/notes/vlm_8b_upgrade_assessment.md`。
 
 ## 待办
 

@@ -24,7 +24,7 @@
 
 | `input\_path` | `str` | 输入牙齿模型文件的路径 |
 
-| `jaw` | `lower \\| upper \\| auto` | 目标颌位；当前不支持 `auto` |
+| `jaw` | `lower \\| upper \\| auto` | 目标颌位；`auto` 由 JawClassifier 自动判颌（置信度阈值 0.70） |
 
 | `mode` | `auto \\| cut \\| no\_cut` | 是否进行牙冠裁切 |
 
@@ -40,7 +40,7 @@
 
 \- 输入文件必须存在，且扩展名必须在允许列表中。
 
-\- `jaw=auto` 时返回 `AutoNotImplemented`，不调用模型。
+\- `jaw=auto` 时调用 JawClassifier 判颌；置信度低于 0.70 抛 `AutoLowConfidence`，权重缺失抛 `AutoNotImplemented`。
 
 \- `mode=auto` 时：
 
@@ -158,7 +158,7 @@
 
 | `4` | 裁切失败或没有生成牙齿结果 |
 
-| `5` | 请求使用尚未实现的自动颌位判断 |
+| `5` | 自动判颌不可用（权重缺失或低置信度） |
 
 
 

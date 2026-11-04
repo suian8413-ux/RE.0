@@ -13,7 +13,7 @@ from src.agent.vlm.client import VLMClient, VLMError, VLMUnavailable
 from src.agent.vlm.prompts import router_messages
 from src.agent.vlm.validators import validate_router_payload
 
-# 2B 偶尔会把“我上次没输出合法 JSON”包装成 unsupported 交给上层；
+# 模型偶尔会把“我上次没输出合法 JSON”包装成 unsupported 交给上层；
 # 这类理由不是真正的业务拒绝，不能原样透传给用户。
 _FORMAT_ERROR_MARKERS = ("json", "合法", "解析")
 _RESCUE_SYSTEM = (
@@ -38,7 +38,7 @@ class VLMRouter:
         self.max_new_tokens = int(max_new_tokens)
 
     def route(self, text: str) -> Route:
-        # 路径是字面事实：2B 会把 D:\scan\foo.obj 判成“没给路径”，
+        # 路径是字面事实：模型会把 D:\scan\foo.obj 判成“没给路径”，
         # 也可能编占位符。带网格路径的分割请求直接按字面提取，
         # 口头的颌位/模式也一并从原文解析。
         rule = route_rule(text)
@@ -150,4 +150,12 @@ class VLMRouter:
                 "sample_id": str(sample_id),
                 "include_renders": bool(arguments.get("include_renders", False)),
             }, confidence=confidence, reason=reason, raw_text=text)
+        if tool == "prepare_report":
+            # 语义等价于「生成三视图/指标并分析该病例」；
+            # 交给 analyze_sample 处理，它会调 prepare_report 并在模型版看图分析。
+            sample_id = arguments.get("sample_id")
+            if not sample_id:
+                raise VLMError("prepare_report 缺少 sample_id")
+            return Route("analyze_sample", {"sample_id": str(sample_id)},
+                         confidence=confidence, reason=reason, raw_text=text)
         raise VLMError(f"未映射的工具：{tool}")

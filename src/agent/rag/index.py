@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from src.agent.rag.ingest import collect_chunks
+from src.agent.rag.ingest import collect_chunks, iter_source_files
 
 _ASCII_RE = re.compile(r"[a-z0-9][a-z0-9_.+\-]*")
 _CHINESE_RE = re.compile(r"[一-鿿]+")
@@ -87,6 +87,33 @@ def build_index(root_dir: str | Path,
 def load_index(index_path: str | Path) -> dict[str, Any]:
     with open(index_path, "r", encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def index_is_stale(index_path: str | Path,
+                   root_dir: str | Path) -> bool:
+    """索引缺失、损坏，或任一源文件比索引新时返回 True。
+
+    只做 stat 比较，不读文档内容，可在每次 search_docs 时调用。
+    源清单复用 ingest.iter_source_files，保证与索引构建口径一致。
+    """
+    path = Path(index_path)
+    if not path.is_file():
+        return True
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("version") != 1 or not isinstance(
+                payload.get("documents"), list):
+            return True
+        index_mtime = path.stat().st_mtime
+    except (OSError, ValueError, TypeError):
+        return True
+    for source, _kind in iter_source_files(root_dir):
+        try:
+            if source.stat().st_mtime > index_mtime:
+                return True
+        except OSError:
+            continue
+    return False
 
 
 if __name__ == "__main__":

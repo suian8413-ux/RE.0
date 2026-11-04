@@ -8,13 +8,24 @@ torch>=2.0
 torchvision>=0.15
 
 # 3D Mesh
+# trimesh 5.1 移除了 is_self_intersecting；相关指标口径见
+# docs/project_kb/05_limitations.md「指标口径」。
 trimesh>=3.20
 scipy>=1.10
 scikit-image>=0.20
 
-# Web Server
+# Web Server / Agent
 flask>=3.0
+pydantic>=2.0
 
 # Training (optional)
 tqdm>=4.65
 pillow>=9.0
+
+# ── 刻意隔离、不装在主 venv 的依赖 ──────────────────────────────
+# VLM 服务（D:\RE.0_vlm_spike\.venv，由 run.py 独立拉起）:
+#   transformers>=5.0 / accelerate / qwen-vl-utils / bitsandbytes>=0.45
+# 渲染（D:\RE.0_agent\.venv，可用 RE0_AGENT_PYTHON 覆盖）:
+#   pyvista / vtk
+# 说明: 主服务不加载 transformers；data/llm_sft/schema.json 目前由
+#       scripts/validate_sft_data.py 的手写规则校验，未使用 jsonschema。

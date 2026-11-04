@@ -29,8 +29,11 @@ import trimesh
 CLASS_MAP = {"lower": 0, "upper": 1}
 CLASS_NAMES = {0: "lower", 1: "upper"}
 DEFAULT_GRID_SIZE = 32
+# 训练脚本实际只保存 latest 断点；默认直接指向它，避免依赖回退分支。
+# 回退逻辑（load() 中）仍保留，兼容显式传入旧路径的调用方。
 DEFAULT_MODEL_PATH = (
-    Path(__file__).resolve().parents[3] / "models" / "agent" / "jaw_classifier.pth"
+    Path(__file__).resolve().parents[3] / "models" / "agent"
+    / "jaw_classifier_latest.pth"
 )
 
 

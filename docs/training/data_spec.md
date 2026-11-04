@@ -1,8 +1,14 @@
-# RE.0 Qwen2-VL-2B 微调数据规范 v0.1
+# RE.0 VLM 微调数据规范 v0.1
 
 日期：2026-10-30  
 状态：第一版，种子数据待人工审核  
 适用范围：第一阶段纯文本 SFT（LoRA），训练 Router + 项目问答 + 故障诊断 + 工具结果解释
+
+> **版本提示（2026-11-04）**：本规范撰写时的基座是 Qwen2-VL-2B；
+> **当前默认基座已切换为 `Qwen3-VL-4B-Instruct` + NF4**。
+> 数据格式（JSON-in-content、5 类配比、schema）仍然适用，但训练前必须
+> 重新核对 4B 的 chat template、显存预算与 LoRA/QLoRA 可行性，
+> 不能沿用本文针对 2B/8GB 的结论。当前现状以 README 与代码为准。
 
 ---
 
@@ -10,7 +16,8 @@
 
 ### 目标
 
-用监督微调让本地 Qwen2-VL-2B 成为 RE.0 的专用助手：
+用监督微调让**当前默认 VLM（Qwen3-VL-4B-Instruct，NF4 量化）**成为 RE.0 的专用助手
+（本文撰写时为 Qwen2-VL-2B，见文首版本提示）：
 
 - 理解 3D 牙齿分割的术语、输入输出和已知限制；
 - 能根据用户请求生成合法的工具调用 JSON；
@@ -390,8 +397,11 @@ validator 能分别报出“缺少必填参数 input_path”和“ok=false 却�
 
 ## 12. 已知限制
 
-- Qwen2-VL-2B 的 chat template 没有原生 tool/tool_call token，必须用 JSON-in-content；
-- 8GB 显存，文本 LoRA 可行但需 smoke test；QLoRA 未验证；
+- 当前工具调用是 prompt 约束的 JSON-in-content，不依赖原生 Function Calling；
+  4B 是否原生支持 tool token 未验证，训练前需核对 chat template；
+- 8GB 显存下 4B-NF4 推理实测显存约 2.71 GB；文本 LoRA/QLoRA 的**训练**可行性未验证，
+  训练前必须做 smoke test；
 - 真实失败日志只有 4 条，故障诊断样本主要靠代码/文档/人工设计；
-- `docs/project_kb/05_limitations.md` 仍写“VLM 尚未接入”，属于文档漂移，训练前以代码为准；
+- `docs/project_kb/05_limitations.md` 的 VLM 状态描述已于 2026-11-04 修正；
+  训练样本仍须以当前代码为事实来源；
 - 本规范不包含视觉训练；三视图/QC 的视觉能力仍由现有 VLM 提示词 + validator 负责。

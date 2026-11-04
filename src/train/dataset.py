@@ -33,6 +33,7 @@ class ToothDataset(Dataset):
             ]
 
         self.pairs = []
+        skipped = 0
         for pid in patient_ids:
             # 🔴 pid 已经带 _lower / _upper 后缀，直接拼接
             vf = os.path.join(data_dir, f"{pid}_voxel.npy")
@@ -43,8 +44,16 @@ class ToothDataset(Dataset):
             if not miss:
                 self.pairs.append((vf, lf, cf))
             else:
+                skipped += 1
                 print(f"警告：{pid} 缺 {miss}，跳过"
                       f"（凹度通道由 batch_preprocess 产出，重跑即可补齐）")
+
+        if not self.pairs and skipped:
+            # 保留既有语义：空数据集是合法对象（调用方/测试可检查 len()），
+            # 明确的报错放在训练入口 trainer.train() 里，避免晦涩的 DataLoader 失败。
+            print(f"[{jaw.upper()}] 警告：{skipped} 个候选样本全部被跳过，"
+                  "数据集为空。最常见原因是 use_curv=True 但缺 *_curv.npy；"
+                  "请重跑 batch_preprocess 补齐，或显式传 use_curv=False。")
 
         print(f"[{jaw.upper()}] 加载 {len(self.pairs)} 个样本"
               f"（{'双通道：占据+凹度' if self.use_curv else '单通道：占据'}）")

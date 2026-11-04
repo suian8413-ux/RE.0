@@ -1,9 +1,10 @@
 """RE.0 项目工具：给 Agent/VLM 调用的受控文件与流程操作。
 
-工具分三类：
+工具分三类（共 11 个，以 `build_registry()` 为准）：
   READ          list_samples / get_sample_info / get_metrics /
                 get_render_summary / detect_jaw / explain_fdi / search_docs
-  SAFE_ACTION   run_segmentation / render_sample / export_report
+  SAFE_ACTION   run_segmentation / render_sample / prepare_report /
+                export_report
   DANGEROUS     不注册（删除、重训、改配置等）
 
 统一通过 ToolRegistry 调用，带参数校验、权限与审计。
@@ -147,7 +148,7 @@ class ProjectToolbox:
             PermissionLevel.READ, ExplainFdiArgs, self._explain_fdi,
             tags=["knowledge", "read"]))
         add(ToolSpec(
-            "search_docs", "项目文档关键词检索（RAG 占位）",
+            "search_docs", "项目文档 BM25 检索（带 path/heading/lines 引用）",
             PermissionLevel.READ, SearchDocsArgs, self._search_docs,
             tags=["knowledge", "read"]))
         add(ToolSpec(
@@ -348,16 +349,20 @@ class ProjectToolbox:
         }
 
     def _search_docs(self, args: SearchDocsArgs) -> dict[str, Any]:
-        """BM25 项目知识检索；结果带 path/heading/lines 引用。"""
+        """BM25 项目知识检索；结果带 path/heading/lines 引用。
+
+        索引缺失或源文件比索引新时自动重建，避免把过期的项目事实回答给用户。
+        """
         query = args.query.strip()
         if not query:
             return {"query": query, "results": [], "available": True}
-        if self._retriever is None or args.rebuild:
-            from src.agent.rag.index import (
-                build_index, default_index_path, load_index)
-            from src.agent.rag.retriever import RagRetriever
-            index_path = default_index_path(self.root_dir)
-            if args.rebuild or not index_path.is_file():
+        from src.agent.rag.index import (
+            build_index, default_index_path, index_is_stale)
+        from src.agent.rag.retriever import RagRetriever
+        index_path = default_index_path(self.root_dir)
+        stale = index_is_stale(index_path, self.root_dir)
+        if self._retriever is None or args.rebuild or stale:
+            if args.rebuild or stale:
                 build_index(self.root_dir, index_path)
             self._retriever = RagRetriever.load(index_path)
         return self._retriever.search_result(query, top_k=args.top_k)

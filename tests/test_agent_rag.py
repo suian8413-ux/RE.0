@@ -18,7 +18,8 @@ from pathlib import Path
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _ROOT)
 
-from src.agent.rag.index import build_index, load_index  # noqa: E402
+from src.agent.rag.index import (  # noqa: E402
+    build_index, index_is_stale, load_index)
 from src.agent.rag.ingest import collect_chunks  # noqa: E402
 from src.agent.rag.retriever import RagRetriever  # noqa: E402
 from src.agent.tools.project_tools import ProjectToolbox  # noqa: E402
@@ -109,10 +110,34 @@ def test_project_toolbox_search_docs_uses_rag():
                    for item in result.data["results"])
 
 
+def test_index_stale_detection_and_auto_rebuild():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        root = Path(temp_dir)
+        output = root / "output"
+        output.mkdir()
+        _make_docs(root)
+        index_path = root / "data" / "processed" / "agent_rag" / "index.json"
+        assert index_is_stale(index_path, root) is True, "缺索引应判过期"
+        build_index(root, index_path)
+        assert index_is_stale(index_path, root) is False, "新索引不应判过期"
+
+        # 把索引 mtime 调回过去，模拟「源文档更新后索引未重建」。
+        old = index_path.stat().st_mtime - 10
+        os.utime(index_path, (old, old))
+        assert index_is_stale(index_path, root) is True
+
+        toolbox = ProjectToolbox(root_dir=root, output_root=output)
+        result = toolbox.registry.call(
+            "search_docs", {"query": "FDI 牙位", "top_k": 3})
+        assert result.ok, result.error
+        assert index_is_stale(index_path, root) is False, "调用后应自动重建"
+
+
 def main():
     tests = [
         test_ingest_and_search,
         test_rebuild_after_doc_change,
+        test_index_stale_detection_and_auto_rebuild,
         test_project_toolbox_search_docs_uses_rag,
     ]
     failed = 0

@@ -122,6 +122,16 @@ def train(jaw="lower", epochs=150, batch_size=4, learning_rate=3e-4, num_workers
     train_ds = ToothDataset(TRAIN_PROCESSED_DIR, patient_ids=train_ids, jaw=jaw, augment=True)
     val_ds = ToothDataset(TRAIN_PROCESSED_DIR, patient_ids=val_ids, jaw=jaw, augment=False)
 
+    # 空数据集会在 DataLoader 里以晦涩错误失败。当前工作副本常见情形：
+    # 有 _voxel/_label 但缺 _curv，而 ToothDataset 默认 use_curv=True。
+    for name, dataset in (("训练集", train_ds), ("验证集", val_ds)):
+        if len(dataset) == 0:
+            raise RuntimeError(
+                f"[{jaw.upper()}] {name}为空：{TRAIN_PROCESSED_DIR} 下没有可用样本。"
+                "最常见原因是 use_curv=True 但缺 *_curv.npy；"
+                "请重跑 batch_preprocess 补齐凹度通道，"
+                "或在 ToothDataset 显式传 use_curv=False 训练单通道模型。")
+
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True,
                               num_workers=num_workers, pin_memory=True,
                               persistent_workers=num_workers > 0)

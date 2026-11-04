@@ -70,7 +70,12 @@ class DecoderBlock3D(nn.Module):
 
 
 class UNet3D(nn.Module):
-    """Four-level 3D U-Net for nine-class voxel segmentation."""
+    """Four-level 3D U-Net for 15-class (background + 14 FDI teeth) voxel segmentation.
+
+    Note: the constructor defaults are legacy. Training uses explicit
+    `UNet3D(in_channels=2, out_channels=15, base_channels=16)` with 128^3
+    inputs (occupancy + concavity), see src/train/trainer.py.
+    """
 
     def __init__(
         self,

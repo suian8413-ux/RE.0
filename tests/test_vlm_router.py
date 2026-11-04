@@ -34,6 +34,9 @@ TOOL_SPECS = [
      "arguments_schema": {"properties": {"sample_id": {"type": "string"}}}},
     {"name": "export_report", "description": "导出",
      "arguments_schema": {"properties": {"sample_id": {"type": "string"}}}},
+    {"name": "prepare_report", "description": "生成三视图与指标报告",
+     "arguments_schema": {"properties": {"sample_id": {"type": "string"}},
+                          "required": ["sample_id"]}},
     {"name": "detect_jaw", "description": "判颌",
      "arguments_schema": {"properties": {"input_path": {"type": "string"}}}},
 ]
@@ -181,6 +184,27 @@ def test_low_confidence_still_uses_model():
     assert route.intent == "list_samples"
 
 
+def test_prepare_report_maps_to_analyze_sample():
+    # 注册表里有 prepare_report，VLM 选中它时不能落到「未映射的工具」。
+    route = _route({
+        "action": "call_tool", "tool": "prepare_report",
+        "arguments": {"sample_id": "01343APK_upper_tooltest"},
+        "confidence": 0.9,
+    })
+    assert route.intent == "analyze_sample"
+    assert route.arguments["sample_id"] == "01343APK_upper_tooltest"
+
+    try:
+        _route({
+            "action": "call_tool", "tool": "prepare_report",
+            "arguments": {}, "confidence": 0.9,
+        })
+    except VLMError:
+        pass
+    else:
+        raise AssertionError("缺 sample_id 应抛 VLMError")
+
+
 def test_invalid_tool_raises():
     try:
         _route({
@@ -204,6 +228,7 @@ def main():
         test_answer_clarify_unsupported,
         test_answer_without_confidence_passes,
         test_low_confidence_still_uses_model,
+        test_prepare_report_maps_to_analyze_sample,
         test_invalid_tool_raises,
     ]
     failed = 0

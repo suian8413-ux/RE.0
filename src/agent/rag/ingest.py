@@ -98,27 +98,41 @@ def _code_chunks_from_file(path: Path, root: Path) -> Iterator[dict[str, Any]]:
     yield from walk(tree)
 
 
-def collect_chunks(root_dir: str | Path) -> list[dict[str, Any]]:
-    """收集 README/docs 的 Markdown 与 src 的代码 docstring。"""
-    root = Path(root_dir).resolve()
-    chunks: list[dict[str, Any]] = []
+def iter_source_files(root_dir: str | Path):
+    """列出参与索引的源文件：(path, kind)。
 
+    口径同时供 `collect_chunks`（构建索引）与 `index_is_stale`（失效检查）使用，
+    避免两处筛选规则漂移。
+    """
+    root = Path(root_dir).resolve()
     readme = root / "README.md"
     if readme.is_file():
-        chunks.extend(iter_markdown_chunks(readme, root))
+        yield readme, "markdown"
     docs_dir = root / "docs"
     if docs_dir.is_dir():
         for path in sorted(docs_dir.rglob("*.md")):
-            # docs/notes 是开发日志，默认不进用户问答知识库，避免压过 FAQ。
-            if "notes" in path.parts:
+            # docs/notes 是开发日志、docs/agent 是阶段/审计过程文档：
+            # 两者都不进用户问答知识库，避免把历史缺陷描述当成当前事实。
+            if "notes" in path.parts or "agent" in path.parts:
                 continue
-            chunks.extend(iter_markdown_chunks(path, root))
-
+            yield path, "markdown"
     src_dir = root / "src"
     if src_dir.is_dir():
         for path in sorted(src_dir.rglob("*.py")):
             if path.name == "tempCodeRunnerFile.py" or "__pycache__" in path.parts:
                 continue
+            yield path, "code"
+
+
+def collect_chunks(root_dir: str | Path) -> list[dict[str, Any]]:
+    """收集 README/docs 的 Markdown 与 src 的代码 docstring。"""
+    root = Path(root_dir).resolve()
+    chunks: list[dict[str, Any]] = []
+
+    for path, kind in iter_source_files(root):
+        if kind == "markdown":
+            chunks.extend(iter_markdown_chunks(path, root))
+        else:
             chunks.extend(_code_chunks_from_file(path, root))
 
     # 去重（同一路径/标题/行号只保留一次）

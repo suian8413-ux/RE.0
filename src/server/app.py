@@ -135,6 +135,20 @@ def _get_chat_agent(session_id: str, agent_mode: str = "rule"):
         _chat_agents[session_id] = agent
 
     want_vlm = agent_mode == "vlm" or os.environ.get("RE0_CHAT_VLM") == "1"
+    if want_vlm and _chat_vlm_failed:
+        # 服务启动慢导致的首次失败不应永久锁死规则版：探活成功后清除标记。
+        # 仅对独立服务生效；主进程内加载失败仍需人工排查，避免反复加载模型。
+        service_url = os.environ.get("RE0_VLM_URL")
+        if service_url:
+            try:
+                from src.agent.vlm.http_client import HttpVLMClient
+                HttpVLMClient(service_url).health()
+            except Exception:  # noqa: BLE001
+                pass
+            else:
+                _chat_vlm_failed = False
+                _chat_vlm_error = ""
+                _chat_vlm_router = None
     if want_vlm and not _chat_vlm_failed:
         if _chat_vlm_router is None:
             try:
