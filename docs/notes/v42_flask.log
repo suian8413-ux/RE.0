@@ -79,3 +79,26 @@ Press CTRL+C to quit
                     INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
                              07:24:52] "POST /agent/v3/chat                    
                              HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:37:27] "GET /viewer HTTP/1.1" 200 -
+[11/05/26 07:37:27] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:37:27] "GET /viewer HTTP/1.1"                  
+                             200 -                                             
+127.0.0.1 - - [05/Nov/2026 07:37:28] "GET / HTTP/1.1" 200 -
+[11/05/26 07:37:28] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:37:28] "GET / HTTP/1.1" 200 -                  
+127.0.0.1 - - [05/Nov/2026 07:37:28] "GET /api/samples HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:37:28] "GET /api/samples                       
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:38:59] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 07:38:59] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:38:59] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:42:54] "GET /api/tasks HTTP/1.1" 200 -
+[11/05/26 07:42:54] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:42:54] "GET /api/tasks                         
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:43:07] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 07:43:07] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:43:07] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   

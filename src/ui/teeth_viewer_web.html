@@ -2234,6 +2234,27 @@ function appendChatMessage(role, text, options = {}) {
 }
 
 function addChatWelcome(mode = chatAgentMode) {
+  if (mode === 'router') {
+    // V4.3：专业版欢迎消息从 /api/identity 拉取真实身份（异步填充）
+    appendChatMessage('assistant',
+      '你好，我是 RE.0 专业助手（身份信息加载中…）', { mode });
+    fetch(serverBase + '/api/identity').then((r) => r.json()).then((d) => {
+      if (d.code !== 0) return;
+      const ident = d.identity || {};
+      const by = d.by_status || {};
+      const box = chatBox('router');
+      if (box && box.lastChild)
+        box.lastChild.firstChild.textContent =
+          `${ident.name}｜${ident.role}\n`
+          + `${ident.description}\n当前底座模型：`
+          + `${(ident.model && ident.model.model_name) || '未知'}\n`
+          + `能力概况：可用 ${by.AVAILABLE || 0} · 受限 `
+          + `${by.DEGRADED || 0} · 不可用 ${by.UNAVAILABLE || 0}`
+          + ` · 未实现 ${by.NOT_IMPLEMENTED || 0}`
+          + `（详情见侧栏各面板，或直接问我"你能做什么"）`;
+    }).catch(() => {});
+    return;
+  }
   const text = mode === 'vlm'
     ? '你好，我是 RE.0 模型版助手。可以问我病例、项目知识，也可以上传 .obj/.stl/.ply，让我自动判颌后分割或查看，也可以直接闲聊。'
     : '你好，我是 RE.0 规则版助手。可以问我病例、项目知识，也可以上传 .obj/.stl/.ply，让我自动判颌后分割或查看。';

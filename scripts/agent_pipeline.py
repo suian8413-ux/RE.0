@@ -123,6 +123,8 @@ class AssistantPipeline:
 
         elif result.status == "retrieved":
             out["reply"] = self._answer_with_rag(query)
+            out["answer_type"] = "rag" if self.retriever.search_expanded(
+                query, top_k=1) else "fallback_answered"
 
         out["elapsed_s"] = round(time.time() - t0, 1)
         return out
@@ -132,6 +134,18 @@ class AssistantPipeline:
     def _format_skill(self, result) -> str:
         lines = [result.summary()]
         fb = result.fallback or {}
+        # V4.3：身份/能力/闲聊意图回答
+        if fb.get("identity_answer"):
+            return fb["identity_answer"]
+        if fb.get("capability_answer"):
+            cap = fb["capability_answer"]
+            return (f"能力【{cap['name']}】状态：{cap['status']}\n"
+                    f"{cap.get('description', '')}\n"
+                    f"{cap.get('note', '')}")
+        if fb.get("capability_summary"):
+            return fb["capability_summary"]
+        if fb.get("general_reply"):
+            return fb["general_reply"]
         plan = fb.get("plan")
         if plan:
             lines.append(f"  目标：{plan['goal']}")
@@ -229,14 +243,26 @@ class AssistantPipeline:
         return "\n".join(lines)
 
     def _answer_with_rag(self, query: str) -> str:
+        """V4.3 M4：命中片段走 RAG 合成；未命中降级为模型直接回答
+        （带身份与诚实约束），不再把 KNOWLEDGE_NOT_FOUND 当最终回答。"""
         hits = self.retriever.search_expanded(query, top_k=5)
-        if not hits:
-            return ("项目文档检索未命中。可换个说法，"
-                    "或使用明确的操作指令（如\"列出病例\"）。")
         if self.client is None:
+            if not hits:
+                return ("项目文档暂未收录与该问题直接相关的资料。"
+                        "如涉及 RE.0 具体实现细节，建议换个说法再试；"
+                        "通用概念我可以直接解答。")
             return "\n\n".join(
                 f"【{h['path']} | {h['heading']}】\n{h['text'][:300]}"
                 for h in hits)
+        if not hits:
+            # 降级：模型直接回答（身份+诚实约束；项目细节要求声明未找到）
+            from src.agent.config.assistant_identity import (
+                identity_system_prompt)
+            msgs = [{"role": "system",
+                     "content": identity_system_prompt()},
+                    {"role": "user", "content": query}]
+            return self.client.generate(msgs, max_new_tokens=320,
+                                        do_sample=False)
         ctx = "\n\n".join(
             f"【片段{i+1} | {h['path']} | {h['heading']} | "
             f"lines {h['lines']}】\n{h['text']}"

@@ -278,6 +278,21 @@ def agent_chat():
         return jsonify({"code": 1, "msg": f"Agent 失败: {exc}"}), 500
 
 
+@app.route("/api/identity")
+def api_identity():
+    """V4.3：助手身份与能力（前端身份卡/能力面板数据源，来自权威配置）。"""
+    from src.agent.config.assistant_identity import get_identity
+    from src.agent.capabilities.registry import (
+        get_capabilities, get_capability_summary)
+    ident = get_identity()
+    caps = get_capabilities(_PROJECT_ROOT)
+    return jsonify({"code": 0, "identity": ident,
+                    "capability_summary": get_capability_summary(
+                        _PROJECT_ROOT),
+                    "by_status": caps["by_status"],
+                    "capabilities": caps["capabilities"]})
+
+
 @app.route("/agent/v3/chat", methods=["POST"])
 def agent_v3_chat():
     """V4.1/V4.2：专业助手管道端点（AgentRouter 全管道）。

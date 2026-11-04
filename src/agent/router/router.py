@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -241,6 +242,80 @@ class AgentRouter:
 
     # ------------------------------------------------------------------
 
+    # ── V4.3：意图识别（身份/能力/闲聊，优先于检索） ─────
+
+    _IDENTITY_PATTERNS = ("你是谁", "你叫什么", "什么助手", "你是干什么的",
+                          "你是什么模型", "基于什么模型", "什么大模型",
+                          "介绍.*自己", "自我介绍", "你是通用",
+                          "服务于什么项目", "服务什么项目", "什么项目",
+                          "你的职责", "主要职责", "你的定位", "你负责什么")
+    _CAPABILITY_PATTERNS = ("你能做什么", "你能干什么", "有什么能力",
+                            "有哪些能力", "你都会什么", "你的功能",
+                            "你能分割", "你能检查", "你能判断", "你能查看",
+                            "你能修改", "你能训练", "你能理解上传",
+                            "自动微调", "自动训练", "帮我训练", "帮我微调",
+                            "能帮我训练", "能帮我微调")
+    _GENERAL_PATTERNS = ("你好", "您好", "谢谢", "再见", "拜拜",
+                         "在吗", "hi", "hello")
+
+    @staticmethod
+    def _match_any(text: str, patterns: tuple[str, ...]) -> bool:
+        import re as _re
+        return any(_re.search(p, text) for p in patterns)
+
+    def _route_identity(self, query: str, steps: list[str]) -> "RouteResult":
+        steps.append("命中身份意图（IDENTITY）：来自身份配置，不经 RAG")
+        from src.agent.config.assistant_identity import identity_text
+        return RouteResult(status="completed", query=query, steps=steps,
+                           fallback={"identity_answer": identity_text()})
+
+    def _route_capability(self, query: str, steps: list[str]) -> "RouteResult":
+        from src.agent.capabilities.registry import (
+            get_capabilities, get_capability, check_capability)
+        steps.append("命中能力意图（CAPABILITY）：来自真实能力注册表")
+        # 单项能力问题（"你能分割吗"）→ check 对应项
+        key_map = {"分割": "run_segmentation", "检查": "run_quality_control",
+                   "质检": "run_quality_control", "判颌": "detect_jaw",
+                   "上下颌": "detect_jaw", "qc": "run_quality_control",
+                   "修改代码": "auto_finetune", "修改": None,
+                   "训练": "auto_finetune", "微调": "auto_finetune",
+                   "理解上传": "visual_diagnosis", "看图": "visual_diagnosis"}
+        target = None
+        for key, cap in key_map.items():
+            if key in query.lower() and cap:
+                target = cap
+                break
+        if target:
+            cap = check_capability(target, self.root_dir)
+            return RouteResult(
+                status="completed", query=query, steps=steps,
+                fallback={"capability_answer": cap})
+        caps = get_capabilities(self.root_dir)
+        from src.agent.capabilities.registry import get_capability_summary
+        return RouteResult(
+            status="completed", query=query, steps=steps,
+            evidence=[f"{caps['total']} 项能力（"
+                      f"{json.dumps(caps['by_status'], ensure_ascii=False)}）"],
+            fallback={"capability_summary": get_capability_summary(
+                self.root_dir),
+                "capabilities": caps})
+
+    def _route_general(self, query: str, steps: list[str]) -> "RouteResult":
+        steps.append("命中普通对话意图（GENERAL）：不触发项目检索")
+        replies = {"你好": "你好！我是 RE.0 专业助手，有什么可以帮您？",
+                   "您好": "您好！我是 RE.0 专业助手，有什么可以帮您？",
+                   "谢谢": "不客气！还有其他需要随时找我。",
+                   "再见": "再见！祝工作顺利。", "拜拜": "再见！",
+                   "在吗": "在的，请讲。"}
+        for k, v in replies.items():
+            if k in query.lower():
+                return RouteResult(status="completed", query=query,
+                                   steps=steps,
+                                   fallback={"general_reply": v})
+        return RouteResult(status="completed", query=query, steps=steps,
+                           fallback={"general_reply":
+                                     "我在。请说说您想做什么。"})
+
     def route(self, query: str, params: dict[str, Any] | None = None,
               confirm: bool = False,
               file_path: str | None = None) -> RouteResult:
@@ -254,6 +329,14 @@ class AgentRouter:
         if permission_hit:
             return self._route_permission_denied(
                 query, permission_hit, steps)
+
+        # V4.3 M3：身份/能力/闲聊意图（优先于检索，不经 RAG）
+        if self._match_any(query, self._IDENTITY_PATTERNS):
+            return self._route_identity(query, steps)
+        if self._match_any(query, self._CAPABILITY_PATTERNS):
+            return self._route_capability(query, steps)
+        if self._match_any(query, self._GENERAL_PATTERNS):
+            return self._route_general(query, steps)
 
         # V3.0 阶段一修复 F3：视觉意图前置声明能力边界。
         if self._detect_visual_intent(query):
