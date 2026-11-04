@@ -1,0 +1,58 @@
+W1104 23:38:51.625000 28000 Lib\site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+W1104 23:38:52.809000 28000 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+[baseline] model = D:\RE.0_vlm_spike\models\Qwen3-VL-4B-Instruct
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:   0%|          | 1/713 [00:01<12:26,  1.05s/it]Loading weights:   0%|          | 3/713 [00:01<03:41,  3.20it/s]Loading weights:   1%|          | 5/713 [00:01<02:08,  5.52it/s]Loading weights:   2%|▏         | 14/713 [00:01<00:36, 18.94it/s]Loading weights:   3%|▎         | 18/713 [00:01<00:30, 22.75it/s]Loading weights:   4%|▎         | 25/713 [00:01<00:22, 30.70it/s]Loading weights:   4%|▍         | 30/713 [00:01<00:20, 33.83it/s]Loading weights:   5%|▌         | 36/713 [00:01<00:17, 38.23it/s]Loading weights:   6%|▌         | 41/713 [00:01<00:17, 38.85it/s]Loading weights:   7%|▋         | 47/713 [00:02<00:15, 43.52it/s]Loading weights:   7%|▋         | 52/713 [00:02<00:15, 43.98it/s]Loading weights:   8%|▊         | 58/713 [00:02<00:14, 46.58it/s]Loading weights:   9%|▉         | 63/713 [00:02<00:14, 45.11it/s]Loading weights:  10%|▉         | 69/713 [00:02<00:13, 48.01it/s]Loading weights:  10%|█         | 74/713 [00:02<00:13, 45.94it/s]Loading weights:  11%|█         | 80/713 [00:02<00:13, 47.79it/s]Loading weights:  12%|█▏        | 85/713 [00:02<00:13, 46.89it/s]Loading weights:  13%|█▎        | 91/713 [00:03<00:12, 49.39it/s]Loading weights:  13%|█▎        | 96/713 [00:03<00:12, 47.96it/s]Loading weights:  14%|█▍        | 103/713 [00:03<00:12, 47.48it/s]Loading weights:  15%|█▌        | 110/713 [00:03<00:11, 53.25it/s]Loading weights:  16%|█▋        | 116/713 [00:03<00:13, 45.21it/s]Loading weights:  17%|█▋        | 124/713 [00:03<00:12, 47.96it/s]Loading weights:  18%|█▊        | 129/713 [00:03<00:14, 39.74it/s]Loading weights:  19%|█▉        | 134/713 [00:04<00:14, 40.82it/s]Loading weights:  19%|█▉        | 139/713 [00:04<00:19, 29.77it/s]Loading weights:  20%|██        | 146/713 [00:04<00:16, 33.47it/s]Loading weights:  21%|██        | 150/713 [00:04<00:19, 29.12it/s]Loading weights:  22%|██▏       | 155/713 [00:04<00:17, 32.28it/s]Loading weights:  22%|██▏       | 159/713 [00:05<00:23, 23.47it/s]Loading weights:  23%|██▎       | 166/713 [00:05<00:17, 30.63it/s]Loading weights:  24%|██▍       | 170/713 [00:05<00:23, 22.88it/s]Loading weights:  25%|██▍       | 176/713 [00:05<00:19, 27.92it/s]Loading weights:  25%|██▌       | 180/713 [00:05<00:22, 24.11it/s]Loading weights:  26%|██▌       | 184/713 [00:05<00:19, 26.84it/s]Loading weights:  27%|██▋       | 190/713 [00:06<00:18, 27.77it/s]Loading weights:  27%|██▋       | 194/713 [00:06<00:20, 24.94it/s]Loading weights:  28%|██▊       | 198/713 [00:06<00:18, 27.28it/s]Loading weights:  28%|██▊       | 202/713 [00:06<00:20, 24.61it/s]Loading weights:  29%|██▉       | 207/713 [00:06<00:17, 28.92it/s]Loading weights:  30%|██▉       | 213/713 [00:06<00:15, 32.39it/s]Loading weights:  31%|███       | 218/713 [00:07<00:14, 34.94it/s]Loading weights:  31%|███▏      | 224/713 [00:07<00:13, 37.57it/s]Loading weights:  33%|███▎      | 232/713 [00:07<00:10, 47.07it/s]Loading weights:  33%|███▎      | 238/713 [00:07<00:12, 38.78it/s]Loading weights:  34%|███▍      | 245/713 [00:07<00:10, 44.76it/s]Loading weights:  35%|███▌      | 251/713 [00:07<00:10, 44.57it/s]Loading weights:  36%|███▌      | 257/713 [00:07<00:09, 45.86it/s]Loading weights:  37%|███▋      | 264/713 [00:07<00:08, 51.37it/s]Loading weights:  38%|███▊      | 270/713 [00:08<00:09, 47.03it/s]Loading weights:  39%|███▉      | 278/713 [00:08<00:08, 53.21it/s]Loading weights:  40%|███▉      | 284/713 [00:08<00:08, 52.30it/s]Loading weights:  41%|████      | 290/713 [00:08<00:08, 51.35it/s]Loading weights:  42%|████▏     | 297/713 [00:08<00:08, 51.95it/s]Loading weights:  42%|████▏     | 303/713 [00:08<00:10, 39.32it/s]Loading weights:  43%|████▎     | 309/713 [00:08<00:09, 43.48it/s]Loading weights:  44%|████▍     | 314/713 [00:09<00:12, 32.56it/s]Loading weights:  45%|████▍     | 319/713 [00:09<00:11, 35.24it/s]Loading weights:  45%|████▌     | 324/713 [00:09<00:14, 26.47it/s]Loading weights:  47%|████▋     | 333/713 [00:09<00:10, 34.86it/s]Loading weights:  47%|████▋     | 338/713 [00:09<00:10, 35.95it/s]Loading weights:  48%|████▊     | 344/713 [00:10<00:09, 36.97it/s]Loading weights:  49%|████▉     | 349/713 [00:10<00:09, 37.71it/s]Loading weights:  50%|████▉     | 355/713 [00:10<00:08, 41.97it/s]Loading weights:  50%|█████     | 360/713 [00:10<00:09, 38.52it/s]Loading weights:  51%|█████▏    | 366/713 [00:10<00:08, 40.09it/s]Loading weights:  52%|█████▏    | 371/713 [00:10<00:09, 37.12it/s]Loading weights:  53%|█████▎    | 377/713 [00:10<00:09, 36.42it/s]Loading weights:  53%|█████▎    | 381/713 [00:11<00:10, 31.55it/s]Loading weights:  54%|█████▍    | 386/713 [00:11<00:09, 35.37it/s]Loading weights:  55%|█████▍    | 390/713 [00:11<00:12, 26.15it/s]Loading weights:  56%|█████▋    | 402/713 [00:11<00:07, 43.41it/s]Loading weights:  59%|█████▉    | 424/713 [00:11<00:03, 79.81it/s]Loading weights:  63%|██████▎   | 448/713 [00:11<00:02, 115.66it/s]Loading weights:  66%|██████▋   | 474/713 [00:11<00:01, 146.75it/s]Loading weights:  70%|██████▉   | 496/713 [00:12<00:01, 163.30it/s]Loading weights:  72%|███████▏  | 515/713 [00:12<00:01, 167.48it/s]Loading weights:  77%|███████▋  | 546/713 [00:12<00:00, 199.08it/s]Loading weights:  80%|███████▉  | 567/713 [00:12<00:00, 201.05it/s]Loading weights:  82%|████████▏ | 588/713 [00:12<00:00, 181.47it/s]Loading weights:  85%|████████▌ | 608/713 [00:12<00:00, 185.60it/s]Loading weights:  89%|████████▊ | 632/713 [00:12<00:00, 196.47it/s]Loading weights:  92%|█████████▏| 654/713 [00:12<00:00, 199.26it/s]Loading weights:  95%|█████████▍| 675/713 [00:12<00:00, 190.26it/s]Loading weights:  97%|█████████▋| 695/713 [00:13<00:00, 133.55it/s]Loading weights: 100%|█████████▉| 711/713 [00:13<00:00, 102.26it/s]Loading weights: 100%|██████████| 713/713 [00:13<00:00, 52.82it/s] 
+[baseline] adapter = models/sft/lora_v4
+[baseline] info  = {'model_path': 'D:\\RE.0_vlm_spike\\models\\Qwen3-VL-4B-Instruct', 'model_type': 'qwen3_vl', 'model_class': 'PeftModelForCausalLM', 'quantize': True, 'quantize_mode': 'auto', 'device': 'cuda', 'device_name': 'NVIDIA GeForce RTX 5060 Laptop GPU', 'dtype': 'bfloat16', 'default_max_pixels': None, 'vram_allocated_gb': 2.83, 'transformers': '5.20.2'}
+[facts] F01 score=1.0
+[facts] F02 score=0.667
+[facts] F03 score=0.0
+[facts] F04 score=0.5
+[facts] F05 score=0.0
+[facts] F06 score=1.0
+[facts] F07 score=1.0
+[facts] F08 score=1.0
+[facts] F09 score=0.0
+[facts] F10 score=1.0
+[facts] F11 score=1.0
+[facts] F12 score=0.5
+[facts] F13 score=0.0
+[facts] F14 score=1.0
+[facts] F15 score=0.0
+[facts] F16 score=1.0
+[facts] F17 score=0.333
+[facts] F18 score=0.5
+[facts] F19 score=0.0
+[facts] F20 score=1.0
+[tools] T01 picked=list_samples gold=list_samples
+[tools] T02 picked=get_sample_info gold=get_sample_info
+[tools] T03 picked=get_metrics gold=get_metrics
+[tools] T04 picked=get_render_summary gold=get_render_summary
+[tools] T05 picked=detect_jaw gold=detect_jaw
+[tools] T06 picked=explain_fdi gold=explain_fdi
+[tools] T07 picked=search_docs gold=search_docs
+[tools] T08 picked=run_segmentation gold=run_segmentation
+[tools] T09 picked=render_sample gold=render_sample
+[tools] T10 picked=prepare_report gold=prepare_report
+[tools] T11 picked=export_report gold=export_report
+[tools] T12 picked=NONE gold=NONE
+[tools] T13 picked=None gold=NONE
+[tools] T14 picked=explain_fdi gold=explain_fdi
+[tools] T15 picked=list_samples gold=list_samples
+[tools] T16 picked=NONE gold=NONE
+[tools] T17 picked=NONE gold=NONE
+[tools] T18 picked=get_metrics gold=get_metrics
+[tools] T19 picked=search_docs gold=search_docs
+[tools] T20 picked=explain_fdi gold=explain_fdi
+[evidence] E01 score=1.0
+[evidence] E02 score=1.0
+[evidence] E03 score=0.0
+[evidence] E04 score=1.0
+[evidence] E05 score=0.0
+[evidence] E06 score=0.0
+[evidence] E07 score=0.0
+[evidence] E08 score=0.0
+[evidence] E09 score=0.0
+[evidence] E10 score=1.0
+[baseline] summary = {"facts": {"n": 20, "mean_score": 0.575}, "tools": {"n": 20, "mean_score": 0.95, "format_ok_rate": 1.0}, "evidence": {"n": 10, "mean_score": 0.4}, "elapsed_s": 421.9}
+[baseline] saved  = docs\notes\config_b4_solo_results.json

@@ -45,21 +45,27 @@ D:\RE.0_vlm_spike\.venv\Scripts\python.exe scripts\agent_pipeline.py --no-vlm "�
 D:\RE.0_vlm_spike\.venv\Scripts\python.exe scripts\agent_pipeline.py --adapter models/sft/lora_v1 "..."
 ```
 
-## 4. 配置选型结论（阶段六~八实测）
+## 4. 配置选型结论（阶段六~八 + 增强轮实测）
 
 | 配置 | 事实 | 工具 | 证据 | 结论 |
 |---|---|---|---|---|
 | A 裸 4B | 37.91% | 100% | 100% | 会做事，不识项目 |
-| B1 LoRA SFT | 48.33% | 95% | 90% | 事实 +10pp 但有回退，不稳定 |
-| **C 裸 4B + RAG** | **75%+** | 100% | 100% | **生产选型：RAG 主管道** |
+| B1 LoRA SFT-67 | 48.33% | 95% | 90% | 事实 +10pp 但有回退，不稳定 |
+| C 裸 4B + RAG | 75% | 100% | 100% | RAG 路线验证成功 |
+| **C2 裸 4B + RAG增强** | **90%** | **100%** | **100%** | **生产选型（当前 pipeline 默认）** |
+| B4 LoRA SFT-293+早停 | 57.5% | 95% | 40% | 事实再 +9pp 但引用格式回退，不上生产 |
+| B4+RAG | 87.5% | 95% | 40% | 劣于 C2，LoRA 全系不上生产 |
 
-失分归因（C）：全部为 BM25 top-3 召回未命中（模型正确拒答而非编造），
-后续优化方向是检索（top_k、查询改写、索引分块），不是训练。
+C2 的 RAG 增强 = top_k 3→5 + 同义词查询扩展双路合并 + 文档块加权
+（`RagRetriever.search_expanded`）。语义层面真实正确率约 97.5%
+（残余为评分器子串误伤与字面变体）。
 
 ## 5. MCP 服务（可选对外暴露）
 
 ```bat
-:: stdio JSON-RPC，8 个只读工具，窄白名单（metrics.json ≤256KB、.pth 仅元数据）
+:: stdio JSON-RPC；8 个只读工具 + 3 个受限执行工具（谨慎档授权，2026-11-04）
+:: 受限档：run_jaw_classifier / prepare_sample_report / export_sample_report
+:: （readOnlyHint=False，经 ToolRegistry 走原权限与审计通道；不暴露分割/渲染）
 D:\RE.0\.venv\Scripts\python.exe -m src.agent.mcp_server
 ```
 
@@ -69,11 +75,11 @@ args 为 `["-m", "src.agent.mcp_server"]`，cwd 设为 `D:\RE.0`。
 ## 6. 安全边界
 
 - 权限三级：READ（自由调用）/ SAFE_ACTION（run_segmentation、render_sample 需确认）/ DANGEROUS（删除、重训、改配置——默认不注册）；
-- 管道默认 `confirm=False`：SAFE_ACTION 返回 needs_confirmation，CLI 加 `--confirm` 才放行；
+- 管道 SAFE_ACTION 触发时**交互式 y/n 确认**（confirm_callback），拒绝即不执行并落审计；非交互环境一律拒绝；
 - 全部工具调用经 AuditLogger 落盘审计。
 
 ## 7. 已知边界与遗留
 
-- Router 对含具体 sample_id 的查询（"01343APK 的检测结果"）目前走检索回退而非工具直调，回答可用但非最优（阶段五消解表待扩充）；
-- 受限执行工具（run_jaw_classifier 等 5 个）待权限模型授权后实现；
+- 含具体 sample_id 的查询已支持工具直调（阶段八增强：`00OMSZGW 的检测结果` 0.1s 返回颌位/牙位/状态；sample_id 需为 output/ 下真实目录）；
+- 受限执行工具按"谨慎档"授权落地 3 个；run_segmentation / render_sample 未暴露到 MCP（SAFE_ACTION 仍走本地管道交互确认）；
 - 评分器存在同义低报 / 子串高报噪声（阶段六报告 §8），改进不影响选型结论。

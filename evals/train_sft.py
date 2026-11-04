@@ -79,6 +79,10 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--max-len", type=int, default=512)
     ap.add_argument("--grad-accum", type=int, default=4)
+    ap.add_argument("--val-split", type=float, default=0.0,
+                    help="0~1；>0 时按类别分层切验证集并启用早停")
+    ap.add_argument("--patience", type=int, default=1,
+                    help="验证 loss 连续 N 个 epoch 不下降则停")
     ap.add_argument("--out", default=str(OUT_DIR))
     ap.add_argument("--data", default=str(DATA_PATH))
     args = ap.parse_args()
@@ -112,12 +116,29 @@ def main() -> None:
     model.enable_input_require_grads()
 
     examples = []
+    cats: list[str] = []
     for item in data["items"]:
         ex = build_example(processor, system, item["user"],
                            item["assistant"], args.max_len)
         if ex is not None:
             examples.append(ex)
+            cats.append(item.get("cat", "fact"))
     print(f"[sft] examples = {len(examples)}/{len(data['items'])}")
+
+    val_examples: list = []
+    if args.val_split > 0:
+        # 按类别分层抽样验证集（确定性：每类尾取样例）
+        by_cat: dict[str, list[int]] = {}
+        for i, c in enumerate(cats):
+            by_cat.setdefault(c, []).append(i)
+        val_idx = set()
+        for c, idxs in by_cat.items():
+            k = max(1, round(len(idxs) * args.val_split))
+            val_idx.update(idxs[-k:])
+        val_examples = [examples[i] for i in sorted(val_idx)]
+        examples = [ex for i, ex in enumerate(examples)
+                    if i not in val_idx]
+        print(f"[sft] train = {len(examples)}, val = {len(val_examples)}")
 
     optimizer = torch.optim.AdamW(
         (p for p in model.parameters() if p.requires_grad),
@@ -129,7 +150,22 @@ def main() -> None:
         if s < warmup else 0.5 * (1 + math.cos(
             math.pi * (s - warmup) / max(1, n_steps - warmup))))
 
+    def eval_loss(rows: list) -> float:
+        model.eval()
+        total = 0.0
+        with torch.no_grad():
+            for ex in rows:
+                ids = torch.tensor([ex["input_ids"]], device="cuda")
+                lab = torch.tensor([ex["labels"]], device="cuda")
+                att = torch.tensor([ex["attention_mask"]], device="cuda")
+                out = model(input_ids=ids, attention_mask=att,
+                            labels=lab)
+                total += out.loss.item()
+        model.train()
+        return total / max(1, len(rows))
+
     curve, t0, step = [], time.time(), 0
+    best_val, bad_epochs, best_saved = float("inf"), 0, False
     model.train()
     for epoch in range(args.epochs):
         order = torch.randperm(len(examples)).tolist()
@@ -160,8 +196,28 @@ def main() -> None:
                                   "vram_gb": round(vram, 2)})
         print(f"[sft] epoch {epoch+1}/{args.epochs} done, "
               f"mean_loss={running/len(order):.4f}")
+        entry = {"epoch": epoch + 1,
+                 "loss": round(running / len(order), 4)}
+        if val_examples:
+            vl = eval_loss(val_examples)
+            entry["val_loss"] = round(vl, 4)
+            print(f"[sft] epoch {epoch+1} val_loss={vl:.4f}")
+            if vl < best_val - 1e-4:
+                best_val, bad_epochs = vl, 0
+                model.save_pretrained(str(out_dir))
+                best_saved = True
+                print(f"[sft] best adapter saved (val_loss={vl:.4f})")
+            else:
+                bad_epochs += 1
+                if bad_epochs > args.patience:
+                    print(f"[sft] early stop at epoch {epoch+1} "
+                          f"(best val_loss={best_val:.4f})")
+                    curve.append(entry)
+                    break
+        curve.append(entry)
 
-    model.save_pretrained(str(out_dir))
+    if not best_saved:
+        model.save_pretrained(str(out_dir))
     processor.save_pretrained(str(out_dir))
     (out_dir / "train_curve.json").write_text(json.dumps({
         "config": vars(args), "n_examples": len(examples),

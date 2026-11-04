@@ -151,7 +151,7 @@ def main() -> None:
     def facts_question(item: dict) -> str:
         if retriever is None:
             return item["q"]
-        hits = retriever.search(item["q"], top_k=3)
+        hits = retriever.search_expanded(item["q"], top_k=5)
         if not hits:
             return item["q"]
         ctx = "\n\n".join(

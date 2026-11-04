@@ -39,11 +39,29 @@ class AssistantPipeline:
     def __init__(self, adapter: str | None = None,
                  enable_vlm: bool = True) -> None:
         from src.agent.router.router import AgentRouter
-        self.router = AgentRouter(ROOT)
+        from src.agent.tools.project_tools import ProjectToolbox
+        self.toolbox = ProjectToolbox(root_dir=ROOT)
+        self.router = AgentRouter(
+            ROOT, tool_registry=self.toolbox.registry,
+            confirm_callback=self._confirm)
         self.adapter = adapter
         self.enable_vlm = enable_vlm
         self._client = None
         self._retriever = None
+
+    @staticmethod
+    def _confirm(skill_name: str, params: dict) -> bool:
+        """SAFE_ACTION 管道内交互确认；拒绝即不执行并落审计。"""
+        try:
+            if not sys.stdin.isatty():
+                print(f"  [确认] 非交互环境，拒绝执行 {skill_name}；"
+                      f"如需放行请在交互式终端中运行。")
+                return False
+            ans = input(f"  [确认] 执行 {skill_name}（{params}）？"
+                        f"[y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return False
+        return ans in ("y", "yes")
 
     # ── 惰性资源 ─────────────────────────────────────────
 
@@ -105,6 +123,44 @@ class AssistantPipeline:
     def _format_skill(self, result) -> str:
         lines = [result.summary()]
         d = result.dispatch
+        tool_results = (result.fallback or {}).get("tool_results")
+        if tool_results:
+            sample_id = (result.fallback or {}).get("sample_id", "")
+            for tr in tool_results:
+                flag = "ok" if tr["ok"] else "FAIL"
+                lines.append(f"  · [{flag}] {tr['tool']}")
+                data = tr.get("data") or {}
+                if tr["tool"] == "get_sample_info" and tr["ok"]:
+                    man = data.get("manifest") or {}
+                    lines.append(
+                        f"    颌位={man.get('jaw')} 模式={man.get('mode')}"
+                        f" 状态={man.get('status')}"
+                        f" 单牙STL数={data.get('tooth_count')}")
+                    fdi = man.get("fdi_ids")
+                    if fdi:
+                        lines.append(f"    牙位：{fdi}")
+                    det = (man.get("detected") or {})
+                    if det.get("jaw_confidence"):
+                        lines.append(
+                            f"    判颌置信度：{det['jaw_confidence']}")
+                    if data.get("warnings"):
+                        lines.append(f"    警告：{data['warnings']}")
+                    if not man:
+                        lines.append("    （manifest 缺失或为空）")
+                elif tr["tool"] == "get_metrics" and tr["ok"]:
+                    m = data.get("overall") or data.get(
+                        "summary") or data
+                    if isinstance(m, dict):
+                        keep = {k: v for k, v in m.items()
+                                if isinstance(v, (int, float, str))
+                                and k not in ("sample_id",)}
+                        lines.append(f"    {keep}")
+                elif tr["tool"] == "get_render_summary" and tr["ok"]:
+                    prob = data.get("problem_teeth") or data.get(
+                        "defects") or []
+                    lines.append(f"    问题牙：{prob}")
+            lines.append(f"  病例：output/{sample_id}/")
+            return "\n".join(lines)
         if d and d.result is not None:
             for step in d.result.steps:
                 flag = "ok" if step.ok else "FAIL"
@@ -121,7 +177,7 @@ class AssistantPipeline:
         return "\n".join(lines)
 
     def _answer_with_rag(self, query: str) -> str:
-        hits = self.retriever.search(query, top_k=3)
+        hits = self.retriever.search_expanded(query, top_k=5)
         if not hits:
             return ("项目文档检索未命中。可换个说法，"
                     "或使用明确的操作指令（如\"列出病例\"）。")

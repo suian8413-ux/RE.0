@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -84,6 +85,67 @@ def _retrieval_fallback(query: str, bridge: MCPBridge,
 class AgentRouter:
     """统一入口：route(query, params=..., confirm=...)。"""
 
+    # ── 阶段八增强：sample_id 直调规则 ────────────────────
+
+    _SAMPLE_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{4,}")
+    _METRIC_WORDS = ("指标", "dice", "质量", "怎么样", "检测结果", "评分")
+    _RENDER_WORDS = ("拼图", "问题牙", "渲染", "render")
+
+    def _detect_sample_query(self, query: str) -> tuple[str, list[str]] | None:
+        """查询含 output/ 下真实 sample_id 时，返回 (sample_id, 工具列表)。
+
+        仅匹配真实存在的目录，且避开 skill/ambiguous 分类前执行，
+        让"01343APK 的检测结果怎么样"这类查询直接读数据而非检索兜底。
+        """
+        text = query or ""
+        out_root = self.root_dir / "output"
+        if not out_root.is_dir():
+            return None
+        tokens = sorted(set(self._SAMPLE_TOKEN_RE.findall(text)),
+                        key=len)
+        sample_id = None
+        for token in tokens:
+            token = token.strip(".,!?;:，。？")
+            if len(token) < 5 or token.lower() in ("output", "agent",
+                                                   "manifest", "render"):
+                continue
+            if (out_root / token).is_dir():
+                sample_id = token
+                break
+        if sample_id is None:
+            return None
+        lower = text.lower()
+        tools = ["get_sample_info"]
+        if any(w in lower for w in self._METRIC_WORDS):
+            tools.append("get_metrics")
+        if any(w in lower for w in self._RENDER_WORDS):
+            tools.append("get_render_summary")
+        return sample_id, tools
+
+    def _route_sample(self, query: str, steps: list[str]) -> "RouteResult":
+        sample_id, tools = self._detect_sample_query(query)
+        steps.append(f"命中 sample_id 直调规则：{sample_id} → {'+'.join(tools)}")
+        results = []
+        ok_all = True
+        for name in tools:
+            tr = self.tool_registry.call(name, {"sample_id": sample_id})
+            results.append(tr)
+            ok_all = ok_all and tr.ok
+            steps.append(f"工具 {name}: {'ok' if tr.ok else tr.error}")
+        evidence = [f"{sample_id}/manifest.json", f"{sample_id}/agent/metrics.json"]
+        return RouteResult(
+            status="completed" if ok_all else "failed",
+            query=query,
+            steps=steps,
+            evidence=evidence,
+            fallback={"sample_id": sample_id,
+                      "tool_results": [
+                          {"tool": t.tool, "ok": t.ok,
+                           "data": t.data, "error": (t.error.model_dump()
+                                                     if t.error else None)}
+                          for t in results]},
+            )
+
     def __init__(self, root_dir: str | Path, *,
                  tool_registry: Any | None = None,
                  skill_registry: SkillRegistry | None = None,
@@ -102,6 +164,12 @@ class AgentRouter:
         params = dict(params or {})
         steps: list[str] = []
         steps.append(f"分类查询：{query!r}")
+
+        # 阶段八增强：sample_id 直调旁路（优先于 Skill 分类）
+        if self.tool_registry is not None:
+            detected = self._detect_sample_query(query)
+            if detected:
+                return self._route_sample(query, steps)
 
         classification = classify(query, self.skill_registry.match_query)
         steps.append(f"分类结果：{classification.kind} {classification.reason}")

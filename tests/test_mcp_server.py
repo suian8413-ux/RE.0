@@ -161,12 +161,22 @@ def test_tool_annotations() -> None:
 
     tools = anyio.run(collect)
     names = {t.name for t in tools}
-    check("工具数量为 8", len(tools) == 8, str(names))
-    check("工具名与任务书一致", {
+    check("工具数量为 11", len(tools) == 11, str(names))
+    check("工具名与任务书一致（含阶段八受限执行 3 个）", {
         "list_project_files", "search_project_code", "read_project_file",
         "get_file_outline", "get_git_status", "get_git_diff",
-        "read_training_metrics", "list_model_checkpoints"} == names)
-    check("全部 readOnlyHint", all(t.annotations.read_only_hint for t in tools))
+        "read_training_metrics", "list_model_checkpoints",
+        "run_jaw_classifier", "prepare_sample_report",
+        "export_sample_report"} == names)
+    check("受限执行工具 readOnlyHint=False", all(
+        t.annotations is not None and t.annotations.read_only_hint is False
+        for t in tools if t.name in (
+            "run_jaw_classifier", "prepare_sample_report",
+            "export_sample_report")))
+    check("只读 8 工具 readOnlyHint=True", all(
+        t.annotations.read_only_hint for t in tools if t.name not in (
+            "run_jaw_classifier", "prepare_sample_report",
+            "export_sample_report")))
 
 
 # ---------------------------------------------------------------- 协议冒烟
@@ -200,7 +210,7 @@ def test_stdio_protocol() -> None:
     check("initialize 返回 re0-project", info.server_info.name == "re0-project",
           str(info.server_info))
     tools = result["tools"].tools
-    check("tools/list 返回 8 个工具", len(tools) == 8,
+    check("tools/list 返回 11 个工具", len(tools) == 11,
           str([t.name for t in tools]))
 
     def payload(call_result) -> dict:

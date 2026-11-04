@@ -224,6 +224,60 @@ def list_model_checkpoints() -> dict[str, Any]:
 # ---------------------------------------------------------------- Server 装配
 
 _READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+_EXEC = ToolAnnotations(readOnlyHint=False, destructiveHint=False,
+                        openWorldHint=False)
+
+# 阶段八增强：受限执行工具（谨慎档，经 ProjectToolbox 的
+# ToolRegistry 调用——权限校验、审计落盘与本地管道同源）。
+_TOOLBOX: dict[str, Any] = {}
+
+
+def _toolbox_for(root: Path) -> Any:
+    key = str(root)
+    if key not in _TOOLBOX:
+        from src.agent.tools.project_tools import ProjectToolbox
+        _TOOLBOX[key] = ProjectToolbox(root_dir=root)
+    return _TOOLBOX[key]
+
+
+def _call_tool(root: Path, name: str, arguments: dict[str, Any]):
+    tb = _toolbox_for(root)
+    result = tb.registry.call(name, arguments)
+    if not result.ok:
+        err = result.error
+        raise RuntimeError(
+            f"{err.code if err else 'tool_error'}: "
+            f"{err.message if err else 'unknown'}")
+    return result.data
+
+
+def run_jaw_classifier(input_path: str) -> dict[str, Any]:
+    """受限执行：对指定网格运行上下颌分类器（不写文件）。
+
+    input_path 必须位于项目根目录内，支持 .obj/.stl/.ply。
+    """
+    return _call_tool(guard.PROJECT_ROOT, "detect_jaw",
+                      {"input_path": input_path})
+
+
+def prepare_sample_report(sample_id: str) -> dict[str, Any]:
+    """受限执行：生成病例三视图总览与指标报告（写 output/<id>/agent/）。
+
+    不渲单牙多视图；耗时可达数分钟。
+    """
+    return _call_tool(guard.PROJECT_ROOT, "prepare_report",
+                      {"sample_id": sample_id})
+
+
+def export_sample_report(sample_id: str,
+                         include_renders: bool = True) -> dict[str, Any]:
+    """受限执行：把病例 manifest/metrics/renders 打包为 zip（写 output/）。
+
+    include_renders=False 时不含渲染图，包体更小。
+    """
+    return _call_tool(guard.PROJECT_ROOT, "export_report",
+                      {"sample_id": sample_id,
+                       "include_renders": include_renders})
 
 
 def build_server(root: str | Path | None = None) -> MCPServer:
@@ -252,6 +306,14 @@ def build_server(root: str | Path | None = None) -> MCPServer:
     for name, fn in tools:
         server.add_tool(fn, name=name, description=fn.__doc__.strip(),
                         annotations=_READ_ONLY)
+    exec_tools = (
+        ("run_jaw_classifier", run_jaw_classifier),
+        ("prepare_sample_report", prepare_sample_report),
+        ("export_sample_report", export_sample_report),
+    )
+    for name, fn in exec_tools:
+        server.add_tool(fn, name=name, description=fn.__doc__.strip(),
+                        annotations=_EXEC)
     return server
 
 

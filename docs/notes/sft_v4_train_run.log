@@ -1,0 +1,56 @@
+W1104 23:12:07.828000 34688 Lib\site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+W1104 23:12:09.237000 34688 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+[sft] data = data/sft/project_kb_sft_v3.json (293 items)
+[sft] loading base: D:\RE.0_vlm_spike\models\Qwen3-VL-4B-Instruct
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:   0%|          | 1/713 [00:01<17:10,  1.45s/it]Loading weights:   0%|          | 3/713 [00:01<05:07,  2.31it/s]Loading weights:   1%|          | 5/713 [00:01<02:56,  4.01it/s]Loading weights:   2%|▏         | 14/713 [00:01<00:50, 13.91it/s]Loading weights:   2%|▏         | 17/713 [00:02<00:46, 14.85it/s]Loading weights:   4%|▎         | 25/713 [00:02<00:30, 22.64it/s]Loading weights:   4%|▍         | 29/713 [00:02<00:29, 23.30it/s]Loading weights:   5%|▌         | 36/713 [00:02<00:23, 28.74it/s]Loading weights:   6%|▌         | 40/713 [00:02<00:24, 27.43it/s]Loading weights:   7%|▋         | 47/713 [00:02<00:21, 30.79it/s]Loading weights:   7%|▋         | 51/713 [00:03<00:23, 28.14it/s]Loading weights:   8%|▊         | 58/713 [00:03<00:20, 32.04it/s]Loading weights:   9%|▊         | 62/713 [00:03<00:21, 29.90it/s]Loading weights:  10%|▉         | 69/713 [00:03<00:19, 33.80it/s]Loading weights:  10%|█         | 73/713 [00:03<00:19, 32.84it/s]Loading weights:  11%|█         | 80/713 [00:03<00:16, 37.69it/s]Loading weights:  12%|█▏        | 84/713 [00:03<00:17, 36.85it/s]Loading weights:  13%|█▎        | 91/713 [00:04<00:14, 41.80it/s]Loading weights:  13%|█▎        | 96/713 [00:04<00:14, 41.34it/s]Loading weights:  14%|█▍        | 102/713 [00:04<00:13, 44.03it/s]Loading weights:  15%|█▌        | 107/713 [00:04<00:14, 42.91it/s]Loading weights:  16%|█▌        | 113/713 [00:04<00:13, 45.28it/s]Loading weights:  17%|█▋        | 118/713 [00:04<00:13, 43.58it/s]Loading weights:  17%|█▋        | 124/713 [00:04<00:12, 46.83it/s]Loading weights:  18%|█▊        | 129/713 [00:04<00:12, 46.31it/s]Loading weights:  19%|█▉        | 136/713 [00:05<00:12, 47.90it/s]Loading weights:  20%|██        | 146/713 [00:05<00:10, 56.37it/s]Loading weights:  21%|██▏       | 152/713 [00:05<00:10, 54.68it/s]Loading weights:  22%|██▏       | 158/713 [00:05<00:10, 53.84it/s]Loading weights:  24%|██▎       | 168/713 [00:05<00:09, 59.91it/s]Loading weights:  24%|██▍       | 174/713 [00:05<00:10, 53.38it/s]Loading weights:  25%|██▌       | 180/713 [00:05<00:10, 52.84it/s]Loading weights:  27%|██▋       | 190/713 [00:05<00:08, 58.70it/s]Loading weights:  27%|██▋       | 196/713 [00:06<00:09, 57.16it/s]Loading weights:  28%|██▊       | 202/713 [00:06<00:09, 55.95it/s]Loading weights:  30%|██▉       | 212/713 [00:06<00:08, 59.62it/s]Loading weights:  31%|███       | 218/713 [00:06<00:09, 54.31it/s]Loading weights:  31%|███▏      | 224/713 [00:06<00:09, 53.61it/s]Loading weights:  33%|███▎      | 234/713 [00:06<00:08, 57.72it/s]Loading weights:  34%|███▎      | 240/713 [00:06<00:09, 52.13it/s]Loading weights:  35%|███▍      | 246/713 [00:07<00:09, 48.47it/s]Loading weights:  35%|███▌      | 253/713 [00:07<00:08, 51.81it/s]Loading weights:  36%|███▋      | 259/713 [00:07<00:10, 45.09it/s]Loading weights:  37%|███▋      | 267/713 [00:07<00:08, 50.82it/s]Loading weights:  38%|███▊      | 273/713 [00:07<00:09, 47.85it/s]Loading weights:  39%|███▉      | 279/713 [00:07<00:09, 46.04it/s]Loading weights:  40%|████      | 286/713 [00:07<00:08, 50.07it/s]Loading weights:  41%|████      | 292/713 [00:08<00:09, 44.62it/s]Loading weights:  42%|████▏     | 300/713 [00:08<00:08, 50.57it/s]Loading weights:  43%|████▎     | 306/713 [00:08<00:08, 46.80it/s]Loading weights:  44%|████▎     | 311/713 [00:08<00:08, 46.90it/s]Loading weights:  44%|████▍     | 316/713 [00:08<00:09, 43.09it/s]Loading weights:  45%|████▌     | 322/713 [00:08<00:09, 43.37it/s]Loading weights:  46%|████▌     | 327/713 [00:08<00:09, 41.34it/s]Loading weights:  47%|████▋     | 333/713 [00:08<00:08, 43.99it/s]Loading weights:  47%|████▋     | 338/713 [00:09<00:08, 43.38it/s]Loading weights:  48%|████▊     | 344/713 [00:09<00:07, 46.40it/s]Loading weights:  49%|████▉     | 349/713 [00:09<00:08, 45.14it/s]Loading weights:  50%|████▉     | 355/713 [00:09<00:07, 47.64it/s]Loading weights:  50%|█████     | 360/713 [00:09<00:07, 46.15it/s]Loading weights:  51%|█████▏    | 366/713 [00:09<00:07, 47.83it/s]Loading weights:  52%|█████▏    | 371/713 [00:09<00:07, 45.59it/s]Loading weights:  53%|█████▎    | 377/713 [00:09<00:07, 45.02it/s]Loading weights:  54%|█████▎    | 382/713 [00:10<00:07, 41.64it/s]Loading weights:  54%|█████▍    | 388/713 [00:10<00:07, 42.27it/s]Loading weights:  55%|█████▌    | 393/713 [00:10<00:08, 39.56it/s]Loading weights:  57%|█████▋    | 406/713 [00:10<00:05, 59.95it/s]Loading weights:  62%|██████▏   | 440/713 [00:10<00:02, 126.81it/s]Loading weights:  66%|██████▌   | 472/713 [00:10<00:01, 176.55it/s]Loading weights:  70%|███████   | 500/713 [00:10<00:01, 202.93it/s]Loading weights:  75%|███████▍  | 534/713 [00:10<00:00, 240.64it/s]Loading weights:  80%|███████▉  | 570/713 [00:10<00:00, 268.38it/s]Loading weights:  85%|████████▌ | 608/713 [00:11<00:00, 292.93it/s]Loading weights:  91%|█████████ | 646/713 [00:11<00:00, 310.48it/s]Loading weights:  96%|█████████▌| 682/713 [00:11<00:00, 324.41it/s]Loading weights: 100%|██████████| 713/713 [00:11<00:00, 61.67it/s] 
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+trainable params: 33,030,144 || all params: 4,470,845,952 || trainable%: 0.7388
+[sft] examples = 293/293
+[sft] train = 248, val = 45
+[sft] epoch=1 step=5/248 loss=4.1680 lr=5.00e-05 vram=5.29GB
+[sft] epoch=1 step=10/248 loss=3.9893 lr=9.17e-05 vram=5.29GB
+[sft] epoch=1 step=15/248 loss=3.6106 lr=1.00e-04 vram=5.29GB
+[sft] epoch=1 step=20/248 loss=3.3237 lr=9.97e-05 vram=5.29GB
+[sft] epoch=1 step=25/248 loss=3.1544 lr=9.93e-05 vram=5.29GB
+[sft] epoch=1 step=30/248 loss=2.9551 lr=9.86e-05 vram=5.29GB
+[sft] epoch=1 step=35/248 loss=2.7725 lr=9.77e-05 vram=5.29GB
+[sft] epoch=1 step=40/248 loss=2.6429 lr=9.66e-05 vram=5.29GB
+[sft] epoch=1 step=45/248 loss=2.5219 lr=9.53e-05 vram=5.29GB
+[sft] epoch=1 step=50/248 loss=2.4101 lr=9.37e-05 vram=5.29GB
+[sft] epoch=1 step=55/248 loss=2.3154 lr=9.20e-05 vram=5.29GB
+[sft] epoch=1 step=60/248 loss=2.1975 lr=9.01e-05 vram=5.29GB
+[sft] epoch 1/4 done, mean_loss=2.1514
+[sft] epoch 1 val_loss=1.5708
+[sft] best adapter saved (val_loss=1.5708)
+[sft] epoch=2 step=65/248 loss=0.5411 lr=8.81e-05 vram=5.35GB
+[sft] epoch=2 step=70/248 loss=0.4942 lr=8.58e-05 vram=5.35GB
+[sft] epoch=2 step=75/248 loss=0.4190 lr=8.34e-05 vram=5.35GB
+[sft] epoch=2 step=80/248 loss=0.3581 lr=8.09e-05 vram=5.35GB
+[sft] epoch=2 step=85/248 loss=0.3646 lr=7.82e-05 vram=5.35GB
+[sft] epoch=2 step=90/248 loss=0.3293 lr=7.54e-05 vram=5.35GB
+[sft] epoch=2 step=95/248 loss=0.3118 lr=7.25e-05 vram=5.35GB
+[sft] epoch=2 step=100/248 loss=0.2847 lr=6.94e-05 vram=5.35GB
+[sft] epoch=2 step=105/248 loss=0.2666 lr=6.63e-05 vram=5.35GB
+[sft] epoch=2 step=110/248 loss=0.2859 lr=6.32e-05 vram=5.35GB
+[sft] epoch=2 step=115/248 loss=0.2668 lr=5.99e-05 vram=5.35GB
+[sft] epoch=2 step=120/248 loss=0.2488 lr=5.66e-05 vram=5.35GB
+[sft] epoch 2/4 done, mean_loss=0.2362
+[sft] epoch 2 val_loss=1.8199
+[sft] epoch=3 step=125/248 loss=0.0039 lr=5.33e-05 vram=5.35GB
+[sft] epoch=3 step=130/248 loss=0.0344 lr=5.00e-05 vram=5.35GB
+[sft] epoch=3 step=135/248 loss=0.0280 lr=4.67e-05 vram=5.35GB
+[sft] epoch=3 step=140/248 loss=0.0234 lr=4.34e-05 vram=5.35GB
+[sft] epoch=3 step=145/248 loss=0.0298 lr=4.01e-05 vram=5.35GB
+[sft] epoch=3 step=150/248 loss=0.0257 lr=3.68e-05 vram=5.35GB
+[sft] epoch=3 step=155/248 loss=0.0301 lr=3.37e-05 vram=5.35GB
+[sft] epoch=3 step=160/248 loss=0.0274 lr=3.06e-05 vram=5.35GB
+[sft] epoch=3 step=165/248 loss=0.0251 lr=2.75e-05 vram=5.35GB
+[sft] epoch=3 step=170/248 loss=0.0228 lr=2.46e-05 vram=5.35GB
+[sft] epoch=3 step=175/248 loss=0.0227 lr=2.18e-05 vram=5.35GB
+[sft] epoch=3 step=180/248 loss=0.0208 lr=1.91e-05 vram=5.35GB
+[sft] epoch=3 step=185/248 loss=0.0202 lr=1.66e-05 vram=5.35GB
+[sft] epoch 3/4 done, mean_loss=0.0199
+[sft] epoch 3 val_loss=2.0888
+[sft] early stop at epoch 3 (best val_loss=1.5708)
+[sft] saved adapter -> models\sft\lora_v4
+[sft] elapsed = 917s

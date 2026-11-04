@@ -67,3 +67,47 @@ class RagRetriever:
             "note": "BM25 检索；每条结果带 path/heading/lines 引用",
             "document_count": len(self.documents),
         }
+
+    # ── 阶段八增强：查询扩展 + 双路合并 ───────────────────
+
+    _SYNONYMS: list[tuple[str, str]] = [
+        ("类别", "类 背景 牙齿"),
+        ("视觉语言模型", "VLM Qwen"),
+        ("大模型", "VLM Qwen"),
+        ("组件", "JawClassifier 模块"),
+        ("权重", "pth checkpoint"),
+        ("量化", "4bit NF4"),
+        ("智齿", "第三磨牙"),
+        ("牙位", "FDI"),
+        ("判颌", "上下颌 jaw"),
+        ("输入", "网格 OBJ STL PLY"),
+        ("输出", "STL GLB 类别"),
+        ("分割", "UNet 推理"),
+        ("朝向", "镜像 z 轴"),
+        ("标注", "annotation JSON"),
+    ]
+
+    def search_expanded(self, query: str, top_k: int = 5,
+                        doc_boost: float = 1.25) -> list[dict[str, Any]]:
+        """增强检索：原查询 + 同义词扩展查询双路合并去重，文档块加权。
+
+        仅新增方法，不改动 search()，保证既有调用与测试行为不变。
+        """
+        extra: list[str] = []
+        for key, value in self._SYNONYMS:
+            if key in query:
+                extra.append(value)
+        sub_queries = [query]
+        if extra:
+            sub_queries.append(query + " " + " ".join(extra))
+
+        merged: dict[tuple[str, str], dict[str, Any]] = {}
+        for sub in sub_queries:
+            for hit in self.search(sub, top_k=top_k):
+                key = (hit.get("path") or "", str(hit.get("lines")))
+                boost = doc_boost if hit.get("kind") == "doc" else 1.0
+                hit = {**hit, "score": round(hit["score"] * boost, 4)}
+                if key not in merged or hit["score"] > merged[key]["score"]:
+                    merged[key] = hit
+        ranked = sorted(merged.values(), key=lambda h: -h["score"])
+        return ranked[:top_k]

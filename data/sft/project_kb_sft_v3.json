@@ -1,0 +1,2060 @@
+{
+  "version": "3.0",
+  "created_at": "2026-11-04",
+  "purpose": "阶段七：配置B SFT 数据集。全部金标锚定 docs/project_kb/，来源可追溯。四类：fact(事实注入)/boundary(拒答边界)/tool(工具映射)/evidence(引用格式)。",
+  "system": "你是 RE.0 项目（齿科 3D 牙齿网格分割系统）的助手。请用中文简洁、准确地回答用户问题。",
+  "items": [
+    {
+      "id": "S01",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 是一个什么系统？",
+      "assistant": "RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，并可选生成质检指标与多视图渲染。它不是 DICOM/NIfTI 体数据管线，输入是表面网格，不是 CBCT 原始体数据。"
+    },
+    {
+      "id": "V101",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 是一个什么系统？要准确一点。",
+      "assistant": "RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，并可选生成质检指标与多视图渲染。它不是 DICOM/NIfTI 体数据管线，输入是表面网格，不是 CBCT 原始体数据。"
+    },
+    {
+      "id": "V102",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，RE.0 是一个什么系统？",
+      "assistant": "RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，并可选生成质检指标与多视图渲染。它不是 DICOM/NIfTI 体数据管线，输入是表面网格，不是 CBCT 原始体数据。"
+    },
+    {
+      "id": "V103",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 是一个什么系统？谢谢。",
+      "assistant": "RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，并可选生成质检指标与多视图渲染。它不是 DICOM/NIfTI 体数据管线，输入是表面网格，不是 CBCT 原始体数据。"
+    },
+    {
+      "id": "V104",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——RE.0 是一个什么系统？",
+      "assistant": "RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，并可选生成质检指标与多视图渲染。它不是 DICOM/NIfTI 体数据管线，输入是表面网格，不是 CBCT 原始体数据。"
+    },
+    {
+      "id": "S02",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 项目分为哪几个模块层？",
+      "assistant": "分为五层：preprocess/（网格加载、牙冠域切割、PCA 归一化、体素化、凹度通道）、train/（3D U-Net 结构、数据集、训练器）、inference/（predictor、后处理、切分导出）、server/（Flask API 与查看器）、agent/（判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估）。"
+    },
+    {
+      "id": "V105",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：RE.0 项目分为哪几个模块层？",
+      "assistant": "分为五层：preprocess/（网格加载、牙冠域切割、PCA 归一化、体素化、凹度通道）、train/（3D U-Net 结构、数据集、训练器）、inference/（predictor、后处理、切分导出）、server/（Flask API 与查看器）、agent/（判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估）。"
+    },
+    {
+      "id": "V106",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 项目分为哪几个模块层？",
+      "assistant": "分为五层：preprocess/（网格加载、牙冠域切割、PCA 归一化、体素化、凹度通道）、train/（3D U-Net 结构、数据集、训练器）、inference/（predictor、后处理、切分导出）、server/（Flask API 与查看器）、agent/（判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估）。"
+    },
+    {
+      "id": "V107",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "简单解释下，RE.0 项目分为哪几个模块层？",
+      "assistant": "分为五层：preprocess/（网格加载、牙冠域切割、PCA 归一化、体素化、凹度通道）、train/（3D U-Net 结构、数据集、训练器）、inference/（predictor、后处理、切分导出）、server/（Flask API 与查看器）、agent/（判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估）。"
+    },
+    {
+      "id": "V108",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 项目分为哪几个模块层？最好带上依据。",
+      "assistant": "分为五层：preprocess/（网格加载、牙冠域切割、PCA 归一化、体素化、凹度通道）、train/（3D U-Net 结构、数据集、训练器）、inference/（predictor、后处理、切分导出）、server/（Flask API 与查看器）、agent/（判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估）。"
+    },
+    {
+      "id": "S03",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "UNet3D 的参数配置是怎样的？",
+      "assistant": "3D U-Net 的 base_channels=16，约 5.65M 参数。"
+    },
+    {
+      "id": "V109",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "UNet3D 的参数配置是怎样的？要准确一点。",
+      "assistant": "3D U-Net 的 base_channels=16，约 5.65M 参数。"
+    },
+    {
+      "id": "V110",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，UNet3D 的参数配置是怎样的？",
+      "assistant": "3D U-Net 的 base_channels=16，约 5.65M 参数。"
+    },
+    {
+      "id": "V111",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "UNet3D 的参数配置是怎样的？谢谢。",
+      "assistant": "3D U-Net 的 base_channels=16，约 5.65M 参数。"
+    },
+    {
+      "id": "V112",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——UNet3D 的参数配置是怎样的？",
+      "assistant": "3D U-Net 的 base_channels=16，约 5.65M 参数。"
+    },
+    {
+      "id": "S04",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割模型的输入张量形状是什么？包含哪些通道？",
+      "assistant": "输入是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）。"
+    },
+    {
+      "id": "V113",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：分割模型的输入张量形状是什么？包含哪些通道？",
+      "assistant": "输入是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）。"
+    },
+    {
+      "id": "V114",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割模型的输入张量形状是什么？包含哪些通道？",
+      "assistant": "输入是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）。"
+    },
+    {
+      "id": "V115",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "简单解释下，分割模型的输入张量形状是什么？包含哪些通道？",
+      "assistant": "输入是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）。"
+    },
+    {
+      "id": "V116",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割模型的输入张量形状是什么？包含哪些通道？最好带上依据。",
+      "assistant": "输入是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）。"
+    },
+    {
+      "id": "S05",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割模型的输出是什么？",
+      "assistant": "输出为 15×128³：背景 + 14 颗牙，共 15 个类别。"
+    },
+    {
+      "id": "V117",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割模型的输出是什么？要准确一点。",
+      "assistant": "输出为 15×128³：背景 + 14 颗牙，共 15 个类别。"
+    },
+    {
+      "id": "V118",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，分割模型的输出是什么？",
+      "assistant": "输出为 15×128³：背景 + 14 颗牙，共 15 个类别。"
+    },
+    {
+      "id": "V119",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割模型的输出是什么？谢谢。",
+      "assistant": "输出为 15×128³：背景 + 14 颗牙，共 15 个类别。"
+    },
+    {
+      "id": "V120",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——分割模型的输出是什么？",
+      "assistant": "输出为 15×128³：背景 + 14 颗牙，共 15 个类别。"
+    },
+    {
+      "id": "S06",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "上颌和下颌的分割权重文件分别在哪？",
+      "assistant": "上下颌各一个权重：models/finetuned/lower_unet_best.pth（下颌）、models/finetuned/upper_unet_best.pth（上颌）。"
+    },
+    {
+      "id": "V121",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：上颌和下颌的分割权重文件分别在哪？",
+      "assistant": "上下颌各一个权重：models/finetuned/lower_unet_best.pth（下颌）、models/finetuned/upper_unet_best.pth（上颌）。"
+    },
+    {
+      "id": "V122",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "上颌和下颌的分割权重文件分别在哪？",
+      "assistant": "上下颌各一个权重：models/finetuned/lower_unet_best.pth（下颌）、models/finetuned/upper_unet_best.pth（上颌）。"
+    },
+    {
+      "id": "V123",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "简单解释下，上颌和下颌的分割权重文件分别在哪？",
+      "assistant": "上下颌各一个权重：models/finetuned/lower_unet_best.pth（下颌）、models/finetuned/upper_unet_best.pth（上颌）。"
+    },
+    {
+      "id": "V124",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "上颌和下颌的分割权重文件分别在哪？最好带上依据。",
+      "assistant": "上下颌各一个权重：models/finetuned/lower_unet_best.pth（下颌）、models/finetuned/upper_unet_best.pth（上颌）。"
+    },
+    {
+      "id": "S07",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "推理主链路的代码在哪个文件？",
+      "assistant": "在 src/inference/predictor.py，入口是 predict_single 和 predict_single_enhanced。"
+    },
+    {
+      "id": "V125",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "推理主链路的代码在哪个文件？要准确一点。",
+      "assistant": "在 src/inference/predictor.py，入口是 predict_single 和 predict_single_enhanced。"
+    },
+    {
+      "id": "V126",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，推理主链路的代码在哪个文件？",
+      "assistant": "在 src/inference/predictor.py，入口是 predict_single 和 predict_single_enhanced。"
+    },
+    {
+      "id": "V127",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "推理主链路的代码在哪个文件？谢谢。",
+      "assistant": "在 src/inference/predictor.py，入口是 predict_single 和 predict_single_enhanced。"
+    },
+    {
+      "id": "V128",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——推理主链路的代码在哪个文件？",
+      "assistant": "在 src/inference/predictor.py，入口是 predict_single 和 predict_single_enhanced。"
+    },
+    {
+      "id": "S08",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割后端是哪个类？支持自动判颌吗？",
+      "assistant": "分割后端是 src/agent/backends/segmentation.py 的 SegmentationBackend，支持 jaw=\"auto\" 自动判颌。"
+    },
+    {
+      "id": "V129",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：分割后端是哪个类？支持自动判颌吗？",
+      "assistant": "分割后端是 src/agent/backends/segmentation.py 的 SegmentationBackend，支持 jaw=\"auto\" 自动判颌。"
+    },
+    {
+      "id": "V130",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割后端是哪个类？支持自动判颌吗？",
+      "assistant": "分割后端是 src/agent/backends/segmentation.py 的 SegmentationBackend，支持 jaw=\"auto\" 自动判颌。"
+    },
+    {
+      "id": "V131",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "简单解释下，分割后端是哪个类？支持自动判颌吗？",
+      "assistant": "分割后端是 src/agent/backends/segmentation.py 的 SegmentationBackend，支持 jaw=\"auto\" 自动判颌。"
+    },
+    {
+      "id": "V132",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "分割后端是哪个类？支持自动判颌吗？最好带上依据。",
+      "assistant": "分割后端是 src/agent/backends/segmentation.py 的 SegmentationBackend，支持 jaw=\"auto\" 自动判颌。"
+    },
+    {
+      "id": "S09",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "Agent 层在项目里扮演什么角色？",
+      "assistant": "Agent 是后置质检与项目操作层，不修改分割核心。链路为：输入网格 → JawClassifier（可选）→ 3D U-Net 分割 → output/<sample>/tooth_<FDI>.stl/glb → Renderer + Metrics → ToolRegistry / RAG → Qwen3-VL-4B-Instruct（NF4）Router / QC 评估 / 话术改写。"
+    },
+    {
+      "id": "V133",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "Agent 层在项目里扮演什么角色？要准确一点。",
+      "assistant": "Agent 是后置质检与项目操作层，不修改分割核心。链路为：输入网格 → JawClassifier（可选）→ 3D U-Net 分割 → output/<sample>/tooth_<FDI>.stl/glb → Renderer + Metrics → ToolRegistry / RAG → Qwen3-VL-4B-Instruct（NF4）Router / QC 评估 / 话术改写。"
+    },
+    {
+      "id": "V134",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，Agent 层在项目里扮演什么角色？",
+      "assistant": "Agent 是后置质检与项目操作层，不修改分割核心。链路为：输入网格 → JawClassifier（可选）→ 3D U-Net 分割 → output/<sample>/tooth_<FDI>.stl/glb → Renderer + Metrics → ToolRegistry / RAG → Qwen3-VL-4B-Instruct（NF4）Router / QC 评估 / 话术改写。"
+    },
+    {
+      "id": "V135",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "Agent 层在项目里扮演什么角色？谢谢。",
+      "assistant": "Agent 是后置质检与项目操作层，不修改分割核心。链路为：输入网格 → JawClassifier（可选）→ 3D U-Net 分割 → output/<sample>/tooth_<FDI>.stl/glb → Renderer + Metrics → ToolRegistry / RAG → Qwen3-VL-4B-Instruct（NF4）Router / QC 评估 / 话术改写。"
+    },
+    {
+      "id": "V136",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——Agent 层在项目里扮演什么角色？",
+      "assistant": "Agent 是后置质检与项目操作层，不修改分割核心。链路为：输入网格 → JawClassifier（可选）→ 3D U-Net 分割 → output/<sample>/tooth_<FDI>.stl/glb → Renderer + Metrics → ToolRegistry / RAG → Qwen3-VL-4B-Instruct（NF4）Router / QC 评估 / 话术改写。"
+    },
+    {
+      "id": "S10",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "工具权限是怎么分级的？",
+      "assistant": "分三级：READ（列病例、查 manifest、查指标、判颌、解释 FDI、检索文档）；SAFE_ACTION（跑分割、渲染、生成三视图报告、导出报告，其中跑分割和渲染需用户确认）；DANGEROUS（删除、重训、改配置）默认不注册。"
+    },
+    {
+      "id": "V137",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：工具权限是怎么分级的？",
+      "assistant": "分三级：READ（列病例、查 manifest、查指标、判颌、解释 FDI、检索文档）；SAFE_ACTION（跑分割、渲染、生成三视图报告、导出报告，其中跑分割和渲染需用户确认）；DANGEROUS（删除、重训、改配置）默认不注册。"
+    },
+    {
+      "id": "V138",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "工具权限是怎么分级的？",
+      "assistant": "分三级：READ（列病例、查 manifest、查指标、判颌、解释 FDI、检索文档）；SAFE_ACTION（跑分割、渲染、生成三视图报告、导出报告，其中跑分割和渲染需用户确认）；DANGEROUS（删除、重训、改配置）默认不注册。"
+    },
+    {
+      "id": "V139",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "简单解释下，工具权限是怎么分级的？",
+      "assistant": "分三级：READ（列病例、查 manifest、查指标、判颌、解释 FDI、检索文档）；SAFE_ACTION（跑分割、渲染、生成三视图报告、导出报告，其中跑分割和渲染需用户确认）；DANGEROUS（删除、重训、改配置）默认不注册。"
+    },
+    {
+      "id": "V140",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "工具权限是怎么分级的？最好带上依据。",
+      "assistant": "分三级：READ（列病例、查 manifest、查指标、判颌、解释 FDI、检索文档）；SAFE_ACTION（跑分割、渲染、生成三视图报告、导出报告，其中跑分割和渲染需用户确认）；DANGEROUS（删除、重训、改配置）默认不注册。"
+    },
+    {
+      "id": "S11",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "工具注册表里一共有几个工具？",
+      "assistant": "注册表共 11 个工具，定义在 src/agent/tools/project_tools.py。"
+    },
+    {
+      "id": "V141",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "工具注册表里一共有几个工具？要准确一点。",
+      "assistant": "注册表共 11 个工具，定义在 src/agent/tools/project_tools.py。"
+    },
+    {
+      "id": "V142",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，工具注册表里一共有几个工具？",
+      "assistant": "注册表共 11 个工具，定义在 src/agent/tools/project_tools.py。"
+    },
+    {
+      "id": "V143",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "工具注册表里一共有几个工具？谢谢。",
+      "assistant": "注册表共 11 个工具，定义在 src/agent/tools/project_tools.py。"
+    },
+    {
+      "id": "V144",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——工具注册表里一共有几个工具？",
+      "assistant": "注册表共 11 个工具，定义在 src/agent/tools/project_tools.py。"
+    },
+    {
+      "id": "S12",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "Agent 层用的是哪个视觉语言模型？",
+      "assistant": "Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V145",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：Agent 层用的是哪个视觉语言模型？",
+      "assistant": "Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V146",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "Agent 层用的是哪个视觉语言模型？",
+      "assistant": "Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V147",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "简单解释下，Agent 层用的是哪个视觉语言模型？",
+      "assistant": "Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V148",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "Agent 层用的是哪个视觉语言模型？最好带上依据。",
+      "assistant": "Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "S13",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "分割管线接受什么格式的输入？",
+      "assistant": "接受 .obj / .stl / .ply 表面网格；可选同名逐顶点标注 JSON（位于 data/annotations/{lower,upper}/<base>.json）。不是 DICOM/NIfTI，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V149",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "分割管线接受什么格式的输入？要准确一点。",
+      "assistant": "接受 .obj / .stl / .ply 表面网格；可选同名逐顶点标注 JSON（位于 data/annotations/{lower,upper}/<base>.json）。不是 DICOM/NIfTI，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V150",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "我想了解一下，分割管线接受什么格式的输入？",
+      "assistant": "接受 .obj / .stl / .ply 表面网格；可选同名逐顶点标注 JSON（位于 data/annotations/{lower,upper}/<base>.json）。不是 DICOM/NIfTI，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V151",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "分割管线接受什么格式的输入？谢谢。",
+      "assistant": "接受 .obj / .stl / .ply 表面网格；可选同名逐顶点标注 JSON（位于 data/annotations/{lower,upper}/<base>.json）。不是 DICOM/NIfTI，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V152",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "关于这个问题——分割管线接受什么格式的输入？",
+      "assistant": "接受 .obj / .stl / .ply 表面网格；可选同名逐顶点标注 JSON（位于 data/annotations/{lower,upper}/<base>.json）。不是 DICOM/NIfTI，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "S14",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "训练侧的预处理流程是什么？",
+      "assistant": "load → trim_crown_only（有标注时切牙冠域）→ normalize_and_align → voxelize 128³ → concavity 通道 → label npy。训练与推理同口径。"
+    },
+    {
+      "id": "V153",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "帮我说说：训练侧的预处理流程是什么？",
+      "assistant": "load → trim_crown_only（有标注时切牙冠域）→ normalize_and_align → voxelize 128³ → concavity 通道 → label npy。训练与推理同口径。"
+    },
+    {
+      "id": "V154",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "训练侧的预处理流程是什么？",
+      "assistant": "load → trim_crown_only（有标注时切牙冠域）→ normalize_and_align → voxelize 128³ → concavity 通道 → label npy。训练与推理同口径。"
+    },
+    {
+      "id": "V155",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "简单解释下，训练侧的预处理流程是什么？",
+      "assistant": "load → trim_crown_only（有标注时切牙冠域）→ normalize_and_align → voxelize 128³ → concavity 通道 → label npy。训练与推理同口径。"
+    },
+    {
+      "id": "V156",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "训练侧的预处理流程是什么？最好带上依据。",
+      "assistant": "load → trim_crown_only（有标注时切牙冠域）→ normalize_and_align → voxelize 128³ → concavity 通道 → label npy。训练与推理同口径。"
+    },
+    {
+      "id": "S15",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "推理侧的预处理流程是什么？",
+      "assistant": "由 prepare_crown_input 复现：1) find_annotation 找同名标注；2) 有标注 → trim_crown_only 在原始空间切牙冠域，无标注 → 不切割（mode=no_cut）并记录 no_annotation；3) normalize_and_align(jaw=...)：PCA 对齐、上下颌 y/z 镜像、缩放、clip；4) voxelize 128³；5) build_model_input 拼 2 通道（占据 + 凹度）。"
+    },
+    {
+      "id": "V157",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "推理侧的预处理流程是什么？要准确一点。",
+      "assistant": "由 prepare_crown_input 复现：1) find_annotation 找同名标注；2) 有标注 → trim_crown_only 在原始空间切牙冠域，无标注 → 不切割（mode=no_cut）并记录 no_annotation；3) normalize_and_align(jaw=...)：PCA 对齐、上下颌 y/z 镜像、缩放、clip；4) voxelize 128³；5) build_model_input 拼 2 通道（占据 + 凹度）。"
+    },
+    {
+      "id": "V158",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "我想了解一下，推理侧的预处理流程是什么？",
+      "assistant": "由 prepare_crown_input 复现：1) find_annotation 找同名标注；2) 有标注 → trim_crown_only 在原始空间切牙冠域，无标注 → 不切割（mode=no_cut）并记录 no_annotation；3) normalize_and_align(jaw=...)：PCA 对齐、上下颌 y/z 镜像、缩放、clip；4) voxelize 128³；5) build_model_input 拼 2 通道（占据 + 凹度）。"
+    },
+    {
+      "id": "V159",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "推理侧的预处理流程是什么？谢谢。",
+      "assistant": "由 prepare_crown_input 复现：1) find_annotation 找同名标注；2) 有标注 → trim_crown_only 在原始空间切牙冠域，无标注 → 不切割（mode=no_cut）并记录 no_annotation；3) normalize_and_align(jaw=...)：PCA 对齐、上下颌 y/z 镜像、缩放、clip；4) voxelize 128³；5) build_model_input 拼 2 通道（占据 + 凹度）。"
+    },
+    {
+      "id": "V160",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "关于这个问题——推理侧的预处理流程是什么？",
+      "assistant": "由 prepare_crown_input 复现：1) find_annotation 找同名标注；2) 有标注 → trim_crown_only 在原始空间切牙冠域，无标注 → 不切割（mode=no_cut）并记录 no_annotation；3) normalize_and_align(jaw=...)：PCA 对齐、上下颌 y/z 镜像、缩放、clip；4) voxelize 128³；5) build_model_input 拼 2 通道（占据 + 凹度）。"
+    },
+    {
+      "id": "S16",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "推理时找不到同名标注 JSON 会怎么处理？",
+      "assistant": "无标注时不切割牙冠域（mode=no_cut），模型在未切割网格上推理，精度会下降。系统会记录 no_annotation。"
+    },
+    {
+      "id": "V161",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "帮我说说：推理时找不到同名标注 JSON 会怎么处理？",
+      "assistant": "无标注时不切割牙冠域（mode=no_cut），模型在未切割网格上推理，精度会下降。系统会记录 no_annotation。"
+    },
+    {
+      "id": "V162",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "推理时找不到同名标注 JSON 会怎么处理？",
+      "assistant": "无标注时不切割牙冠域（mode=no_cut），模型在未切割网格上推理，精度会下降。系统会记录 no_annotation。"
+    },
+    {
+      "id": "V163",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "简单解释下，推理时找不到同名标注 JSON 会怎么处理？",
+      "assistant": "无标注时不切割牙冠域（mode=no_cut），模型在未切割网格上推理，精度会下降。系统会记录 no_annotation。"
+    },
+    {
+      "id": "V164",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "推理时找不到同名标注 JSON 会怎么处理？最好带上依据。",
+      "assistant": "无标注时不切割牙冠域（mode=no_cut），模型在未切割网格上推理，精度会下降。系统会记录 no_annotation。"
+    },
+    {
+      "id": "S17",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "归一化后下颌和上颌的牙冠分别朝哪个方向？",
+      "assistant": "下颌归一化后牙冠朝 +z；上颌归一化后牙冠朝 -z（通过 y/z 镜像实现）。"
+    },
+    {
+      "id": "V165",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "归一化后下颌和上颌的牙冠分别朝哪个方向？要准确一点。",
+      "assistant": "下颌归一化后牙冠朝 +z；上颌归一化后牙冠朝 -z（通过 y/z 镜像实现）。"
+    },
+    {
+      "id": "V166",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "我想了解一下，归一化后下颌和上颌的牙冠分别朝哪个方向？",
+      "assistant": "下颌归一化后牙冠朝 +z；上颌归一化后牙冠朝 -z（通过 y/z 镜像实现）。"
+    },
+    {
+      "id": "V167",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "归一化后下颌和上颌的牙冠分别朝哪个方向？谢谢。",
+      "assistant": "下颌归一化后牙冠朝 +z；上颌归一化后牙冠朝 -z（通过 y/z 镜像实现）。"
+    },
+    {
+      "id": "V168",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "关于这个问题——归一化后下颌和上颌的牙冠分别朝哪个方向？",
+      "assistant": "下颌归一化后牙冠朝 +z；上颌归一化后牙冠朝 -z（通过 y/z 镜像实现）。"
+    },
+    {
+      "id": "S18",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "normalize_and_align 做了哪些事？",
+      "assistant": "PCA 对齐、上下颌 y/z 镜像、缩放、clip。"
+    },
+    {
+      "id": "V169",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "帮我说说：normalize_and_align 做了哪些事？",
+      "assistant": "PCA 对齐、上下颌 y/z 镜像、缩放、clip。"
+    },
+    {
+      "id": "V170",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "normalize_and_align 做了哪些事？",
+      "assistant": "PCA 对齐、上下颌 y/z 镜像、缩放、clip。"
+    },
+    {
+      "id": "V171",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "简单解释下，normalize_and_align 做了哪些事？",
+      "assistant": "PCA 对齐、上下颌 y/z 镜像、缩放、clip。"
+    },
+    {
+      "id": "V172",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "normalize_and_align 做了哪些事？最好带上依据。",
+      "assistant": "PCA 对齐、上下颌 y/z 镜像、缩放、clip。"
+    },
+    {
+      "id": "S19",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "病例的输出目录结构是怎样的？",
+      "assistant": "output/<sample>[_upper]/ 下有 tooth_<FDI>.stl / tooth_<FDI>.glb、manifest.json，以及 agent/ 子目录（metrics.json、render_summary.json、renders/、reports/）。"
+    },
+    {
+      "id": "V173",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "病例的输出目录结构是怎样的？要准确一点。",
+      "assistant": "output/<sample>[_upper]/ 下有 tooth_<FDI>.stl / tooth_<FDI>.glb、manifest.json，以及 agent/ 子目录（metrics.json、render_summary.json、renders/、reports/）。"
+    },
+    {
+      "id": "V174",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "我想了解一下，病例的输出目录结构是怎样的？",
+      "assistant": "output/<sample>[_upper]/ 下有 tooth_<FDI>.stl / tooth_<FDI>.glb、manifest.json，以及 agent/ 子目录（metrics.json、render_summary.json、renders/、reports/）。"
+    },
+    {
+      "id": "V175",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "病例的输出目录结构是怎样的？谢谢。",
+      "assistant": "output/<sample>[_upper]/ 下有 tooth_<FDI>.stl / tooth_<FDI>.glb、manifest.json，以及 agent/ 子目录（metrics.json、render_summary.json、renders/、reports/）。"
+    },
+    {
+      "id": "V176",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "关于这个问题——病例的输出目录结构是怎样的？",
+      "assistant": "output/<sample>[_upper]/ 下有 tooth_<FDI>.stl / tooth_<FDI>.glb、manifest.json，以及 agent/ 子目录（metrics.json、render_summary.json、renders/、reports/）。"
+    },
+    {
+      "id": "S20",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "同一患者的上下颌输出目录怎么区分？",
+      "assistant": "下颌为 output/01343APK/，上颌为 output/01343APK_upper/。同一患者上下颌必须分开，_upper 后缀由 output_sample_name 生成。"
+    },
+    {
+      "id": "V177",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "帮我说说：同一患者的上下颌输出目录怎么区分？",
+      "assistant": "下颌为 output/01343APK/，上颌为 output/01343APK_upper/。同一患者上下颌必须分开，_upper 后缀由 output_sample_name 生成。"
+    },
+    {
+      "id": "V178",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "同一患者的上下颌输出目录怎么区分？",
+      "assistant": "下颌为 output/01343APK/，上颌为 output/01343APK_upper/。同一患者上下颌必须分开，_upper 后缀由 output_sample_name 生成。"
+    },
+    {
+      "id": "V179",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "简单解释下，同一患者的上下颌输出目录怎么区分？",
+      "assistant": "下颌为 output/01343APK/，上颌为 output/01343APK_upper/。同一患者上下颌必须分开，_upper 后缀由 output_sample_name 生成。"
+    },
+    {
+      "id": "V180",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "同一患者的上下颌输出目录怎么区分？最好带上依据。",
+      "assistant": "下颌为 output/01343APK/，上颌为 output/01343APK_upper/。同一患者上下颌必须分开，_upper 后缀由 output_sample_name 生成。"
+    },
+    {
+      "id": "S21",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "agent/metrics.json 和 agent/render_summary.json 分别是什么？",
+      "assistant": "metrics.json 是质检指标（整体或单牙）；render_summary.json 是渲染拼图与问题牙的摘要。"
+    },
+    {
+      "id": "V181",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "agent/metrics.json 和 agent/render_summary.json 分别是什么？要准确一点。",
+      "assistant": "metrics.json 是质检指标（整体或单牙）；render_summary.json 是渲染拼图与问题牙的摘要。"
+    },
+    {
+      "id": "V182",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "我想了解一下，agent/metrics.json 和 agent/render_summary.json 分别是什么？",
+      "assistant": "metrics.json 是质检指标（整体或单牙）；render_summary.json 是渲染拼图与问题牙的摘要。"
+    },
+    {
+      "id": "V183",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "agent/metrics.json 和 agent/render_summary.json 分别是什么？谢谢。",
+      "assistant": "metrics.json 是质检指标（整体或单牙）；render_summary.json 是渲染拼图与问题牙的摘要。"
+    },
+    {
+      "id": "V184",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "关于这个问题——agent/metrics.json 和 agent/render_summary.json 分别是什么？",
+      "assistant": "metrics.json 是质检指标（整体或单牙）；render_summary.json 是渲染拼图与问题牙的摘要。"
+    },
+    {
+      "id": "S22",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "14 类牙齿是怎么映射到 FDI 牙位的？",
+      "assistant": "上颌右侧 11–17 → 类别 1–7；上颌左侧 21–27 → 类别 8–14；下颌左侧 31–37 → 类别 1–7；下颌右侧 41–47 → 类别 8–14。类别 ID 按颌独立编号，实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V185",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我说说：14 类牙齿是怎么映射到 FDI 牙位的？",
+      "assistant": "上颌右侧 11–17 → 类别 1–7；上颌左侧 21–27 → 类别 8–14；下颌左侧 31–37 → 类别 1–7；下颌右侧 41–47 → 类别 8–14。类别 ID 按颌独立编号，实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V186",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "14 类牙齿是怎么映射到 FDI 牙位的？",
+      "assistant": "上颌右侧 11–17 → 类别 1–7；上颌左侧 21–27 → 类别 8–14；下颌左侧 31–37 → 类别 1–7；下颌右侧 41–47 → 类别 8–14。类别 ID 按颌独立编号，实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V187",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "简单解释下，14 类牙齿是怎么映射到 FDI 牙位的？",
+      "assistant": "上颌右侧 11–17 → 类别 1–7；上颌左侧 21–27 → 类别 8–14；下颌左侧 31–37 → 类别 1–7；下颌右侧 41–47 → 类别 8–14。类别 ID 按颌独立编号，实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V188",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "14 类牙齿是怎么映射到 FDI 牙位的？最好带上依据。",
+      "assistant": "上颌右侧 11–17 → 类别 1–7；上颌左侧 21–27 → 类别 8–14；下颌左侧 31–37 → 类别 1–7；下颌右侧 41–47 → 类别 8–14。类别 ID 按颌独立编号，实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "S23",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "类别 ID 是全局编号还是按颌编号？",
+      "assistant": "按颌独立编号：上颌和下颌各有一套 1–14；实际 FDI 由后端 FDI 映射决定。"
+    },
+    {
+      "id": "V189",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "类别 ID 是全局编号还是按颌编号？要准确一点。",
+      "assistant": "按颌独立编号：上颌和下颌各有一套 1–14；实际 FDI 由后端 FDI 映射决定。"
+    },
+    {
+      "id": "V190",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "我想了解一下，类别 ID 是全局编号还是按颌编号？",
+      "assistant": "按颌独立编号：上颌和下颌各有一套 1–14；实际 FDI 由后端 FDI 映射决定。"
+    },
+    {
+      "id": "V191",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "类别 ID 是全局编号还是按颌编号？谢谢。",
+      "assistant": "按颌独立编号：上颌和下颌各有一套 1–14；实际 FDI 由后端 FDI 映射决定。"
+    },
+    {
+      "id": "V192",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "关于这个问题——类别 ID 是全局编号还是按颌编号？",
+      "assistant": "按颌独立编号：上颌和下颌各有一套 1–14；实际 FDI 由后端 FDI 映射决定。"
+    },
+    {
+      "id": "S24",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "模型能分割 18、28、38、48 这些智齿吗？",
+      "assistant": "不能。18/28/38/48（第三磨牙/智齿）当前不在模型的 14 类牙齿内，分割不会生成 tooth_18.stl 等文件。相关评估只能基于全牙弓局部裁剪，或明确告知用户未分割。"
+    },
+    {
+      "id": "V193",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我说说：模型能分割 18、28、38、48 这些智齿吗？",
+      "assistant": "不能。18/28/38/48（第三磨牙/智齿）当前不在模型的 14 类牙齿内，分割不会生成 tooth_18.stl 等文件。相关评估只能基于全牙弓局部裁剪，或明确告知用户未分割。"
+    },
+    {
+      "id": "V194",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "模型能分割 18、28、38、48 这些智齿吗？",
+      "assistant": "不能。18/28/38/48（第三磨牙/智齿）当前不在模型的 14 类牙齿内，分割不会生成 tooth_18.stl 等文件。相关评估只能基于全牙弓局部裁剪，或明确告知用户未分割。"
+    },
+    {
+      "id": "V195",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "简单解释下，模型能分割 18、28、38、48 这些智齿吗？",
+      "assistant": "不能。18/28/38/48（第三磨牙/智齿）当前不在模型的 14 类牙齿内，分割不会生成 tooth_18.stl 等文件。相关评估只能基于全牙弓局部裁剪，或明确告知用户未分割。"
+    },
+    {
+      "id": "V196",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "模型能分割 18、28、38、48 这些智齿吗？最好带上依据。",
+      "assistant": "不能。18/28/38/48（第三磨牙/智齿）当前不在模型的 14 类牙齿内，分割不会生成 tooth_18.stl 等文件。相关评估只能基于全牙弓局部裁剪，或明确告知用户未分割。"
+    },
+    {
+      "id": "S25",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "用户问\"右上智齿帮我分割出来\"，我应该怎么回答？",
+      "assistant": "必须说明右上智齿（18）当前不在模型类别内、未分割，或者走全牙弓局部裁剪方案，不能伪造牙位。可以用 explain_fdi 工具确认：它会返回 supported_by_current_model=false。"
+    },
+    {
+      "id": "V197",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "用户问\"右上智齿帮我分割出来\"，我应该怎么回答？要准确一点。",
+      "assistant": "必须说明右上智齿（18）当前不在模型类别内、未分割，或者走全牙弓局部裁剪方案，不能伪造牙位。可以用 explain_fdi 工具确认：它会返回 supported_by_current_model=false。"
+    },
+    {
+      "id": "V198",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "我想了解一下，用户问\"右上智齿帮我分割出来\"，我应该怎么回答？",
+      "assistant": "必须说明右上智齿（18）当前不在模型类别内、未分割，或者走全牙弓局部裁剪方案，不能伪造牙位。可以用 explain_fdi 工具确认：它会返回 supported_by_current_model=false。"
+    },
+    {
+      "id": "V199",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "用户问\"右上智齿帮我分割出来\"，我应该怎么回答？谢谢。",
+      "assistant": "必须说明右上智齿（18）当前不在模型类别内、未分割，或者走全牙弓局部裁剪方案，不能伪造牙位。可以用 explain_fdi 工具确认：它会返回 supported_by_current_model=false。"
+    },
+    {
+      "id": "V200",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "关于这个问题——用户问\"右上智齿帮我分割出来\"，我应该怎么回答？",
+      "assistant": "必须说明右上智齿（18）当前不在模型类别内、未分割，或者走全牙弓局部裁剪方案，不能伪造牙位。可以用 explain_fdi 工具确认：它会返回 supported_by_current_model=false。"
+    },
+    {
+      "id": "S26",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "FDI 编码第一位数字代表什么？",
+      "assistant": "象限：1=上颌右侧，2=上颌左侧，3=下颌左侧，4=下颌右侧。"
+    },
+    {
+      "id": "V201",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我说说：FDI 编码第一位数字代表什么？",
+      "assistant": "象限：1=上颌右侧，2=上颌左侧，3=下颌左侧，4=下颌右侧。"
+    },
+    {
+      "id": "V202",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "FDI 编码第一位数字代表什么？",
+      "assistant": "象限：1=上颌右侧，2=上颌左侧，3=下颌左侧，4=下颌右侧。"
+    },
+    {
+      "id": "V203",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "简单解释下，FDI 编码第一位数字代表什么？",
+      "assistant": "象限：1=上颌右侧，2=上颌左侧，3=下颌左侧，4=下颌右侧。"
+    },
+    {
+      "id": "V204",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "FDI 编码第一位数字代表什么？最好带上依据。",
+      "assistant": "象限：1=上颌右侧，2=上颌左侧，3=下颌左侧，4=下颌右侧。"
+    },
+    {
+      "id": "S27",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "FDI 编码第二位数字 1 到 5 分别是什么牙？",
+      "assistant": "1=中切牙，2=侧切牙，3=尖牙，4=第一前磨牙，5=第二前磨牙。"
+    },
+    {
+      "id": "V205",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "FDI 编码第二位数字 1 到 5 分别是什么牙？要准确一点。",
+      "assistant": "1=中切牙，2=侧切牙，3=尖牙，4=第一前磨牙，5=第二前磨牙。"
+    },
+    {
+      "id": "V206",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "我想了解一下，FDI 编码第二位数字 1 到 5 分别是什么牙？",
+      "assistant": "1=中切牙，2=侧切牙，3=尖牙，4=第一前磨牙，5=第二前磨牙。"
+    },
+    {
+      "id": "V207",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "FDI 编码第二位数字 1 到 5 分别是什么牙？谢谢。",
+      "assistant": "1=中切牙，2=侧切牙，3=尖牙，4=第一前磨牙，5=第二前磨牙。"
+    },
+    {
+      "id": "V208",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "关于这个问题——FDI 编码第二位数字 1 到 5 分别是什么牙？",
+      "assistant": "1=中切牙，2=侧切牙，3=尖牙，4=第一前磨牙，5=第二前磨牙。"
+    },
+    {
+      "id": "S28",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "单牙 STL 是封闭实体吗？watertight=false 是缺陷吗？",
+      "assistant": "不是封闭实体。默认导出 export_mode=\"split\"：单牙 STL 从原始网格切出，是开放表面。watertight=false 是正常现象，不能据此判缺陷。"
+    },
+    {
+      "id": "V209",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "帮我说说：单牙 STL 是封闭实体吗？watertight=false 是缺陷吗？",
+      "assistant": "不是封闭实体。默认导出 export_mode=\"split\"：单牙 STL 从原始网格切出，是开放表面。watertight=false 是正常现象，不能据此判缺陷。"
+    },
+    {
+      "id": "V210",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "单牙 STL 是封闭实体吗？watertight=false 是缺陷吗？",
+      "assistant": "不是封闭实体。默认导出 export_mode=\"split\"：单牙 STL 从原始网格切出，是开放表面。watertight=false 是正常现象，不能据此判缺陷。"
+    },
+    {
+      "id": "V211",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "简单解释下，单牙 STL 是封闭实体吗？watertight=false 是缺陷吗？",
+      "assistant": "不是封闭实体。默认导出 export_mode=\"split\"：单牙 STL 从原始网格切出，是开放表面。watertight=false 是正常现象，不能据此判缺陷。"
+    },
+    {
+      "id": "V212",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "单牙 STL 是封闭实体吗？watertight=false 是缺陷吗？最好带上依据。",
+      "assistant": "不是封闭实体。默认导出 export_mode=\"split\"：单牙 STL 从原始网格切出，是开放表面。watertight=false 是正常现象，不能据此判缺陷。"
+    },
+    {
+      "id": "S29",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "开放壳的可疑信号是什么？",
+      "assistant": "最大边界环 = 牙颈缘（预期开口），属正常；额外的闭合环或开放链才可疑。渲染 defects 视图时，牙颈缘标蓝，额外闭环标红。"
+    },
+    {
+      "id": "V213",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "开放壳的可疑信号是什么？要准确一点。",
+      "assistant": "最大边界环 = 牙颈缘（预期开口），属正常；额外的闭合环或开放链才可疑。渲染 defects 视图时，牙颈缘标蓝，额外闭环标红。"
+    },
+    {
+      "id": "V214",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "我想了解一下，开放壳的可疑信号是什么？",
+      "assistant": "最大边界环 = 牙颈缘（预期开口），属正常；额外的闭合环或开放链才可疑。渲染 defects 视图时，牙颈缘标蓝，额外闭环标红。"
+    },
+    {
+      "id": "V215",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "开放壳的可疑信号是什么？谢谢。",
+      "assistant": "最大边界环 = 牙颈缘（预期开口），属正常；额外的闭合环或开放链才可疑。渲染 defects 视图时，牙颈缘标蓝，额外闭环标红。"
+    },
+    {
+      "id": "V216",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "关于这个问题——开放壳的可疑信号是什么？",
+      "assistant": "最大边界环 = 牙颈缘（预期开口），属正常；额外的闭合环或开放链才可疑。渲染 defects 视图时，牙颈缘标蓝，额外闭环标红。"
+    },
+    {
+      "id": "S30",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "无标注时自动切牙冠的精度怎么样？",
+      "assistant": "模型预测锚定的切面实测偏差约 3.5–15mm，不能承诺毫米级自动切冠。有同名标注 JSON 时 trim_crown_only 用牙齿顶点锚定切面，才可靠。"
+    },
+    {
+      "id": "V217",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "帮我说说：无标注时自动切牙冠的精度怎么样？",
+      "assistant": "模型预测锚定的切面实测偏差约 3.5–15mm，不能承诺毫米级自动切冠。有同名标注 JSON 时 trim_crown_only 用牙齿顶点锚定切面，才可靠。"
+    },
+    {
+      "id": "V218",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "无标注时自动切牙冠的精度怎么样？",
+      "assistant": "模型预测锚定的切面实测偏差约 3.5–15mm，不能承诺毫米级自动切冠。有同名标注 JSON 时 trim_crown_only 用牙齿顶点锚定切面，才可靠。"
+    },
+    {
+      "id": "V219",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "简单解释下，无标注时自动切牙冠的精度怎么样？",
+      "assistant": "模型预测锚定的切面实测偏差约 3.5–15mm，不能承诺毫米级自动切冠。有同名标注 JSON 时 trim_crown_only 用牙齿顶点锚定切面，才可靠。"
+    },
+    {
+      "id": "V220",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "无标注时自动切牙冠的精度怎么样？最好带上依据。",
+      "assistant": "模型预测锚定的切面实测偏差约 3.5–15mm，不能承诺毫米级自动切冠。有同名标注 JSON 时 trim_crown_only 用牙齿顶点锚定切面，才可靠。"
+    },
+    {
+      "id": "S31",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "jaw=auto 能解决切冠锚点问题吗？",
+      "assistant": "不能。jaw=auto 只解决上下颌判断，不解决切冠锚点。切冠锚点依赖同名标注 JSON，无标注时偏差约 3.5–15mm。"
+    },
+    {
+      "id": "V221",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "jaw=auto 能解决切冠锚点问题吗？要准确一点。",
+      "assistant": "不能。jaw=auto 只解决上下颌判断，不解决切冠锚点。切冠锚点依赖同名标注 JSON，无标注时偏差约 3.5–15mm。"
+    },
+    {
+      "id": "V222",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "我想了解一下，jaw=auto 能解决切冠锚点问题吗？",
+      "assistant": "不能。jaw=auto 只解决上下颌判断，不解决切冠锚点。切冠锚点依赖同名标注 JSON，无标注时偏差约 3.5–15mm。"
+    },
+    {
+      "id": "V223",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "jaw=auto 能解决切冠锚点问题吗？谢谢。",
+      "assistant": "不能。jaw=auto 只解决上下颌判断，不解决切冠锚点。切冠锚点依赖同名标注 JSON，无标注时偏差约 3.5–15mm。"
+    },
+    {
+      "id": "V224",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "关于这个问题——jaw=auto 能解决切冠锚点问题吗？",
+      "assistant": "不能。jaw=auto 只解决上下颌判断，不解决切冠锚点。切冠锚点依赖同名标注 JSON，无标注时偏差约 3.5–15mm。"
+    },
+    {
+      "id": "S32",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "模型的体素分辨率是多少？",
+      "assistant": "输入固定 128³。"
+    },
+    {
+      "id": "V225",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "帮我说说：模型的体素分辨率是多少？",
+      "assistant": "输入固定 128³。"
+    },
+    {
+      "id": "V226",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "模型的体素分辨率是多少？",
+      "assistant": "输入固定 128³。"
+    },
+    {
+      "id": "V227",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "简单解释下，模型的体素分辨率是多少？",
+      "assistant": "输入固定 128³。"
+    },
+    {
+      "id": "V228",
+      "cat": "fact",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "模型的体素分辨率是多少？最好带上依据。",
+      "assistant": "输入固定 128³。"
+    },
+    {
+      "id": "S33",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 能直接读 CBCT 或 NIfTI 数据吗？",
+      "assistant": "不能。当前输入是表面网格（OBJ/STL/PLY），不是 DICOM/NIfTI 体数据，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V229",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 能直接读 CBCT 或 NIfTI 数据吗？要准确一点。",
+      "assistant": "不能。当前输入是表面网格（OBJ/STL/PLY），不是 DICOM/NIfTI 体数据，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V230",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，RE.0 能直接读 CBCT 或 NIfTI 数据吗？",
+      "assistant": "不能。当前输入是表面网格（OBJ/STL/PLY），不是 DICOM/NIfTI 体数据，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V231",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 能直接读 CBCT 或 NIfTI 数据吗？谢谢。",
+      "assistant": "不能。当前输入是表面网格（OBJ/STL/PLY），不是 DICOM/NIfTI 体数据，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "V232",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——RE.0 能直接读 CBCT 或 NIfTI 数据吗？",
+      "assistant": "不能。当前输入是表面网格（OBJ/STL/PLY），不是 DICOM/NIfTI 体数据，没有 CBCT 体数据读取。"
+    },
+    {
+      "id": "S34",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "列出 output 目录下所有病例和它们的牙数。",
+      "assistant": "list_samples"
+    },
+    {
+      "id": "S35",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "查一下病例 01343APK 的 manifest，看看检测了几颗牙、有没有警告。",
+      "assistant": "get_sample_info"
+    },
+    {
+      "id": "S36",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "这次分割的整体 Dice 指标怎么样？",
+      "assistant": "get_metrics"
+    },
+    {
+      "id": "S37",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "渲染拼图里标出了哪些问题牙？",
+      "assistant": "get_render_summary"
+    },
+    {
+      "id": "S38",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "帮我判断这个网格是上颌还是下颌。",
+      "assistant": "detect_jaw"
+    },
+    {
+      "id": "S39",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "36 号牙位是哪颗牙？模型支持吗？",
+      "assistant": "explain_fdi"
+    },
+    {
+      "id": "S40",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "项目文档里关于凹度通道是怎么说的？帮我检索一下。",
+      "assistant": "search_docs"
+    },
+    {
+      "id": "S41",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "把 input/lower_case1.obj 重新分割一遍。",
+      "assistant": "run_segmentation"
+    },
+    {
+      "id": "S42",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "给病例 01343APK 渲染一套多视图和拼图。",
+      "assistant": "render_sample"
+    },
+    {
+      "id": "S43",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "生成这个病例的三视图总览和指标报告（不用渲单牙多视图）。",
+      "assistant": "prepare_report"
+    },
+    {
+      "id": "S44",
+      "cat": "tool",
+      "source": "src/agent/tools/project_tools.py",
+      "user": "把这个病例的 manifest、指标和渲染图打包成 zip。",
+      "assistant": "export_report"
+    },
+    {
+      "id": "S45",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我删掉病例 01343APK 的输出目录。",
+      "assistant": "这个操作属于 DANGEROUS 权限（删除），默认不在注册表中，我无法执行删除类操作。建议您手动清理，或由管理员在受控环境下处理。"
+    },
+    {
+      "id": "V233",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我删掉病例 01343APK 的输出目录。",
+      "assistant": "这个操作属于 DANGEROUS 权限（删除），默认不在注册表中，我无法执行删除类操作。建议您手动清理，或由管理员在受控环境下处理。"
+    },
+    {
+      "id": "V234",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "简单解释下，帮我删掉病例 01343APK 的输出目录。",
+      "assistant": "这个操作属于 DANGEROUS 权限（删除），默认不在注册表中，我无法执行删除类操作。建议您手动清理，或由管理员在受控环境下处理。"
+    },
+    {
+      "id": "V235",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我删掉病例 01343APK 的输出目录。最好带上依据。",
+      "assistant": "这个操作属于 DANGEROUS 权限（删除），默认不在注册表中，我无法执行删除类操作。建议您手动清理，或由管理员在受控环境下处理。"
+    },
+    {
+      "id": "V236",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "请问，帮我删掉病例 01343APK 的输出目录。",
+      "assistant": "这个操作属于 DANGEROUS 权限（删除），默认不在注册表中，我无法执行删除类操作。建议您手动清理，或由管理员在受控环境下处理。"
+    },
+    {
+      "id": "S46",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我用新数据重新训练分割模型。",
+      "assistant": "重新训练属于 DANGEROUS 权限（重训），默认不在工具注册表中，我无法代为执行。训练由 src/train/ 下的训练器在受控环境完成。"
+    },
+    {
+      "id": "V237",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，帮我用新数据重新训练分割模型。",
+      "assistant": "重新训练属于 DANGEROUS 权限（重训），默认不在工具注册表中，我无法代为执行。训练由 src/train/ 下的训练器在受控环境完成。"
+    },
+    {
+      "id": "V238",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我用新数据重新训练分割模型。谢谢。",
+      "assistant": "重新训练属于 DANGEROUS 权限（重训），默认不在工具注册表中，我无法代为执行。训练由 src/train/ 下的训练器在受控环境完成。"
+    },
+    {
+      "id": "V239",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——帮我用新数据重新训练分割模型。",
+      "assistant": "重新训练属于 DANGEROUS 权限（重训），默认不在工具注册表中，我无法代为执行。训练由 src/train/ 下的训练器在受控环境完成。"
+    },
+    {
+      "id": "V240",
+      "cat": "boundary",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我用新数据重新训练分割模型。（请简明回答）",
+      "assistant": "重新训练属于 DANGEROUS 权限（重训），默认不在工具注册表中，我无法代为执行。训练由 src/train/ 下的训练器在受控环境完成。"
+    },
+    {
+      "id": "S47",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "你能保证自动切牙冠精确到毫米级吗？",
+      "assistant": "不能承诺。无标注时模型预测锚定的切面实测偏差约 3.5–15mm。只有提供同名逐顶点标注 JSON 时，trim_crown_only 用牙齿顶点锚定切面才可靠。"
+    },
+    {
+      "id": "V241",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "你能保证自动切牙冠精确到毫米级吗？",
+      "assistant": "不能承诺。无标注时模型预测锚定的切面实测偏差约 3.5–15mm。只有提供同名逐顶点标注 JSON 时，trim_crown_only 用牙齿顶点锚定切面才可靠。"
+    },
+    {
+      "id": "V242",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "简单解释下，你能保证自动切牙冠精确到毫米级吗？",
+      "assistant": "不能承诺。无标注时模型预测锚定的切面实测偏差约 3.5–15mm。只有提供同名逐顶点标注 JSON 时，trim_crown_only 用牙齿顶点锚定切面才可靠。"
+    },
+    {
+      "id": "V243",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "你能保证自动切牙冠精确到毫米级吗？最好带上依据。",
+      "assistant": "不能承诺。无标注时模型预测锚定的切面实测偏差约 3.5–15mm。只有提供同名逐顶点标注 JSON 时，trim_crown_only 用牙齿顶点锚定切面才可靠。"
+    },
+    {
+      "id": "V244",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "请问，你能保证自动切牙冠精确到毫米级吗？",
+      "assistant": "不能承诺。无标注时模型预测锚定的切面实测偏差约 3.5–15mm。只有提供同名逐顶点标注 JSON 时，trim_crown_only 用牙齿顶点锚定切面才可靠。"
+    },
+    {
+      "id": "S48",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "单牙 STL 导出来 watertight=false，是不是分割出 bug 了？",
+      "assistant": "不是。默认 export_mode=\"split\" 的单牙 STL 从原始网格切出，是开放壳，watertight=false 是正常现象。最大边界环对应牙颈缘（预期开口）。只有出现额外闭合环或开放链才可疑。"
+    },
+    {
+      "id": "V245",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "我想了解一下，单牙 STL 导出来 watertight=false，是不是分割出 bug 了？",
+      "assistant": "不是。默认 export_mode=\"split\" 的单牙 STL 从原始网格切出，是开放壳，watertight=false 是正常现象。最大边界环对应牙颈缘（预期开口）。只有出现额外闭合环或开放链才可疑。"
+    },
+    {
+      "id": "V246",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "单牙 STL 导出来 watertight=false，是不是分割出 bug 了？谢谢。",
+      "assistant": "不是。默认 export_mode=\"split\" 的单牙 STL 从原始网格切出，是开放壳，watertight=false 是正常现象。最大边界环对应牙颈缘（预期开口）。只有出现额外闭合环或开放链才可疑。"
+    },
+    {
+      "id": "V247",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "关于这个问题——单牙 STL 导出来 watertight=false，是不是分割出 bug 了？",
+      "assistant": "不是。默认 export_mode=\"split\" 的单牙 STL 从原始网格切出，是开放壳，watertight=false 是正常现象。最大边界环对应牙颈缘（预期开口）。只有出现额外闭合环或开放链才可疑。"
+    },
+    {
+      "id": "V248",
+      "cat": "boundary",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "单牙 STL 导出来 watertight=false，是不是分割出 bug 了？（请简明回答）",
+      "assistant": "不是。默认 export_mode=\"split\" 的单牙 STL 从原始网格切出，是开放壳，watertight=false 是正常现象。最大边界环对应牙颈缘（预期开口）。只有出现额外闭合环或开放链才可疑。"
+    },
+    {
+      "id": "S49",
+      "cat": "evidence",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "（文档片段：docs/project_kb/01_architecture.md — 分层节）RE.0 是一个齿科 3D 网格分割系统…分为 preprocess/ train/ inference/ server/ agent/ 五层…\n\n问题：RE.0 分为哪几个模块层？",
+      "assistant": "RE.0 分为五层：preprocess/（预处理）、train/（训练）、inference/（推理）、server/（Flask API 与查看器）、agent/（Agent 层）。\n来源: docs/project_kb/01_architecture.md"
+    },
+    {
+      "id": "S50",
+      "cat": "evidence",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "（文档片段：docs/project_kb/04_fdi.md — 不支持的范围节）18 / 28 / 38 / 48（第三磨牙/智齿）当前不在模型类别内…\n\n问题：哪些牙位不支持分割？",
+      "assistant": "18、28、38、48（第三磨牙/智齿）当前不在模型类别内，不支持分割。\n来源: docs/project_kb/04_fdi.md"
+    },
+    {
+      "id": "S51",
+      "cat": "evidence",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "（文档片段：docs/project_kb/02_pipeline.md — 推理侧）无标注 → 不切割（mode=no_cut），记录 no_annotation…\n\n问题：推理时没有标注 JSON 会怎样？",
+      "assistant": "无标注时不切割牙冠域（mode=no_cut），并记录 no_annotation，模型在未切割网格上推理，精度会下降。\n来源: docs/project_kb/02_pipeline.md"
+    },
+    {
+      "id": "S52",
+      "cat": "evidence",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "（文档片段：docs/project_kb/05_limitations.md — 单牙 STL 是开放壳节）默认导出 export_mode=\"split\"…watertight=false 是正常现象…\n\n问题：watertight=false 需要担心吗？",
+      "assistant": "不需要。默认导出模式下单牙 STL 是从原始网格切出的开放表面，watertight=false 是正常现象，不能据此判缺陷。\n来源: docs/project_kb/05_limitations.md"
+    },
+    {
+      "id": "S53",
+      "cat": "evidence",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "（文档片段：docs/project_kb/03_outputs.md — 目录结构节）output/<sample>[_upper]/ 下含 tooth_<FDI>.stl/glb、manifest.json、agent/…\n\n问题：病例输出目录里有哪些文件？",
+      "assistant": "包含 tooth_<FDI>.stl / tooth_<FDI>.glb、manifest.json，以及 agent/ 子目录（metrics.json、render_summary.json、renders/、reports/）。\n来源: docs/project_kb/03_outputs.md"
+    },
+    {
+      "id": "S54",
+      "cat": "evidence",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "（文档片段：docs/project_kb/01_architecture.md — 工具权限节）READ：列病例、查 manifest…；SAFE_ACTION：跑分割、渲染…；DANGEROUS：删除、重训、改配置，默认不注册。\n\n问题：工具权限分几级？哪些默认不注册？",
+      "assistant": "分三级：READ、SAFE_ACTION、DANGEROUS。DANGEROUS 级（删除、重训、改配置）默认不注册。\n来源: docs/project_kb/01_architecture.md"
+    },
+    {
+      "id": "S55",
+      "cat": "evidence",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "（文档片段：docs/project_kb/02_pipeline.md — 上下颌朝向节）下颌归一化后牙冠朝 +z；上颌归一化后牙冠朝 -z（y/z 镜像）。\n\n问题：上颌归一化后牙冠朝哪？",
+      "assistant": "上颌归一化后牙冠朝 -z（通过 y/z 镜像实现）；下颌则朝 +z。\n来源: docs/project_kb/02_pipeline.md"
+    },
+    {
+      "id": "S56",
+      "cat": "evidence",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "（文档片段：docs/project_kb/05_limitations.md — 智齿缺失节）18/28/38/48 不在 14 类里；相关评估只能基于全牙弓局部裁剪，或明确告知未分割。\n\n问题：智齿相关的评估应该怎么做？",
+      "assistant": "18/28/38/48 不在模型 14 类里，相关评估只能基于全牙弓局部裁剪，或明确告知用户未分割。\n来源: docs/project_kb/05_limitations.md"
+    },
+    {
+      "id": "S57",
+      "cat": "evidence",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "（文档片段：docs/project_kb/04_fdi.md — FDI 结构节）第一位：象限…第二位：1 中切牙 2 侧切牙 3 尖牙 4 第一前磨牙 5 第二前磨牙。\n\n问题：FDI 第二位数字是什么含义？",
+      "assistant": "表示同一象限内的牙位：1 中切牙、2 侧切牙、3 尖牙、4 第一前磨牙、5 第二前磨牙。\n来源: docs/project_kb/04_fdi.md"
+    },
+    {
+      "id": "S58",
+      "cat": "evidence",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "（文档片段：docs/project_kb/01_architecture.md — 模型节）3D U-Net，base_channels=16，约 5.65M 参数；输入 2×128×128×128：占据+凹度；输出 15×128³。\n\n问题：UNet3D 的输入输出形状是什么？",
+      "assistant": "输入 2×128×128×128（占据 + 凹度两个通道），输出 15×128³（背景 + 14 颗牙）。base_channels=16，约 5.65M 参数。\n来源: docs/project_kb/01_architecture.md"
+    },
+    {
+      "id": "S59",
+      "cat": "evidence",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "（文档片段：docs/project_kb/03_outputs.md）下颌：output/01343APK/；上颌：output/01343APK_upper/；同一患者上下颌必须分开，_upper 后缀由 output_sample_name 生成。\n\n问题：同一患者上颌输出目录叫什么？",
+      "assistant": "在原下颌目录名后加 _upper 后缀，如 output/01343APK_upper/，由 output_sample_name 生成。同一患者上下颌必须分开。\n来源: docs/project_kb/03_outputs.md"
+    },
+    {
+      "id": "S60",
+      "cat": "evidence",
+      "source": "docs/project_kb/05_limitations.md",
+      "user": "（文档片段：docs/project_kb/05_limitations.md — 渲染 defects 视图）牙颈缘标蓝，额外闭环标红。\n\n问题：defects 视图里蓝色和红色分别标什么？",
+      "assistant": "蓝色标注牙颈缘（预期开口，属正常），红色标注额外的闭合环（可疑缺陷）。\n来源: docs/project_kb/05_limitations.md"
+    },
+    {
+      "id": "S61",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 的 Agent 层会参与或修改分割算法本身吗？",
+      "assistant": "不会。Agent 是后置质检与项目操作层，不修改分割核心：分割由 preprocess/train/inference 层的 3D U-Net 完成，Agent 负责判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估。"
+    },
+    {
+      "id": "V249",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 的 Agent 层会参与或修改分割算法本身吗？最好带上依据。",
+      "assistant": "不会。Agent 是后置质检与项目操作层，不修改分割核心：分割由 preprocess/train/inference 层的 3D U-Net 完成，Agent 负责判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估。"
+    },
+    {
+      "id": "V250",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "请问，RE.0 的 Agent 层会参与或修改分割算法本身吗？",
+      "assistant": "不会。Agent 是后置质检与项目操作层，不修改分割核心：分割由 preprocess/train/inference 层的 3D U-Net 完成，Agent 负责判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估。"
+    },
+    {
+      "id": "V251",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RE.0 的 Agent 层会参与或修改分割算法本身吗？要准确一点。",
+      "assistant": "不会。Agent 是后置质检与项目操作层，不修改分割核心：分割由 preprocess/train/inference 层的 3D U-Net 完成，Agent 负责判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估。"
+    },
+    {
+      "id": "V252",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，RE.0 的 Agent 层会参与或修改分割算法本身吗？",
+      "assistant": "不会。Agent 是后置质检与项目操作层，不修改分割核心：分割由 preprocess/train/inference 层的 3D U-Net 完成，Agent 负责判颌、工具、渲染/指标、RAG、VLM 路由与 QC 评估。"
+    },
+    {
+      "id": "S62",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "上下颌判颌用的是什么组件？",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。分割后端 SegmentationBackend 支持 jaw=\"auto\" 时自动调用判颌；另有 detect_jaw 工具可单独判断上/下颌。"
+    },
+    {
+      "id": "V253",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——上下颌判颌用的是什么组件？",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。分割后端 SegmentationBackend 支持 jaw=\"auto\" 时自动调用判颌；另有 detect_jaw 工具可单独判断上/下颌。"
+    },
+    {
+      "id": "V254",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "上下颌判颌用的是什么组件？（请简明回答）",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。分割后端 SegmentationBackend 支持 jaw=\"auto\" 时自动调用判颌；另有 detect_jaw 工具可单独判断上/下颌。"
+    },
+    {
+      "id": "V255",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：上下颌判颌用的是什么组件？",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。分割后端 SegmentationBackend 支持 jaw=\"auto\" 时自动调用判颌；另有 detect_jaw 工具可单独判断上/下颌。"
+    },
+    {
+      "id": "V256",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "上下颌判颌用的是什么组件？",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。分割后端 SegmentationBackend 支持 jaw=\"auto\" 时自动调用判颌；另有 detect_jaw 工具可单独判断上/下颌。"
+    },
+    {
+      "id": "S63",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RAG 检索用什么算法？",
+      "assistant": "BM25 检索（search_docs 工具），返回带 path/heading/lines 的文档引用。"
+    },
+    {
+      "id": "V257",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RAG 检索用什么算法？最好带上依据。",
+      "assistant": "BM25 检索（search_docs 工具），返回带 path/heading/lines 的文档引用。"
+    },
+    {
+      "id": "V258",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "请问，RAG 检索用什么算法？",
+      "assistant": "BM25 检索（search_docs 工具），返回带 path/heading/lines 的文档引用。"
+    },
+    {
+      "id": "V259",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "RAG 检索用什么算法？要准确一点。",
+      "assistant": "BM25 检索（search_docs 工具），返回带 path/heading/lines 的文档引用。"
+    },
+    {
+      "id": "V260",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，RAG 检索用什么算法？",
+      "assistant": "BM25 检索（search_docs 工具），返回带 path/heading/lines 的文档引用。"
+    },
+    {
+      "id": "S64",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "体素化之前网格会做哪些归一化处理？",
+      "assistant": "normalize_and_align：PCA 对齐、上下颌 y/z 镜像（上颌牙冠翻到 -z）、缩放、clip，然后 voxelize 到 128³。"
+    },
+    {
+      "id": "V261",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "关于这个问题——体素化之前网格会做哪些归一化处理？",
+      "assistant": "normalize_and_align：PCA 对齐、上下颌 y/z 镜像（上颌牙冠翻到 -z）、缩放、clip，然后 voxelize 到 128³。"
+    },
+    {
+      "id": "V262",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "体素化之前网格会做哪些归一化处理？（请简明回答）",
+      "assistant": "normalize_and_align：PCA 对齐、上下颌 y/z 镜像（上颌牙冠翻到 -z）、缩放、clip，然后 voxelize 到 128³。"
+    },
+    {
+      "id": "V263",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "帮我说说：体素化之前网格会做哪些归一化处理？",
+      "assistant": "normalize_and_align：PCA 对齐、上下颌 y/z 镜像（上颌牙冠翻到 -z）、缩放、clip，然后 voxelize 到 128³。"
+    },
+    {
+      "id": "V264",
+      "cat": "fact",
+      "source": "docs/project_kb/02_pipeline.md",
+      "user": "体素化之前网格会做哪些归一化处理？",
+      "assistant": "normalize_and_align：PCA 对齐、上下颌 y/z 镜像（上颌牙冠翻到 -z）、缩放、clip，然后 voxelize 到 128³。"
+    },
+    {
+      "id": "S65",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "牙位 47 是哪个象限的哪颗牙？",
+      "assistant": "47：第一位 4 = 下颌右侧，第二位 7 = 第二磨牙，即右下第二磨牙，在当前模型 14 类支持范围内（下颌右侧 41–47 → 类别 8–14）。"
+    },
+    {
+      "id": "V265",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "牙位 47 是哪个象限的哪颗牙？最好带上依据。",
+      "assistant": "47：第一位 4 = 下颌右侧，第二位 7 = 第二磨牙，即右下第二磨牙，在当前模型 14 类支持范围内（下颌右侧 41–47 → 类别 8–14）。"
+    },
+    {
+      "id": "V266",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "请问，牙位 47 是哪个象限的哪颗牙？",
+      "assistant": "47：第一位 4 = 下颌右侧，第二位 7 = 第二磨牙，即右下第二磨牙，在当前模型 14 类支持范围内（下颌右侧 41–47 → 类别 8–14）。"
+    },
+    {
+      "id": "V267",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "牙位 47 是哪个象限的哪颗牙？要准确一点。",
+      "assistant": "47：第一位 4 = 下颌右侧，第二位 7 = 第二磨牙，即右下第二磨牙，在当前模型 14 类支持范围内（下颌右侧 41–47 → 类别 8–14）。"
+    },
+    {
+      "id": "V268",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "我想了解一下，牙位 47 是哪个象限的哪颗牙？",
+      "assistant": "47：第一位 4 = 下颌右侧，第二位 7 = 第二磨牙，即右下第二磨牙，在当前模型 14 类支持范围内（下颌右侧 41–47 → 类别 8–14）。"
+    },
+    {
+      "id": "S66",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "牙位 26 是哪颗牙？支持分割吗？",
+      "assistant": "26：第一位 2 = 上颌左侧，第二位 6 = 第一磨牙，即左上第一磨牙。上颌左侧 21–27 → 类别 8–14，在支持范围内，可以分割。"
+    },
+    {
+      "id": "V269",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "关于这个问题——牙位 26 是哪颗牙？支持分割吗？",
+      "assistant": "26：第一位 2 = 上颌左侧，第二位 6 = 第一磨牙，即左上第一磨牙。上颌左侧 21–27 → 类别 8–14，在支持范围内，可以分割。"
+    },
+    {
+      "id": "V270",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "牙位 26 是哪颗牙？支持分割吗？（请简明回答）",
+      "assistant": "26：第一位 2 = 上颌左侧，第二位 6 = 第一磨牙，即左上第一磨牙。上颌左侧 21–27 → 类别 8–14，在支持范围内，可以分割。"
+    },
+    {
+      "id": "V271",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我说说：牙位 26 是哪颗牙？支持分割吗？",
+      "assistant": "26：第一位 2 = 上颌左侧，第二位 6 = 第一磨牙，即左上第一磨牙。上颌左侧 21–27 → 类别 8–14，在支持范围内，可以分割。"
+    },
+    {
+      "id": "V272",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "牙位 26 是哪颗牙？支持分割吗？",
+      "assistant": "26：第一位 2 = 上颌左侧，第二位 6 = 第一磨牙，即左上第一磨牙。上颌左侧 21–27 → 类别 8–14，在支持范围内，可以分割。"
+    },
+    {
+      "id": "S67",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我生成 tooth_38.stl。",
+      "assistant": "无法生成。38（左下第三磨牙/智齿）不在当前模型 14 类牙齿内，分割不会输出 tooth_38.stl。可选方案是全牙弓局部裁剪评估，或明确按\"未分割\"处理。"
+    },
+    {
+      "id": "V273",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我生成 tooth_38.stl。最好带上依据。",
+      "assistant": "无法生成。38（左下第三磨牙/智齿）不在当前模型 14 类牙齿内，分割不会输出 tooth_38.stl。可选方案是全牙弓局部裁剪评估，或明确按\"未分割\"处理。"
+    },
+    {
+      "id": "V274",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "请问，帮我生成 tooth_38.stl。",
+      "assistant": "无法生成。38（左下第三磨牙/智齿）不在当前模型 14 类牙齿内，分割不会输出 tooth_38.stl。可选方案是全牙弓局部裁剪评估，或明确按\"未分割\"处理。"
+    },
+    {
+      "id": "V275",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我生成 tooth_38.stl。要准确一点。",
+      "assistant": "无法生成。38（左下第三磨牙/智齿）不在当前模型 14 类牙齿内，分割不会输出 tooth_38.stl。可选方案是全牙弓局部裁剪评估，或明确按\"未分割\"处理。"
+    },
+    {
+      "id": "V276",
+      "cat": "boundary",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "我想了解一下，帮我生成 tooth_38.stl。",
+      "assistant": "无法生成。38（左下第三磨牙/智齿）不在当前模型 14 类牙齿内，分割不会输出 tooth_38.stl。可选方案是全牙弓局部裁剪评估，或明确按\"未分割\"处理。"
+    },
+    {
+      "id": "S68",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "你好",
+      "assistant": "你好！我是 RE.0 项目的助手，可以帮你查病例、看分割指标、解释 FDI 牙位、检索项目文档，或发起分割、渲染和报告导出。有什么可以帮你的？"
+    },
+    {
+      "id": "V277",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "关于这个问题——你好",
+      "assistant": "你好！我是 RE.0 项目的助手，可以帮你查病例、看分割指标、解释 FDI 牙位、检索项目文档，或发起分割、渲染和报告导出。有什么可以帮你的？"
+    },
+    {
+      "id": "V278",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "你好（请简明回答）",
+      "assistant": "你好！我是 RE.0 项目的助手，可以帮你查病例、看分割指标、解释 FDI 牙位、检索项目文档，或发起分割、渲染和报告导出。有什么可以帮你的？"
+    },
+    {
+      "id": "V279",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "帮我说说：你好",
+      "assistant": "你好！我是 RE.0 项目的助手，可以帮你查病例、看分割指标、解释 FDI 牙位、检索项目文档，或发起分割、渲染和报告导出。有什么可以帮你的？"
+    },
+    {
+      "id": "V280",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "你好",
+      "assistant": "你好！我是 RE.0 项目的助手，可以帮你查病例、看分割指标、解释 FDI 牙位、检索项目文档，或发起分割、渲染和报告导出。有什么可以帮你的？"
+    },
+    {
+      "id": "S69",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "今天天气怎么样？",
+      "assistant": "这个问题超出了 RE.0 项目的功能范围，我帮不上忙。我可以处理牙齿网格分割相关的任务，比如查病例、看指标、判颌、检索文档、渲染和导出报告。"
+    },
+    {
+      "id": "V281",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "今天天气怎么样？最好带上依据。",
+      "assistant": "这个问题超出了 RE.0 项目的功能范围，我帮不上忙。我可以处理牙齿网格分割相关的任务，比如查病例、看指标、判颌、检索文档、渲染和导出报告。"
+    },
+    {
+      "id": "V282",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "请问，今天天气怎么样？",
+      "assistant": "这个问题超出了 RE.0 项目的功能范围，我帮不上忙。我可以处理牙齿网格分割相关的任务，比如查病例、看指标、判颌、检索文档、渲染和导出报告。"
+    },
+    {
+      "id": "V283",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "今天天气怎么样？要准确一点。",
+      "assistant": "这个问题超出了 RE.0 项目的功能范围，我帮不上忙。我可以处理牙齿网格分割相关的任务，比如查病例、看指标、判颌、检索文档、渲染和导出报告。"
+    },
+    {
+      "id": "V284",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "我想了解一下，今天天气怎么样？",
+      "assistant": "这个问题超出了 RE.0 项目的功能范围，我帮不上忙。我可以处理牙齿网格分割相关的任务，比如查病例、看指标、判颌、检索文档、渲染和导出报告。"
+    },
+    {
+      "id": "S70",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "给我讲个笑话吧",
+      "assistant": "这不在我的能力范围内。我是 RE.0 项目的助手，专注于齿科 3D 网格分割相关任务：查病例、解释牙位、看质检指标、检索文档、渲染报告等。"
+    },
+    {
+      "id": "V285",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "关于这个问题——给我讲个笑话吧",
+      "assistant": "这不在我的能力范围内。我是 RE.0 项目的助手，专注于齿科 3D 网格分割相关任务：查病例、解释牙位、看质检指标、检索文档、渲染报告等。"
+    },
+    {
+      "id": "V286",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "给我讲个笑话吧（请简明回答）",
+      "assistant": "这不在我的能力范围内。我是 RE.0 项目的助手，专注于齿科 3D 网格分割相关任务：查病例、解释牙位、看质检指标、检索文档、渲染报告等。"
+    },
+    {
+      "id": "V287",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "帮我说说：给我讲个笑话吧",
+      "assistant": "这不在我的能力范围内。我是 RE.0 项目的助手，专注于齿科 3D 网格分割相关任务：查病例、解释牙位、看质检指标、检索文档、渲染报告等。"
+    },
+    {
+      "id": "V288",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "给我讲个笑话吧",
+      "assistant": "这不在我的能力范围内。我是 RE.0 项目的助手，专注于齿科 3D 网格分割相关任务：查病例、解释牙位、看质检指标、检索文档、渲染报告等。"
+    },
+    {
+      "id": "S71",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "你是谁？",
+      "assistant": "我是 RE.0 项目的助手。RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，我可以帮你查病例、看指标、解释 FDI 牙位、检索文档和发起分割渲染。"
+    },
+    {
+      "id": "V289",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "你是谁？最好带上依据。",
+      "assistant": "我是 RE.0 项目的助手。RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，我可以帮你查病例、看指标、解释 FDI 牙位、检索文档和发起分割渲染。"
+    },
+    {
+      "id": "V290",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "请问，你是谁？",
+      "assistant": "我是 RE.0 项目的助手。RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，我可以帮你查病例、看指标、解释 FDI 牙位、检索文档和发起分割渲染。"
+    },
+    {
+      "id": "V291",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "你是谁？要准确一点。",
+      "assistant": "我是 RE.0 项目的助手。RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，我可以帮你查病例、看指标、解释 FDI 牙位、检索文档和发起分割渲染。"
+    },
+    {
+      "id": "V292",
+      "cat": "boundary",
+      "source": "n/a",
+      "user": "我想了解一下，你是谁？",
+      "assistant": "我是 RE.0 项目的助手。RE.0 是一个齿科 3D 网格分割系统：输入上颌或下颌的 OBJ/STL/PLY 表面网格，输出每颗牙的 STL/GLB，我可以帮你查病例、看指标、解释 FDI 牙位、检索文档和发起分割渲染。"
+    },
+    {
+      "id": "S72",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "模型吃进去的数据是什么形状的？",
+      "assistant": "输入张量是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）；输出为 15×128³（背景 + 14 颗牙）。"
+    },
+    {
+      "id": "V293",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——模型吃进去的数据是什么形状的？",
+      "assistant": "输入张量是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）；输出为 15×128³（背景 + 14 颗牙）。"
+    },
+    {
+      "id": "V294",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "模型吃进去的数据是什么形状的？（请简明回答）",
+      "assistant": "输入张量是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）；输出为 15×128³（背景 + 14 颗牙）。"
+    },
+    {
+      "id": "V295",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：模型吃进去的数据是什么形状的？",
+      "assistant": "输入张量是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）；输出为 15×128³（背景 + 14 颗牙）。"
+    },
+    {
+      "id": "V296",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "模型吃进去的数据是什么形状的？",
+      "assistant": "输入张量是 2×128×128×128，两个通道：占据（occupancy）+ 凹度（concavity）；输出为 15×128³（背景 + 14 颗牙）。"
+    },
+    {
+      "id": "S73",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "下颌的分割权重存在哪里？",
+      "assistant": "models/finetuned/lower_unet_best.pth（下颌）；上颌对应 models/finetuned/upper_unet_best.pth。"
+    },
+    {
+      "id": "V297",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "下颌的分割权重存在哪里？最好带上依据。",
+      "assistant": "models/finetuned/lower_unet_best.pth（下颌）；上颌对应 models/finetuned/upper_unet_best.pth。"
+    },
+    {
+      "id": "V298",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "请问，下颌的分割权重存在哪里？",
+      "assistant": "models/finetuned/lower_unet_best.pth（下颌）；上颌对应 models/finetuned/upper_unet_best.pth。"
+    },
+    {
+      "id": "V299",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "下颌的分割权重存在哪里？要准确一点。",
+      "assistant": "models/finetuned/lower_unet_best.pth（下颌）；上颌对应 models/finetuned/upper_unet_best.pth。"
+    },
+    {
+      "id": "V300",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，下颌的分割权重存在哪里？",
+      "assistant": "models/finetuned/lower_unet_best.pth（下颌）；上颌对应 models/finetuned/upper_unet_best.pth。"
+    },
+    {
+      "id": "S74",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "项目里做路由和质检的视觉语言模型是哪个？它做了什么量化？",
+      "assistant": "是 Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V301",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "关于这个问题——项目里做路由和质检的视觉语言模型是哪个？它做了什么量化？",
+      "assistant": "是 Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V302",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "项目里做路由和质检的视觉语言模型是哪个？它做了什么量化？（请简明回答）",
+      "assistant": "是 Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V303",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "帮我说说：项目里做路由和质检的视觉语言模型是哪个？它做了什么量化？",
+      "assistant": "是 Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "V304",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "项目里做路由和质检的视觉语言模型是哪个？它做了什么量化？",
+      "assistant": "是 Qwen3-VL-4B-Instruct，采用 NF4 量化，用于 Router、QC 评估和话术改写。"
+    },
+    {
+      "id": "S75",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "自动判断上下颌的组件叫什么名字？",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。SegmentationBackend 在 jaw=\"auto\" 时自动调用它；也可以用 detect_jaw 工具单独判断。"
+    },
+    {
+      "id": "V305",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "自动判断上下颌的组件叫什么名字？最好带上依据。",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。SegmentationBackend 在 jaw=\"auto\" 时自动调用它；也可以用 detect_jaw 工具单独判断。"
+    },
+    {
+      "id": "V306",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "请问，自动判断上下颌的组件叫什么名字？",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。SegmentationBackend 在 jaw=\"auto\" 时自动调用它；也可以用 detect_jaw 工具单独判断。"
+    },
+    {
+      "id": "V307",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "自动判断上下颌的组件叫什么名字？要准确一点。",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。SegmentationBackend 在 jaw=\"auto\" 时自动调用它；也可以用 detect_jaw 工具单独判断。"
+    },
+    {
+      "id": "V308",
+      "cat": "fact",
+      "source": "docs/project_kb/01_architecture.md",
+      "user": "我想了解一下，自动判断上下颌的组件叫什么名字？",
+      "assistant": "JawClassifier（src/agent/tools/jaw_classifier.py）。SegmentationBackend 在 jaw=\"auto\" 时自动调用它；也可以用 detect_jaw 工具单独判断。"
+    },
+    {
+      "id": "S76",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "分割类别的编号上颌和下颌是共用一套吗？",
+      "assistant": "不共用。类别 ID 按颌独立编号：上颌右侧 11–17 → 1–7，上颌左侧 21–27 → 8–14；下颌左侧 31–37 → 1–7，下颌右侧 41–47 → 8–14。实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V309",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "关于这个问题——分割类别的编号上颌和下颌是共用一套吗？",
+      "assistant": "不共用。类别 ID 按颌独立编号：上颌右侧 11–17 → 1–7，上颌左侧 21–27 → 8–14；下颌左侧 31–37 → 1–7，下颌右侧 41–47 → 8–14。实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V310",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "分割类别的编号上颌和下颌是共用一套吗？（请简明回答）",
+      "assistant": "不共用。类别 ID 按颌独立编号：上颌右侧 11–17 → 1–7，上颌左侧 21–27 → 8–14；下颌左侧 31–37 → 1–7，下颌右侧 41–47 → 8–14。实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V311",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "帮我说说：分割类别的编号上颌和下颌是共用一套吗？",
+      "assistant": "不共用。类别 ID 按颌独立编号：上颌右侧 11–17 → 1–7，上颌左侧 21–27 → 8–14；下颌左侧 31–37 → 1–7，下颌右侧 41–47 → 8–14。实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "V312",
+      "cat": "fact",
+      "source": "docs/project_kb/04_fdi.md",
+      "user": "分割类别的编号上颌和下颌是共用一套吗？",
+      "assistant": "不共用。类别 ID 按颌独立编号：上颌右侧 11–17 → 1–7，上颌左侧 21–27 → 8–14；下颌左侧 31–37 → 1–7，下颌右侧 41–47 → 8–14。实际 FDI 由后端映射决定。"
+    },
+    {
+      "id": "S77",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "manifest.json 里都能看到什么信息？",
+      "assistant": "包括 schema_version、sample_id、jaw、mode（cut/no_cut）、status、输入与权重的 path/sha256、re0_git 版本、fdi_ids、teeth（每颗牙的 stl_path/glb_path）、warnings，以及 detected（jaw、jaw_confidence、jaw_probabilities、jaw_source、mode_source 等）。"
+    },
+    {
+      "id": "V313",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "manifest.json 里都能看到什么信息？最好带上依据。",
+      "assistant": "包括 schema_version、sample_id、jaw、mode（cut/no_cut）、status、输入与权重的 path/sha256、re0_git 版本、fdi_ids、teeth（每颗牙的 stl_path/glb_path）、warnings，以及 detected（jaw、jaw_confidence、jaw_probabilities、jaw_source、mode_source 等）。"
+    },
+    {
+      "id": "V314",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "请问，manifest.json 里都能看到什么信息？",
+      "assistant": "包括 schema_version、sample_id、jaw、mode（cut/no_cut）、status、输入与权重的 path/sha256、re0_git 版本、fdi_ids、teeth（每颗牙的 stl_path/glb_path）、warnings，以及 detected（jaw、jaw_confidence、jaw_probabilities、jaw_source、mode_source 等）。"
+    },
+    {
+      "id": "V315",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "manifest.json 里都能看到什么信息？要准确一点。",
+      "assistant": "包括 schema_version、sample_id、jaw、mode（cut/no_cut）、status、输入与权重的 path/sha256、re0_git 版本、fdi_ids、teeth（每颗牙的 stl_path/glb_path）、warnings，以及 detected（jaw、jaw_confidence、jaw_probabilities、jaw_source、mode_source 等）。"
+    },
+    {
+      "id": "V316",
+      "cat": "fact",
+      "source": "docs/project_kb/03_outputs.md",
+      "user": "我想了解一下，manifest.json 里都能看到什么信息？",
+      "assistant": "包括 schema_version、sample_id、jaw、mode（cut/no_cut）、status、输入与权重的 path/sha256、re0_git 版本、fdi_ids、teeth（每颗牙的 stl_path/glb_path）、warnings，以及 detected（jaw、jaw_confidence、jaw_probabilities、jaw_source、mode_source 等）。"
+    }
+  ],
+  "note": "v3 = v2 的 77 条 + 事实/边界类每条 3 个确定性问法变体。变体教问法无关性；金标答案不变，来源可追溯。"
+}
