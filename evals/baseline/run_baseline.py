@@ -112,12 +112,22 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true", help="每部分只跑 1 题")
     parser.add_argument("--out", default=str(RESULT_PATH))
+    parser.add_argument("--adapter", default=None,
+                        help="可选 PEFT adapter 目录；传入即为配置 B 评测")
+    parser.add_argument("--tag", default="A-bare-4B",
+                        help="结果文件中的配置标签")
     args = parser.parse_args()
 
     testset = json.loads(TESTSET.read_text(encoding="utf-8"))
     model_path = resolve_model_path()
     print(f"[baseline] model = {model_path}")
     client = Qwen2VLClient(model_path=model_path)
+    if args.adapter:
+        from peft import PeftModel
+        client.model = PeftModel.from_pretrained(
+            client.model, args.adapter)
+        client.model.eval()
+        print(f"[baseline] adapter = {args.adapter}")
     print(f"[baseline] info  = {client.info}")
 
     tools_block = _load_tools_block(testset)
@@ -171,8 +181,8 @@ def main() -> None:
 
     result = {
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "config": "A（裸 4B：Qwen3-VL-4B-Instruct + NF4，零微调/零增强，贪心解码）",
-        "model_path": str(model_path),
+        "config": args.tag,
+        "adapter": args.adapter,
         "model_info": client.info,
         "testset": str(TESTSET),
         "summary": summary,
