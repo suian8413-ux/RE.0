@@ -1,0 +1,205 @@
+{
+  "created_at": "2026-11-05 00:29:40",
+  "index_docs": 421,
+  "elapsed_s": 0.0,
+  "summary": {
+    "file_locate": {
+      "n": 5,
+      "score": 0.8
+    },
+    "facts": {
+      "n": 5,
+      "score": 1.0
+    },
+    "map": {
+      "n": 5,
+      "score": 1.0
+    },
+    "overall": {
+      "n": 15,
+      "score": 0.9333
+    }
+  },
+  "detail": [
+    {
+      "id": "R01",
+      "cat": "file_locate",
+      "q": "推理主链路 predict_single 定义在哪个文件？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/project_kb/01_architecture.md",
+        "docs/agent/project_map/directory_structure.md",
+        "docs/agent/project_map/test_and_metrics.md"
+      ]
+    },
+    {
+      "id": "R02",
+      "cat": "file_locate",
+      "q": "11 个 Agent 工具的注册表代码在哪？",
+      "score": 0.0,
+      "rank": null,
+      "hit": [
+        "docs/project_kb/06_faq.md",
+        "src/agent/tools/project_tools.py",
+        "docs/agent/project_map/directory_structure.md"
+      ]
+    },
+    {
+      "id": "R03",
+      "cat": "file_locate",
+      "q": "生产链路脚本 agent_pipeline.py 是干什么的？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/agent/project_map/directory_structure.md",
+        "docs/agent/project_map/directory_structure.md",
+        "docs/agent/project_map/api_and_tools.md"
+      ]
+    },
+    {
+      "id": "R04",
+      "cat": "file_locate",
+      "q": "MCP 服务的受限执行工具有哪些？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/agent/project_map/api_and_tools.md",
+        "docs/project_kb/06_faq.md",
+        "src/agent/mcp_server/server.py"
+      ]
+    },
+    {
+      "id": "R05",
+      "cat": "file_locate",
+      "q": "UNet3D 模型定义在哪个文件？",
+      "score": 1.0,
+      "rank": 3,
+      "hit": [
+        "src/preprocess/batch_preprocess.py",
+        "docs/agent/project_map/test_and_metrics.md",
+        "docs/agent/project_map/directory_structure.md"
+      ]
+    },
+    {
+      "id": "R06",
+      "cat": "facts",
+      "q": "分割模型的输入张量形状和通道是什么？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/project_kb/01_architecture.md",
+        "docs/agent/project_map/architecture.md",
+        "README.md"
+      ]
+    },
+    {
+      "id": "R07",
+      "cat": "facts",
+      "q": "智齿 18 28 38 48 能分割吗？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/project_kb/04_fdi.md",
+        "docs/project_kb/05_limitations.md",
+        "docs/project_kb/06_faq.md"
+      ]
+    },
+    {
+      "id": "R08",
+      "cat": "facts",
+      "q": "上颌网格归一化后牙冠朝哪个方向？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/project_kb/02_pipeline.md",
+        "docs/agent/project_map/data_pipeline.md",
+        "docs/project_kb/07_changelog.md"
+      ]
+    },
+    {
+      "id": "R09",
+      "cat": "facts",
+      "q": "RAG 文档检索用的是什么算法？",
+      "score": 1.0,
+      "rank": 4,
+      "hit": [
+        "docs/project_kb/07_changelog.md",
+        "src/agent/rag/__init__.py",
+        "src/agent/rag/retriever.py"
+      ]
+    },
+    {
+      "id": "R10",
+      "cat": "facts",
+      "q": "当前上下颌分类器的准确率是多少？以哪个文件为准？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/agent/project_map/model_registry.md",
+        "src/agent/mcp_server/server.py",
+        "docs/project_kb/01_architecture.md"
+      ]
+    },
+    {
+      "id": "R11",
+      "cat": "map",
+      "q": "工具权限分为哪几级？删除操作能执行吗？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/project_kb/01_architecture.md",
+        "docs/agent/project_map/permissions.md",
+        "docs/training/data_spec.md"
+      ]
+    },
+    {
+      "id": "R12",
+      "cat": "map",
+      "q": "项目的任务历史记录系统现在有吗？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/agent/project_map/task_lifecycle.md",
+        "docs/agent/project_map/known_issues.md",
+        "docs/project_kb/07_changelog.md"
+      ]
+    },
+    {
+      "id": "R13",
+      "cat": "map",
+      "q": "项目已知哪些没修复的问题？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/agent/project_map/known_issues.md",
+        "docs/training/data_spec.md",
+        "docs/agent/project_map/known_issues.md"
+      ]
+    },
+    {
+      "id": "R14",
+      "cat": "map",
+      "q": "程序化质检目前覆盖了哪些类别？",
+      "score": 1.0,
+      "rank": 3,
+      "hit": [
+        "docs/agent/project_map/permissions.md",
+        "docs/agent/project_map/project_overview.md",
+        "docs/agent/project_map/quality_control.md"
+      ]
+    },
+    {
+      "id": "R15",
+      "cat": "map",
+      "q": "助手能力评测的测试集在哪？最佳成绩多少？",
+      "score": 1.0,
+      "rank": 1,
+      "hit": [
+        "docs/agent/project_map/test_and_metrics.md",
+        "docs/agent/project_map/project_overview.md",
+        "docs/training/data_spec.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "version": "V3.0-stage2-1.0",
+  "created_at": "2026-11-05",
+  "purpose": "阶段二检索能力测试集：直接评测检索层召回（不走 VLM）。评分：search_expanded top5 中命中任一 gold_paths 得 1，否则 0。",
+  "items": [
+    {"id": "R01", "cat": "file_locate", "q": "推理主链路 predict_single 定义在哪个文件？", "gold_paths": ["docs/agent/project_map/directory_structure.md", "docs/agent/project_map/architecture.md", "docs/project_kb/01_architecture.md"]},
+    {"id": "R02", "cat": "file_locate", "q": "11 个 Agent 工具的注册表代码在哪？", "gold_paths": ["docs/agent/project_map/api_and_tools.md", "docs/project_kb/01_architecture.md"]},
+    {"id": "R03", "cat": "file_locate", "q": "生产链路脚本 agent_pipeline.py 是干什么的？", "gold_paths": ["docs/agent/project_map/directory_structure.md", "docs/agent/project_map/api_and_tools.md", "docs/agent/deployment.md"]},
+    {"id": "R04", "cat": "file_locate", "q": "MCP 服务的受限执行工具有哪些？", "gold_paths": ["docs/agent/project_map/api_and_tools.md", "docs/agent/deployment.md"]},
+    {"id": "R05", "cat": "file_locate", "q": "UNet3D 模型定义在哪个文件？", "gold_paths": ["docs/project_kb/01_architecture.md", "docs/agent/project_map/architecture.md", "docs/agent/project_map/directory_structure.md"]},
+    {"id": "R06", "cat": "facts", "q": "分割模型的输入张量形状和通道是什么？", "gold_paths": ["docs/project_kb/01_architecture.md", "docs/agent/project_map/architecture.md", "docs/agent/project_map/data_pipeline.md"]},
+    {"id": "R07", "cat": "facts", "q": "智齿 18 28 38 48 能分割吗？", "gold_paths": ["docs/project_kb/04_fdi.md", "docs/project_kb/05_limitations.md", "docs/agent/project_map/segmentation_workflow.md"]},
+    {"id": "R08", "cat": "facts", "q": "上颌网格归一化后牙冠朝哪个方向？", "gold_paths": ["docs/project_kb/02_pipeline.md", "docs/agent/project_map/data_pipeline.md"]},
+    {"id": "R09", "cat": "facts", "q": "RAG 文档检索用的是什么算法？", "gold_paths": ["docs/agent/project_map/api_and_tools.md"]},
+    {"id": "R10", "cat": "facts", "q": "当前上下颌分类器的准确率是多少？以哪个文件为准？", "gold_paths": ["docs/agent/project_map/model_registry.md"]},
+    {"id": "R11", "cat": "map", "q": "工具权限分为哪几级？删除操作能执行吗？", "gold_paths": ["docs/agent/project_map/permissions.md", "docs/project_kb/01_architecture.md"]},
+    {"id": "R12", "cat": "map", "q": "项目的任务历史记录系统现在有吗？", "gold_paths": ["docs/agent/project_map/task_lifecycle.md"]},
+    {"id": "R13", "cat": "map", "q": "项目已知哪些没修复的问题？", "gold_paths": ["docs/agent/project_map/known_issues.md"]},
+    {"id": "R14", "cat": "map", "q": "程序化质检目前覆盖了哪些类别？", "gold_paths": ["docs/agent/project_map/quality_control.md"]},
+    {"id": "R15", "cat": "map", "q": "助手能力评测的测试集在哪？最佳成绩多少？", "gold_paths": ["docs/agent/project_map/test_and_metrics.md", "docs/agent/project_map/project_overview.md"]}
+  ]
+}

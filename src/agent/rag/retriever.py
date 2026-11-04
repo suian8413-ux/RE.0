@@ -85,6 +85,8 @@ class RagRetriever:
         ("分割", "UNet 推理"),
         ("朝向", "镜像 z 轴"),
         ("标注", "annotation JSON"),
+        ("注册表", "ToolRegistry 工具注册 project_tools"),
+        ("算法", "BM25 检索"),
     ]
 
     def search_expanded(self, query: str, top_k: int = 5,

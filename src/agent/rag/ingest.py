@@ -113,7 +113,11 @@ def iter_source_files(root_dir: str | Path):
         for path in sorted(docs_dir.rglob("*.md")):
             # docs/notes 是开发日志、docs/agent 是阶段/审计过程文档：
             # 两者都不进用户问答知识库，避免把历史缺陷描述当成当前事实。
-            if "notes" in path.parts or "agent" in path.parts:
+            # 豁免 docs/agent/project_map/：V3.0 项目知识地图（权威事实，
+            # 与 project_kb 同级可信，见 V3.0 阶段二）。
+            if "notes" in path.parts:
+                continue
+            if "agent" in path.parts and "project_map" not in path.parts:
                 continue
             yield path, "markdown"
     src_dir = root / "src"
