@@ -93,11 +93,18 @@ class AssistantPipeline:
 
     # ── 主入口 ───────────────────────────────────────────
 
-    def answer(self, query: str) -> dict:
+    def answer(self, query: str, confirm: bool = False) -> dict:
         t0 = time.time()
-        result = self.router.route(query)
+        result = self.router.route(query, confirm=confirm)
+        fb = result.fallback or {}
         out: dict = {"query": query, "status": result.status,
-                     "steps": result.steps, "evidence": result.evidence}
+                     "steps": result.steps, "evidence": result.evidence,
+                     "plan": fb.get("plan"),
+                     "permission_explanation": fb.get(
+                         "permission_explanation"),
+                     "visual_boundary": fb.get("visual_boundary"),
+                     "tool_results": fb.get("tool_results"),
+                     "sample_id": fb.get("sample_id")}
 
         if result.status == "ambiguous":
             out["needs_clarification"] = True

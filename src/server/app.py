@@ -53,6 +53,19 @@ _models = {}
 # Agent 聊天会话（2026-10-23）：每个浏览器 session 一个 ChatAgent。
 _chat_agents = {}
 _chat_lock = threading.Lock()
+
+# V4.1：专业助手管道（AgentRouter + RAG + 4B）单例
+_v3_pipeline_lock = threading.Lock()
+_v3_pipeline = None
+
+
+def _get_v3_pipeline():
+    global _v3_pipeline
+    if _v3_pipeline is None:
+        sys.path.insert(0, str(_PROJECT_ROOT))
+        from scripts.agent_pipeline import AssistantPipeline
+        _v3_pipeline = AssistantPipeline(enable_vlm=True)
+    return _v3_pipeline
 _chat_toolbox = None
 _chat_vlm_router = None
 _chat_vlm_failed = False
@@ -263,6 +276,55 @@ def agent_chat():
         import traceback
         traceback.print_exc()
         return jsonify({"code": 1, "msg": f"Agent 失败: {exc}"}), 500
+
+
+@app.route("/agent/v3/chat", methods=["POST"])
+def agent_v3_chat():
+    """V4.1：专业助手管道端点（AgentRouter：权限/视觉/计划/QC/任务记录）。
+
+    body: {message, confirm?, enable_vlm?}
+    返回结构化 status/plan/steps/evidence，前端据此渲染状态徽章与计划步骤。
+    """
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message", "")).strip()
+    confirm = bool(data.get("confirm", False))
+    if not message:
+        return jsonify({"code": 1, "msg": "message 不能为空"}), 400
+    try:
+        with _v3_pipeline_lock:
+            pipeline = _get_v3_pipeline()
+            out = pipeline.answer(message, confirm=confirm)
+        return jsonify({"code": 0, **out})
+    except Exception as exc:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        return jsonify({"code": 1, "msg": f"V3 管道失败: {exc}"}), 500
+
+
+@app.route("/api/qc/<sample_id>")
+def api_qc(sample_id: str):
+    """V4.1：QC 四态报告（真实 qc.py 结果，前端不得二次加工状态）。"""
+    from src.agent.qc import run_full_qc
+    try:
+        return jsonify({"code": 0,
+                        **run_full_qc(sample_id, _PROJECT_ROOT)})
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"code": 1, "msg": f"QC 失败: {exc}"}), 500
+
+
+@app.route("/api/tasks")
+def api_tasks():
+    """V4.1：真实任务记录查询（tasks.jsonl，无记录时如实返回空）。"""
+    from src.agent.taskstore import query_tasks
+    status = request.args.get("status") or None
+    sample_id = request.args.get("sample_id") or None
+    try:
+        limit = min(50, max(1, int(request.args.get("limit", 10))))
+    except ValueError:
+        limit = 10
+    return jsonify({"code": 0,
+                    **query_tasks(_PROJECT_ROOT, status=status,
+                                  sample_id=sample_id, limit=limit)})
 
 
 @app.route("/agent/vlm/status")

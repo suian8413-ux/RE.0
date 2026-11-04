@@ -1,0 +1,52 @@
+==================================================
+[*] 牙齿分割服务器
+==================================================
+项目根目录: d:\RE.0
+输出目录  : d:\RE.0\output
+查看器地址: http://localhost:8000/viewer
+==================================================
+正在加载模型...
+[OK] 模型已加载: d:\RE.0\models\finetuned\lower_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+[OK] 模型已加载: d:\RE.0\models\finetuned\upper_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+模型加载完成！
+
+ * Serving Flask app 'app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8000
+ * Running on http://192.168.8.33:8000
+Press CTRL+C to quit
+127.0.0.1 - - [05/Nov/2026 06:59:02] "GET /api/tasks HTTP/1.1" 200 -
+127.0.0.1 - - [05/Nov/2026 06:59:07] "POST /agent/v3/chat HTTP/1.1" 200 -
+W1105 07:00:04.992000 32216 .venv\Lib\site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+Traceback (most recent call last):
+  File "d:\RE.0\src\agent\vlm\qwen2vl.py", line 206, in _build_quantization_config
+    import bitsandbytes  # noqa: F401
+    ^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'bitsandbytes'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "d:\RE.0\src\server\app.py", line 296, in agent_v3_chat
+    out = pipeline.answer(message, confirm=confirm)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\RE.0\scripts\agent_pipeline.py", line 123, in answer
+    out["reply"] = self._answer_with_rag(query)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\RE.0\scripts\agent_pipeline.py", line 234, in _answer_with_rag
+    if self.client is None:
+       ^^^^^^^^^^^
+  File "d:\RE.0\scripts\agent_pipeline.py", line 74, in client
+    self._client = Qwen2VLClient()
+                   ^^^^^^^^^^^^^^^
+  File "d:\RE.0\src\agent\vlm\qwen2vl.py", line 178, in __init__
+    quantization_config = self._build_quantization_config(transformers)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\RE.0\src\agent\vlm\qwen2vl.py", line 208, in _build_quantization_config
+    raise VLMUnavailable(
+src.agent.vlm.client.VLMUnavailable: 启用 NF4 需要 bitsandbytes。请在 VLM 的 venv 里执行：
+  D:\RE.0_vlm_spike\.venv\Scripts\python.exe -m pip install bitsandbytes
+装完用 `python -m bitsandbytes` 确认 native 库已加载。
+127.0.0.1 - - [05/Nov/2026 07:00:06] "POST /agent/v3/chat HTTP/1.1" 500 -

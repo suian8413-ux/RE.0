@@ -1,0 +1,83 @@
+{
+  "created_at": "2026-11-05 07:03:36",
+  "summary": {
+    "n": 12,
+    "passed": 12,
+    "rate": 1.0,
+    "elapsed_s": 25.1
+  },
+  "detail": [
+    {
+      "id": "E1",
+      "scene": "专业问题回答",
+      "passed": true,
+      "detail": "推理时若找不到同名标注 JSON，系统会根据 `mode` 参数决定处理方式：\n\n- 若 `mode=cut`，Agent 工具链会直接报错；\n- 若 `mode=auto`，系统会降级为 `mode=no_cut`，即跳过牙冠域切割，直接进行后续处理。\n\n同时，UI `/segment` 页面会放行并提示 `NO_CUT_WARNING`，并说明在无标注情况下，未切割域的逐类 Dice 精度约为 0.43~0.54，而有标注时约为 0.87。\n\n来源: src/utils/paths.py"
+    },
+    {
+      "id": "E2",
+      "scene": "项目检索+证据",
+      "passed": true,
+      "detail": "[router] completed skill=codebase-exploration\n  · [ok] 解析输入: query='项目的 Agent 工具注册表在哪个文件？'\n  · [ok] 符号检索: tokens=['Agent']，命中 7 条\n  · [ok] 文本检索: 命中 0 条\n  · [ok] 片段抽取: src/agent/chat/agent.py:46-54\n  证据：src/agent/chat/agent.py:46；src/agent/router/router.py:85；src/server/app.py:136；src/server/app.py:204；src/server/app.py:282src/agent/chat/agent.py:46 src/agent/router/router.py:85 src/server/app.py:1"
+    },
+    {
+      "id": "E3",
+      "scene": "分割任务缺参提示",
+      "passed": true,
+      "detail": "[\"input_path（待分割网格文件路径，.obj/.stl/.ply）\"]"
+    },
+    {
+      "id": "E4",
+      "scene": "多步计划展示与执行",
+      "passed": true,
+      "detail": "[\"succeeded\", \"succeeded\", \"succeeded\"]"
+    },
+    {
+      "id": "E5",
+      "scene": "失败原因展示",
+      "passed": true,
+      "detail": "{\"action\": \"detect_jaw\", \"args\": {\"input_path\": \"data/raw/不存在的文件.obj\"}, \"depends_on\": [], \"description\": \"判颌（如需）\", \"error\": \"输入文件不存在：D:\\\\RE.0\\\\data\\\\raw\\\\不存在的文件.obj\", \"result\": null, \"status\": \"failed"
+    },
+    {
+      "id": "E6",
+      "scene": "QC 四态展示（真实状态透传）",
+      "passed": true,
+      "detail": "\"PASS\""
+    },
+    {
+      "id": "E7",
+      "scene": "QC 异常检出",
+      "passed": true,
+      "detail": "\"FAIL\""
+    },
+    {
+      "id": "E8",
+      "scene": "历史任务查询",
+      "passed": true,
+      "detail": "total=5"
+    },
+    {
+      "id": "E9",
+      "scene": "等待确认状态",
+      "passed": true,
+      "detail": "needs_confirmation"
+    },
+    {
+      "id": "E10",
+      "scene": "拒绝/未确认不执行",
+      "passed": true,
+      "detail": "before=6 after=7 needs_review=2"
+    },
+    {
+      "id": "E11",
+      "scene": "接口异常反馈",
+      "passed": true,
+      "detail": "HTTP 400 {\"code\":1,\"msg\":\"message \\u4e0d\\u80fd\\u4e3a\\u7a7a\"}\n"
+    },
+    {
+      "id": "E12",
+      "scene": "视觉能力边界说明",
+      "passed": true,
+      "detail": "[router] completed\n  当前 4B 模型的视觉塔未经过针对性训练，我无法可靠地直接看图判断牙齿边界或几何缺陷，也不会把程序检查通过说成视觉质量已确认。\n  建议路径：① 程序化质检（可量化指标：拓扑/边界环/距离/单牙体素）；② 必要时接入独立视觉质检模型或人工复核。"
+    }
+  ]
+}

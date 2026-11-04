@@ -1340,10 +1340,12 @@ body {
         <div class="chat-mode-switch">
           <button id="chatRuleBtn" class="active" onclick="setChatAgentMode('rule')">规则版</button>
           <button id="chatVlmBtn" onclick="setChatAgentMode('vlm')">模型版</button>
+          <button id="chatRouterBtn" onclick="setChatAgentMode('router')">专业版</button>
         </div>
       </div>
       <div class="chat-messages" id="chatMessagesRule"></div>
       <div class="chat-messages" id="chatMessagesVlm" style="display:none"></div>
+      <div class="chat-messages" id="chatMessagesRouter" style="display:none"></div>
       <div class="chat-file-chip" id="chatFileChip">
         <span id="chatFileChipName"></span>
         <button onclick="clearChatFile()" title="移除附件">✕</button>
@@ -1501,6 +1503,46 @@ body {
       </div>
       <div class="collapsible-body" id="samplesBody" style="max-height:200px;">
         <div id="samplesList" style="margin-top:8px;">
+        </div>
+      </div>
+    </div>
+
+    <!-- V4.1：QC 质检报告（折叠） -->
+    <div class="sidebar-section">
+      <div class="collapsible-header" onclick="toggleCollapse('qcBody')">
+        <div class="section-label" style="margin-bottom:0;">🧪 质检报告（QC）</div>
+        <span class="collapse-icon" id="qcBodyIcon">▶</span>
+      </div>
+      <div class="collapsible-body collapsed" id="qcBody">
+        <div style="margin-top:8px;display:flex;gap:6px;">
+          <input id="qcSampleInput" placeholder="病例 ID，如 00OMSZGW"
+                 style="flex:1;padding:4px 8px;border:1px solid #ccc;border-radius:6px;font-size:12px;">
+          <button class="mode-btn" onclick="loadQcReport()">查询</button>
+        </div>
+        <div id="qcResultBox" style="margin-top:8px;font-size:12px;line-height:1.5;">
+          输入病例 ID 查询四态质检报告（PASS/WARNING/FAIL/NOT_EVALUATED）。
+        </div>
+      </div>
+    </div>
+
+    <!-- V4.1：历史任务（折叠） -->
+    <div class="sidebar-section">
+      <div class="collapsible-header" onclick="toggleCollapse('tasksBody')">
+        <div class="section-label" style="margin-bottom:0;">🗂 历史任务</div>
+        <span class="collapse-icon" id="tasksBodyIcon">▶</span>
+      </div>
+      <div class="collapsible-body collapsed" id="tasksBody">
+        <div style="margin-top:8px;display:flex;gap:6px;align-items:center;">
+          <select id="tasksStatusFilter" style="flex:1;padding:4px;font-size:12px;border-radius:6px;">
+            <option value="">全部状态</option>
+            <option value="succeeded">成功</option>
+            <option value="failed">失败</option>
+            <option value="needs_review">待复核</option>
+          </select>
+          <button class="mode-btn" onclick="loadTaskHistory()">刷新</button>
+        </div>
+        <div id="tasksListBox" style="margin-top:8px;font-size:12px;line-height:1.5;">
+          尚未加载。
         </div>
       </div>
     </div>
@@ -2091,8 +2133,9 @@ if (legacyChatSession) {
 const pendingChatFiles = { rule: null, vlm: null };
 
 function chatBox(mode = chatAgentMode) {
-  return document.getElementById(
-    mode === 'vlm' ? 'chatMessagesVlm' : 'chatMessagesRule');
+  if (mode === 'vlm') return document.getElementById('chatMessagesVlm');
+  if (mode === 'router') return document.getElementById('chatMessagesRouter');
+  return document.getElementById('chatMessagesRule');
 }
 
 function ensureChatSessionId(mode = chatAgentMode) {
@@ -2117,7 +2160,12 @@ function appendChatMessage(role, text, options = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'chat-msg ' + role;
   if (options.typing) wrap.classList.add('typing');
-  wrap.textContent = text || '';
+  if (options.html) {
+    // V4.1：专业版富文本渲染（仅管道返回内容，无用户输入拼接）
+    wrap.innerHTML = text || '';
+  } else {
+    wrap.textContent = text || '';
+  }
   if (options.images && options.images.length) {
     options.images.forEach((item) => {
       if (!item || !item.url) return;
@@ -2176,19 +2224,23 @@ function addChatWelcome(mode = chatAgentMode) {
 }
 
 function setChatAgentMode(mode, options = {}) {
-  mode = mode === 'vlm' ? 'vlm' : 'rule';
+  mode = (mode === 'vlm' || mode === 'router') ? mode : 'rule';
   chatAgentMode = mode;
   sessionStorage.setItem('re0_chat_agent_mode', mode);
   const ruleBtn = document.getElementById('chatRuleBtn');
   const vlmBtn = document.getElementById('chatVlmBtn');
+  const routerBtn = document.getElementById('chatRouterBtn');
   if (ruleBtn) ruleBtn.classList.toggle('active', mode === 'rule');
   if (vlmBtn) vlmBtn.classList.toggle('active', mode === 'vlm');
+  if (routerBtn) routerBtn.classList.toggle('active', mode === 'router');
 
-  // 两个版本各用一个消息容器：切换时只显示当前版本的历史。
+  // 三个版本各用一个消息容器：切换时只显示当前版本的历史。
   const ruleBox = chatBox('rule');
   const vlmBox = chatBox('vlm');
+  const routerBox = chatBox('router');
   if (ruleBox) ruleBox.style.display = mode === 'rule' ? 'flex' : 'none';
   if (vlmBox) vlmBox.style.display = mode === 'vlm' ? 'flex' : 'none';
+  if (routerBox) routerBox.style.display = mode === 'router' ? 'flex' : 'none';
 
   const box = chatBox(mode);
   if (box && !box.children.length) addChatWelcome(mode);
@@ -2248,6 +2300,167 @@ async function ensureServerForChat() {
   return serverConnected && !!serverBase;
 }
 
+/* ═══════════ V4.1：专业版（V3.0 管道）渲染与面板 ═══════════ */
+
+const ROUTER_STATUS_BADGE = {
+  completed: { label: '✅ 已完成', color: '#2e7d32' },
+  needs_confirmation: { label: '⏸ 等待确认', color: '#b26a00' },
+  blocked: { label: '⛔ 已拦截/需补充', color: '#c62828' },
+  failed: { label: '❌ 失败', color: '#c62828' },
+  retrieved: { label: '🔍 已检索回答', color: '#1565c0' },
+  ambiguous: { label: '❓ 需要澄清', color: '#6a1b9a' },
+};
+const STEP_STATUS_ICON = {
+  succeeded: '✅', failed: '❌', skipped: '↷',
+  needs_confirmation: '⏸', running: '🔄', pending: '·',
+};
+const QC_STATUS_COLOR = {
+  PASS: '#2e7d32', WARNING: '#b26a00', FAIL: '#c62828',
+  NOT_EVALUATED: '#757575',
+};
+
+let lastRouterQuery = '';
+
+function routerStatusBadge(status) {
+  const b = ROUTER_STATUS_BADGE[status] || { label: status, color: '#555' };
+  return `<span style="color:${b.color};font-weight:600;">${b.label}</span>`;
+}
+
+function renderPlanSteps(plan) {
+  const rows = (plan.steps || []).map((s) => {
+    const icon = STEP_STATUS_ICON[s.status] || '·';
+    const err = s.error ? ` — <span style="color:#c62828;">${s.error}</span>`
+      : '';
+    return `<div style="margin:2px 0;">${icon} <b>${s.step_id}</b> `
+      + `${s.action}：${s.description || ''}${err}</div>`;
+  }).join('');
+  return `<div style="border:1px solid #ddd;border-radius:8px;"
+    style2="padding:6px 8px;margin:6px 0;background:#fafafa;">
+    <div style="font-weight:600;">任务目标：${plan.goal}</div>${rows}
+    <div style="margin-top:4px;">计划状态：${plan.status}
+    （已落盘 output/agent/plans/）</div></div>`;
+}
+
+function appendRouterReply(data, originalQuery) {
+  lastRouterQuery = originalQuery || data.query || '';
+  const badge = routerStatusBadge(data.status);
+  let html = `<div>${badge}</div>`;
+  const perm = data.permission_explanation;
+  if (perm) {
+    html += `<div style="margin-top:6px;"><b>拒绝：</b>${perm.refuse}</div>`
+      + `<div><b>影响：</b>${perm.impact}</div>`
+      + `<div><b>权限范围内我能做的：</b>${perm.alternatives}</div>`;
+  }
+  const visual = data.visual_boundary;
+  if (visual) {
+    html += `<div style="margin-top:6px;">${visual.declaration}</div>`
+      + `<div>${visual.suggestion}</div>`;
+    if (visual.extra) html += `<div>${visual.extra}</div>`;
+  }
+  if (data.plan) {
+    html += renderPlanSteps(data.plan);
+    if (data.plan.missing_inputs && data.plan.missing_inputs.length) {
+      html += `<div style="color:#c62828;">缺少输入：`
+        + `${data.plan.missing_inputs.join('；')}。`
+        + `请补充后重试，我不会在缺参时虚构执行。</div>`;
+    }
+    if (data.plan.status === 'needs_confirmation') {
+      html += `<div style="margin-top:6px;display:flex;gap:8px;">
+        <button class="mode-btn" onclick="sendChatText(lastRouterQuery,
+          '确认执行', {mode:'router', confirm:true})">✅ 确认执行</button>
+        <button class="mode-btn" onclick="appendRouterLocalCancelled()">
+          ✕ 取消</button></div>`;
+    }
+  } else if (data.reply) {
+    html += `<div style="margin-top:6px;white-space:pre-wrap;">`
+      + `${data.reply}</div>`;
+  }
+  if (data.evidence && data.evidence.length && !data.plan) {
+    html += `<div style="margin-top:4px;color:#555;">证据：`
+      + `${data.evidence.slice(0, 5).join('；')}</div>`;
+  }
+  appendChatMessage('assistant', html, { mode: 'router', html: true });
+}
+
+function appendRouterLocalCancelled() {
+  appendChatMessage('assistant',
+    '⏹ 已取消：该任务不会执行（等待确认的步骤保持未执行状态）。',
+    { mode: 'router' });
+}
+
+async function loadQcReport() {
+  const input = document.getElementById('qcSampleInput');
+  const box = document.getElementById('qcResultBox');
+  const sid = (input.value || '').trim();
+  if (!sid) { box.innerHTML = '请先输入病例 ID。'; return; }
+  box.innerHTML = '⏳ 正在质检…';
+  try {
+    const resp = await fetch(serverBase + '/api/qc/'
+      + encodeURIComponent(sid));
+    const data = await resp.json();
+    if (!resp.ok || data.code !== 0) {
+      throw new Error(data.msg || ('HTTP ' + resp.status));
+    }
+    const color = QC_STATUS_COLOR[data.overall] || '#555';
+    let html = `<div style="font-weight:600;">整体：`
+      + `<span style="color:${color};">${data.overall}</span></div>`;
+    (data.reports || []).forEach((rep) => {
+      html += `<div style="margin-top:6px;font-weight:600;">`
+        + `${rep.qc_type} 质检</div>`;
+      (rep.checks || []).forEach((c) => {
+        const cc = QC_STATUS_COLOR[c.status] || '#555';
+        html += `<div>· <span style="color:${cc};">${c.status}</span> `
+          + `${c.name}：${c.detail || ''}</div>`;
+      });
+    });
+    html += `<div style="margin-top:6px;color:#757575;">${data.note}</div>`;
+    box.innerHTML = html;
+  } catch (err) {
+    box.innerHTML = `<span style="color:#c62828;">查询失败：`
+      + `${err.message}</span>`;
+  }
+}
+
+async function loadTaskHistory() {
+  const box = document.getElementById('tasksListBox');
+  const status = document.getElementById('tasksStatusFilter').value;
+  box.innerHTML = '⏳ 加载中…';
+  try {
+    const resp = await fetch(serverBase + '/api/tasks?limit=20'
+      + (status ? '&status=' + encodeURIComponent(status) : ''));
+    const data = await resp.json();
+    if (!resp.ok || data.code !== 0) {
+      throw new Error(data.msg || ('HTTP ' + resp.status));
+    }
+    if (!data.tasks || !data.tasks.length) {
+      box.innerHTML = '暂无任务记录（只有执行类任务会入库，'
+        + '纯查询不产生记录）。';
+      return;
+    }
+    const rows = data.tasks.slice().reverse().map((t) => {
+      const sc = QC_STATUS_COLOR[t.status === 'succeeded'
+        ? 'PASS' : (t.status === 'failed' ? 'FAIL' : 'WARNING')];
+      return `<div style="border-top:1px solid #eee;padding:4px 0;"
+        onclick="toggleCollapse('taskDetail_${t.task_id}')"
+        style="cursor:pointer;">
+        <div><span style="color:${sc};font-weight:600;">${t.status}</span>
+        ${t.task_id} <span style="color:#888;">${t.task_type}
+        ${t.recorded_at || ''}</span></div>
+        <div id="taskDetail_${t.task_id}" style="display:none;color:#555;">
+        目标：${t.goal || ''}<br>步骤：
+        ${(t.steps || []).map((s) => `${s.step_id}:${s.action}:${s.status}`)
+          .join('，')}${t.error_message
+          ? '<br>错误：' + t.error_message : ''}</div></div>`;
+    }).join('');
+    box.innerHTML = rows;
+  } catch (err) {
+    box.innerHTML = `<span style="color:#c62828;">加载失败：`
+      + `${err.message}</span>`;
+  }
+}
+
+/* ═══════════ 聊天 ═══════════ */
+
 async function sendChatText(text, displayText = null, options = {}) {
   if (chatBusy) return;
   const requestMode = options.mode || chatAgentMode;
@@ -2274,6 +2487,31 @@ async function sendChatText(text, displayText = null, options = {}) {
   try {
     const ok = await ensureServerForChat();
     if (!ok) throw new Error('服务器未连接');
+
+    // V4.1：专业版模式走 V3.0 管道（/agent/v3/chat）
+    if (requestMode === 'router') {
+      const resp = await fetch(serverBase + '/agent/v3/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: value,
+          confirm: options.confirm === true,
+        }),
+      });
+      const data = await resp.json();
+      if (typing) typing.remove();
+      if (!resp.ok || data.code !== 0) {
+        throw new Error(data.msg || ('HTTP ' + resp.status));
+      }
+      appendRouterReply(data, value);
+      if (data.plan && data.plan.steps && data.plan.steps.some(
+              (s) => s.action === 'run_segmentation'
+                || s.action === 'render_sample')) {
+        loadSamples();
+      }
+      return;
+    }
+
     const requestSessionId = ensureChatSessionId(requestMode);
 
     let fetchOptions;

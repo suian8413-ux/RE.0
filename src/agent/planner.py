@@ -156,8 +156,13 @@ def build_plan(query: str, root_dir: str | Path) -> TaskPlan | None:
 
 
 def execute_plan(plan: TaskPlan, registry: Any,
-                 confirm_callback: Callable | None = None) -> TaskPlan:
-    """逐步执行计划；失败即停并标记依赖步 skipped。"""
+                 confirm_callback: Callable | None = None,
+                 confirm: bool = False) -> TaskPlan:
+    """逐步执行计划；失败即停并标记后续步 skipped。
+
+    confirm=False 时 SAFE_ACTION 步骤返回 needs_confirmation（不执行）；
+    confirm=True 时直接放行（确认由调用方完成，如前端确认按钮/CLI 交互）。
+    """
     plan.status = "running"
     outputs: dict[str, Any] = {}
     aborted = False
@@ -178,7 +183,10 @@ def execute_plan(plan: TaskPlan, registry: Any,
         step.status = "running"
         try:
             args = dict(step.args)
-            tr = registry.call(step.action, args)
+            step_confirm = confirm
+            if not step_confirm and confirm_callback is not None:
+                step_confirm = bool(confirm_callback(step.action, args))
+            tr = registry.call(step.action, args, confirm=step_confirm)
             if tr.ok:
                 step.status = "succeeded"
                 step.result = tr.data
