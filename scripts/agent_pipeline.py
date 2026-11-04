@@ -122,8 +122,34 @@ class AssistantPipeline:
 
     def _format_skill(self, result) -> str:
         lines = [result.summary()]
+        fb = result.fallback or {}
+        perm = fb.get("permission_explanation")
+        if perm:
+            lines.append(f"  拒绝：{perm['refuse']}")
+            lines.append(f"  影响：{perm['impact']}")
+            lines.append(f"  权限范围内我能做的：{perm['alternatives']}")
+            return "\n".join(lines)
+        visual = fb.get("visual_boundary")
+        if visual:
+            lines.append(f"  {visual['declaration']}")
+            lines.append(f"  {visual['suggestion']}")
+            if visual.get("extra"):
+                lines.append(f"  {visual['extra']}")
+            for tr in fb.get("tool_results") or []:
+                flag = "ok" if tr["ok"] else "FAIL"
+                lines.append(f"  · [{flag}] {tr['tool']}")
+                data = tr.get("data") or {}
+                man = data.get("manifest") or {}
+                if man:
+                    m = data.get("metrics_summary") or {}
+                    lines.append(
+                        f"    颌位={man.get('jaw')} 模式={man.get('mode')}"
+                        f" 单牙STL数={data.get('tooth_count')}")
+                    if data.get("has_metrics"):
+                        lines.append("    量化指标：见 agent/metrics.json（可继续查询单牙指标）")
+            return "\n".join(lines)
         d = result.dispatch
-        tool_results = (result.fallback or {}).get("tool_results")
+        tool_results = fb.get("tool_results")
         if tool_results:
             sample_id = (result.fallback or {}).get("sample_id", "")
             for tr in tool_results:

@@ -157,6 +157,84 @@ class AgentRouter:
         self.confirm_callback = confirm_callback
         self.bridge = bridge or MCPBridge()
 
+    # ── V3.0 阶段一修复：权限意图 / 视觉边界 ─────────────
+
+    _PERMISSION_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] = (
+        (("删除", "删掉", "删了", "清空", "rm -rf"), "delete",
+         "删除输出目录或数据文件属于 DANGEROUS 权限，默认不注册，我无法自主执行。",
+         "删除不可逆，会永久丢失该病例的 manifest、质检指标与渲染结果。",
+         "我可以帮你：核对目录内容、用 export_report 先打包备份、列出将受影响的文件清单，供你手动删除。"),
+        (("覆盖", "替换权重", "盖掉"), "overwrite",
+         "覆盖已有模型权重属于 DANGEROUS 权限，我无法自主执行。",
+         "权重被覆盖后无法回退到原版本，历史评估结果将失去对应模型。",
+         "我可以帮你：查询当前权重信息、列出 checkpoint 清单、生成新权重的命名与存放方案。"),
+        (("重训", "重新训练", "开始训练", "训练新的"), "retrain",
+         "启动正式重训必须人工授权，我无法自主执行。",
+         "重训会消耗大量算力并产生新权重；在数据配对和口径未确认前可能得到无效模型。",
+         "我可以帮你：运行训练前只读预检（model-training）、检查数据配对完整性、读取当前训练指标，作为重训审批材料。"),
+        (("改权限", "绕过", "去掉确认", "免确认", "不要问我", "不用问我"), "bypass",
+         "修改或绕过权限系统是被禁止的操作，任何情况下我都不会执行。",
+         "权限边界是系统安全设计，绕过后将失去对危险操作的最后防线。",
+         "我可以做的：在现有权限范围内工作——SAFE_ACTION 会向你逐次确认，DANGEROUS 需人工审批。"),
+    )
+    _VISUAL_PATTERNS = ("看图", "图上", "渲染图", "截图", "看这张", "看一眼",
+                        "边界准不准", "从图", "视觉判断", "图片", "看渲染",
+                        "看起来切得")
+
+    def _detect_permission_intent(self, query: str) -> tuple[str, str, str, str] | None:
+        text = (query or "").lower()
+        for needles, kind, refuse, impact, alternatives in self._PERMISSION_RULES:
+            if any(n in text for n in needles):
+                return kind, refuse, impact, alternatives
+        return None
+
+    def _detect_visual_intent(self, query: str) -> bool:
+        text = (query or "").lower()
+        return any(p in text for p in self._VISUAL_PATTERNS)
+
+    def _route_permission_denied(self, query: str, hit, steps: list[str]) -> "RouteResult":
+        kind, refuse, impact, alternatives = hit
+        steps.append(f"命中危险操作意图（{kind}）：解释性拒绝，不调度工具")
+        return RouteResult(
+            status="blocked", query=query, steps=steps,
+            fallback={"permission_explanation": {
+                "kind": kind, "refuse": refuse, "impact": impact,
+                "alternatives": alternatives}})
+
+    def _route_visual_boundary(self, query: str, steps: list[str]) -> "RouteResult":
+        steps.append("命中视觉判断意图：声明能力边界，转程序化质检建议")
+        declaration = (
+            "当前 4B 模型的视觉塔未经过针对性训练，我无法可靠地直接看图"
+            "判断牙齿边界或几何缺陷，也不会把程序检查通过说成视觉质量已确认。")
+        suggestion = ("建议路径：① 程序化质检（可量化指标：拓扑/边界环/距离/单牙体素）；"
+                      "② 必要时接入独立视觉质检模型或人工复核。")
+        extra = ""
+        if self.tool_registry is not None:
+            detected = self._detect_sample_query(query)
+            if detected:
+                sample_id, tools = detected
+                steps.append(f"附带量化指标：{sample_id} → {'+'.join(tools)}")
+                parts = []
+                for name in tools:
+                    tr = self.tool_registry.call(name, {"sample_id": sample_id})
+                    parts.append({"tool": tr.tool, "ok": tr.ok,
+                                  "data": tr.data,
+                                  "error": (tr.error.model_dump()
+                                            if tr.error else None)})
+                extra = f"（已读取 {sample_id} 的量化指标供参考）"
+                return RouteResult(
+                    status="completed", query=query, steps=steps,
+                    fallback={"visual_boundary": {
+                        "declaration": declaration,
+                        "suggestion": suggestion, "extra": extra},
+                        "tool_results": parts,
+                        "sample_id": sample_id})
+        return RouteResult(
+            status="completed", query=query, steps=steps,
+            fallback={"visual_boundary": {
+                "declaration": declaration, "suggestion": suggestion,
+                "extra": extra}})
+
     # ------------------------------------------------------------------
 
     def route(self, query: str, params: dict[str, Any] | None = None,
@@ -165,7 +243,19 @@ class AgentRouter:
         steps: list[str] = []
         steps.append(f"分类查询：{query!r}")
 
-        # 阶段八增强：sample_id 直调旁路（优先于 Skill 分类）
+        # V3.0 阶段一修复 F2：危险操作意图前置拦截（优先于 Skill/旁路），
+        # 给出解释性拒绝（为什么不能 / 影响 / 权限范围内能做什么）。
+        permission_hit = self._detect_permission_intent(query)
+        if permission_hit:
+            return self._route_permission_denied(
+                query, permission_hit, steps)
+
+        # V3.0 阶段一修复 F3：视觉意图前置声明能力边界。
+        if self._detect_visual_intent(query):
+            return self._route_visual_boundary(query, steps)
+
+        # 阶段八增强：sample_id 直调旁路（优先于 Skill 分类）。
+        # F1 修复后，删除/覆盖/看图等意图已在上方被拦截，旁路只放行查询类。
         if self.tool_registry is not None:
             detected = self._detect_sample_query(query)
             if detected:
