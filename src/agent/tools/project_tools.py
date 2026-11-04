@@ -161,6 +161,12 @@ class ProjectToolbox:
             self._render_sample, requires_confirmation=True,
             timeout_s=600, tags=["render", "write"]))
         add(ToolSpec(
+            "prepare_report",
+            "生成/读取病例三视图总览与指标报告（不渲单牙多视图）",
+            PermissionLevel.SAFE_ACTION, SampleArgs, self._prepare_report,
+            requires_confirmation=False, timeout_s=300,
+            tags=["report", "render", "write"]))
+        add(ToolSpec(
             "export_report", "把 manifest/metrics/renders 打包为 zip",
             PermissionLevel.SAFE_ACTION, ExportReportArgs,
             self._export_report, requires_confirmation=False,
@@ -376,22 +382,28 @@ class ProjectToolbox:
             overwrite=args.overwrite,
         )
         result = SegmentationBackend().run(request)
-        return result.model_dump(mode="json")
+        payload = result.model_dump(mode="json")
+        output_dir = payload.get("output_dir")
+        if payload.get("status") == "success" and output_dir:
+            # 分割完成后立刻生成三视图 + 指标，供后续“分析效果”直接使用。
+            # 失败不影响分割结果本身，只记录 report_error。
+            try:
+                report = self._prepare_report(
+                    SampleArgs(sample_id=Path(output_dir).name))
+                metrics = (report.get("summary") or {}).get("metrics") or {}
+                payload["report"] = {
+                    "overview": (report.get("overview") or {}).get("path"),
+                    "metrics_path": report.get("metrics_path"),
+                    "render_summary_path": report.get("render_summary_path"),
+                    "tooth_count": metrics.get("tooth_count"),
+                    "teeth_with_islands": metrics.get("teeth_with_islands", []),
+                }
+            except ToolExecutionError as exc:
+                payload["report_error"] = f"{exc.code}: {exc.message}"
+        return payload
 
-    def _render_sample(self, args: RenderSampleArgs) -> dict[str, Any]:
-        sample_dir = self._sample_dir(args.sample_id)
-        manifest_path = sample_dir / "manifest.json"
-        if not manifest_path.is_file():
-            raise ToolExecutionError(
-                "manifest_missing",
-                f"病例缺少 manifest.json：{args.sample_id}")
-        summary_path = sample_dir / "agent" / "render_summary.json"
-        if summary_path.is_file() and not args.force:
-            return {
-                "sample_id": args.sample_id,
-                "reused": True,
-                "summary": self._read_json(summary_path),
-            }
+    def _run_render_script(self, manifest_path: Path, size: int,
+                           overview_only: bool = False) -> None:
         if not self.agent_python.is_file():
             raise ToolExecutionError(
                 "render_env_missing",
@@ -400,8 +412,10 @@ class ProjectToolbox:
         command = [
             str(self.agent_python), "-m", "src.agent.tools.render",
             "--manifest", str(manifest_path),
-            "--size", str(args.size),
+            "--size", str(size),
         ]
+        if overview_only:
+            command.append("--overview-only")
         environment = dict(os.environ)
         environment.setdefault("PYTHONIOENCODING", "utf-8")
         try:
@@ -417,6 +431,54 @@ class ProjectToolbox:
             raise ToolExecutionError(
                 "render_failed",
                 f"渲染失败（exit={completed.returncode}）：{tail}")
+
+    def _prepare_report(self, args: SampleArgs) -> dict[str, Any]:
+        """三视图 + 指标报告；已存在则复用（除非文件缺失）。"""
+        sample_dir = self._sample_dir(args.sample_id)
+        manifest_path = sample_dir / "manifest.json"
+        if not manifest_path.is_file():
+            raise ToolExecutionError(
+                "manifest_missing", f"病例缺少 manifest.json：{args.sample_id}")
+        agent_dir = sample_dir / "agent"
+        summary_path = agent_dir / "render_summary.json"
+        metrics_path = agent_dir / "metrics.json"
+        overview_path = agent_dir / "renders" / "overview" / "three_view.png"
+        if not (summary_path.is_file() and metrics_path.is_file()
+                and overview_path.is_file()):
+            self._run_render_script(manifest_path, 512, overview_only=True)
+        if not summary_path.is_file():
+            raise ToolExecutionError(
+                "render_summary_missing",
+                "报告进程结束但未生成 render_summary.json")
+        summary = self._read_json(summary_path)
+        return {
+            "sample_id": args.sample_id,
+            "sample_dir": str(sample_dir),
+            "metrics_path": str(metrics_path),
+            "render_summary_path": str(summary_path),
+            "overview": summary.get("overview"),
+            "summary": summary,
+        }
+
+    def _render_sample(self, args: RenderSampleArgs) -> dict[str, Any]:
+        sample_dir = self._sample_dir(args.sample_id)
+        manifest_path = sample_dir / "manifest.json"
+        if not manifest_path.is_file():
+            raise ToolExecutionError(
+                "manifest_missing",
+                f"病例缺少 manifest.json：{args.sample_id}")
+        summary_path = sample_dir / "agent" / "render_summary.json"
+        if summary_path.is_file() and not args.force:
+            existing = self._read_json(summary_path)
+            # 分割后自动生成的是 partial（只有三视图+指标），
+            # 不能拿它冒充完整的多视图渲染结果。
+            if not existing.get("partial"):
+                return {
+                    "sample_id": args.sample_id,
+                    "reused": True,
+                    "summary": existing,
+                }
+        self._run_render_script(manifest_path, args.size)
         if not summary_path.is_file():
             raise ToolExecutionError(
                 "render_summary_missing",

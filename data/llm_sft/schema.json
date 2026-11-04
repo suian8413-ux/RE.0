@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RE.0 SFT sample",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "category", "prompt_id", "messages", "meta"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]+_[0-9]{4}$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "dental_qa",
+        "project_knowledge",
+        "diagnosis",
+        "tool_call",
+        "error_handling"
+      ]
+    },
+    "prompt_id": {
+      "type": "string",
+      "enum": ["router_v1", "project_qa_v1", "tool_result_v1"]
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "content"],
+        "properties": {
+          "role": {"type": "string", "enum": ["user", "assistant"]},
+          "content": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "source_refs",
+        "verification",
+        "human_reviewed",
+        "split_group",
+        "difficulty"
+      ],
+      "properties": {
+        "source_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "verification": {
+          "type": "string",
+          "enum": ["draft", "code_review", "doc_review", "manual_review"]
+        },
+        "human_reviewed": {"type": "boolean"},
+        "split_group": {"type": "string", "minLength": 1},
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard"]
+        },
+        "tools_version": {"type": ["string", "null"]},
+        "expected_tool": {"type": ["string", "null"]},
+        "expected_error_code": {"type": ["string", "null"]},
+        "review_notes": {"type": "string"}
+      }
+    }
+  }
+}

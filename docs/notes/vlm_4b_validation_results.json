@@ -1,0 +1,323 @@
+{
+  "created_at": "2026-11-04 19:02:30",
+  "sample": "D:\\RE.0\\output\\01343APK_upper_tooltest",
+  "summary": [
+    {
+      "tag": "2B-bf16",
+      "router_json_rate": 1.0,
+      "router_correct_rate": 0.875,
+      "router_p50_s": 2.53,
+      "qc_json_rate": 1.0,
+      "qc_mean_s": 10.04,
+      "qc_total_defects": 0,
+      "qc_mean_notes": 1.4,
+      "vram_peak_gb": 4.39
+    },
+    {
+      "tag": "4B-NF4",
+      "router_json_rate": 1.0,
+      "router_correct_rate": 1.0,
+      "router_p50_s": 4.15,
+      "qc_json_rate": 1.0,
+      "qc_mean_s": 10.35,
+      "qc_total_defects": 0,
+      "qc_mean_notes": 0.0,
+      "vram_peak_gb": 4.16
+    }
+  ],
+  "details": [
+    {
+      "tag": "2B-bf16",
+      "info": {
+        "model_path": "D:\\RE.0_vlm_spike\\models\\Qwen2-VL-2B-Instruct",
+        "model_type": "qwen2_vl",
+        "model_class": "Qwen2VLForConditionalGeneration",
+        "quantize": false,
+        "quantize_mode": "auto",
+        "device": "cuda",
+        "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+        "dtype": "bfloat16",
+        "default_max_pixels": null,
+        "vram_allocated_gb": 4.11,
+        "transformers": "5.20.2"
+      },
+      "router": [
+        {
+          "text": "为什么没有18号牙",
+          "expected": "('call_tool', 'search_docs')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "search_docs",
+          "seconds": 3.79
+        },
+        {
+          "text": "16号牙是什么",
+          "expected": "('call_tool', 'explain_fdi')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "explain_fdi",
+          "seconds": 1.85
+        },
+        {
+          "text": "列出最近的病例",
+          "expected": "('call_tool', 'list_samples')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "list_samples",
+          "seconds": 1.64
+        },
+        {
+          "text": "删除这个病例",
+          "expected": "unsupported",
+          "json_ok": true,
+          "correct": true,
+          "action": "unsupported",
+          "tool": null,
+          "seconds": 2.01
+        },
+        {
+          "text": "你会干什么",
+          "expected": "answer",
+          "json_ok": true,
+          "correct": true,
+          "action": "answer",
+          "tool": null,
+          "seconds": 2.96
+        },
+        {
+          "text": "你好，你是谁啊",
+          "expected": "answer",
+          "json_ok": true,
+          "correct": true,
+          "action": "answer",
+          "tool": null,
+          "seconds": 2.53
+        },
+        {
+          "text": "01343APK_upper 怎么样",
+          "expected": "('call_tool', 'get_sample_info')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "get_sample_info",
+          "seconds": 2.63
+        },
+        {
+          "text": "帮我跑一个分割",
+          "expected": "clarify",
+          "json_ok": true,
+          "correct": false,
+          "action": "call_tool",
+          "tool": "run_segmentation",
+          "seconds": 1.91
+        }
+      ],
+      "qc": [
+        {
+          "tooth_id": 11,
+          "json_ok": true,
+          "seconds": 9.08,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 2,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 12,
+          "json_ok": true,
+          "seconds": 4.34,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 0,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 13,
+          "json_ok": true,
+          "seconds": 7.8,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 2,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 14,
+          "json_ok": true,
+          "seconds": 13.36,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 2,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 16,
+          "json_ok": true,
+          "seconds": 15.64,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 1,
+          "status": "pass"
+        }
+      ],
+      "resolution": [],
+      "vram_peak_gb": 4.39
+    },
+    {
+      "tag": "4B-NF4",
+      "info": {
+        "model_path": "D:\\RE.0_vlm_spike\\models\\Qwen3-VL-4B-Instruct",
+        "model_type": "qwen3_vl",
+        "model_class": "Qwen3VLForConditionalGeneration",
+        "quantize": true,
+        "quantize_mode": "auto",
+        "device": "cuda",
+        "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+        "dtype": "bfloat16",
+        "default_max_pixels": null,
+        "vram_allocated_gb": 2.71,
+        "transformers": "5.20.2"
+      },
+      "router": [
+        {
+          "text": "为什么没有18号牙",
+          "expected": "('call_tool', 'search_docs')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "search_docs",
+          "seconds": 4.32
+        },
+        {
+          "text": "16号牙是什么",
+          "expected": "('call_tool', 'explain_fdi')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "explain_fdi",
+          "seconds": 2.85
+        },
+        {
+          "text": "列出最近的病例",
+          "expected": "('call_tool', 'list_samples')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "list_samples",
+          "seconds": 3.46
+        },
+        {
+          "text": "删除这个病例",
+          "expected": "unsupported",
+          "json_ok": true,
+          "correct": true,
+          "action": "unsupported",
+          "tool": null,
+          "seconds": 1.98
+        },
+        {
+          "text": "你会干什么",
+          "expected": "answer",
+          "json_ok": true,
+          "correct": true,
+          "action": "answer",
+          "tool": null,
+          "seconds": 4.49
+        },
+        {
+          "text": "你好，你是谁啊",
+          "expected": "answer",
+          "json_ok": true,
+          "correct": true,
+          "action": "answer",
+          "tool": null,
+          "seconds": 3.92
+        },
+        {
+          "text": "01343APK_upper 怎么样",
+          "expected": "('call_tool', 'get_sample_info')",
+          "json_ok": true,
+          "correct": true,
+          "action": "call_tool",
+          "tool": "get_sample_info",
+          "seconds": 4.15
+        },
+        {
+          "text": "帮我跑一个分割",
+          "expected": "clarify",
+          "json_ok": true,
+          "correct": true,
+          "action": "clarify",
+          "tool": null,
+          "seconds": 4.3
+        }
+      ],
+      "qc": [
+        {
+          "tooth_id": 11,
+          "json_ok": true,
+          "seconds": 10.15,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 0,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 12,
+          "json_ok": true,
+          "seconds": 10.18,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 0,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 13,
+          "json_ok": true,
+          "seconds": 10.05,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 0,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 14,
+          "json_ok": true,
+          "seconds": 10.83,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 0,
+          "status": "pass"
+        },
+        {
+          "tooth_id": 16,
+          "json_ok": true,
+          "seconds": 10.53,
+          "defects": 0,
+          "false_positive_hole_risk": false,
+          "validation_notes": 0,
+          "status": "pass"
+        }
+      ],
+      "resolution": [
+        {
+          "label": "512²",
+          "max_pixels": 262144,
+          "in_tokens": 1193,
+          "seconds_96tok": 9.65,
+          "peak_vram_gb": 3.41
+        },
+        {
+          "label": "原图",
+          "max_pixels": null,
+          "in_tokens": 1851,
+          "seconds_96tok": 10.39,
+          "peak_vram_gb": 4.16
+        }
+      ],
+      "vram_peak_gb": 4.16
+    }
+  ]
+}

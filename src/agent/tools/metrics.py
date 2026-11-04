@@ -195,16 +195,23 @@ def topology_info(mesh: trimesh.Trimesh) -> dict[str, Any]:
     degenerate = int(np.sum(np.asarray(mesh.area_faces) < 1e-12))
 
     if len(mesh.face_adjacency):
-        components = len(trimesh.graph.connected_components(
-            mesh.face_adjacency, min_len=1))
+        component_list = trimesh.graph.connected_components(
+            mesh.face_adjacency, min_len=1)
+        component_sizes = sorted(
+            (int(len(item)) for item in component_list), reverse=True)
     else:
-        components = 0 if len(mesh.faces) == 0 else 1
+        component_sizes = [int(len(mesh.faces))] if len(mesh.faces) else []
+    components = len(component_sizes)
+    island_count = max(components - 1, 0)
+    island_face_count = int(sum(component_sizes[1:]))
+    face_count = int(len(mesh.faces))
+    island_face_ratio = (island_face_count / face_count) if face_count else 0.0
 
     return {
         "watertight": bool(mesh.is_watertight),
         "euler_number": int(mesh.euler_number),
         "vertex_count": int(len(mesh.vertices)),
-        "face_count": int(len(mesh.faces)),
+        "face_count": face_count,
         "boundary_edges": int(len(boundary["boundary_edges"])),
         "boundary_loops": int(len(boundary["loops"])),
         "boundary_loop_lengths": [loop["length"] for loop in boundary["loops"]],
@@ -215,6 +222,10 @@ def topology_info(mesh: trimesh.Trimesh) -> dict[str, Any]:
         "open_boundary_chains": boundary["open_boundary_chains"],
         "non_manifold_edges": int(len(non_manifold)),
         "components": int(components),
+        "island_count": int(island_count),
+        "island_face_count": int(island_face_count),
+        "island_face_ratio": round(float(island_face_ratio), 6),
+        "component_face_sizes": component_sizes[:8],
         "degenerate_faces": degenerate,
         "normal_inconsistent_edges": _normal_inconsistent_edges(
             mesh, unique, inverse, counts, face_of_edge),
@@ -343,6 +354,10 @@ def build_metrics_report(sample_id: str,
         "teeth_with_open_chains": [
             tooth["fdi_id"] for tooth in teeth
             if tooth["open_boundary_chains"] > 0
+        ],
+        "teeth_with_islands": [
+            tooth["fdi_id"] for tooth in teeth
+            if tooth.get("island_count", 0) > 0
         ],
     }
     return {

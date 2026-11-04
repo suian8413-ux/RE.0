@@ -61,6 +61,16 @@ DIAG_VIEWS = [
     ("oblique_a", (1.0, 1.0, 0.8)),
     ("oblique_b", (-1.0, 1.0, 0.8)),
 ]
+# 样本级三视图：正面 / 侧面 / 颌面。每颗牙用不同颜色，便于看牙弓连续性。
+OVERVIEW_VIEWS = [
+    ("front", (0.0, -1.0, 0.0)),
+    ("side", (1.0, 0.0, 0.0)),
+    ("occlusal", (0.0, 0.0, 1.0)),
+]
+SEGMENT_PALETTE = [
+    "#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F",
+    "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F", "#BAB0AC",
+]
 
 
 # ══════════════════════════════════════════════════════════
@@ -343,6 +353,151 @@ def _vertex_distances(mesh: trimesh.Trimesh,
     return np.asarray(distances, dtype=np.float64)
 
 
+def load_manifest_teeth(manifest: dict[str, Any]) -> list[tuple[int, trimesh.Trimesh]]:
+    """按 manifest 顺序加载所有单牙网格（同一坐标系，可直接叠放）。"""
+    meshes: list[tuple[int, trimesh.Trimesh]] = []
+    for item in manifest.get("teeth", []):
+        mesh = weld_mesh(load_mesh(item["stl_path"], weld=False))
+        meshes.append((int(item["fdi_id"]), mesh))
+    return meshes
+
+
+def render_overview(meshes: list[tuple[int, trimesh.Trimesh]],
+                    out_dir: str | Path, size: int = 512,
+                    title: str = "") -> dict[str, Any] | None:
+    """三视图总览：每颗牙不同颜色，正面/侧面/颌面拼成一张图。"""
+    if not meshes:
+        return None
+    out_dir = Path(out_dir)
+    combined = trimesh.util.concatenate([mesh for _, mesh in meshes])
+    view_paths: list[Path] = []
+    labels: list[str] = []
+    for view_name, direction in OVERVIEW_VIEWS:
+        camera = _camera_for(combined, direction)
+        plotter = _new_plotter(size)
+        for index, (_, mesh) in enumerate(meshes):
+            plotter.add_mesh(
+                to_polydata(mesh),
+                color=SEGMENT_PALETTE[index % len(SEGMENT_PALETTE)],
+                smooth_shading=False, show_edges=False,
+                ambient=0.35, diffuse=0.80, specular=0.05,
+                specular_power=10, metallic=0.0, roughness=0.90)
+        _apply_camera(plotter, camera)
+        path = out_dir / f"overview_{view_name}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        plotter.screenshot(str(path), return_img=False)
+        plotter.close()
+        view_paths.append(path)
+        labels.append(view_name)
+
+    collage = build_collage(
+        view_paths, labels, out_dir / "three_view.png",
+        cols=3, tile=size,
+        title=title or "Segmentation overview")
+    return {
+        "path": str(collage.resolve()),
+        "views": [{"name": name, "path": str(path.resolve())}
+                  for (name, _), path in zip(OVERVIEW_VIEWS, view_paths)],
+        "tooth_count": len(meshes),
+    }
+
+
+def _island_count(tooth: dict[str, Any]) -> int:
+    explicit = tooth.get("island_count")
+    if explicit is not None:
+        return int(explicit)
+    return max(int(tooth.get("components") or 1) - 1, 0)
+
+
+def _metrics_summary(metrics_teeth: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "tooth_count": len(metrics_teeth),
+        "teeth_with_extra_loops": [
+            tooth["fdi_id"] for tooth in metrics_teeth
+            if tooth["extra_boundary_loops"] > 0
+        ],
+        "teeth_with_non_manifold": [
+            tooth["fdi_id"] for tooth in metrics_teeth
+            if tooth["non_manifold_edges"] > 0
+        ],
+        "teeth_with_islands": [
+            tooth["fdi_id"] for tooth in metrics_teeth
+            if _island_count(tooth) > 0
+        ],
+    }
+
+
+def build_overview_report(manifest_path: str | Path,
+                          out_root: str | Path | None = None,
+                          size: int = 512) -> dict[str, Any]:
+    """轻量报告：只算指标 + 渲三视图，不渲每颗牙的多视图。
+
+    分割完成后自动调用；比完整 render_sample 快得多。
+    """
+    manifest_path = Path(manifest_path).resolve()
+    with open(manifest_path, "r", encoding="utf-8") as handle:
+        manifest = json.load(handle)
+
+    manifest_dir = manifest_path.parent
+    output_root = Path(out_root).resolve() if out_root else manifest_dir / "agent"
+    renders_dir = output_root / "renders"
+    renders_dir.mkdir(parents=True, exist_ok=True)
+
+    input_path = manifest.get("input", {}).get("path")
+    reference = load_mesh(input_path) if input_path and Path(input_path).is_file() else None
+
+    teeth = manifest.get("teeth", [])
+    metrics_teeth = [
+        compute_tooth_metrics(item["stl_path"], reference=reference,
+                              fdi_id=int(item["fdi_id"]))
+        for item in teeth
+    ]
+    overview = render_overview(
+        load_manifest_teeth(manifest), renders_dir / "overview", size=size,
+        title=f"{manifest.get('sample_id')} - segmentation overview")
+
+    summary_path = output_root / "render_summary.json"
+    existing: dict[str, Any] = {}
+    if summary_path.is_file():
+        try:
+            existing = json.loads(summary_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            existing = {}
+    if existing and not existing.get("partial"):
+        # 已有完整单牙渲染：只补三视图和新指标，不覆盖 teeth/reference。
+        summary = existing
+        summary["overview"] = overview
+        summary["metrics"] = _metrics_summary(metrics_teeth)
+        summary["output_root"] = str(output_root.resolve())
+    else:
+        summary = {
+            "schema_version": "1.0",
+            "sample_id": manifest.get("sample_id"),
+            "jaw": manifest.get("jaw"),
+            "manifest_path": str(manifest_path),
+            "output_root": str(output_root.resolve()),
+            "partial": True,
+            "reference": {"path": input_path, "rendered": False, "collage": None},
+            "overview": overview,
+            "teeth": [],
+            "metrics": _metrics_summary(metrics_teeth),
+        }
+    summary_path.write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+
+    metrics_payload = {
+        "schema_version": "1.0",
+        "sample_id": manifest.get("sample_id"),
+        "jaw": manifest.get("jaw"),
+        "reference": summary["reference"],
+        "teeth": metrics_teeth,
+        "summary": summary["metrics"],
+    }
+    save_metrics(metrics_payload, output_root / "metrics.json")
+    return summary
+
+
 def render_tooth(mesh: trimesh.Trimesh, out_dir: str | Path,
                  fdi_id: int, reference: trimesh.Trimesh | None = None,
                  size: int = 512) -> dict[str, Any]:
@@ -452,6 +607,9 @@ def render_sample(manifest_path: str | Path,
         metrics_teeth.append(compute_tooth_metrics(
             stl_path, reference=reference, fdi_id=fdi_id))
 
+    overview = render_overview(
+        load_manifest_teeth(manifest), renders_dir / "overview", size=size,
+        title=f"{manifest.get('sample_id')} - segmentation overview")
     summary = {
         "schema_version": "1.0",
         "sample_id": manifest.get("sample_id"),
@@ -464,18 +622,9 @@ def render_sample(manifest_path: str | Path,
             "collage": (str((renders_dir / "reference" / "collage_beauty.png").resolve())
                         if reference_paths else None),
         },
+        "overview": overview,
         "teeth": tooth_results,
-        "metrics": {
-            "tooth_count": len(metrics_teeth),
-            "teeth_with_extra_loops": [
-                t["fdi_id"] for t in metrics_teeth
-                if t["extra_boundary_loops"] > 0
-            ],
-            "teeth_with_non_manifold": [
-                t["fdi_id"] for t in metrics_teeth
-                if t["non_manifold_edges"] > 0
-            ],
-        },
+        "metrics": _metrics_summary(metrics_teeth),
     }
     summary_path = output_root / "render_summary.json"
     summary_path.write_text(
@@ -501,17 +650,24 @@ def main() -> int:
     parser.add_argument("--out", default=None, help="输出根目录（默认 manifest 同级 agent/）")
     parser.add_argument("--size", type=int, default=512, help="单视图尺寸")
     parser.add_argument("--max-teeth", type=int, default=None, help="只渲前 N 颗牙（调试）")
+    parser.add_argument("--overview-only", action="store_true",
+                        help="只算指标 + 渲三视图总览，不渲每颗牙")
     args = parser.parse_args()
 
-    summary = render_sample(
-        args.manifest, out_root=args.out, size=args.size,
-        max_teeth=args.max_teeth)
+    if args.overview_only:
+        summary = build_overview_report(
+            args.manifest, out_root=args.out, size=args.size)
+    else:
+        summary = render_sample(
+            args.manifest, out_root=args.out, size=args.size,
+            max_teeth=args.max_teeth)
     print(json.dumps({
         "sample_id": summary["sample_id"],
         "output_root": summary["output_root"],
         "tooth_count": summary["metrics"]["tooth_count"],
         "teeth_with_extra_loops": summary["metrics"]["teeth_with_extra_loops"],
         "teeth_with_non_manifold": summary["metrics"]["teeth_with_non_manifold"],
+        "teeth_with_islands": summary["metrics"].get("teeth_with_islands", []),
     }, ensure_ascii=False, indent=2))
     return 0
 

@@ -11,12 +11,21 @@ from typing import Any
 @dataclass
 class ChatMemory:
     current_sample: str | None = None
+    current_file_path: str | None = None
+    current_file_name: str | None = None
+    preflight: dict | None = None
     turns: list[dict[str, str]] = field(default_factory=list)
     preferences: dict[str, Any] = field(default_factory=dict)
     max_turns: int = 12
 
     def set_sample(self, sample_id: str | None) -> None:
         self.current_sample = sample_id or None
+
+    def set_file(self, path: str | None, name: str | None = None,
+                 preflight: dict | None = None) -> None:
+        self.current_file_path = path or None
+        self.current_file_name = name or None
+        self.preflight = preflight
 
     def add_turn(self, user: str, assistant: str) -> None:
         self.turns.append({"user": user, "assistant": assistant})
@@ -29,6 +38,9 @@ class ChatMemory:
     def to_dict(self) -> dict[str, Any]:
         return {
             "current_sample": self.current_sample,
+            "current_file_path": self.current_file_path,
+            "current_file_name": self.current_file_name,
+            "preflight": self.preflight,
             "turns": self.turns,
             "preferences": self.preferences,
             "max_turns": self.max_turns,
@@ -38,6 +50,9 @@ class ChatMemory:
     def from_dict(cls, payload: dict[str, Any]) -> "ChatMemory":
         return cls(
             current_sample=payload.get("current_sample"),
+            current_file_path=payload.get("current_file_path"),
+            current_file_name=payload.get("current_file_name"),
+            preflight=payload.get("preflight"),
             turns=list(payload.get("turns", []))[-int(payload.get("max_turns", 12)):],
             preferences=dict(payload.get("preferences", {})),
             max_turns=int(payload.get("max_turns", 12)),

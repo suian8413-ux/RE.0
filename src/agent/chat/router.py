@@ -33,6 +33,13 @@ _KNOWLEDGE_WORDS = ("为什么", "是什么", "怎么", "如何", "在哪", "哪
                     "能不能", "可以吗")
 _EMOTION_WORDS = ("担心", "害怕", "焦虑", "紧张", "难受", "不安", "怕",
                   "放心")
+_ANALYZE_WORDS = ("分析", "效果", "分得怎么样", "分割得怎么样", "分割质量",
+                  "质检一下", "看看分割", "评估")
+_CHITCHAT_WORDS = ("笑话", "段子", "闲聊", "聊天", "会讲", "讲个")
+_IDENTITY_WORDS = ("你是谁", "你叫什么", "你叫啥", "你的名字", "你是什么",
+                   "你是啥", "你是哪位", "你是机器人", "你是ai",
+                   "你是人工智能", "介绍一下你自己", "自我介绍",
+                   "你是做什么的", "你做什么的")
 _PRONOUNS = ("这个", "该", "它", "这颗", "这个病例", "刚才那个")
 
 
@@ -64,8 +71,10 @@ def _extract_fdi(text: str) -> int | None:
 
 
 def _extract_path(text: str) -> str | None:
-    for pattern in (_QUOTED_PATH_RE, _WIN_PATH_RE, _POSIX_PATH_RE,
-                    _REL_PATH_RE):
+    # 相对路径必须先于 POSIX 绝对路径匹配：否则 "data/raw/x.obj" 会被
+    # 匹配成 "/raw/x.obj"，丢掉前面的 data/。
+    for pattern in (_QUOTED_PATH_RE, _WIN_PATH_RE, _REL_PATH_RE,
+                    _POSIX_PATH_RE):
         match = pattern.search(text)
         if match:
             return match.group(1)
@@ -88,12 +97,61 @@ def _mode(text: str) -> str:
     return "auto"
 
 
-def route_rule(text: str, current_sample: str | None = None) -> Route:
+def route_rule(text: str, current_sample: str | None = None,
+               file_path: str | None = None,
+               file_is_new: bool = True) -> Route:
+    """规则意图路由。
+
+    file_path 是当前可用的文件（可能是本会话记忆里的文件）；
+    file_is_new=False 表示它只是记忆文件、不是本条消息新上传的附件，
+    此时不能用“兜底预检”吞掉闲聊/身份/寒暄等通用意图。
+    """
     raw = text.strip()
-    if not raw:
-        return Route("unknown", raw_text=raw, confidence=0.0)
     lowered = raw.lower()
     emotion = any(word in lowered for word in _EMOTION_WORDS)
+    has_file = bool(file_path)
+    sample_id = _extract_sample_id(raw, current_sample)
+
+    # 身份/自我介绍优先于文件上下文，避免“你是谁”被预检兜底吞掉。
+    if any(word in lowered for word in _IDENTITY_WORDS):
+        return Route("identity", confidence=0.95, emotion=emotion,
+                     raw_text=raw)
+
+    # 已有分割结果时，“分析效果/质检报告”优先于文件预检；
+    # 但本次请求真的带了新文件时，仍然先看文件。
+    if (not has_file and (sample_id or current_sample)
+            and any(word in lowered for word in _ANALYZE_WORDS)):
+        return Route("analyze_sample",
+                     {"sample_id": sample_id or current_sample},
+                     confidence=0.90, emotion=emotion, raw_text=raw)
+
+    if has_file:
+        # 附件优先：用户只说了“看看/检查/有没有牙龈/分割”
+        view_words = ("查看", "打开", "预览", "看看", "看下", "看一下",
+                      "显示", "展示")
+        preflight_words = ("牙龈", "牙冠", "切冠", "检查", "分析", "识别",
+                           "有没有", "什么颌", "上下颌", "质量", "问题")
+        if any(word in lowered for word in view_words):
+            return Route("view_file", {"file_path": file_path},
+                         confidence=0.95, emotion=emotion, raw_text=raw)
+        if any(word in lowered for word in preflight_words):
+            return Route("file_preflight", {"file_path": file_path},
+                         confidence=0.92, emotion=emotion, raw_text=raw)
+        if not raw:
+            return Route("file_preflight", {"file_path": file_path},
+                         confidence=0.9, emotion=emotion, raw_text=raw)
+        if (not any(word in lowered for word in _SEGMENT_WORDS)
+                and not any(word in lowered for word in _KNOWLEDGE_WORDS)
+                and sample_id is None
+                and (file_is_new
+                     or any(word in lowered for word in _PRONOUNS))):
+            # 新附件可以兜底预检；记忆文件只有用户明确指代（这个/它）
+            # 时才预检，否则放行给后面的身份/闲聊/寒暄意图。
+            return Route("file_preflight", {"file_path": file_path},
+                         confidence=0.7, emotion=emotion, raw_text=raw)
+
+    if not raw:
+        return Route("unknown", raw_text=raw, confidence=0.0)
 
     if any(word in lowered for word in
            ("删除", "删掉", "清空", "重训", "重新训练", "改配置",
@@ -101,19 +159,19 @@ def route_rule(text: str, current_sample: str | None = None) -> Route:
         return Route("dangerous", emotion=emotion, raw_text=raw,
                      confidence=1.0, reason="危险操作关键词")
 
-    sample_id = _extract_sample_id(raw, current_sample)
     path = _extract_path(raw)
+    effective_path = path or (file_path if has_file else None)
 
-    # 跑分割：有路径，或明确说“分割/跑一下”但没有路径 → 追问路径
-    if path and any(word in lowered for word in _SEGMENT_WORDS):
+    # 跑分割：有路径/附件，或明确说“分割/跑一下”但没有路径 → 追问路径
+    if effective_path and any(word in lowered for word in _SEGMENT_WORDS):
         return Route("run_segmentation", {
-            "input_path": path,
+            "input_path": effective_path,
             "jaw": _jaw(raw),
             "mode": _mode(raw),
             "overwrite": False,
         }, confidence=0.96, emotion=emotion, raw_text=raw,
-            reason="文件路径 + 分割意图")
-    if any(word in lowered for word in _SEGMENT_WORDS) and not path:
+            reason="文件路径/附件 + 分割意图")
+    if any(word in lowered for word in _SEGMENT_WORDS) and not effective_path:
         return Route("clarify", {
             "question": "请给我网格文件路径（.obj/.stl/.ply），"
                         "并说明上颌/下颌；不说明就用自动判颌。"
@@ -184,8 +242,14 @@ def route_rule(text: str, current_sample: str | None = None) -> Route:
             "include_render": False,
         }, confidence=0.8, emotion=emotion, raw_text=raw)
 
+    # 闲聊：规则版没有生成能力，明确引导到模型版
+    if any(word in lowered for word in _CHITCHAT_WORDS):
+        return Route("chitchat", emotion=emotion, raw_text=raw)
+
     # 帮助 / 寒暄
-    if any(word in lowered for word in ("帮助", "能做什么", "功能", "工具")):
+    if any(word in lowered for word in
+           ("帮助", "能做什么", "功能", "工具", "干什么", "干啥", "干嘛",
+            "会什么", "会做", "能做", "可以做什么", "做什么")):
         return Route("help", emotion=emotion, raw_text=raw)
     if any(word in lowered for word in ("你好", "您好", "hello", "hi", "在吗")):
         return Route("greeting", emotion=emotion, raw_text=raw)

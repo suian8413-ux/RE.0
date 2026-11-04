@@ -7,9 +7,12 @@
 依赖: src.server.app, webbrowser
 """
 
+import json
 import os
+import subprocess
 import sys
 import time
+import urllib.request
 import webbrowser
 import threading
 
@@ -25,6 +28,15 @@ from server.app import create_app, get_model
 PORT = 8000
 URL = f"http://localhost:{PORT}/viewer"
 
+# VLM 独立环境（Day 1 的 spike venv），主服务不依赖 transformers。
+VLM_PYTHON = os.environ.get(
+    "RE0_VLM_PYTHON",
+    r"D:\RE.0_vlm_spike\.venv\Scripts\python.exe")
+VLM_PORT = int(os.environ.get("RE0_VLM_PORT", "8010"))
+VLM_URL = f"http://127.0.0.1:{VLM_PORT}"
+# 本机服务探活必须绕开系统代理，否则 http_proxy 会把 127.0.0.1 请求劫持走。
+_VLM_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 
 def open_browser():
     """延迟打开浏览器（等待服务器启动）。"""
@@ -32,14 +44,76 @@ def open_browser():
     webbrowser.open(URL)
 
 
+def _vlm_health() -> bool:
+    try:
+        with _VLM_OPENER.open(VLM_URL + "/health", timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        return bool(payload.get("ok"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def start_vlm_service():
+    """在自己的 venv 里启动 VLM 服务；失败则返回 None，规则版继续可用。"""
+    if os.environ.get("RE0_VLM_AUTOSTART", "1") in ("0", "false", "False"):
+        print("[VLM] RE0_VLM_AUTOSTART=0，跳过 VLM 服务。")
+        return None
+    if os.environ.get("RE0_VLM_URL"):
+        print(f"[VLM] 使用已有服务: {os.environ['RE0_VLM_URL']}")
+        return None
+    # 8010 已有健康服务时直接复用：避免重复启动失败后误判为“VLM 不可用”。
+    if _vlm_health():
+        print(f"[VLM] 复用已运行的服务: {VLM_URL}")
+        os.environ["RE0_VLM_URL"] = VLM_URL
+        return None
+    script = os.path.join(PROJECT_ROOT, "scripts", "vlm_service.py")
+    if not os.path.isfile(VLM_PYTHON):
+        print(f"[WARN] VLM 环境不存在: {VLM_PYTHON}")
+        print("       模型版会自动回退规则版；可用 RE0_VLM_PYTHON 指定解释器。")
+        return None
+    if not os.path.isfile(script):
+        print(f"[WARN] 找不到 VLM 服务脚本: {script}")
+        return None
+
+    print(f"[VLM] 启动独立服务: {VLM_PYTHON}")
+    environment = dict(os.environ)
+    environment.setdefault("RE0_VLM_PORT", str(VLM_PORT))
+    process = subprocess.Popen(
+        [VLM_PYTHON, script],
+        cwd=PROJECT_ROOT, env=environment)
+    deadline = time.time() + 120
+    while time.time() < deadline:
+        if process.poll() is not None:
+            print(f"[WARN] VLM 服务退出（code={process.returncode}）")
+            return None
+        try:
+            with _VLM_OPENER.open(VLM_URL + "/health", timeout=2) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            if payload.get("ok"):
+                print(f"[OK] VLM 服务就绪: {VLM_URL}")
+                os.environ["RE0_VLM_URL"] = VLM_URL
+                return process
+        except Exception:  # noqa: BLE001
+            time.sleep(0.5)
+    print("[WARN] VLM 服务启动超时（120s），模型版回退规则版。")
+    process.terminate()
+    return None
+
+
 def main():
     print("=" * 55)
     print("  牙齿 3D 分割系统")
     print("=" * 55)
     print(f"  项目根目录: {PROJECT_ROOT}")
+    print(f"  Python    : {sys.executable}")
     print(f"  查看器地址: {URL}")
     print(f"  按 Ctrl+C 停止服务器")
     print("=" * 55)
+
+    print(f"  VLM 解释器: {VLM_PYTHON}")
+    print(f"  VLM 权重  : {os.environ.get('RE0_VLM_MODEL') or '(默认 Qwen3-VL-4B / NF4)'}")
+    print(f"  VLM 量化  : {os.environ.get('RE0_VLM_QUANTIZE', 'auto')}")
+    print(f"  VLM 分辨率: {os.environ.get('RE0_VLM_MAX_PIXELS') or '(不限制，原图)'}")
 
     # 预加载模型（上下颌各一份，缺哪个就只提示哪个）
     print("\n[*] 正在加载模型（上下颌各一份，首次可能较慢）...")
@@ -59,6 +133,9 @@ def main():
               f"选择该颌上传会返回加载失败。")
     print("[OK] 模型加载完成!\n")
 
+    # VLM 在自己的 venv 里作为独立进程启动；失败不影响规则版。
+    vlm_process = start_vlm_service()
+
     # 创建应用
     app = create_app()
 
@@ -70,6 +147,14 @@ def main():
         app.run(host="0.0.0.0", port=PORT, debug=False, use_reloader=False)
     except KeyboardInterrupt:
         print("\n[*] 服务器已停止")
+    finally:
+        if vlm_process is not None:
+            print("[VLM] 停止独立服务...")
+            vlm_process.terminate()
+            try:
+                vlm_process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                vlm_process.kill()
 
 
 if __name__ == "__main__":

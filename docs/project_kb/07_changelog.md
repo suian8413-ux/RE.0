@@ -56,8 +56,33 @@
 - 支持查病例、解释 FDI、项目 RAG、跑分割/渲染/导出；
 - 规则路由将作为 Day 8 VLM 的兜底。
 
+### Day 8：Qwen2-VL-2B 接入
+
+- 新增 `src/agent/vlm/`：Qwen2-VL Client、Router prompt/validator、QC Evaluator；
+- `chat --vlm` 可用；VLM 输出非法/低置信度自动回退规则 Router；
+- 真实模型路由 4/4 关键指令；QC 单牙验证中 2B 误报 hole，被
+  `extra_boundary_loops=0` 的 validator 丢弃；
+- 权重仍在外部 `D:\RE.0_vlm_spike\models\Qwen2-VL-2B-Instruct`，不入 git。
+
+### UI：自动 / 手动 + 聊天面板
+
+- 左上角新增「手动 / 自动」切换；
+- 手动模式保留原有上传/分割/查看器；
+- 自动模式隐藏手动面板、页头页脚，左侧只显示聊天窗口；
+- 新增 `POST /agent/chat`，每个浏览器 session 一个 ChatAgent；
+- 聊天支持 📎 上传 `.obj/.ply/.stl`，右侧本地预览；
+- 上传后自动判颌 + 牙龈/牙冠域启发式预检，再根据“分割/查看/检查”路由；
+- 分割确认完成后，返回 `sample_name` 并自动把结果 GLB 加载到右侧 3D 视口；
+- 输出目录已有结果时，聊天分割自动改用 `_chat_<时间戳>` 新目录，避免 `output_exists`；
+- 新增 `/agent/vlm/status` 自检；`run.py` 启动时打印解释器并检查 transformers。
+- VLM 改为**独立进程 + 自己的 spike venv**：`scripts/vlm_service.py`，
+  主服务通过 `HttpVLMClient`（`RE0_VLM_URL`）调用；`run.py` 自动拉起/停止。
+  主服务不再依赖 transformers，VLM 失败只影响“模型版”。
+- 聊天标题栏可切换「规则版 / 模型版」；模型版懒加载 Qwen2-VL-2B；
+- 无同名标注时不能自动切冠，界面明确提示按未切割处理。
+
 ## 待办
 
-- Day 8：Qwen2-VL-2B Router/Evaluator。
 - Day 9：语音。
 - Day 10：虚拟形象。
+- 后续：`run_qc` 工具化、聊天 UI、LoRA 微调。

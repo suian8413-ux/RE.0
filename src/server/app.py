@@ -13,9 +13,12 @@ import json
 import shutil
 import tempfile
 import platform
+import threading
+import uuid
 
 import numpy as np
 from flask import Flask, request, jsonify, send_from_directory, send_file
+from werkzeug.utils import secure_filename
 
 # ── 路径设置 ─────────────────────────────────────────────
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +49,14 @@ app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # 200 MB
 
 # 全局模型缓存：按颌各一份（2026-10-17 上颌权重就位，上下颌都要能分割）
 _models = {}
+
+# Agent 聊天会话（2026-10-23）：每个浏览器 session 一个 ChatAgent。
+_chat_agents = {}
+_chat_lock = threading.Lock()
+_chat_toolbox = None
+_chat_vlm_router = None
+_chat_vlm_failed = False
+_chat_vlm_error = None
 
 # 无同名标注 → 无法锚定牙冠域切面时的提示（2026-10-06：新模型下"不切割"不再产垃圾，
 # 改为放行 + 显眼警告；用户勾选「此文件无牙龈」可静默）。
@@ -103,6 +114,187 @@ def _anchor_cut_keep(vn_z, pred, jaw_type: str):
              + (float(fgi[:, 2].max()) + 0.5) * float(PITCH)
              + CUT_MARGIN_PITCH)
     return np.asarray(vn_z) <= z_cut, z_cut
+
+
+# ══════════════════════════════════════════════════════════
+#  Agent 聊天接口（2026-10-23）
+# ══════════════════════════════════════════════════════════
+
+def _get_chat_agent(session_id: str, agent_mode: str = "rule"):
+    """每个浏览器 session 一个 ChatAgent；按请求切换规则/VLM 路由。"""
+    global _chat_toolbox, _chat_vlm_router, _chat_vlm_failed, _chat_vlm_error
+    from src.agent.chat.agent import ChatAgent
+    from src.agent.tools.project_tools import ProjectToolbox
+
+    if _chat_toolbox is None:
+        _chat_toolbox = ProjectToolbox()
+
+    agent = _chat_agents.get(session_id)
+    if agent is None:
+        agent = ChatAgent(toolbox=_chat_toolbox)
+        _chat_agents[session_id] = agent
+
+    want_vlm = agent_mode == "vlm" or os.environ.get("RE0_CHAT_VLM") == "1"
+    if want_vlm and not _chat_vlm_failed:
+        if _chat_vlm_router is None:
+            try:
+                from src.agent.vlm.router import VLMRouter
+                service_url = os.environ.get("RE0_VLM_URL")
+                if service_url:
+                    from src.agent.vlm.http_client import HttpVLMClient
+                    client = HttpVLMClient(service_url)
+                    print(f"[OK] Chat VLM 使用独立服务: {service_url}")
+                else:
+                    from src.agent.vlm.qwen2vl import Qwen2VLClient
+                    client = Qwen2VLClient()
+                    print("[OK] Chat VLM 使用主进程内加载")
+                _chat_vlm_router = VLMRouter(
+                    client, _chat_toolbox.registry.specs())
+            except Exception as exc:  # noqa: BLE001
+                _chat_vlm_failed = True
+                _chat_vlm_error = f"{type(exc).__name__}: {exc}"
+                print(f"[WARN] Chat VLM 加载失败，使用规则版：{_chat_vlm_error}")
+        agent.vlm_router = _chat_vlm_router
+    else:
+        agent.vlm_router = None
+    return agent
+
+
+def _output_url(path: str | None) -> str | None:
+    """把 OUTPUT_DIR 下的本地文件转成 /output/... 静态 URL。"""
+    if not path:
+        return None
+    try:
+        relative = os.path.relpath(os.path.abspath(path), OUTPUT_DIR)
+    except (OSError, ValueError):
+        return None
+    if relative.startswith(".."):
+        return None
+    return "/output/" + relative.replace(os.sep, "/")
+
+
+@app.route("/agent/chat", methods=["POST"])
+def agent_chat():
+    """UI 聊天：文本或 multipart 文件 + 文本；规则/VLM 路由可切换。"""
+    file_path = None
+    file_name = None
+    uploaded = request.files.get("file")
+
+    if uploaded is not None:
+        if not uploaded.filename:
+            return jsonify({"code": 1, "msg": "文件名为空"}), 400
+        extension = os.path.splitext(uploaded.filename)[1].lower()
+        if extension not in (".obj", ".stl", ".ply"):
+            return jsonify({"code": 1, "msg": f"不支持的文件格式: {extension}"}), 400
+        message = request.form.get("message", "").strip()
+        session_id = str(request.form.get("session_id") or uuid.uuid4())
+        agent_mode = request.form.get("agent_mode", "rule")
+        safe_name = secure_filename(uploaded.filename)
+        if not safe_name or not safe_name.lower().endswith(extension):
+            safe_name = f"upload_{uuid.uuid4().hex[:8]}{extension}"
+        upload_dir = os.path.join(
+            _PROJECT_ROOT, "data", "processed", "agent_uploads",
+            secure_filename(session_id) or "session",
+            uuid.uuid4().hex[:8])
+        os.makedirs(upload_dir, exist_ok=True)
+        file_path = os.path.join(upload_dir, safe_name)
+        uploaded.save(file_path)
+        file_name = os.path.basename(uploaded.filename)
+    else:
+        data = request.get_json(silent=True) or {}
+        message = str(data.get("message", "")).strip()
+        session_id = str(data.get("session_id") or uuid.uuid4())
+        agent_mode = str(data.get("agent_mode", "rule"))
+
+    if not message and not file_path:
+        return jsonify({"code": 1, "msg": "message 不能为空"}), 400
+    if agent_mode not in ("rule", "vlm"):
+        agent_mode = "rule"
+
+    try:
+        with _chat_lock:
+            agent = _get_chat_agent(session_id, agent_mode)
+            reply = agent.respond(message, file_path=file_path,
+                                  file_name=file_name)
+        actual_mode = "vlm" if agent.vlm_router is not None else "rule"
+        warning = None
+        if agent_mode == "vlm" and actual_mode != "vlm":
+            warning = ("VLM 不可用，已回退规则版："
+                       + (_chat_vlm_error or "未知原因"))
+        elif agent.last_vlm_error:
+            warning = ("VLM 调用失败，已回退规则版："
+                       + agent.last_vlm_error)
+        images = []
+        for item in (reply.images or []):
+            url = _output_url(item.get("path"))
+            if url:
+                images.append({
+                    "url": url,
+                    "caption": item.get("caption", ""),
+                })
+        return jsonify({
+            "code": 0,
+            "session_id": session_id,
+            "reply": reply.text,
+            "intent": reply.intent,
+            "tool_calls": reply.tool_calls,
+            "citations": reply.citations,
+            "pending_action": reply.pending_action,
+            "sample_name": reply.sample_name,
+            "images": images,
+            "agent_mode": actual_mode,
+            "agent_warning": warning,
+        })
+    except Exception as exc:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        return jsonify({"code": 1, "msg": f"Agent 失败: {exc}"}), 500
+
+
+@app.route("/agent/vlm/status")
+def agent_vlm_status():
+    """VLM 依赖/权重自检（不加载模型，不占显存）。"""
+    service_url = os.environ.get("RE0_VLM_URL")
+    if service_url:
+        try:
+            from src.agent.vlm.http_client import HttpVLMClient
+            health = HttpVLMClient(service_url).health()
+            model = health.get("model") or {}
+            return jsonify({
+                "available": bool(health.get("ok")),
+                "service_url": service_url,
+                "model_path": health.get("model_path"),
+                "device": health.get("device"),
+                "model_type": model.get("model_type"),
+                "quantize": model.get("quantize"),
+                "quantize_mode": model.get("quantize_mode"),
+                "python": sys.executable,
+            })
+        except Exception as exc:  # noqa: BLE001
+            return jsonify({
+                "available": False,
+                "service_url": service_url,
+                "error": f"{type(exc).__name__}: {exc}",
+                "python": sys.executable,
+            }), 200
+    try:
+        import transformers  # noqa: F401
+        import qwen_vl_utils  # noqa: F401
+        from src.agent.vlm.qwen2vl import describe, resolve_model_path
+        path = resolve_model_path()
+        weights = describe()
+        return jsonify({"available": True, "model_path": str(path),
+                        "model_type": weights.get("model_type"),
+                        "quantize": weights.get("quantize_requested"),
+                        "quantize_mode": weights.get("quantize_mode"),
+                        "transformers": transformers.__version__,
+                        "python": sys.executable})
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({
+            "available": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "python": sys.executable,
+        }), 200
 
 
 # ══════════════════════════════════════════════════════════

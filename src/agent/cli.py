@@ -27,6 +27,12 @@ def main():
         "--memory",
         default=os.path.join("data", "processed", "agent_chat", "memory.json"),
         help="对话记忆 JSON 路径")
+    chat_parser.add_argument(
+        "--vlm", action="store_true",
+        help="使用 VLM 做路由（失败自动回退规则版）")
+    chat_parser.add_argument(
+        "--vlm-model", default=None,
+        help="VLM 权重目录（Qwen2-VL / Qwen3-VL）；默认读 RE0_VLM_MODEL")
 
     subparsers.add_parser("tools", help="列出 Agent 可用工具")
 
@@ -70,10 +76,31 @@ def main():
 
     if args.command == "chat":
         from src.agent.chat.agent import ChatAgent
-        agent = ChatAgent(memory_path=args.memory,
-                          initial_sample=args.sample)
+        from src.agent.tools.project_tools import ProjectToolbox
+
+        toolbox = ProjectToolbox()
+        vlm_router = None
+        if args.vlm:
+            try:
+                from src.agent.vlm.router import VLMRouter
+                service_url = os.environ.get("RE0_VLM_URL")
+                if service_url:
+                    from src.agent.vlm.http_client import HttpVLMClient
+                    client = HttpVLMClient(service_url)
+                    print(f"[OK] VLM 使用独立服务：{service_url}")
+                else:
+                    from src.agent.vlm.qwen2vl import Qwen2VLClient
+                    client = Qwen2VLClient(args.vlm_model)
+                    print(f"[OK] VLM 已加载：{client.model_path}")
+                vlm_router = VLMRouter(client, toolbox.registry.specs())
+            except Exception as exc:  # noqa: BLE001
+                print(f"[WARN] VLM 加载失败，使用规则路由：{exc}")
+
+        agent = ChatAgent(toolbox=toolbox, memory_path=args.memory,
+                          initial_sample=args.sample, vlm_router=vlm_router)
+        mode = "VLM 路由" if vlm_router is not None else "规则版"
         print("=" * 55)
-        print("  RE.0 齿科 3D 助手（规则版）")
+        print(f"  RE.0 齿科 3D 助手（{mode}）")
         print("  输入 exit/退出 结束；clear 清空记忆；sample <id> 切换病例")
         print("=" * 55)
         try:
