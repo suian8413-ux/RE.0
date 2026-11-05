@@ -1,0 +1,62 @@
+{
+  "base": "http://127.0.0.1:8021",
+  "ok": true,
+  "timeline": [
+    {
+      "ts": "2026-11-05 13:31:40",
+      "event": "task_planned",
+      "task_id": "task_20261105_133137_55845913",
+      "status": "needs_confirmation"
+    },
+    {
+      "ts": "2026-11-05 13:31:40",
+      "event": "task_confirmed"
+    },
+    {
+      "ts": "2026-11-05 13:31:40",
+      "event": "task_running",
+      "status": "RUNNING"
+    },
+    {
+      "ts": "2026-11-05 13:31:40",
+      "event": "probes_done",
+      "chat": {
+        "elapsed": 0.02,
+        "status": "completed",
+        "reply_len": 238
+      },
+      "upload": {
+        "elapsed": 0.08,
+        "code": 0,
+        "file_id": "file_04b6e636aaa44ca4"
+      },
+      "wall": 0.08
+    },
+    {
+      "ts": "2026-11-05 13:31:40",
+      "event": "main_task_after_probes",
+      "status": "RUNNING"
+    },
+    {
+      "ts": "2026-11-05 13:32:01",
+      "event": "main_task_final",
+      "status": "COMPLETED"
+    }
+  ],
+  "task_id": "task_20261105_133137_55845913",
+  "chat_probe": {
+    "elapsed": 0.02,
+    "status": "completed",
+    "reply_len": 238
+  },
+  "upload_probe": {
+    "elapsed": 0.08,
+    "code": 0,
+    "file_id": "file_04b6e636aaa44ca4"
+  },
+  "probe_wall_s": 0.08,
+  "main_still_running": true,
+  "main_task_final": "COMPLETED",
+  "sample_id": "00OMSZGW_v431_20261105_133139",
+  "tooth_count": 14
+}

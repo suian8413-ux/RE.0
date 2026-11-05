@@ -1,23 +1,23 @@
 {
   "summary": {
-    "created_at": "2026-11-05 08:58:38",
-    "elapsed_s": 40.3,
-    "conversation_id": "e2e-1793840278",
-    "file_id": "file_04a6b4d64ad1434e",
-    "task_id": "task_20261105_085800_c8fcf8b3",
-    "sample_id": "00OMSZGW_v431_20261105_085804",
-    "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+    "created_at": "2026-11-05 13:34:07",
+    "elapsed_s": 25.2,
+    "conversation_id": "e2e-1793856822",
+    "file_id": "file_fc93216647db4a02",
+    "task_id": "task_20261105_133343_d1e27654",
+    "sample_id": "00OMSZGW_v431_20261105_133345",
+    "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345",
     "tooth_count": 14,
     "qc_overall": "WARNING",
-    "n": 12,
-    "passed": 12
+    "n": 14,
+    "passed": 14
   },
   "detail": [
     {
       "id": "E1",
       "scene": "上传合法 OBJ 并生成 file_id",
       "passed": true,
-      "detail": "file_id=file_04a6b4d64ad1434e size=20644191"
+      "detail": "file_id=file_fc93216647db4a02 size=20644191"
     },
     {
       "id": "E2",
@@ -29,7 +29,7 @@
       "id": "E3",
       "scene": "计划引用真实文件路径",
       "passed": true,
-      "detail": "status=needs_confirmation input=D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj"
+      "detail": "status=needs_confirmation input=D:\\RE.0\\data\\processed\\agent_uploads\\v431\\ee94961fb5af\\00OMSZGW_lower.obj"
     },
     {
       "id": "E4",
@@ -41,13 +41,25 @@
       "id": "E5",
       "scene": "分割前生成唯一输出目录（不覆盖）",
       "passed": true,
-      "detail": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804"
+      "detail": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345"
     },
     {
       "id": "E6",
       "scene": "按 task_id 确认后进入后台执行",
       "passed": true,
-      "detail": "task=task_20261105_085800_c8fcf8b3 status=RUNNING"
+      "detail": "task=task_20261105_133343_d1e27654 status=RUNNING"
+    },
+    {
+      "id": "E6b",
+      "scene": "确认响应保留 file_id",
+      "passed": true,
+      "detail": "file_fc93216647db4a02 vs file_fc93216647db4a02"
+    },
+    {
+      "id": "E6c",
+      "scene": "重复确认被拒绝（不会重复分割）",
+      "passed": true,
+      "detail": "HTTP 409"
     },
     {
       "id": "E7",
@@ -59,13 +71,13 @@
       "id": "E8",
       "scene": "run_segmentation 真实成功",
       "passed": true,
-      "detail": "00OMSZGW_v431_20261105_085804"
+      "detail": "00OMSZGW_v431_20261105_133345"
     },
     {
       "id": "E9",
       "scene": "manifest 与产物核验",
       "passed": true,
-      "detail": "[{\"detail\": \"D:\\\\RE.0\\\\output\\\\00OMSZGW_v431_20261105_085804\", \"name\": \"output_dir\", \"ok\": true}, {\"detail\": \"manifest.json 存在且可解析\", \"name\": \"manifest\", \"ok\": true}, {\"detail\": \"STL=14 manifest_fdi=14\", \"name\": \"tooth_count\", \"ok\": true}, {\"detail\": \"STL=14 GLB=14\", \"name\": \"stl_glb_pair\", \"ok\": tru"
+      "detail": "[{\"detail\": \"D:\\\\RE.0\\\\output\\\\00OMSZGW_v431_20261105_133345\", \"name\": \"output_dir\", \"ok\": true}, {\"detail\": \"manifest.json 存在且可解析\", \"name\": \"manifest\", \"ok\": true}, {\"detail\": \"STL=14 manifest_fdi=14\", \"name\": \"tooth_count\", \"ok\": true}, {\"detail\": \"STL=14 GLB=14\", \"name\": \"stl_glb_pair\", \"ok\": tru"
     },
     {
       "id": "E10",
@@ -77,7 +89,7 @@
       "id": "E11",
       "scene": "输出目录与牙位真实存在",
       "passed": true,
-      "detail": "dir=D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804 teeth=14"
+      "detail": "dir=D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345 teeth=14"
     },
     {
       "id": "E12",
@@ -87,173 +99,174 @@
     }
   ],
   "task": {
+    "artifact_state": null,
     "code": 0,
-    "conversation_id": "e2e-1793840278",
-    "created_at": "2026-11-05 08:58:00",
+    "conversation_id": "e2e-1793856822",
+    "created_at": "2026-11-05 13:33:43",
     "error": "",
     "events": [
       {
         "detail": "帮我分割这个文件",
-        "event_id": 51,
+        "event_id": 411,
         "event_type": "task_created",
         "status": "CREATED",
         "step_id": "",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:00"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:43"
       },
       {
         "detail": "confirm=False",
-        "event_id": 52,
+        "event_id": 412,
         "event_type": "task_started",
         "status": "RUNNING",
         "step_id": "",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:00"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:43"
       },
       {
         "detail": "判定上下颌",
-        "event_id": 53,
+        "event_id": 413,
         "event_type": "step_started",
         "status": "running",
         "step_id": "s1",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:00"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:43"
       },
       {
         "detail": "判定上下颌",
-        "event_id": 54,
+        "event_id": 414,
         "event_type": "step_succeeded",
         "status": "succeeded",
         "step_id": "s1",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:04"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:45"
       },
       {
         "detail": "执行三维牙齿分割",
-        "event_id": 55,
+        "event_id": 415,
         "event_type": "step_started",
         "status": "running",
         "step_id": "s2",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:04"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:45"
       },
       {
-        "detail": "工具 run_segmentation 需要确认；请设置 confirm=True",
-        "event_id": 56,
+        "detail": "等待用户确认",
+        "event_id": 416,
         "event_type": "step_needs_confirmation",
         "status": "needs_confirmation",
         "step_id": "s2",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:04"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:45"
       },
       {
         "detail": "",
-        "event_id": 57,
+        "event_id": 417,
         "event_type": "task_finished",
         "status": "WAITING_FOR_CONFIRMATION",
         "step_id": "",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:04"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:45"
       },
       {
         "detail": "用户按 task_id 确认执行",
-        "event_id": 58,
+        "event_id": 418,
         "event_type": "task_confirmed",
         "status": "",
         "step_id": "",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:04"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:45"
       },
       {
         "detail": "confirm=True",
-        "event_id": 59,
+        "event_id": 419,
         "event_type": "task_started",
         "status": "RUNNING",
         "step_id": "",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:04"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:46"
       },
       {
         "detail": "执行三维牙齿分割",
-        "event_id": 60,
+        "event_id": 420,
         "event_type": "step_started",
         "status": "running",
         "step_id": "s2",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:04"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:33:46"
       },
       {
         "detail": "执行三维牙齿分割",
-        "event_id": 61,
+        "event_id": 421,
         "event_type": "step_succeeded",
         "status": "succeeded",
         "step_id": "s2",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:38"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:34:06"
       },
       {
         "detail": "核验 manifest 与单牙产物",
-        "event_id": 62,
+        "event_id": 422,
         "event_type": "step_started",
         "status": "running",
         "step_id": "s3",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:38"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:34:06"
       },
       {
         "detail": "核验 manifest 与单牙产物",
-        "event_id": 63,
+        "event_id": 423,
         "event_type": "step_succeeded",
         "status": "succeeded",
         "step_id": "s3",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:38"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:34:06"
       },
       {
         "detail": "执行四态质检（结果/输出/任务）",
-        "event_id": 64,
+        "event_id": 424,
         "event_type": "step_started",
         "status": "running",
         "step_id": "s4",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:38"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:34:06"
       },
       {
         "detail": "执行四态质检（结果/输出/任务）",
-        "event_id": 65,
+        "event_id": 425,
         "event_type": "step_succeeded",
         "status": "succeeded",
         "step_id": "s4",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:38"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:34:06"
       },
       {
         "detail": "manifest 与产物一致",
-        "event_id": 66,
+        "event_id": 426,
         "event_type": "task_finished",
         "status": "COMPLETED",
         "step_id": "",
-        "task_id": "task_20261105_085800_c8fcf8b3",
-        "ts": "2026-11-05 08:58:38"
+        "task_id": "task_20261105_133343_d1e27654",
+        "ts": "2026-11-05 13:34:06"
       }
     ],
-    "file_id": "file_04a6b4d64ad1434e",
+    "file_id": "file_fc93216647db4a02",
     "goal": "帮我分割这个文件",
     "kind": "segment_only",
     "plan": {
-      "created_at": "2026-11-05 08:58:00",
-      "file_id": "file_04a6b4d64ad1434e",
+      "created_at": "2026-11-05 13:33:43",
+      "file_id": "file_fc93216647db4a02",
       "goal": "帮我分割这个文件",
       "kind": "segment_only",
       "missing_inputs": [],
-      "plan_id": "plan_20261105_085800_1d06d7",
+      "plan_id": "plan_20261105_133343_3cd41d",
       "plan_version": 1,
       "status": "completed",
       "steps": [
         {
           "action": "detect_jaw",
           "args": {
-            "input_path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj"
+            "input_path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\ee94961fb5af\\00OMSZGW_lower.obj"
           },
           "depends_on": [],
           "description": "判定上下颌",
@@ -261,7 +274,7 @@
           "optional": false,
           "result": {
             "confidence": 0.929349,
-            "input_path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj",
+            "input_path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\ee94961fb5af\\00OMSZGW_lower.obj",
             "jaw": "lower",
             "probabilities": {
               "lower": 0.929349,
@@ -275,9 +288,9 @@
         {
           "action": "run_segmentation",
           "args": {
-            "input_path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj",
+            "input_path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\ee94961fb5af\\00OMSZGW_lower.obj",
             "jaw": "lower",
-            "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804"
+            "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345"
           },
           "depends_on": [
             "s1"
@@ -304,20 +317,20 @@
               47
             ],
             "jaw": "lower",
-            "manifest_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\manifest.json",
+            "manifest_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\manifest.json",
             "mode": "cut",
-            "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+            "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345",
             "report": {
-              "metrics_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\agent\\metrics.json",
-              "overview": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\agent\\renders\\overview\\three_view.png",
-              "render_summary_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\agent\\render_summary.json",
+              "metrics_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\agent\\metrics.json",
+              "overview": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\agent\\renders\\overview\\three_view.png",
+              "render_summary_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\agent\\render_summary.json",
               "teeth_with_islands": [
                 42,
                 46
               ],
               "tooth_count": 14
             },
-            "sample_id": "00OMSZGW_v431_20261105_085804",
+            "sample_id": "00OMSZGW_v431_20261105_133345",
             "status": "success",
             "warnings": []
           },
@@ -327,7 +340,7 @@
         {
           "action": "get_sample_info",
           "args": {
-            "sample_id": "00OMSZGW_v431_20261105_085804"
+            "sample_id": "00OMSZGW_v431_20261105_133345"
           },
           "depends_on": [
             "s2"
@@ -357,7 +370,7 @@
                 47
               ],
               "input": {
-                "path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj",
+                "path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\ee94961fb5af\\00OMSZGW_lower.obj",
                 "sha256": "b13261f8f5dbadfd0bf99073c6ec20f2ee20ee7f1cc6a093b9c4187faf950a21"
               },
               "jaw": "lower",
@@ -366,86 +379,86 @@
                 "path": "D:\\RE.0\\models\\finetuned\\lower_unet_best.pth",
                 "sha256": "6074931bb7c923144fedd9614b589f1420973acaaf43e2af7f86fa4944e34525"
               },
-              "re0_git": "b0e629b",
-              "sample_id": "00OMSZGW_v431_20261105_085804",
+              "re0_git": "5def934",
+              "sample_id": "00OMSZGW_v431_20261105_133345",
               "schema_version": "1.0",
               "status": "success",
               "teeth": [
                 {
                   "fdi_id": 31,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_31.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_31.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_31.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_31.stl"
                 },
                 {
                   "fdi_id": 32,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_32.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_32.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_32.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_32.stl"
                 },
                 {
                   "fdi_id": 33,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_33.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_33.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_33.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_33.stl"
                 },
                 {
                   "fdi_id": 34,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_34.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_34.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_34.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_34.stl"
                 },
                 {
                   "fdi_id": 35,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_35.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_35.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_35.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_35.stl"
                 },
                 {
                   "fdi_id": 36,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_36.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_36.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_36.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_36.stl"
                 },
                 {
                   "fdi_id": 37,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_37.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_37.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_37.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_37.stl"
                 },
                 {
                   "fdi_id": 41,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_41.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_41.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_41.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_41.stl"
                 },
                 {
                   "fdi_id": 42,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_42.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_42.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_42.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_42.stl"
                 },
                 {
                   "fdi_id": 43,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_43.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_43.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_43.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_43.stl"
                 },
                 {
                   "fdi_id": 44,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_44.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_44.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_44.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_44.stl"
                 },
                 {
                   "fdi_id": 45,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_45.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_45.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_45.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_45.stl"
                 },
                 {
                   "fdi_id": 46,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_46.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_46.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_46.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_46.stl"
                 },
                 {
                   "fdi_id": 47,
-                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_47.glb",
-                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_47.stl"
+                  "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_47.glb",
+                  "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_47.stl"
                 }
               ],
               "warnings": []
             },
-            "sample_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
-            "sample_id": "00OMSZGW_v431_20261105_085804",
+            "sample_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345",
+            "sample_id": "00OMSZGW_v431_20261105_133345",
             "tooth_count": 14
           },
           "status": "succeeded",
@@ -454,7 +467,7 @@
         {
           "action": "run_quality_control",
           "args": {
-            "sample_id": "00OMSZGW_v431_20261105_085804"
+            "sample_id": "00OMSZGW_v431_20261105_133345"
           },
           "depends_on": [
             "s2"
@@ -499,10 +512,10 @@
                     "status": "PASS"
                   }
                 ],
-                "created_at": "2026-11-05 08:58:38",
+                "created_at": "2026-11-05 13:34:06",
                 "overall": "PASS",
                 "qc_type": "result",
-                "target": "00OMSZGW_v431_20261105_085804"
+                "target": "00OMSZGW_v431_20261105_133345"
               },
               {
                 "checks": [
@@ -543,10 +556,10 @@
                     "status": "WARNING"
                   }
                 ],
-                "created_at": "2026-11-05 08:58:38",
+                "created_at": "2026-11-05 13:34:06",
                 "overall": "WARNING",
                 "qc_type": "output",
-                "target": "00OMSZGW_v431_20261105_085804"
+                "target": "00OMSZGW_v431_20261105_133345"
               },
               {
                 "checks": [
@@ -563,7 +576,7 @@
                     "status": "PASS"
                   },
                   {
-                    "detail": "re0_git=b0e629b",
+                    "detail": "re0_git=5def934",
                     "evidence": "",
                     "name": "re0_git",
                     "status": "PASS"
@@ -575,13 +588,13 @@
                     "status": "PASS"
                   }
                 ],
-                "created_at": "2026-11-05 08:58:38",
+                "created_at": "2026-11-05 13:34:06",
                 "overall": "PASS",
                 "qc_type": "task",
-                "target": "00OMSZGW_v431_20261105_085804"
+                "target": "00OMSZGW_v431_20261105_133345"
               }
             ],
-            "sample_id": "00OMSZGW_v431_20261105_085804"
+            "sample_id": "00OMSZGW_v431_20261105_133345"
           },
           "status": "succeeded",
           "step_id": "s4"
@@ -630,7 +643,7 @@
           47
         ],
         "input": {
-          "path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj",
+          "path": "D:\\RE.0\\data\\processed\\agent_uploads\\v431\\ee94961fb5af\\00OMSZGW_lower.obj",
           "sha256": "b13261f8f5dbadfd0bf99073c6ec20f2ee20ee7f1cc6a093b9c4187faf950a21"
         },
         "jaw": "lower",
@@ -639,87 +652,87 @@
           "path": "D:\\RE.0\\models\\finetuned\\lower_unet_best.pth",
           "sha256": "6074931bb7c923144fedd9614b589f1420973acaaf43e2af7f86fa4944e34525"
         },
-        "re0_git": "b0e629b",
-        "sample_id": "00OMSZGW_v431_20261105_085804",
+        "re0_git": "5def934",
+        "sample_id": "00OMSZGW_v431_20261105_133345",
         "schema_version": "1.0",
         "status": "success",
         "teeth": [
           {
             "fdi_id": 31,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_31.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_31.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_31.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_31.stl"
           },
           {
             "fdi_id": 32,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_32.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_32.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_32.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_32.stl"
           },
           {
             "fdi_id": 33,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_33.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_33.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_33.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_33.stl"
           },
           {
             "fdi_id": 34,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_34.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_34.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_34.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_34.stl"
           },
           {
             "fdi_id": 35,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_35.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_35.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_35.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_35.stl"
           },
           {
             "fdi_id": 36,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_36.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_36.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_36.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_36.stl"
           },
           {
             "fdi_id": 37,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_37.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_37.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_37.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_37.stl"
           },
           {
             "fdi_id": 41,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_41.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_41.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_41.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_41.stl"
           },
           {
             "fdi_id": 42,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_42.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_42.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_42.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_42.stl"
           },
           {
             "fdi_id": 43,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_43.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_43.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_43.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_43.stl"
           },
           {
             "fdi_id": 44,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_44.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_44.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_44.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_44.stl"
           },
           {
             "fdi_id": 45,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_45.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_45.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_45.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_45.stl"
           },
           {
             "fdi_id": 46,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_46.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_46.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_46.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_46.stl"
           },
           {
             "fdi_id": 47,
-            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_47.glb",
-            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804\\tooth_47.stl"
+            "glb_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_47.glb",
+            "stl_path": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345\\tooth_47.stl"
           }
         ],
         "warnings": []
       },
       "manifest_status": "success",
       "mode": "cut",
-      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345",
       "qc": {
         "note": "程序质检 PASS ≠ 医学正确；视觉判断需独立流程或人工复核",
         "overall": "WARNING",
@@ -757,10 +770,10 @@
                 "status": "PASS"
               }
             ],
-            "created_at": "2026-11-05 08:58:38",
+            "created_at": "2026-11-05 13:34:06",
             "overall": "PASS",
             "qc_type": "result",
-            "target": "00OMSZGW_v431_20261105_085804"
+            "target": "00OMSZGW_v431_20261105_133345"
           },
           {
             "checks": [
@@ -801,10 +814,10 @@
                 "status": "WARNING"
               }
             ],
-            "created_at": "2026-11-05 08:58:38",
+            "created_at": "2026-11-05 13:34:06",
             "overall": "WARNING",
             "qc_type": "output",
-            "target": "00OMSZGW_v431_20261105_085804"
+            "target": "00OMSZGW_v431_20261105_133345"
           },
           {
             "checks": [
@@ -821,7 +834,7 @@
                 "status": "PASS"
               },
               {
-                "detail": "re0_git=b0e629b",
+                "detail": "re0_git=5def934",
                 "evidence": "",
                 "name": "re0_git",
                 "status": "PASS"
@@ -833,25 +846,25 @@
                 "status": "PASS"
               }
             ],
-            "created_at": "2026-11-05 08:58:38",
+            "created_at": "2026-11-05 13:34:06",
             "overall": "PASS",
             "qc_type": "task",
-            "target": "00OMSZGW_v431_20261105_085804"
+            "target": "00OMSZGW_v431_20261105_133345"
           }
         ],
-        "sample_id": "00OMSZGW_v431_20261105_085804"
+        "sample_id": "00OMSZGW_v431_20261105_133345"
       },
       "qc_overall": "WARNING",
-      "sample_id": "00OMSZGW_v431_20261105_085804",
+      "sample_id": "00OMSZGW_v431_20261105_133345",
       "tooth_count": 14
     },
     "status": "COMPLETED",
-    "task_id": "task_20261105_085800_c8fcf8b3",
-    "updated_at": "2026-11-05 08:58:38",
+    "task_id": "task_20261105_133343_d1e27654",
+    "updated_at": "2026-11-05 13:34:06",
     "verification": {
       "checks": [
         {
-          "detail": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+          "detail": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345",
           "name": "output_dir",
           "ok": true
         },
@@ -876,7 +889,7 @@
           "ok": true
         },
         {
-          "detail": "00OMSZGW_v431_20261105_085804",
+          "detail": "00OMSZGW_v431_20261105_133345",
           "name": "sample_id",
           "ok": true
         }

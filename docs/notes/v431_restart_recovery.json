@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "port": 8022,
+  "mesh": "D:\\RE.0\\data\\processed\\agent_uploads\\615f8685-eceb-4fc2-82b7-0827b80a5202\\c97fd18f\\00OMSZGW_lower.obj",
+  "file_id": "file_e179f1ec2dd24f87",
+  "task_id": "task_20261105_130540_bd244320",
+  "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_130543",
+  "pre_kill_status": "RUNNING",
+  "db_after_kill_status": "RUNNING",
+  "post_restart_status": "INTERRUPTED",
+  "post_restart_error": "服务重启导致任务中断；输出目录存在但产物不完整，未自动重跑，需人工处理。（输出目录存在；STL=0 GLB=0 manifest_fdi=0；manifest 与产物不一致或不完整）",
+  "artifact_state": {
+    "exists": true,
+    "fdi": 0,
+    "glb": 0,
+    "manifest": false,
+    "manifest_ok": false,
+    "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_130543",
+    "stl": 0,
+    "summary": "输出目录存在；STL=0 GLB=0 manifest_fdi=0；manifest 与产物不一致或不完整"
+  },
+  "events_before_restart": 10,
+  "events_after_restart": 11,
+  "output_snapshot_before": [
+    "00OMSZGW_v431_20261105_130543"
+  ],
+  "output_snapshot_after": [
+    "00OMSZGW_v431_20261105_130543"
+  ],
+  "duplicate_output": false,
+  "residual_worker": false,
+  "listener_count": 1,
+  "timeline": [
+    {
+      "ts": "2026-11-05 13:05:37",
+      "event": "server_started",
+      "pid": 40388
+    },
+    {
+      "ts": "2026-11-05 13:05:43",
+      "event": "task_planned",
+      "task_id": "task_20261105_130540_bd244320",
+      "status": "needs_confirmation",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_130543"
+    },
+    {
+      "ts": "2026-11-05 13:05:43",
+      "event": "confirmed",
+      "status": "RUNNING"
+    },
+    {
+      "ts": "2026-11-05 13:05:43",
+      "event": "segmentation_running",
+      "status": "RUNNING",
+      "step_status": "running"
+    },
+    {
+      "ts": "2026-11-05 13:05:47",
+      "event": "pre_kill_status",
+      "status": "RUNNING"
+    },
+    {
+      "ts": "2026-11-05 13:05:48",
+      "event": "server_killed",
+      "pid": 40388
+    },
+    {
+      "ts": "2026-11-05 13:05:48",
+      "event": "db_after_kill",
+      "status": "RUNNING"
+    },
+    {
+      "ts": "2026-11-05 13:05:52",
+      "event": "server_restarted",
+      "pid": 8800
+    },
+    {
+      "ts": "2026-11-05 13:05:53",
+      "event": "post_restart_status",
+      "status": "INTERRUPTED",
+      "error": "服务重启导致任务中断；输出目录存在但产物不完整，未自动重跑，需人工处理。（输出目录存在；STL=0 GLB=0 manifest_fdi=0；manifest 与产物不一致或不完整）"
+    }
+  ]
+}

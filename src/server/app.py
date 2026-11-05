@@ -553,7 +553,7 @@ def api_task_events(task_id: str):
                        + "\n\n")
             task = service.tasks.get(task_id)
             if task and task["status"] in ("COMPLETED", "FAILED",
-                                           "CANCELLED"):
+                                           "CANCELLED", "INTERRUPTED"):
                 yield "event: done\ndata: {}\n\n"
                 return
             time.sleep(0.8)
@@ -652,6 +652,7 @@ def api_tasks():
             "COMPLETED": "succeeded",
             "FAILED": "failed",
             "CANCELLED": "cancelled",
+            "INTERRUPTED": "interrupted",
             "WAITING_FOR_CONFIRMATION": "needs_review",
             "RUNNING": "running",
             "CREATED": "pending",

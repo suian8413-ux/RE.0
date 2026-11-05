@@ -25,6 +25,7 @@ _PLAN_TO_TASK = {
     "completed": "COMPLETED",
     "failed": "FAILED",
     "cancelled": "CANCELLED",
+    "interrupted": "INTERRUPTED",
 }
 
 
@@ -38,24 +39,98 @@ class TaskService:
         self.files = files or FileStore(self.root)
         self.tasks = tasks or TaskStore(self.root)
         self.executor = executor or TaskExecutor(max_workers=1)
+        # 单进程部署：worker_id 用于识别"上一个进程遗留的 RUNNING 任务"
+        self.worker_id = f"worker_{uuid.uuid4().hex[:12]}"
         self._recover_stale()
 
     def _recover_stale(self, minutes: int = 30) -> None:
-        """服务重启后，长时间无状态更新的执行中任务标记失败，避免假 RUNNING。"""
+        """重启恢复：不盲目重跑，先看产物，再标记为 INTERRUPTED 待人工处理。
+
+        - 新任务带 worker_id：worker_id 与当前进程不同 → 上个进程遗留，立即处理；
+        - 旧库任务 worker_id 为空：保守处理，仅超过 30 分钟无更新才标记；
+        - 只改任务状态与计划记录，不重新执行任何工具。
+        """
         cutoff = time.strftime(
             "%Y-%m-%d %H:%M:%S",
             time.localtime(time.time() - minutes * 60))
-        for task in self.tasks.list(limit=200):
+        for task in self.tasks.list(limit=500):
             if task.get("status") not in ("RUNNING", "CREATED", "PLANNING"):
                 continue
-            if str(task.get("updated_at", "")) >= cutoff:
+            worker = str(task.get("worker_id") or "")
+            if worker == self.worker_id:
                 continue
+            if not worker and str(task.get("updated_at", "")) >= cutoff:
+                # 旧库且刚更新：可能是另一个进程仍在执行，本轮不擅自改
+                continue
+            artifact = self._artifact_state(task)
+            if artifact.get("manifest_ok"):
+                detail = ("服务重启导致任务中断；检测到完整 manifest 与产物，"
+                          "未自动重跑，需人工确认结果是否可用。")
+            elif artifact.get("exists"):
+                detail = ("服务重启导致任务中断；输出目录存在但产物不完整，"
+                          "未自动重跑，需人工处理。")
+            else:
+                detail = ("服务重启导致任务中断；未检测到输出产物，"
+                          "未自动重跑，需人工处理。")
+            plan = task.get("plan") or {}
+            for step in plan.get("steps", []):
+                if step.get("status") == "running":
+                    step["status"] = "interrupted"
+                    step["error"] = "服务重启中断"
+            plan["status"] = "interrupted"
             self.tasks.update(
-                task["task_id"], status="FAILED",
-                error="服务重启或执行中断（超过 30 分钟无状态更新）")
+                task["task_id"], status="INTERRUPTED", plan=plan,
+                error=detail + "（" + artifact.get("summary", "") + "）")
             self.tasks.add_event(
-                task["task_id"], "task_failed", status="FAILED",
-                detail="服务重启或执行中断，未生成完整结果")
+                task["task_id"], "task_interrupted", status="INTERRUPTED",
+                detail=json.dumps(artifact, ensure_ascii=False))
+
+    def _artifact_state(self, task: dict[str, Any]) -> dict[str, Any]:
+        """检查中断任务已有产物，决定"是否有完整结果"，不执行任何工具。"""
+        plan = task.get("plan") or {}
+        seg = next((step for step in plan.get("steps", [])
+                    if step.get("action") == "run_segmentation"), None)
+        if not seg:
+            return {"exists": False, "manifest_ok": False,
+                    "summary": "计划中没有分割步骤"}
+        args = seg.get("args") or {}
+        result = seg.get("result") or {}
+        output_dir = str(args.get("output_dir")
+                         or result.get("output_dir") or "")
+        state: dict[str, Any] = {
+            "output_dir": output_dir, "exists": False, "manifest": False,
+            "manifest_ok": False, "stl": 0, "glb": 0, "fdi": 0,
+        }
+        if not output_dir:
+            state["summary"] = "无输出目录，可能尚未开始分割"
+            return state
+        path = Path(output_dir)
+        if not path.is_dir():
+            state["summary"] = f"输出目录不存在：{output_dir}"
+            return state
+        state["exists"] = True
+        stls = list(path.glob("tooth_*.stl"))
+        glbs = list(path.glob("tooth_*.glb"))
+        state["stl"] = len(stls)
+        state["glb"] = len(glbs)
+        manifest_path = path / "manifest.json"
+        if manifest_path.is_file():
+            state["manifest"] = True
+            try:
+                manifest = json.loads(
+                    manifest_path.read_text(encoding="utf-8"))
+                state["fdi"] = len(manifest.get("fdi_ids") or [])
+            except (OSError, ValueError):
+                state["fdi"] = 0
+        state["manifest_ok"] = bool(
+            state["manifest"] and state["stl"] > 0
+            and state["stl"] == state["glb"] == state["fdi"])
+        state["summary"] = (
+            f"输出目录存在；STL={state['stl']} GLB={state['glb']} "
+            f"manifest_fdi={state['fdi']}；"
+            + ("manifest 与产物一致" if state["manifest_ok"]
+               else "manifest 与产物不一致或不完整"))
+        return state
 
     # ── 创建与执行 ──────────────────────────────────────
 
@@ -68,7 +143,7 @@ class TaskService:
             task_id=task_id, conversation_id=conversation_id,
             file_id=file_id, goal=plan.goal, kind=plan.kind,
             status="CREATED", plan=plan.to_dict(),
-            plan_version=plan.plan_version)
+            plan_version=plan.plan_version, worker_id=self.worker_id)
         if confirm:
             self.tasks.update(task_id, status="RUNNING")
             self.tasks.add_event(task_id, "task_confirmed",
@@ -109,6 +184,21 @@ class TaskService:
         return self.payload(task_id)
 
     def _run(self, task_id: str, confirm: bool) -> None:
+        """执行入口：任何异常都必须落库为 FAILED，绝不让任务假 RUNNING。"""
+        try:
+            self._run_inner(task_id, confirm)
+        except Exception as exc:  # noqa: BLE001
+            traceback.print_exc()
+            try:
+                self.tasks.update(
+                    task_id, status="FAILED",
+                    error=f"{type(exc).__name__}: {exc}")
+                self.tasks.add_event(
+                    task_id, "task_failed", status="FAILED", detail=str(exc))
+            except Exception:  # noqa: BLE001 — 落库失败只能打印，避免掩盖原异常
+                traceback.print_exc()
+
+    def _run_inner(self, task_id: str, confirm: bool) -> None:
         task = self.tasks.get(task_id)
         if not task:
             return
@@ -121,6 +211,11 @@ class TaskService:
             self.tasks.add_event(
                 task_id, event_type, step_id=step.step_id,
                 status=step.status, detail=detail)
+            # 关键：执行中同步计划快照，轮询/重启恢复才能看到 running 步骤
+            try:
+                self.tasks.update(task_id, plan=plan.to_dict())
+            except Exception:  # noqa: BLE001 — 状态落库失败不应中断执行
+                pass
 
         try:
             plan = execute_plan(
@@ -184,6 +279,8 @@ class TaskService:
             "progress": {"total": len(steps), "done": done},
             "result": result,
             "verification": verification,
+            "artifact_state": (self._artifact_state(task)
+                               if task["status"] == "INTERRUPTED" else None),
         }
 
     def list(self, *, limit: int = 20,
@@ -232,6 +329,10 @@ class TaskService:
                     f"QC {qc}。结果已写入唯一输出目录，可在 3D 查看器加载。")
         if status == "FAILED":
             return f"任务失败：{payload.get('error') or '未知错误'}"
+        if status == "INTERRUPTED":
+            artifact = payload.get("artifact_state") or {}
+            return ("任务因服务重启中断，未自动重跑，需人工复核。"
+                    + artifact.get("summary", ""))
         if status == "CANCELLED":
             return "任务已取消；已完成的步骤保留结果，未执行步骤未产生写入。"
         if status == "WAITING_FOR_INPUT":

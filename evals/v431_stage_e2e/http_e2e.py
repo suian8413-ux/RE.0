@@ -10,14 +10,16 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "http://127.0.0.1:8020"
+BASE = os.environ.get("RE0_BASE", "http://127.0.0.1:8020")
 OUT = ROOT / "docs" / "notes" / "v431_http_e2e.json"
 MESH = (ROOT / "data" / "processed" / "agent_uploads" / "615f8685-eceb-4fc2-"
         "82b7-0827b80a5202" / "c97fd18f" / "00OMSZGW_lower.obj")
@@ -115,6 +117,15 @@ def main() -> None:
     record("E6", "按 task_id 确认后进入后台执行",
            confirm.get("status") in ("RUNNING", "COMPLETED"),
            f"task={task_id} status={confirm.get('status')}")
+    record("E6b", "确认响应保留 file_id",
+           confirm.get("file_id") == file_id,
+           f"{confirm.get('file_id')} vs {file_id}")
+    try:
+        post_empty(f"/api/tasks/{task_id}/confirm")
+        record("E6c", "重复确认被拒绝", False, "第二次确认未返回 409")
+    except urllib.error.HTTPError as exc:
+        record("E6c", "重复确认被拒绝（不会重复分割）", exc.code == 409,
+               f"HTTP {exc.code}")
 
     deadline = time.time() + 8 * 60
     payload = {}

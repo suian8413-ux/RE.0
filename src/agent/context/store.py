@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     plan_version INTEGER NOT NULL DEFAULT 1,
     plan_json TEXT NOT NULL DEFAULT '{}',
     error TEXT NOT NULL DEFAULT '',
+    worker_id TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -107,6 +108,13 @@ class _BaseStore:
         with self._init_lock:
             with self._session() as connection:
                 connection.executescript(_SCHEMA)
+                # 兼容 V4.3.1 旧库：补充 worker_id 列（服务重启识别）
+                columns = {row["name"] for row in connection.execute(
+                    "PRAGMA table_info(tasks)").fetchall()}
+                if "worker_id" not in columns:
+                    connection.execute(
+                        "ALTER TABLE tasks ADD COLUMN worker_id TEXT"
+                        " NOT NULL DEFAULT ''")
 
 
 class FileStore(_BaseStore):
@@ -213,21 +221,44 @@ class FileStore(_BaseStore):
 class TaskStore(_BaseStore):
     """任务记录 + 事件流（为暂停/恢复/取消/SSE 预留字段）。"""
 
-    TERMINAL = {"COMPLETED", "FAILED", "CANCELLED"}
+    TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
+
+    @staticmethod
+    def _retry_write(action, attempts: int = 4) -> Any:
+        """SQLite 瞬时 readonly/locked/busy 重试；每次重新开连接。"""
+        last: Exception | None = None
+        for index in range(attempts):
+            try:
+                return action()
+            except sqlite3.OperationalError as exc:
+                message = str(exc).lower()
+                if not any(key in message
+                           for key in ("readonly", "locked", "busy")):
+                    raise
+                last = exc
+                time.sleep(0.15 * (index + 1))
+        assert last is not None
+        raise last
 
     def create(self, *, task_id: str, conversation_id: str, file_id: str,
                goal: str, kind: str, status: str,
-               plan: dict[str, Any], plan_version: int = 1) -> dict[str, Any]:
+               plan: dict[str, Any], plan_version: int = 1,
+               worker_id: str = "") -> dict[str, Any]:
         stamp = now_text()
-        with self._session() as connection:
-            connection.execute(
-                "INSERT INTO tasks (task_id, conversation_id, file_id, goal,"
-                " kind, status, plan_version, plan_json, error,"
-                " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (task_id, conversation_id, file_id, goal, kind, status,
-                 int(plan_version),
-                 json.dumps(plan, ensure_ascii=False, default=str),
-                 "", stamp, stamp))
+
+        def _do_insert() -> None:
+            with self._session() as connection:
+                connection.execute(
+                    "INSERT INTO tasks (task_id, conversation_id, file_id,"
+                    " goal, kind, status, plan_version, plan_json, error,"
+                    " worker_id, created_at, updated_at)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (task_id, conversation_id, file_id, goal, kind, status,
+                     int(plan_version),
+                     json.dumps(plan, ensure_ascii=False, default=str),
+                     "", worker_id, stamp, stamp))
+
+        self._retry_write(_do_insert)
         self.add_event(task_id, "task_created", status=status, detail=goal)
         return self.get(task_id) or {}
 
@@ -252,10 +283,14 @@ class TaskStore(_BaseStore):
         fields.append("updated_at=?")
         values.append(now_text())
         values.append(task_id)
-        with self._session() as connection:
-            connection.execute(
-                f"UPDATE tasks SET {', '.join(fields)} WHERE task_id=?",
-                tuple(values))
+
+        def _do() -> None:
+            with self._session() as connection:
+                connection.execute(
+                    f"UPDATE tasks SET {', '.join(fields)} WHERE task_id=?",
+                    tuple(values))
+
+        self._retry_write(_do)
 
     def get(self, task_id: str) -> dict[str, Any] | None:
         if not task_id:
@@ -276,12 +311,15 @@ class TaskStore(_BaseStore):
     def add_event(self, task_id: str, event_type: str, *,
                   step_id: str = "", status: str = "",
                   detail: str = "") -> None:
-        with self._session() as connection:
-            connection.execute(
-                "INSERT INTO task_events (task_id, ts, event_type, step_id,"
-                " status, detail) VALUES (?,?,?,?,?,?)",
-                (task_id, now_text(), event_type, step_id, status,
-                 str(detail)[:2000]))
+        def _do() -> None:
+            with self._session() as connection:
+                connection.execute(
+                    "INSERT INTO task_events (task_id, ts, event_type, step_id,"
+                    " status, detail) VALUES (?,?,?,?,?,?)",
+                    (task_id, now_text(), event_type, step_id, status,
+                     str(detail)[:2000]))
+
+        self._retry_write(_do)
 
     def events(self, task_id: str, limit: int = 300) -> list[dict[str, Any]]:
         with self._session() as connection:

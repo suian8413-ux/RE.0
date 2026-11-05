@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import time
@@ -54,10 +55,13 @@ def test_timeout() -> None:
     print("\n[1] ToolSpec.timeout_s 真正生效")
     registry = ToolRegistry()
     calls: list[int] = []
+    marker = Path(tempfile.gettempdir()) / f"re0_late_{os.getpid()}.txt"
+    marker.unlink(missing_ok=True)
 
     def _slow(args: _SlowArgs):
         calls.append(1)
         time.sleep(args.seconds)
+        marker.write_text("late", encoding="utf-8")
         return {"done": True}
 
     registry.register(ToolSpec(
@@ -72,6 +76,9 @@ def test_timeout() -> None:
     check("超时不再阻塞调用方", elapsed < 0.6, f"{elapsed:.2f}s")
     time.sleep(0.9)
     check("桩工具确实被调用（不是未执行）", len(calls) == 1, str(calls))
+    check("超时后后台线程仍可能产生迟到写入（已记录风险）",
+          marker.exists(), str(marker))
+    marker.unlink(missing_ok=True)
 
 
 def test_resume(tmp: Path) -> None:

@@ -2400,6 +2400,7 @@ const ROUTER_STATUS_BADGE = {
 const STEP_STATUS_ICON = {
   succeeded: '✅', failed: '❌', skipped: '↷',
   needs_confirmation: '⏸', running: '🔄', pending: '·',
+  interrupted: '⚠',
 };
 const QC_STATUS_COLOR = {
   PASS: '#2e7d32', WARNING: '#b26a00', FAIL: '#c62828',
@@ -2647,12 +2648,12 @@ async function uploadChatFile(file) {
 const TASK_STATUS_LABEL = {
   CREATED: '已创建', RUNNING: '执行中', WAITING_FOR_CONFIRMATION: '等待确认',
   COMPLETED: '已完成', FAILED: '失败', CANCELLED: '已取消',
-  WAITING_FOR_INPUT: '缺少文件',
+  WAITING_FOR_INPUT: '缺少文件', INTERRUPTED: '已中断（需复核）',
 };
 const TASK_STATUS_COLOR = {
   CREATED: '#b26a00', RUNNING: '#1565c0', WAITING_FOR_CONFIRMATION: '#b26a00',
   COMPLETED: '#2e7d32', FAILED: '#c62828', CANCELLED: '#757575',
-  WAITING_FOR_INPUT: '#c62828',
+  WAITING_FOR_INPUT: '#c62828', INTERRUPTED: '#b26a00',
 };
 
 function renderTaskCard(data) {
@@ -2709,6 +2710,12 @@ function renderTaskCard(data) {
                               && step.status === 'succeeded');
     const overall = check && check.result ? check.result.overall : '';
     resultHtml = `<div class="task-result">任务完成${overall ? '：' + escapeHtml(overall) : ''}</div>`;
+  } else if (status === 'INTERRUPTED') {
+    const art = data.artifact_state || {};
+    resultHtml = `<div class="task-result" style="border-color:#ffe0b2;background:#fff8e1;">`
+      + `中断原因：${escapeHtml(data.error || '服务重启导致任务中断')}`
+      + `<div class="file-card-meta">产物检查：${escapeHtml(art.summary || '未检测到输出')}</div>`
+      + `</div>`;
   } else if (status === 'FAILED') {
     resultHtml = `<div class="task-result" style="border-color:#f5c6cb;background:#fff5f4;">`
       + `失败原因：${escapeHtml(data.error || '未知错误')}</div>`;
@@ -2768,7 +2775,7 @@ function startTaskPolling(taskId) {
       const data = await resp.json();
       if (data.code !== 0) throw new Error(data.msg || '任务查询失败');
       upsertTaskCard(data);
-      if (['COMPLETED', 'FAILED', 'CANCELLED'].includes(data.status)) {
+      if (['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'].includes(data.status)) {
         stopTaskPolling(taskId);
         if (data.status === 'COMPLETED' && (data.result || {}).sample_id) {
           loadSamples();
@@ -2894,29 +2901,43 @@ async function loadTaskHistory() {
       const sc = QC_STATUS_COLOR[t.status === 'succeeded'
         ? 'PASS' : (t.status === 'failed' ? 'FAIL' : 'WARNING')];
       return `<div style="border-top:1px solid #eee;padding:4px 0;"
-        onclick="toggleCollapse('taskDetail_${t.task_id}')"
+        onclick="toggleTaskDetail('${t.task_id}')"
         style="cursor:pointer;">
         <div><span style="color:${sc};font-weight:600;">${t.status}</span>
         ${t.task_id} <span style="color:#888;">${t.task_type}
-        ${t.recorded_at || ''}</span></div>
+        ${t.recorded_at || ''}</span>
+        <span style="color:#1565c0;font-size:11px;"> 详情</span></div>
         <div id="taskDetail_${t.task_id}" style="display:none;color:#555;">
         目标：${t.goal || ''}<br>步骤：
         ${(t.steps || []).map((s) => `${s.step_id}:${s.action}:${s.status}`)
           .join('，')}${t.error_message
           ? '<br>错误：' + t.error_message : ''}
         ${(t.sample_ids || []).length
-          ? `<div style="margin-top:4px;"><button class="mode-btn"`
-          + ` onclick="document.getElementById('qcSampleInput')`
+          ? `<div style="margin-top:4px;">样本：${t.sample_ids[0]}`
+          + `<button class="mode-btn" style="margin-left:6px;"`
+          + ` onclick="event.stopPropagation();document.getElementById('qcSampleInput')`
           + `.value='${t.sample_ids[0]}';loadQcReport();`
           + `toggleCollapse('qcBody');">🧪 查看该样本 QC 报告</button>`
           + `</div>` : ''}</div></div>`;
     }).join('');
     box.innerHTML = rows;
+    // 动态内容渲染后重算折叠容器高度，否则只显示第一行
+    const body = document.getElementById('tasksBody');
+    if (body && !body.classList.contains('collapsed')) {
+      body.style.maxHeight = body.scrollHeight + 'px';
+    }
   } catch (err) {
     box.innerHTML = `<span style="color:#c62828;">加载失败：`
       + `${err.message}</span>`;
   }
 }
+
+function toggleTaskDetail(taskId) {
+  const el = document.getElementById('taskDetail_' + taskId);
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+window.toggleTaskDetail = toggleTaskDetail;
 
 async function loadMcpStatus() {
   const box = document.getElementById('mcpStatusBox');
@@ -3183,6 +3204,10 @@ function toggleCollapse(bodyId) {
   }
 }
 window.toggleCollapse = toggleCollapse;
+// 内联 onclick 只能访问全局作用域；module 内函数需显式挂载
+window.loadQcReport = loadQcReport;
+window.loadTaskHistory = loadTaskHistory;
+window.loadMcpStatus = loadMcpStatus;
 
 // 拖拽上传（服务器路径）
 (function initDropZone() {
