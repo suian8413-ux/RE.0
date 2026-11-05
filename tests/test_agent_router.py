@@ -163,12 +163,13 @@ def test_router_end_to_end(tmp: Path) -> None:
                            confirm_callback=lambda s, p: True)
     r = router_c.route("帮我分割这个网格", {"input_path": str(mesh)})
     check("回调批准 → completed", r.status == "completed", r.summary())
-    check("路由步骤可审计", any("调度状态：completed" in s for s in r.steps),
-          str(r.steps)[:160])
+    check("路由步骤可审计", any(
+        ("调度状态：completed" in s) or ("计划执行：completed" in s)
+        for s in r.steps), str(r.steps)[:160])
 
     r = router.route("判断网格颌位", {})  # 缺 input_path
-    check("blocked 透传缺失输入", r.status == "blocked"
-          and r.evidence == ["input_path"], str(r.evidence))
+    check("缺文件进入 waiting_for_input", r.status == "needs_input"
+          and r.evidence == ["input_path"], f"{r.status} {r.evidence}")
 
 
 class _OfflineBridge:

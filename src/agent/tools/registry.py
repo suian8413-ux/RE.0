@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+import queue
+import threading
 import time
 from dataclasses import dataclass, field
 from enum import Enum
@@ -51,6 +53,37 @@ class ToolExecutionError(RuntimeError):
         self.code = code
         self.message = message
         super().__init__(message)
+
+
+class ToolTimeout(RuntimeError):
+    """V4.3.1：工具执行超过 ToolSpec.timeout_s。"""
+
+
+def _call_with_timeout(handler: Callable[[Any], Any], parsed: Any,
+                       timeout_s: float) -> Any:
+    """在守护线程中执行 handler；超时立即返回，避免 HTTP/任务被挂死。
+
+    说明：Python 无法安全强杀线程，超时后后台线程可能继续运行；
+    因此超时只作为"调用方不再等待"的边界，必须在任务结果中标记失败。
+    """
+    outcome: queue.Queue = queue.Queue(maxsize=1)
+
+    def _target() -> None:
+        try:
+            outcome.put(("ok", handler(parsed)))
+        except BaseException as exc:  # noqa: BLE001 — 原样回传给调用线程
+            outcome.put(("error", exc))
+
+    worker = threading.Thread(target=_target, daemon=True,
+                              name="re0-tool-call")
+    worker.start()
+    worker.join(float(timeout_s))
+    if worker.is_alive():
+        raise ToolTimeout(f"工具执行超过 {timeout_s}s")
+    kind, payload = outcome.get_nowait()
+    if kind == "error":
+        raise payload
+    return payload
 
 
 @dataclass
@@ -144,7 +177,14 @@ class ToolRegistry:
                 message=f"工具 {name} 需要确认；请设置 confirm=True"))
 
         try:
-            data = spec.handler(parsed)
+            if spec.timeout_s:
+                data = _call_with_timeout(
+                    spec.handler, parsed, float(spec.timeout_s))
+            else:
+                data = spec.handler(parsed)
+        except ToolTimeout as exc:
+            return finish(False, error=ToolError(
+                code="timeout", message=str(exc)))
         except ToolExecutionError as exc:
             return finish(False, error=ToolError(
                 code=exc.code, message=exc.message))

@@ -188,10 +188,15 @@ def run_output_qc(sample_id: str, root_dir: str | Path) -> QCReport:
         ("agent/reports/", agent_dir.joinpath("reports").is_dir()),
     ]
     for name, ok in checks:
-        if name in ("agent/metrics.json", "agent/render_summary.json"):
+        if name in ("agent/metrics.json", "agent/render_summary.json",
+                    "agent/reports/"):
+            # 派生/可选产物：缺失不构成"分割结果无效"，如实标记 WARNING。
+            detail = "存在" if ok else (
+                "不存在（跑 render_sample 后生成）"
+                if name != "agent/reports/"
+                else "尚未导出报告（可选，export_report 生成）")
             report.checks.append(Check(
-                name, PASS if ok else WARNING,
-                "存在" if ok else "不存在（跑 render_sample 后生成）"))
+                name, PASS if ok else WARNING, detail))
         else:
             report.checks.append(Check(
                 name, PASS if ok else FAIL,

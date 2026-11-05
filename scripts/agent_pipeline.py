@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -48,6 +49,9 @@ class AssistantPipeline:
         self.enable_vlm = enable_vlm
         self._client = None
         self._retriever = None
+        # 只保护惰性初始化，不包住 answer（避免跨会话串行）
+        self._client_lock = threading.Lock()
+        self._retriever_lock = threading.Lock()
 
     @staticmethod
     def _confirm(skill_name: str, params: dict) -> bool:
@@ -70,34 +74,47 @@ class AssistantPipeline:
         if not self.enable_vlm:
             return None
         if self._client is None:
-            from src.agent.vlm.qwen2vl import Qwen2VLClient
-            self._client = Qwen2VLClient()
-            if self.adapter:
-                from peft import PeftModel
-                self._client.model = PeftModel.from_pretrained(
-                    self._client.model, self.adapter)
-                self._client.model.eval()
+            with self._client_lock:
+                if self._client is None:
+                    from src.agent.vlm.qwen2vl import Qwen2VLClient
+                    client = Qwen2VLClient()
+                    if self.adapter:
+                        from peft import PeftModel
+                        client.model = PeftModel.from_pretrained(
+                            client.model, self.adapter)
+                        client.model.eval()
+                    self._client = client
         return self._client
 
     @property
     def retriever(self):
         if self._retriever is None:
-            from src.agent.rag.index import (
-                build_index, default_index_path, index_is_stale)
-            from src.agent.rag.retriever import RagRetriever
-            index_path = default_index_path(ROOT)
-            if index_is_stale(index_path, ROOT):
-                build_index(ROOT, index_path)
-            self._retriever = RagRetriever.load(index_path)
+            with self._retriever_lock:
+                if self._retriever is None:
+                    from src.agent.rag.index import (
+                        build_index, default_index_path, index_is_stale)
+                    from src.agent.rag.retriever import RagRetriever
+                    index_path = default_index_path(ROOT)
+                    if index_is_stale(index_path, ROOT):
+                        build_index(ROOT, index_path)
+                    self._retriever = RagRetriever.load(index_path)
         return self._retriever
 
     # ── 主入口 ───────────────────────────────────────────
 
     def answer(self, query: str, confirm: bool = False,
-               file_path: str | None = None) -> dict:
+               file_path: str | None = None,
+               params: dict | None = None,
+               conversation_id: str = "",
+               file_id: str = "",
+               task_service=None) -> dict:
         t0 = time.time()
-        result = self.router.route(query, confirm=confirm,
-                                   file_path=file_path)
+        context = dict(params or {})
+        if file_id and not context.get("file_id"):
+            context["file_id"] = file_id
+        result = self.router.route(
+            query, params=context, confirm=confirm, file_path=file_path,
+            defer_plan=task_service is not None)
         fb = result.fallback or {}
         out: dict = {"query": query, "status": result.status,
                      "steps": result.steps, "evidence": result.evidence,
@@ -107,6 +124,39 @@ class AssistantPipeline:
                      "visual_boundary": fb.get("visual_boundary"),
                      "tool_results": fb.get("tool_results"),
                      "sample_id": fb.get("sample_id")}
+
+        if result.status == "planned" and task_service is not None:
+            task = task_service.start(
+                result.plan_obj, conversation_id=conversation_id,
+                file_id=file_id, confirm=confirm)
+            reverse = {
+                "WAITING_FOR_CONFIRMATION": "needs_confirmation",
+                "RUNNING": "running",
+                "COMPLETED": "completed",
+                "FAILED": "failed",
+                "CANCELLED": "cancelled",
+                "WAITING_FOR_INPUT": "needs_input",
+            }
+            out["status"] = reverse.get(task["status"], "running")
+            out["task_id"] = task["task_id"]
+            out["task"] = task
+            out["plan"] = task.get("plan")
+            out["plan_version"] = task.get("plan_version", 1)
+            out["reply"] = task_service.summary_text(task)
+            out["verification"] = task.get("verification")
+            out["result"] = task.get("result")
+            out["elapsed_s"] = round(time.time() - t0, 1)
+            return out
+
+        if result.status == "needs_input":
+            missing = fb.get("missing_inputs") or result.evidence or []
+            out["missing_inputs"] = list(missing)
+            out["reply"] = (
+                "还没有可用的模型文件。请先上传 .obj/.stl/.ply 网格"
+                "（输入框左侧回形针），或给我服务器上的绝对路径；"
+                "拿到文件后我会先生成计划，再请你确认分割。")
+            out["elapsed_s"] = round(time.time() - t0, 1)
+            return out
 
         if result.status == "ambiguous":
             out["needs_clarification"] = True
@@ -139,6 +189,8 @@ class AssistantPipeline:
             return fb["identity_answer"]
         if fb.get("capability_answer"):
             cap = fb["capability_answer"]
+            if isinstance(cap, str):
+                return cap
             return (f"能力【{cap['name']}】状态：{cap['status']}\n"
                     f"{cap.get('description', '')}\n"
                     f"{cap.get('note', '')}")

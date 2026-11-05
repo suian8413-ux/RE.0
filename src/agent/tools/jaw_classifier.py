@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,8 @@ import trimesh
 
 CLASS_MAP = {"lower": 0, "upper": 1}
 CLASS_NAMES = {0: "lower", 1: "upper"}
+_LOAD_CACHE: dict[tuple[str, str, int | None], "JawClassifier"] = {}
+_LOAD_LOCK = threading.Lock()
 DEFAULT_GRID_SIZE = 32
 # 训练脚本实际只保存 latest 断点；默认直接指向它，避免依赖回退分支。
 # 回退逻辑（load() 中）仍保留，兼容显式传入旧路径的调用方。
@@ -198,6 +201,12 @@ class JawClassifier:
                 f"判颌模型不存在：{path}。请先运行 "
                 f"`python scripts/train_jaw_classifier.py` 训练。")
 
+        cache_key = (str(path.resolve()), str(device or ""), input_size)
+        with _LOAD_LOCK:
+            cached = _LOAD_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+
         checkpoint = torch.load(path, map_location="cpu", weights_only=False)
         config = dict(checkpoint.get("config", {})) if isinstance(checkpoint, dict) else {}
 
@@ -229,7 +238,10 @@ class JawClassifier:
             dropout=float(config["dropout"]),
         )
         model.load_state_dict(state)
-        return cls(model, config, device=device)
+        instance = cls(model, config, device=device)
+        with _LOAD_LOCK:
+            _LOAD_CACHE[cache_key] = instance
+        return instance
 
     def predict_grid(self, grid: np.ndarray, tta: bool = True) -> dict[str, Any]:
         """单个 32³ 栅格 → jaw/confidence；默认 8 变换 TTA。"""

@@ -21,7 +21,6 @@ from typing import Any, Callable
 
 from src.agent.router.classifier import Classification, classify
 from src.agent.router.dispatcher import DispatchOutcome, run_skill
-from src.agent.router.mcp_bridge import MCPBridge
 from src.agent.skills.base import SkillRegistry
 from src.agent.skills import build_skill_registry
 
@@ -36,13 +35,15 @@ AUTO_FILL_KEYS = ("query", "symptom")
 class RouteResult:
     """一次路由的完整记录（步骤/证据可审计）。"""
 
-    status: str          # completed / needs_confirmation / blocked / failed / cancelled / ambiguous / retrieved
+    status: str          # completed / needs_confirmation / planned / needs_input /
+                         # blocked / failed / cancelled / ambiguous / retrieved
     query: str
     classification: Classification | None = None
     dispatch: DispatchOutcome | None = None
     fallback: dict[str, Any] = field(default_factory=dict)
     steps: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
+    plan_obj: Any = None   # TaskPlan（defer_plan / needs_input 时携带）
 
     def summary(self) -> str:
         head = f"[router] {self.status}"
@@ -67,9 +68,14 @@ def _extract_evidence_from_dispatch(outcome: DispatchOutcome) -> list[str]:
     return list(dict.fromkeys(evidence))
 
 
-def _retrieval_fallback(query: str, bridge: MCPBridge,
+def _retrieval_fallback(query: str, bridge: Any,
                         limit: int = 5) -> dict[str, Any]:
     """unknown 时的只读检索回退：代码搜索为主，附文件名匹配。"""
+    if bridge is None:
+        return {"search": {"ok": False, "hits": [],
+                           "error": "MCP 检索不可用（mcp 未安装或初始化失败）"},
+                "note": "未触发任何 Skill；检索桥不可用，未生成结论",
+                "evidence": []}
     result = bridge.search_code(query, limit=limit)
     payload: dict[str, Any] = {
         "search": result,
@@ -155,12 +161,19 @@ class AgentRouter:
                  tool_registry: Any | None = None,
                  skill_registry: SkillRegistry | None = None,
                  confirm_callback: ConfirmCallback | None = None,
-                 bridge: MCPBridge | None = None) -> None:
+                 bridge: Any | None = None) -> None:
         self.root_dir = Path(root_dir)
         self.tool_registry = tool_registry
         self.skill_registry = skill_registry or build_skill_registry(self.root_dir)
         self.confirm_callback = confirm_callback
-        self.bridge = bridge or MCPBridge()
+        if bridge is not None:
+            self.bridge = bridge
+        else:
+            try:
+                from src.agent.router.mcp_bridge import MCPBridge
+                self.bridge = MCPBridge()
+            except Exception:  # noqa: BLE001 — mcp 可选，缺失时降级为无检索桥
+                self.bridge = None
 
     # ── V3.0 阶段一修复：权限意图 / 视觉边界 ─────────────
 
@@ -271,12 +284,18 @@ class AgentRouter:
 
     def _route_capability(self, query: str, steps: list[str]) -> "RouteResult":
         from src.agent.capabilities.registry import (
-            get_capabilities, get_capability, check_capability)
+            get_capabilities, check_capability)
+        from src.agent.features.registry import capability_answer
         steps.append("命中能力意图（CAPABILITY）：来自真实能力注册表")
-        # 单项能力问题（"你能分割吗"）→ check 对应项
-        key_map = {"分割": "run_segmentation", "检查": "run_quality_control",
-                   "质检": "run_quality_control", "判颌": "detect_jaw",
-                   "上下颌": "detect_jaw", "qc": "run_quality_control",
+        # 分割类问题优先给"能力 + 条件 + 限制"，而不是工具卡
+        if any(key in query for key in ("分割", "切分", "判颌", "质检")):
+            return RouteResult(
+                status="completed", query=query, steps=steps,
+                fallback={"capability_answer": capability_answer(
+                    self.root_dir)})
+        key_map = {"检查": "run_quality_control",
+                   "上下颌": "detect_jaw",
+                   "qc": "run_quality_control",
                    "修改代码": "auto_finetune", "修改": None,
                    "训练": "auto_finetune", "微调": "auto_finetune",
                    "理解上传": "visual_diagnosis", "看图": "visual_diagnosis"}
@@ -316,12 +335,38 @@ class AgentRouter:
                            fallback={"general_reply":
                                      "我在。请说说您想做什么。"})
 
+    def _looks_like_capability_question(
+            self, query: str, file_path: str | None) -> bool:
+        """识别"能不能/会不会/支持吗"这类能力询问。
+
+        带明确文件指代（这个文件/上传的模型）时视为执行请求，不在此拦截。
+        """
+        text = (query or "").strip()
+        if not text:
+            return False
+        if file_path and any(word in text for word in
+                             ("这个文件", "该文件", "上传的", "刚传",
+                              "这个模型", "这份模型")):
+            return False
+        if not any(word in text for word in ("吗", "么", "？", "?")):
+            return False
+        if not re.search(r"(能|会|支持|可以|能否)", text):
+            return False
+        return bool(re.search(r"(分割|切分|判颌|质检|质量检查|检查模型)",
+                              text))
+
     def route(self, query: str, params: dict[str, Any] | None = None,
               confirm: bool = False,
-              file_path: str | None = None) -> RouteResult:
+              file_path: str | None = None,
+              defer_plan: bool = False) -> RouteResult:
         params = dict(params or {})
         steps: list[str] = []
         steps.append(f"分类查询：{query!r}")
+
+        # V4.3.1：文件上下文 → 参数（唯一注入点，后续 Skill/计划共享）
+        if file_path and not params.get("input_path"):
+            params["input_path"] = file_path
+            steps.append("注入文件参数：input_path ← 文件上下文")
 
         # V3.0 阶段一修复 F2：危险操作意图前置拦截（优先于 Skill/旁路），
         # 给出解释性拒绝（为什么不能 / 影响 / 权限范围内能做什么）。
@@ -337,6 +382,10 @@ class AgentRouter:
             return self._route_capability(query, steps)
         if self._match_any(query, self._GENERAL_PATTERNS):
             return self._route_general(query, steps)
+        # V4.3.1：同义能力问法（"你能帮我分割牙齿吗"）不再落到 Skill
+        if self._looks_like_capability_question(query, file_path):
+            steps.append("命中能力询问（同义问法）：只介绍能力，不调度工具")
+            return self._route_capability(query, steps)
 
         # V3.0 阶段一修复 F3：视觉意图前置声明能力边界。
         if self._detect_visual_intent(query):
@@ -345,18 +394,50 @@ class AgentRouter:
         # V3.0 阶段三：多步任务计划（优先于单工具旁路——
         # "分割结果帮我检查质量"这类多步意图不应被单工具劫持）
         from src.agent.planner import build_plan, execute_plan, save_plan
-        plan = build_plan(query, self.root_dir, file_path=file_path)
+        action = str(params.get("action") or "")
+        plan_file = file_path or (str(params.get("input_path") or "")
+                                  or None)
+        plan = build_plan(query, self.root_dir, file_path=plan_file,
+                          action=action, file_id=str(
+                              params.get("file_id") or ""))
         if plan is not None:
             steps.append(f"命中任务计划模板：{plan.kind}（{len(plan.steps)} 步）")
             if plan.status == "needs_input":
                 steps.append(f"缺少输入：{plan.missing_inputs}")
                 return RouteResult(
-                    status="blocked", query=query, steps=steps,
-                    evidence=list(plan.missing_inputs),
-                    fallback={"plan": plan.to_dict()})
+                    status="needs_input", query=query, steps=steps,
+                    evidence=list(plan.missing_inputs), plan_obj=plan,
+                    fallback={"plan": plan.to_dict(),
+                              "missing_inputs": plan.missing_inputs})
+            if defer_plan:
+                needs_task = any(
+                    step.action in ("run_segmentation", "render_sample")
+                    for step in plan.steps)
+                if not needs_task:
+                    # 只读计划（病例检查/网格检查）同步执行，保持原有查询体验
+                    if self.tool_registry is not None:
+                        plan = execute_plan(plan, self.tool_registry,
+                                            self.confirm_callback,
+                                            root_dir=self.root_dir)
+                        save_plan(plan, self.root_dir)
+                        from src.agent.taskstore import record_task
+                        record_task(plan.to_dict(), self.root_dir)
+                        mapped = ("completed" if plan.status == "completed"
+                                  else "failed")
+                        return RouteResult(
+                            status=mapped, query=query, steps=steps,
+                            fallback={"plan": plan.to_dict()})
+                    return RouteResult(
+                        status="completed", query=query, steps=steps,
+                        fallback={"plan": plan.to_dict()})
+                steps.append("计划交由任务服务执行（defer_plan=True）")
+                return RouteResult(
+                    status="planned", query=query, steps=steps,
+                    plan_obj=plan, fallback={"plan": plan.to_dict()})
             if self.tool_registry is not None:
                 plan = execute_plan(plan, self.tool_registry,
-                                    self.confirm_callback)
+                                    self.confirm_callback,
+                                    root_dir=self.root_dir)
                 saved = save_plan(plan, self.root_dir)
                 # V3.0 阶段五：执行类计划写入任务记录（tasks.jsonl）
                 from src.agent.taskstore import record_task
@@ -365,6 +446,8 @@ class AgentRouter:
                 mapped = ("completed" if plan.status == "completed"
                           else "needs_confirmation"
                           if plan.status == "needs_confirmation"
+                          else "cancelled"
+                          if plan.status == "cancelled"
                           else "failed")
                 return RouteResult(
                     status=mapped, query=query, steps=steps,
@@ -409,6 +492,11 @@ class AgentRouter:
                 evidence=_extract_evidence_from_dispatch(outcome))
             if outcome.status == "blocked":
                 result.evidence = list(outcome.missing_inputs)
+                # 缺文件不是"工具失败"：进入 waiting_for_input 语义
+                if "input_path" in outcome.missing_inputs:
+                    result.status = "needs_input"
+                    result.fallback["missing_inputs"] = list(
+                        outcome.missing_inputs)
             return result
 
         # unknown → 只读检索回退。

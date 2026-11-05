@@ -1,0 +1,39 @@
+=== test_task_planner ===
+
+任务规划回归全部通过：11 项
+=== test_agent_router ===
+
+阶段五测试全部通过：29 项
+=== test_intent_routing ===
+
+路由与未命中回归全部通过：17 项
+=== test_qc_module ===
+
+QC 模块回归全部通过：14 项
+=== test_task_store ===
+
+任务生命周期回归全部通过：10 项
+=== test_agent_skills ===
+
+全部通过：122 项
+=== test_assistant_identity ===
+
+身份与能力回归全部通过：18 项
+=== test_v42_upload ===
+
+文件上下文回归全部通过：12 项
+=== test_v431_execution ===
+
+V4.3.1 执行链路回归全部通过：17 项
+=== test_mcp_server ===
+
+阶段四测试全部通过：29 项
+=== test_mcp_status ===
+
+MCP 状态回归全部通过：9 项
+=== test_agent_rag ===
+
+4/4 passed
+=== test_agent_tools ===
+
+2/2 passed

@@ -23,7 +23,30 @@ for _p in (PROJECT_ROOT, SRC_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from server.app import create_app, get_model
+_REQUIRED_MODULES = (
+    ("flask", "Flask Web 服务"),
+    ("torch", "分割推理"),
+    ("pydantic", "工具参数校验"),
+    ("trimesh", "网格解析"),
+    ("mcp", "MCP 检索桥（专业版依赖）"),
+)
+
+
+def _check_runtime() -> None:
+    """V4.3.1：启动前依赖自检，避免用错解释器后整条专业版 500。"""
+    import importlib.util
+    missing = [f"{name}（{label}）" for name, label in _REQUIRED_MODULES
+               if importlib.util.find_spec(name) is None]
+    if not missing:
+        return
+    print("[ERROR] 当前 Python 解释器缺少依赖：")
+    for item in missing:
+        print(f"        - {item}")
+    print(f"        当前解释器: {sys.executable}")
+    print("        推荐使用项目环境："
+          r"D:\RE.0\.venv\Scripts\python.exe run.py")
+    sys.exit(2)
+
 
 PORT = 8000
 URL = f"http://localhost:{PORT}/viewer"
@@ -101,6 +124,9 @@ def start_vlm_service():
 
 
 def main():
+    _check_runtime()
+    from server.app import create_app, get_model
+
     print("=" * 55)
     print("  牙齿 3D 分割系统")
     print("=" * 55)

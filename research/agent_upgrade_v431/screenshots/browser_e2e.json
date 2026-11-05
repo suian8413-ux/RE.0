@@ -1,0 +1,23 @@
+{
+  "created_at": "2026-11-05T04:40:12.052Z",
+  "url": "http://127.0.0.1:8021/viewer?mode=auto",
+  "cardText": "📎 00OMSZGW_lower.obj\n19.69 MB · 180,225 顶点 / 359,917 面片 · 校验：valid · obj\n牙齿分割\n检查后分割\n模型检查\n在 3D 中查看\n暂不可用：分割质量检查（需要先完成一次分割，QC 才有可检查的产物）\nfile_id：file_fb7ab6ededda450e",
+  "waitingText": "任务 等待确认 · v1\n目标：分割这个文件 · task_id：task_20261105_123815_61ede371\n✅ s1 detect_jaw：判定上下颌\n⏸ s2 run_segmentation：执行三维牙齿分割 — 等待你确认后执行\n· s3 get_sample_info：核验 manifest 与单牙产物\n· s4 run_quality_control：执行四态质检（结果/输出/任务）\n步骤 1/4（来自后端任务事件，非估算耗时）\n确认执行\n取消",
+  "taskText": "任务 已完成 · v1\n目标：分割这个文件 · task_id：task_20261105_123815_61ede371\n✅ s1 detect_jaw：判定上下颌\n✅ s2 run_segmentation：执行三维牙齿分割\n✅ s3 get_sample_info：核验 manifest 与单牙产物\n✅ s4 run_quality_control：执行四态质检（结果/输出/任务）\n步骤 4/4（来自后端任务事件，非估算耗时）\n分割结果：00OMSZGW_v431_20261105_123826，14 颗牙\n颌位=lower 模式=cut manifest=success · QC WARNING\n输出目录：D:\\RE.0\\output\\00OMSZGW_v431_20261105_123826\n📂 在 3D 查看器加载\n🧪 查看 QC 报告",
+  "three_d_loaded": true,
+  "qc_rendered": true,
+  "console_errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+  ],
+  "failed_requests": [],
+  "screenshots": [
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\01_viewer.png",
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\02_professional_mode.png",
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\03_file_card.png",
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\04_plan_waiting_confirmation.png",
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\05_running.png",
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\06_completed.png",
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\07_3d_viewer.png",
+    "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\08_qc_report.png"
+  ]
+}

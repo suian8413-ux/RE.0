@@ -60,6 +60,10 @@ class DetectJawArgs(BaseModel):
     input_path: str
 
 
+class MeshCheckArgs(BaseModel):
+    input_path: str
+
+
 class RunSegmentationArgs(BaseModel):
     input_path: str
     jaw: Literal["lower", "upper", "auto"] = "auto"
@@ -150,6 +154,11 @@ class ProjectToolbox:
             PermissionLevel.READ, DetectJawArgs, self._detect_jaw,
             tags=["mode", "read"]))
         add(ToolSpec(
+            "check_mesh",
+            "网格完整性检查：可解析/非空/面片数/尺度（程序化，不做医学判断）",
+            PermissionLevel.READ, MeshCheckArgs, self._check_mesh,
+            tags=["qc", "read"]))
+        add(ToolSpec(
             "explain_fdi", "解释 FDI 牙位：象限、牙名、是否在当前模型类别内",
             PermissionLevel.READ, ExplainFdiArgs, self._explain_fdi,
             tags=["knowledge", "read"]))
@@ -171,7 +180,10 @@ class ProjectToolbox:
             "run_segmentation", "调用 SegmentationBackend 执行分割",
             PermissionLevel.SAFE_ACTION, RunSegmentationArgs,
             self._run_segmentation, requires_confirmation=True,
-            timeout_s=300, tags=["segmentation", "write"]))
+            # V4.3.1：真实分割在 CPU/GPU 争用下可能超过 5 分钟；
+            # 默认 15 分钟，可用 RE0_SEG_TIMEOUT 覆盖。
+            timeout_s=float(os.environ.get("RE0_SEG_TIMEOUT", "900")),
+            tags=["segmentation", "write"]))
         add(ToolSpec(
             "render_sample", "调用 pyvista 渲染病例多视图与拼图",
             PermissionLevel.SAFE_ACTION, RenderSampleArgs,
@@ -352,6 +364,12 @@ class ProjectToolbox:
         result = self._jaw_classifier.predict_file(input_path)
         result["input_path"] = str(input_path)
         return result
+
+    def _check_mesh(self, args: MeshCheckArgs) -> dict[str, Any]:
+        """V4.3.1：真实解析网格并返回 QC 四态，不伪造通过。"""
+        from src.agent.qc import run_input_qc
+        report = run_input_qc(args.input_path, self.root_dir)
+        return report.to_dict()
 
     def _explain_fdi(self, args: ExplainFdiArgs) -> dict[str, Any]:
         tooth_id = int(args.tooth_id)

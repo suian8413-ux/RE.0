@@ -136,11 +136,15 @@ class SegmentationBackend:
                 low_confidence=bool(auto_info.get("low_confidence", False)),
             )
 
-        sample_id = output_sample_name(input_path.name, jaw)
+        default_sample_id = output_sample_name(input_path.name, jaw)
         if req.output_dir:
             output_dir = Path(req.output_dir).expanduser().resolve()
+            # V4.3.1：自定义输出目录时，sample_id 必须与真实目录同名，
+            # 否则 manifest / get_sample_info / QC 会指向不存在的病例。
+            sample_id = output_dir.name
         else:
-            output_dir = Path(OUTPUT_DIR) / sample_id
+            output_dir = Path(OUTPUT_DIR) / default_sample_id
+            sample_id = default_sample_id
 
       
         if output_dir.exists() and any(output_dir.iterdir()):

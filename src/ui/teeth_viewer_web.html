@@ -1302,6 +1302,44 @@ body {
   .chat-msg.user { background: #1a5e3a; }
   .chat-msg.error { background: #fff5f4; }
 }
+
+/* ══════════ V4.3.1 文件卡 / 任务卡 ══════════ */
+.file-card, .task-card {
+  border: 1px solid rgba(26,94,58,0.22);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.72);
+  padding: 10px 12px;
+  margin: 4px 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.file-card-title, .task-card-title {
+  font-weight: 600; color: #145230; margin-bottom: 4px;
+}
+.file-card-meta { color: #5b6b63; font-size: 11px; }
+.file-card-actions, .task-actions {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+}
+.file-action-btn, .task-action-btn {
+  border: 1px solid rgba(26,94,58,0.28);
+  background: rgba(26,94,58,0.08);
+  color: #145230; border-radius: 8px;
+  padding: 5px 10px; font-size: 11px; cursor: pointer;
+}
+.file-action-btn:hover, .task-action-btn:hover { background: rgba(26,94,58,0.16); }
+.file-action-btn.primary, .task-action-btn.primary {
+  background: #1a5e3a; color: #fff; border-color: #1a5e3a;
+}
+.file-action-btn:disabled { opacity: .45; cursor: not-allowed; }
+.file-card-unavailable { margin-top: 6px; color: #8a6d3b; font-size: 11px; }
+.task-step { margin: 2px 0; }
+.task-step .err { color: #c62828; }
+.task-progress { color: #5b6b63; font-size: 11px; margin-top: 4px; }
+.task-result {
+  margin-top: 8px; border: 1px solid #c8e6c9; border-radius: 8px;
+  background: #f1f8e9; padding: 8px 10px;
+}
+.task-status { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -2137,7 +2175,11 @@ let chatAgentMode = sessionStorage.getItem('re0_chat_agent_mode') || 'rule';
 const chatSessionIds = {
   rule: sessionStorage.getItem('re0_chat_session_rule') || '',
   vlm: sessionStorage.getItem('re0_chat_session_vlm') || '',
+  router: sessionStorage.getItem('re0_chat_session_router') || '',
 };
+const lastFileIds = { rule: null, vlm: null, router: null };
+const lastUploadedFiles = { rule: null, vlm: null, router: null };
+const taskPollers = {};
 const legacyChatSession = sessionStorage.getItem('re0_chat_session');
 if (legacyChatSession) {
   if (!chatSessionIds[chatAgentMode]) {
@@ -2236,15 +2278,14 @@ function appendChatMessage(role, text, options = {}) {
 function addChatWelcome(mode = chatAgentMode) {
   if (mode === 'router') {
     // V4.3：专业版欢迎消息从 /api/identity 拉取真实身份（异步填充）
-    appendChatMessage('assistant',
+    const welcome = appendChatMessage('assistant',
       '你好，我是 RE.0 专业助手（身份信息加载中…）', { mode });
     fetch(serverBase + '/api/identity').then((r) => r.json()).then((d) => {
-      if (d.code !== 0) return;
+      if (d.code !== 0) throw new Error('identity unavailable');
       const ident = d.identity || {};
       const by = d.by_status || {};
-      const box = chatBox('router');
-      if (box && box.lastChild)
-        box.lastChild.firstChild.textContent =
+      if (welcome && welcome.isConnected) {
+        welcome.textContent =
           `${ident.name}｜${ident.role}\n`
           + `${ident.description}\n当前底座模型：`
           + `${(ident.model && ident.model.model_name) || '未知'}\n`
@@ -2252,7 +2293,13 @@ function addChatWelcome(mode = chatAgentMode) {
           + `${by.DEGRADED || 0} · 不可用 ${by.UNAVAILABLE || 0}`
           + ` · 未实现 ${by.NOT_IMPLEMENTED || 0}`
           + `（详情见侧栏各面板，或直接问我"你能做什么"）`;
-    }).catch(() => {});
+      }
+    }).catch(() => {
+      if (welcome && welcome.isConnected) {
+        welcome.textContent = '你好，我是 RE.0 专业助手。'
+          + '身份信息暂不可用，可直接问我"你能做什么"。';
+      }
+    });
     return;
   }
   const text = mode === 'vlm'
@@ -2286,7 +2333,9 @@ function setChatAgentMode(mode, options = {}) {
   renderChatFileChip(mode);
 
   if (!options.silent) {
-    showToast(mode === 'vlm' ? '已切换到模型版' : '已切换到规则版', 1500);
+    const label = mode === 'vlm' ? '模型版'
+      : (mode === 'router' ? '专业版' : '规则版');
+    showToast('已切换到' + label, 1500);
     setTimeout(() => document.getElementById('chatInput')?.focus(), 60);
   }
 }
@@ -2424,6 +2473,20 @@ function renderPlanSteps(plan) {
 
 function appendRouterReply(data, originalQuery) {
   lastRouterQuery = originalQuery || data.query || '';
+  // V4.3.1：任务型响应统一走任务卡（确认/进度/结果）
+  if (data.task_id) {
+    const payload = data.task || data;
+    upsertTaskCard(payload);
+    const taskStatus = payload.status;
+    if (['RUNNING', 'CREATED'].includes(taskStatus)) {
+      startTaskPolling(payload.task_id);
+    }
+    return;
+  }
+  if (data.status === 'waiting_for_user' && data.file) {
+    appendFileCard(data.file, 'router');
+    return;
+  }
   const badge = routerStatusBadge(data.status);
   let html = `<div>${badge}</div>`;
   const perm = data.permission_explanation;
@@ -2468,6 +2531,315 @@ function appendRouterLocalCancelled() {
     '⏹ 已取消：该任务不会执行（等待确认的步骤保持未执行状态）。',
     { mode: 'router' });
 }
+
+/* ══════════ V4.3.1：文件卡 / 任务卡 / 确认 / 轮询 ══════════ */
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 120000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, Object.assign({}, options,
+                                          { signal: controller.signal }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function formatBytes(size) {
+  const value = Number(size || 0);
+  if (value >= 1024 * 1024) return (value / 1024 / 1024).toFixed(2) + ' MB';
+  if (value >= 1024) return (value / 1024).toFixed(1) + ' KB';
+  return value + ' B';
+}
+
+function appendFileCard(file, mode = 'router') {
+  if (!file || !file.file_id) return;
+  const actions = file.available_actions || [];
+  const unavailable = file.unavailable_actions || [];
+  const buttons = actions.map((action) => (
+    `<button class="file-action-btn primary" data-file-id="${escapeHtml(file.file_id)}"`
+    + ` data-action="${escapeHtml(action.action_id)}"`
+    + ` data-message="${escapeHtml((action.request || {}).message || action.label)}"`
+    + ` onclick="runFileAction(this)">${escapeHtml(action.label)}</button>`
+  )).join('');
+  const viewButton = lastUploadedFiles[mode]
+    ? `<button class="file-action-btn" data-action="view" onclick="runFileAction(this)">在 3D 中查看</button>`
+    : '';
+  const mesh = file.mesh || {};
+  const meshLine = mesh.vertices
+    ? ` · ${Number(mesh.vertices).toLocaleString()} 顶点 / ${Number(mesh.faces || 0).toLocaleString()} 面片`
+    : '';
+  const unavailableLine = unavailable.length
+    ? `<div class="file-card-unavailable">暂不可用：`
+      + unavailable.map((item) => `${escapeHtml(item.label)}（${escapeHtml(item.reason)}）`).join('；')
+      + `</div>`
+    : '';
+  const html = `<div class="file-card">`
+    + `<div class="file-card-title">📎 ${escapeHtml(file.original_filename)}</div>`
+    + `<div class="file-card-meta">${formatBytes(file.file_size)}${meshLine}`
+    + ` · 校验：${escapeHtml(file.validation_status)}`
+    + ` · ${escapeHtml(file.file_type || '')}</div>`
+    + `<div class="file-card-actions">${buttons}${viewButton}</div>`
+    + unavailableLine
+    + `<div class="file-card-meta" style="margin-top:6px;">file_id：${escapeHtml(file.file_id)}</div>`
+    + `</div>`;
+  appendChatMessage('assistant', html, { mode, html: true });
+}
+
+function runFileAction(button) {
+  const action = button.dataset.action;
+  if (action === 'view') {
+    if (lastUploadedFiles.router) loadLocalMesh(lastUploadedFiles.router);
+    return;
+  }
+  const fileId = button.dataset.fileId || lastFileIds.router;
+  sendChatText(button.dataset.message || button.textContent, button.textContent,
+               { mode: 'router', fileId, action });
+}
+
+async function uploadChatFile(file) {
+  if (chatBusy) return;
+  const mode = 'router';
+  lastUploadedFiles[mode] = file;
+  const conversationId = ensureChatSessionId(mode);
+  chatBusy = true;
+  const sendBtn = document.getElementById('chatSend');
+  const input = document.getElementById('chatInput');
+  sendBtn.disabled = true;
+  input.disabled = true;
+  const typing = appendChatMessage('assistant', '正在上传并校验网格…',
+                                   { typing: true, mode });
+  try {
+    if (!(await ensureServerForChat())) throw new Error('服务器未连接');
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('conversation_id', conversationId);
+    const resp = await fetchWithTimeout(serverBase + '/api/files',
+                                        { method: 'POST', body: form }, 120000);
+    const data = await resp.json();
+    if (!resp.ok || data.code !== 0) {
+      throw new Error(data.msg + (data.detail ? '：' + data.detail : ''));
+    }
+    if (typing) typing.remove();
+    appendChatMessage('user', '📎 ' + file.name, { mode });
+    appendFileCard(data.file, mode);
+    lastFileIds[mode] = data.file.file_id;
+    chatSessionIds[mode] = data.conversation_id || conversationId;
+    sessionStorage.setItem('re0_chat_session_' + mode, chatSessionIds[mode]);
+  } catch (err) {
+    if (typing) typing.remove();
+    appendChatMessage('error', '上传失败：' + err.message, { mode });
+  } finally {
+    chatBusy = false;
+    sendBtn.disabled = false;
+    input.disabled = false;
+    input.focus();
+  }
+}
+
+const TASK_STATUS_LABEL = {
+  CREATED: '已创建', RUNNING: '执行中', WAITING_FOR_CONFIRMATION: '等待确认',
+  COMPLETED: '已完成', FAILED: '失败', CANCELLED: '已取消',
+  WAITING_FOR_INPUT: '缺少文件',
+};
+const TASK_STATUS_COLOR = {
+  CREATED: '#b26a00', RUNNING: '#1565c0', WAITING_FOR_CONFIRMATION: '#b26a00',
+  COMPLETED: '#2e7d32', FAILED: '#c62828', CANCELLED: '#757575',
+  WAITING_FOR_INPUT: '#c62828',
+};
+
+function renderTaskCard(data) {
+  const status = data.status || 'RUNNING';
+  const label = TASK_STATUS_LABEL[status] || status;
+  const color = TASK_STATUS_COLOR[status] || '#555';
+  const plan = data.plan || {};
+  const steps = plan.steps || [];
+  const progress = data.progress || {};
+  const rows = steps.map((step) => {
+    const icon = STEP_STATUS_ICON[step.status] || '·';
+    let err = '';
+    if (step.error) {
+      if (step.status === 'failed') {
+        err = ` <span class="err">— ${escapeHtml(step.error)}</span>`;
+      } else if (step.status === 'needs_confirmation') {
+        err = ` <span style="color:#b26a00;">— ${escapeHtml(step.error)}</span>`;
+      } else {
+        err = ` <span style="color:#8a8a8a;">— ${escapeHtml(step.error)}</span>`;
+      }
+    }
+    return `<div class="task-step">${icon} <b>${escapeHtml(step.step_id)}</b> `
+      + `${escapeHtml(step.action)}：${escapeHtml(step.description || '')}${err}</div>`;
+  }).join('');
+  let actions = '';
+  if (status === 'WAITING_FOR_CONFIRMATION') {
+    actions = `<div class="task-actions">`
+      + `<button class="task-action-btn primary" onclick="confirmTask('${escapeHtml(data.task_id)}')">确认执行</button>`
+      + `<button class="task-action-btn" onclick="cancelTask('${escapeHtml(data.task_id)}')">取消</button>`
+      + `</div>`;
+  } else if (status === 'RUNNING') {
+    actions = `<div class="task-actions">`
+      + `<button class="task-action-btn" onclick="cancelTask('${escapeHtml(data.task_id)}')">请求取消</button>`
+      + `</div>`;
+  }
+  let resultHtml = '';
+  const result = data.result || {};
+  if (status === 'COMPLETED' && result.sample_id) {
+    const qc = result.qc_overall || 'NOT_EVALUATED';
+    const qcColor = QC_STATUS_COLOR[qc] || '#555';
+    const sid = escapeHtml(result.sample_id);
+    resultHtml = `<div class="task-result">`
+      + `<div><b>分割结果</b>：${sid}，${result.tooth_count || 0} 颗牙</div>`
+      + `<div>颌位=${escapeHtml(result.jaw || '')} 模式=${escapeHtml(result.mode || '')}`
+      + ` manifest=${escapeHtml(result.manifest_status || '')}`
+      + ` · QC <span style="color:${qcColor};font-weight:600;">${escapeHtml(qc)}</span></div>`
+      + `<div class="file-card-meta">输出目录：${escapeHtml(result.output_dir || '')}</div>`
+      + `<div class="file-card-actions">`
+      + `<button class="file-action-btn primary" onclick="loadSampleTeeth('${sid}').then(()=>loadSamples())">📂 在 3D 查看器加载</button>`
+      + `<button class="file-action-btn" onclick="openQcForSample('${sid}')">🧪 查看 QC 报告</button>`
+      + `</div></div>`;
+  } else if (status === 'COMPLETED') {
+    const check = steps.find((step) => step.action === 'check_mesh'
+                              && step.status === 'succeeded');
+    const overall = check && check.result ? check.result.overall : '';
+    resultHtml = `<div class="task-result">任务完成${overall ? '：' + escapeHtml(overall) : ''}</div>`;
+  } else if (status === 'FAILED') {
+    resultHtml = `<div class="task-result" style="border-color:#f5c6cb;background:#fff5f4;">`
+      + `失败原因：${escapeHtml(data.error || '未知错误')}</div>`;
+  } else if (status === 'CANCELLED') {
+    resultHtml = `<div class="task-result">已取消；已完成步骤保留结果。</div>`;
+  }
+  const progressLine = progress.total
+    ? `<div class="task-progress">步骤 ${progress.done || 0}/${progress.total}`
+      + `（来自后端任务事件，非估算耗时）</div>` : '';
+  return `<div class="task-card">`
+    + `<div class="task-card-title">任务 <span class="task-status" style="color:${color};">${label}</span>`
+    + ` · v${data.plan_version || 1}</div>`
+    + `<div class="file-card-meta">目标：${escapeHtml(data.goal || '')}`
+    + ` · task_id：${escapeHtml(data.task_id || '')}</div>`
+    + rows + progressLine + actions + resultHtml
+    + `</div>`;
+}
+
+function upsertTaskCard(data) {
+  if (!data || !data.task_id) return null;
+  const domId = 'task-card-' + data.task_id;
+  const box = chatBox('router');
+  const nearBottom = box && (box.scrollHeight - box.scrollTop
+    - box.clientHeight < 220);
+  let holder = document.getElementById(domId);
+  if (!holder) {
+    const wrap = appendChatMessage('assistant',
+      `<div id="${domId}">${renderTaskCard(data)}</div>`,
+      { mode: 'router', html: true });
+    holder = document.getElementById(domId);
+    if (!holder && wrap) holder = wrap;
+  } else {
+    holder.innerHTML = renderTaskCard(data);
+    if (nearBottom) {
+      // 卡片高度在本次更新后变化，等布局完成再滚到底部
+      requestAnimationFrame(() => scrollChat('router'));
+      setTimeout(() => scrollChat('router'), 120);
+    }
+  }
+  return holder;
+}
+
+function stopTaskPolling(taskId) {
+  if (taskPollers[taskId]) {
+    clearInterval(taskPollers[taskId]);
+    delete taskPollers[taskId];
+  }
+}
+
+function startTaskPolling(taskId) {
+  if (!taskId || taskPollers[taskId]) return;
+  const started = Date.now();
+  const tick = async () => {
+    try {
+      const resp = await fetchWithTimeout(
+        serverBase + '/api/tasks/' + encodeURIComponent(taskId), {}, 15000);
+      const data = await resp.json();
+      if (data.code !== 0) throw new Error(data.msg || '任务查询失败');
+      upsertTaskCard(data);
+      if (['COMPLETED', 'FAILED', 'CANCELLED'].includes(data.status)) {
+        stopTaskPolling(taskId);
+        if (data.status === 'COMPLETED' && (data.result || {}).sample_id) {
+          loadSamples();
+        }
+      }
+    } catch (err) {
+      stopTaskPolling(taskId);
+      const holder = document.getElementById('task-card-' + taskId);
+      if (holder) {
+        holder.insertAdjacentHTML('beforeend',
+          `<div class="task-progress" style="color:#c62828;">`
+          + `进度查询中断：${escapeHtml(err.message)}；可刷新任务历史查看。</div>`);
+      }
+    }
+    if (Date.now() - started > 20 * 60 * 1000) stopTaskPolling(taskId);
+  };
+  taskPollers[taskId] = setInterval(tick, 900);
+  tick();
+}
+
+async function confirmTask(taskId) {
+  try {
+    const resp = await fetchWithTimeout(
+      serverBase + '/api/tasks/' + encodeURIComponent(taskId) + '/confirm',
+      { method: 'POST' }, 20000);
+    const data = await resp.json();
+    if (!resp.ok || data.code !== 0) throw new Error(data.msg || '确认失败');
+    upsertTaskCard(data);
+    startTaskPolling(taskId);
+    showToast('已确认，任务开始执行', 1500);
+  } catch (err) {
+    showToast('确认失败：' + err.message, 3500, true);
+  }
+}
+
+async function cancelTask(taskId) {
+  try {
+    const resp = await fetchWithTimeout(
+      serverBase + '/api/tasks/' + encodeURIComponent(taskId) + '/cancel',
+      { method: 'POST' }, 15000);
+    const data = await resp.json();
+    if (!resp.ok || data.code !== 0) throw new Error(data.msg || '取消失败');
+    upsertTaskCard(data);
+    startTaskPolling(taskId);
+    showToast('已请求取消', 1500);
+  } catch (err) {
+    showToast('取消失败：' + err.message, 3500, true);
+  }
+}
+
+function openQcForSample(sampleId) {
+  setUIMode('manual', { silent: true });
+  const body = document.getElementById('qcBody');
+  if (body && body.classList.contains('collapsed')) toggleCollapse('qcBody');
+  const input = document.getElementById('qcSampleInput');
+  if (input) input.value = sampleId;
+  loadQcReport().then(() => {
+    setTimeout(() => {
+      const target = document.getElementById('qcBody');
+      if (target && !target.classList.contains('collapsed')) {
+        target.style.maxHeight = target.scrollHeight + 'px';
+      }
+      if (target) target.scrollIntoView({ block: 'center' });
+    }, 250);
+  });
+}
+
+window.runFileAction = runFileAction;
+window.confirmTask = confirmTask;
+window.cancelTask = cancelTask;
+window.openQcForSample = openQcForSample;
 
 async function loadQcReport() {
   const input = document.getElementById('qcSampleInput');
@@ -2594,7 +2966,8 @@ async function sendChatText(text, displayText = null, options = {}) {
   if (chatBusy) return;
   const requestMode = options.mode || chatAgentMode;
   const value = String(text || '').trim();
-  const attached = options.ignoreFile ? null : pendingChatFiles[requestMode];
+  const attached = (requestMode === 'router' || options.ignoreFile)
+    ? null : pendingChatFiles[requestMode];
   if (!value && !attached) return;
 
   const shown = displayText || value;
@@ -2617,60 +2990,45 @@ async function sendChatText(text, displayText = null, options = {}) {
     const ok = await ensureServerForChat();
     if (!ok) throw new Error('服务器未连接');
 
-    // V4.1：专业版模式走 V3.0 管道（/agent/v3/chat）
+    // V4.3.1：专业版走文件上下文 + 任务化确认
     if (requestMode === 'router') {
-      // V4.2：支持附件上传（multipart），file_path 由后端显式注入计划
-      let resp, data;
-      try {
-        if (attached) {
-          const form = new FormData();
-          form.append('message', value);
-          if (options.confirm !== undefined) {
-            form.append('confirm', options.confirm ? 'true' : 'false');
-          }
-          form.append('file', attached, attached.name);
-          resp = await fetch(serverBase + '/agent/v3/chat',
-                             { method: 'POST', body: form });
-        } else {
-          resp = await fetch(serverBase + '/agent/v3/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              message: value,
-              confirm: options.confirm === true,
-            }),
-          });
-        }
-        data = await resp.json();
-      } catch (err) {
-        if (typing) typing.remove();
-        appendChatMessage('error', '请求失败：' + err.message,
-                          { mode: 'router' });
-        chatBusy = false;
-        sendBtn.disabled = false;
-        input.disabled = false;
-        input.focus();
-        return;
-      }
+      const refersToFile = /这个文件|该文件|上传的|刚传|这个模型|这份模型|这个网格/.test(value);
+      const fileId = options.fileId
+        || (refersToFile ? lastFileIds.router : null);
+      const sessionId = ensureChatSessionId('router');
+      const body = {
+        message: value,
+        session_id: sessionId,
+        confirm: options.confirm === true,
+      };
+      if (fileId) body.file_id = fileId;
+      if (options.action) body.action = options.action;
+      const resp = await fetchWithTimeout(serverBase + '/agent/v3/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }, 180000);
+      const data = await resp.json();
       if (typing) typing.remove();
       if (!resp.ok || data.code !== 0) {
         throw new Error(data.msg || ('HTTP ' + resp.status));
       }
-      if (data.uploaded_file) {
-        appendChatMessage('assistant',
-          '📎 已接收上传文件：' + data.uploaded_file
-          + '（已通过格式与空文件校验）', { mode: 'router' });
+      if (data.conversation_id) {
+        chatSessionIds.router = data.conversation_id;
+        sessionStorage.setItem('re0_chat_session_router',
+                               data.conversation_id);
       }
-      appendRouterReply(data, value);
+      if (data.status === 'waiting_for_user' && data.file) {
+        appendFileCard(data.file, 'router');
+        lastFileIds.router = data.file.file_id;
+      } else {
+        appendRouterReply(data, value);
+      }
       if (data.plan && data.plan.steps && data.plan.steps.some(
               (s) => s.action === 'run_segmentation'
                 || s.action === 'render_sample')) {
         loadSamples();
       }
-      chatBusy = false;
-      sendBtn.disabled = false;
-      input.disabled = false;
-      input.focus();
       return;
     }
 
@@ -2733,7 +3091,10 @@ async function sendChatText(text, displayText = null, options = {}) {
     }
   } catch (err) {
     if (typing) typing.remove();
-    appendChatMessage('error', '请求失败：' + err.message,
+    const message = err.name === 'AbortError'
+      ? '请求超时，已停止等待；服务端任务可能仍在执行，可在历史任务查看'
+      : err.message;
+    appendChatMessage('error', '请求失败：' + message,
                       { mode: requestMode });
   } finally {
     chatBusy = false;
@@ -2785,6 +3146,11 @@ if (chatFileInputEl) {
     const ext = getFileExt(file.name);
     if (!['obj', 'ply', 'stl'].includes(ext)) {
       showToast('⚠️ 只支持 .obj / .ply / .stl', 3000, true);
+      return;
+    }
+    if (chatAgentMode === 'router') {
+      // V4.3.1：专业版上传即校验并返回 file_id/可用操作，不自动分割
+      await uploadChatFile(file);
       return;
     }
     pendingChatFiles[chatAgentMode] = file;

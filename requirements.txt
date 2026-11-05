@@ -17,6 +17,8 @@ scikit-image>=0.20
 # Web Server / Agent
 flask>=3.0
 pydantic>=2.0
+# MCP 检索桥（src/agent/router/mcp_bridge.py）；未安装时专业版会降级为无检索桥
+mcp>=1.0
 
 # Training (optional)
 tqdm>=4.65

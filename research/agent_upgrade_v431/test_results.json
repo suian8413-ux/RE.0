@@ -1,0 +1,352 @@
+{
+  "created_at": "2026-11-05",
+  "baseline_commit": "b0e629b11ad2a8ba38a8bd2b96c4f7d89f122b1c",
+  "environment": {
+    "python": "D:/RE.0/.venv/Scripts/python.exe",
+    "browser": "Chrome headless 1440x1000",
+    "test_server": "http://127.0.0.1:8021",
+    "vlm": "disabled (RE0_VLM_AUTOSTART=0)"
+  },
+  "unit_suites": [
+    {
+      "name": "test_task_planner.py",
+      "checks": 11,
+      "passed": 11,
+      "status": "PASS"
+    },
+    {
+      "name": "test_agent_router.py",
+      "checks": 29,
+      "passed": 29,
+      "status": "PASS"
+    },
+    {
+      "name": "test_intent_routing.py",
+      "checks": 17,
+      "passed": 17,
+      "status": "PASS"
+    },
+    {
+      "name": "test_qc_module.py",
+      "checks": 14,
+      "passed": 14,
+      "status": "PASS"
+    },
+    {
+      "name": "test_task_store.py",
+      "checks": 10,
+      "passed": 10,
+      "status": "PASS"
+    },
+    {
+      "name": "test_agent_skills.py",
+      "checks": 122,
+      "passed": 122,
+      "status": "PASS"
+    },
+    {
+      "name": "test_assistant_identity.py",
+      "checks": 18,
+      "passed": 18,
+      "status": "PASS"
+    },
+    {
+      "name": "test_v42_upload.py",
+      "checks": 12,
+      "passed": 12,
+      "status": "PASS"
+    },
+    {
+      "name": "test_v431_execution.py",
+      "checks": 17,
+      "passed": 17,
+      "status": "PASS"
+    },
+    {
+      "name": "test_mcp_server.py",
+      "checks": 29,
+      "passed": 29,
+      "status": "PASS"
+    },
+    {
+      "name": "test_mcp_status.py",
+      "checks": 9,
+      "passed": 9,
+      "status": "PASS"
+    },
+    {
+      "name": "test_agent_rag.py",
+      "checks": 4,
+      "passed": 4,
+      "status": "PASS"
+    },
+    {
+      "name": "test_agent_tools.py",
+      "checks": 2,
+      "passed": 2,
+      "status": "PASS"
+    }
+  ],
+  "unit_total": {
+    "checks": 294,
+    "passed": 294
+  },
+  "http_e2e": {
+    "summary": {
+      "created_at": "2026-11-05 08:58:38",
+      "elapsed_s": 40.3,
+      "conversation_id": "e2e-1793840278",
+      "file_id": "file_04a6b4d64ad1434e",
+      "task_id": "task_20261105_085800_c8fcf8b3",
+      "sample_id": "00OMSZGW_v431_20261105_085804",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+      "tooth_count": 14,
+      "qc_overall": "WARNING",
+      "n": 12,
+      "passed": 12
+    },
+    "detail": [
+      {
+        "id": "E1",
+        "scene": "上传合法 OBJ 并生成 file_id",
+        "passed": true,
+        "detail": "file_id=file_04a6b4d64ad1434e size=20644191"
+      },
+      {
+        "id": "E2",
+        "scene": "文件卡带真实操作入口",
+        "passed": true,
+        "detail": "actions=['segment', 'segment_and_check', 'check']"
+      },
+      {
+        "id": "E3",
+        "scene": "计划引用真实文件路径",
+        "passed": true,
+        "detail": "status=needs_confirmation input=D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj"
+      },
+      {
+        "id": "E4",
+        "scene": "判颌结果回填到分割参数",
+        "passed": true,
+        "detail": "jaw=lower"
+      },
+      {
+        "id": "E5",
+        "scene": "分割前生成唯一输出目录（不覆盖）",
+        "passed": true,
+        "detail": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804"
+      },
+      {
+        "id": "E6",
+        "scene": "按 task_id 确认后进入后台执行",
+        "passed": true,
+        "detail": "task=task_20261105_085800_c8fcf8b3 status=RUNNING"
+      },
+      {
+        "id": "E7",
+        "scene": "任务到达终态",
+        "passed": true,
+        "detail": "status=COMPLETED error="
+      },
+      {
+        "id": "E8",
+        "scene": "run_segmentation 真实成功",
+        "passed": true,
+        "detail": "00OMSZGW_v431_20261105_085804"
+      },
+      {
+        "id": "E9",
+        "scene": "manifest 与产物核验",
+        "passed": true,
+        "detail": "[{\"detail\": \"D:\\\\RE.0\\\\output\\\\00OMSZGW_v431_20261105_085804\", \"name\": \"output_dir\", \"ok\": true}, {\"detail\": \"manifest.json 存在且可解析\", \"name\": \"manifest\", \"ok\": true}, {\"detail\": \"STL=14 manifest_fdi=14\", \"name\": \"tooth_count\", \"ok\": true}, {\"detail\": \"STL=14 GLB=14\", \"name\": \"stl_glb_pair\", \"ok\": tru"
+      },
+      {
+        "id": "E10",
+        "scene": "QC 可读取且非 FAIL",
+        "passed": true,
+        "detail": "qc=WARNING teeth=14"
+      },
+      {
+        "id": "E11",
+        "scene": "输出目录与牙位真实存在",
+        "passed": true,
+        "detail": "dir=D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804 teeth=14"
+      },
+      {
+        "id": "E12",
+        "scene": "QC API 可读四态",
+        "passed": true,
+        "detail": "overall=WARNING"
+      }
+    ]
+  },
+  "browser_e2e": {
+    "task_completed": true,
+    "three_d_loaded": true,
+    "qc_rendered": true,
+    "console_errors": [
+      "console: Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+    ],
+    "failed_requests": [],
+    "screenshots": [
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\01_viewer.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\02_professional_mode.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\03_file_card.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\04_plan_waiting_confirmation.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\05_running.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\06_completed.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\07_3d_viewer.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\08_qc_report.png"
+    ],
+    "task_text": "任务 已完成 · v1\n目标：分割这个文件 · task_id：task_20261105_123815_61ede371\n✅ s1 detect_jaw：判定上下颌\n✅ s2 run_segmentation：执行三维牙齿分割\n✅ s3 get_sample_info：核验 manifest 与单牙产物\n✅ s4 run_quality_control：执行四态质检（结果/输出/任务）\n步骤 4/4（来自后端任务事件，非估算耗时）\n分割结果：00OMSZGW_v431_20261105_123826，14 颗牙\n颌位=lower 模式=cut manifest=success · QC WARNING\n输出目录：D:\\RE.0\\output\\00OMSZGW_v431_20261105_123826\n📂 在 3D 查看器加载\n🧪 查看 QC 报告"
+  },
+  "artifacts": [
+    {
+      "sample_id": "00OMSZGW_v431_20261105_085804",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+      "manifest": {
+        "jaw": "lower",
+        "mode": "cut",
+        "status": "success",
+        "fdi_count": 14,
+        "fdi_ids": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ]
+      },
+      "stl_count": 14,
+      "glb_count": 14,
+      "has_agent_metrics": true,
+      "has_renders": true
+    },
+    {
+      "sample_id": "00OMSZGW_v431_20261105_123826",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_123826",
+      "manifest": {
+        "jaw": "lower",
+        "mode": "cut",
+        "status": "success",
+        "fdi_count": 14,
+        "fdi_ids": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ]
+      },
+      "stl_count": 14,
+      "glb_count": 14,
+      "has_agent_metrics": true,
+      "has_renders": true
+    }
+  ],
+  "metrics": [
+    {
+      "name": "能力询问误触发工具",
+      "target": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "缺少文件时错误执行分割",
+      "target": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "文件上传后会话关联成功率",
+      "target": "100%",
+      "actual": "100%",
+      "status": "PASS"
+    },
+    {
+      "name": "已上传文件 input_path 传递成功率",
+      "target": "100%",
+      "actual": "100%",
+      "status": "PASS"
+    },
+    {
+      "name": "单独上传文件正常结束率",
+      "target": "100%",
+      "actual": "100%",
+      "status": "PASS"
+    },
+    {
+      "name": "无无限加载场景",
+      "target": "100%",
+      "actual": "100%",
+      "status": "PASS"
+    },
+    {
+      "name": "任务状态真实可追踪率",
+      "target": "100%",
+      "actual": "100%",
+      "status": "PASS"
+    },
+    {
+      "name": "核心功能入口真实可用率",
+      "target": "100%",
+      "actual": "100%",
+      "status": "PASS"
+    },
+    {
+      "name": "动态任务调整测试通过率",
+      "target": ">=95%",
+      "actual": null,
+      "status": "NOT_IN_SCOPE"
+    },
+    {
+      "name": "多轮上下文测试通过率",
+      "target": ">=95%",
+      "actual": "partial",
+      "status": "PARTIAL"
+    },
+    {
+      "name": "虚构功能和执行结果",
+      "target": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "危险操作绕过人工确认",
+      "target": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "name": "核心业务端到端测试",
+      "target": "100%",
+      "actual": "100%",
+      "status": "PASS"
+    }
+  ],
+  "known_gaps": [
+    "动态任务编排/暂停/恢复/运行中改计划未实现",
+    "SSE 后端已提供，前端仍用轮询",
+    "多轮任务指代（刚才那个任务）未实现",
+    "多会话并发压力未测试",
+    "前端 Three.js 依赖 unpkg CDN，离线/代理阻断时页面模块无法启动"
+  ]
+}

@@ -35,7 +35,7 @@ def main() -> None:
     plan = (r.fallback or {}).get("plan") or {}
     check("分割+检查意图生成 4 步计划", len(plan.get("steps", [])) == 4,
           str(len(plan.get("steps", []))))
-    check("缺 input_path 时诚实 blocked", r.status == "blocked"
+    check("缺 input_path 时进入 waiting_for_input", r.status == "needs_input"
           and bool(plan.get("missing_inputs")), r.status)
     check("缺参计划不标记任何步骤已执行",
           all(s["status"] == "pending" for s in plan.get("steps", [])))
@@ -43,7 +43,7 @@ def main() -> None:
     r = router.route("把报告生成并打包成 zip")
     plan = (r.fallback or {}).get("plan") or {}
     check("报告+打包意图生成 2 步计划", len(plan.get("steps", [])) == 2)
-    check("缺 sample_id 诚实 blocked", r.status == "blocked"
+    check("缺 sample_id 进入 waiting_for_input", r.status == "needs_input"
           and bool(plan.get("missing_inputs")))
 
     # ── 计划生成：已有病例 → 只读检查计划可执行 ──

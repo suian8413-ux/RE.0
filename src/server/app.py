@@ -14,10 +14,12 @@ import shutil
 import tempfile
 import platform
 import threading
+import time
 import uuid
 
 import numpy as np
-from flask import Flask, request, jsonify, send_from_directory, send_file
+from flask import (Flask, Response, request, jsonify, send_from_directory,
+                   send_file, stream_with_context)
 from werkzeug.utils import secure_filename
 
 # ── 路径设置 ─────────────────────────────────────────────
@@ -52,20 +54,61 @@ _models = {}
 
 # Agent 聊天会话（2026-10-23）：每个浏览器 session 一个 ChatAgent。
 _chat_agents = {}
-_chat_lock = threading.Lock()
+_chat_locks: dict[str, threading.Lock] = {}
+_chat_lock = threading.Lock()   # 只保护 _chat_agents/_chat_locks 字典
 
-# V4.1：专业助手管道（AgentRouter + RAG + 4B）单例
+# V4.3.1：专业助手管道（AgentRouter + RAG + 4B）单例
+# 只在创建时加锁；answer 本身不再持全局锁，避免跨会话串行。
 _v3_pipeline_lock = threading.Lock()
 _v3_pipeline = None
+
+# V4.3.1：文件上下文 / 任务编排单例
+_context_lock = threading.Lock()
+_file_store = None
+_task_service = None
+
+
+def _get_chat_session_lock(session_id: str) -> threading.Lock:
+    with _chat_lock:
+        lock = _chat_locks.get(session_id)
+        if lock is None:
+            lock = threading.Lock()
+            _chat_locks[session_id] = lock
+        return lock
 
 
 def _get_v3_pipeline():
     global _v3_pipeline
     if _v3_pipeline is None:
-        sys.path.insert(0, str(_PROJECT_ROOT))
-        from scripts.agent_pipeline import AssistantPipeline
-        _v3_pipeline = AssistantPipeline(enable_vlm=True)
+        with _v3_pipeline_lock:
+            if _v3_pipeline is None:
+                sys.path.insert(0, str(_PROJECT_ROOT))
+                from scripts.agent_pipeline import AssistantPipeline
+                _v3_pipeline = AssistantPipeline(enable_vlm=True)
     return _v3_pipeline
+
+
+def _get_file_store():
+    global _file_store
+    if _file_store is None:
+        with _context_lock:
+            if _file_store is None:
+                from src.agent.context.store import FileStore
+                _file_store = FileStore(_PROJECT_ROOT)
+    return _file_store
+
+
+def _get_task_service():
+    global _task_service
+    if _task_service is None:
+        with _context_lock:
+            if _task_service is None:
+                from src.agent.runtime.service import TaskService
+                from src.agent.tools.project_tools import ProjectToolbox
+                toolbox = ProjectToolbox(root_dir=_PROJECT_ROOT)
+                _task_service = TaskService(
+                    _PROJECT_ROOT, toolbox.registry)
+    return _task_service
 _chat_toolbox = None
 _chat_vlm_router = None
 _chat_vlm_failed = False
@@ -144,8 +187,11 @@ def _get_chat_agent(session_id: str, agent_mode: str = "rule"):
 
     agent = _chat_agents.get(session_id)
     if agent is None:
-        agent = ChatAgent(toolbox=_chat_toolbox)
-        _chat_agents[session_id] = agent
+        with _chat_lock:
+            agent = _chat_agents.get(session_id)
+            if agent is None:
+                agent = ChatAgent(toolbox=_chat_toolbox)
+                _chat_agents[session_id] = agent
 
     want_vlm = agent_mode == "vlm" or os.environ.get("RE0_CHAT_VLM") == "1"
     if want_vlm and _chat_vlm_failed:
@@ -239,7 +285,8 @@ def agent_chat():
         agent_mode = "rule"
 
     try:
-        with _chat_lock:
+        # V4.3.1：按会话串行（保护 ChatMemory），不同会话互不阻塞。
+        with _get_chat_session_lock(session_id):
             agent = _get_chat_agent(session_id, agent_mode)
             reply = agent.respond(message, file_path=file_path,
                                   file_name=file_name)
@@ -293,63 +340,228 @@ def api_identity():
                     "capabilities": caps["capabilities"]})
 
 
+_ACTION_MESSAGES = {
+    "segment": "分割这个文件",
+    "segment_and_check": "先检查这个文件的完整性，再分割并检查质量",
+    "check": "检查这个文件的网格完整性",
+}
+
+_FILE_REFERENCE_WORDS = (
+    "这个文件", "该文件", "上传的", "刚传", "这个模型", "这份模型",
+    "这个网格", "该网格", "这个牙模", "这份牙模",
+)
+
+
+def _refers_to_file(text: str) -> bool:
+    return any(word in (text or "") for word in _FILE_REFERENCE_WORDS)
+
+
+def _file_response(record) -> dict:
+    from src.agent.features.registry import file_card
+    return file_card(record, _PROJECT_ROOT)
+
+
+def _file_only_reply(record, card: dict) -> str:
+    mesh = card.get("mesh") or {}
+    size_mb = (card.get("file_size") or 0) / (1024 * 1024)
+    vertices = mesh.get("vertices")
+    faces = mesh.get("faces")
+    detail = ""
+    if vertices and faces:
+        detail = f"，{vertices:,} 顶点 / {faces:,} 面片"
+    actions = "、".join(item["label"] for item in
+                        card.get("available_actions") or [])
+    tail = (f"可以点下面的「{actions}」，或直接告诉我怎么处理。"
+            if actions else "当前没有可执行操作，请查看下方原因。")
+    return (f"已接收 {card['original_filename']}"
+            f"（{size_mb:.2f} MB，网格校验通过{detail}）。"
+            f"{tail}我不会自动开始分割。")
+
+
+@app.route("/api/files", methods=["POST"])
+def api_upload_file():
+    """V4.3.1：上传文件 → 真实保存 → 网格校验 → file_id/可用操作。"""
+    from src.agent.context.upload import UploadError, save_uploaded_file
+    uploaded = request.files.get("file")
+    if uploaded is None:
+        return jsonify({"code": 1, "msg": "缺少 file 字段"}), 400
+    conversation_id = str(
+        request.form.get("conversation_id")
+        or request.form.get("session_id") or uuid.uuid4())
+    try:
+        record = save_uploaded_file(
+            uploaded, conversation_id, _PROJECT_ROOT, _get_file_store())
+    except UploadError as exc:
+        return jsonify({"code": 1, "msg": exc.message,
+                        "detail": exc.detail}), 400
+    except Exception as exc:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        return jsonify({"code": 1, "msg": f"上传失败: {exc}"}), 500
+    card = _file_response(record)
+    return jsonify({
+        "code": 0,
+        "conversation_id": conversation_id,
+        "file": card,
+        "available_actions": card.get("available_actions") or [],
+        "unavailable_actions": card.get("unavailable_actions") or [],
+    })
+
+
+@app.route("/api/files/<file_id>")
+def api_get_file(file_id: str):
+    record = _get_file_store().get(file_id)
+    if not record:
+        return jsonify({"code": 1, "msg": "文件上下文不存在或已失效"}), 404
+    card = _file_response(record)
+    return jsonify({"code": 0, "file": card,
+                    "available_actions": card.get("available_actions") or []})
+
+
 @app.route("/agent/v3/chat", methods=["POST"])
 def agent_v3_chat():
-    """V4.1/V4.2：专业助手管道端点（AgentRouter 全管道）。
+    """V4.3.1 专业助手端点：文件上下文 → 计划 → 任务 → 确认 → 执行。
 
-    JSON：{message, confirm?}
-    multipart：message + file（.obj/.stl/.ply，可选）+ confirm
-    上传安全：secure_filename + 扩展名白名单 + 会话隔离目录 + 空文件拒绝；
-    file_path 显式注入计划器（不拼接进用户文本）。
+    JSON：{message, session_id?, file_id?, action?, confirm?}
+    multipart：message + file + session_id? + action? + confirm?
     """
-    confirm = False
-    message = ""
-    file_path = None
+    from src.agent.context.upload import UploadError, save_uploaded_file
+
     uploaded = request.files.get("file")
+    record = None
     if uploaded is not None:
-        if not uploaded.filename:
-            return jsonify({"code": 1, "msg": "文件名为空"}), 400
-        extension = os.path.splitext(uploaded.filename)[1].lower()
-        if extension not in (".obj", ".stl", ".ply"):
-            return jsonify({"code": 1,
-                            "msg": f"不支持的文件格式: {extension}"}), 400
         message = request.form.get("message", "").strip()
+        conversation_id = str(
+            request.form.get("session_id")
+            or request.form.get("conversation_id") or uuid.uuid4())
         confirm = request.form.get("confirm") in ("1", "true", "True")
-        safe_name = secure_filename(uploaded.filename)
-        if not safe_name or not safe_name.lower().endswith(extension):
-            safe_name = f"upload_{uuid.uuid4().hex[:8]}{extension}"
-        upload_dir = os.path.join(
-            _PROJECT_ROOT, "data", "processed", "agent_uploads",
-            "v3", uuid.uuid4().hex[:8])
-        os.makedirs(upload_dir, exist_ok=True)
-        file_path = os.path.join(upload_dir, safe_name)
+        action = str(request.form.get("action") or "").strip().lower()
         try:
-            uploaded.save(file_path)
-        except OSError as exc:
-            shutil.rmtree(upload_dir, ignore_errors=True)  # 失败清理
-            return jsonify({"code": 1, "msg": f"保存失败: {exc}"}), 500
-        if os.path.getsize(file_path) == 0:  # 空文件拒绝 + 清理
-            shutil.rmtree(upload_dir, ignore_errors=True)
-            return jsonify({"code": 1, "msg": "上传文件为空"}), 400
-        file_path = os.path.abspath(file_path)
+            record = save_uploaded_file(
+                uploaded, conversation_id, _PROJECT_ROOT,
+                _get_file_store())
+        except UploadError as exc:
+            return jsonify({"code": 1, "msg": exc.message,
+                            "detail": exc.detail}), 400
     else:
         data = request.get_json(silent=True) or {}
         message = str(data.get("message", "")).strip()
+        conversation_id = str(
+            data.get("session_id") or data.get("conversation_id")
+            or uuid.uuid4())
+        file_id = str(data.get("file_id") or "").strip()
+        action = str(data.get("action") or "").strip().lower()
         confirm = bool(data.get("confirm", False))
+        if file_id:
+            record = _get_file_store().get(file_id)
+            if record is None:
+                return jsonify({"code": 1,
+                                "msg": "文件上下文不存在或已失效，请重新上传"}), 404
+        elif conversation_id and (action or _refers_to_file(message)):
+            # 只有明确指代文件时才复用会话最近文件，避免"查病例"被文件劫持
+            record = _get_file_store().get_last_for_conversation(
+                conversation_id)
 
-    if not message and not file_path:
+    file_id = record["file_id"] if record else ""
+    file_path = record["actual_storage_path"] if record else None
+    card = _file_response(record) if record else None
+
+    if not message and record is None:
         return jsonify({"code": 1, "msg": "message 不能为空"}), 400
+    if not message and record is not None:
+        return jsonify({
+            "code": 0, "status": "waiting_for_user",
+            "reply": _file_only_reply(record, card),
+            "conversation_id": conversation_id,
+            "file": card, "task_id": None, "plan": None,
+            "available_actions": card.get("available_actions") or [],
+            "unavailable_actions": card.get("unavailable_actions") or [],
+            "uploaded_file": card["original_filename"],
+        })
+    if action and not message:
+        message = _ACTION_MESSAGES.get(action, "")
+
+    params = {"action": action, "file_id": file_id} if file_id else {}
     try:
-        with _v3_pipeline_lock:
-            pipeline = _get_v3_pipeline()
-            out = pipeline.answer(message, confirm=confirm,
-                                  file_path=file_path)
-        out["uploaded_file"] = os.path.basename(file_path) if file_path else None
+        pipeline = _get_v3_pipeline()
+        # 不再持全局锁：每个请求独立；重任务由 TaskService 调度。
+        out = pipeline.answer(
+            message, confirm=confirm, file_path=file_path,
+            params=params, conversation_id=conversation_id,
+            file_id=file_id, task_service=_get_task_service())
+        out["uploaded_file"] = (
+            card["original_filename"] if card else None)
+        out["file"] = card
+        out["available_actions"] = (
+            card.get("available_actions") if card else []) or []
+        out["conversation_id"] = conversation_id
         return jsonify({"code": 0, **out})
     except Exception as exc:  # noqa: BLE001
         import traceback
         traceback.print_exc()
         return jsonify({"code": 1, "msg": f"V3 管道失败: {exc}"}), 500
+
+
+@app.route("/api/tasks/<task_id>")
+def api_task_detail(task_id: str):
+    try:
+        payload = _get_task_service().payload(task_id)
+    except KeyError:
+        return jsonify({"code": 1, "msg": "任务不存在"}), 404
+    return jsonify({"code": 0, **payload})
+
+
+@app.route("/api/tasks/<task_id>/confirm", methods=["POST"])
+def api_task_confirm(task_id: str):
+    try:
+        payload = _get_task_service().confirm(task_id)
+    except KeyError:
+        return jsonify({"code": 1, "msg": "任务不存在"}), 404
+    except ValueError as exc:
+        return jsonify({"code": 1, "msg": str(exc)}), 409
+    return jsonify({"code": 0, **payload})
+
+
+@app.route("/api/tasks/<task_id>/cancel", methods=["POST"])
+def api_task_cancel(task_id: str):
+    try:
+        payload = _get_task_service().cancel(task_id)
+    except KeyError:
+        return jsonify({"code": 1, "msg": "任务不存在"}), 404
+    return jsonify({"code": 0, **payload})
+
+
+@app.route("/api/tasks/<task_id>/events")
+def api_task_events(task_id: str):
+    """V4.3.1：SSE 兼容接口（前端当前用轮询；后续可切换为事件流）。"""
+    service = _get_task_service()
+    try:
+        service.payload(task_id)
+    except KeyError:
+        return jsonify({"code": 1, "msg": "任务不存在"}), 404
+
+    def _stream():
+        last = 0
+        deadline = time.time() + 600
+        while time.time() < deadline:
+            for event in service.tasks.events(task_id):
+                if event["event_id"] <= last:
+                    continue
+                last = event["event_id"]
+                yield ("event: " + event["event_type"] + "\n"
+                       + "data: " + json.dumps(event, ensure_ascii=False)
+                       + "\n\n")
+            task = service.tasks.get(task_id)
+            if task and task["status"] in ("COMPLETED", "FAILED",
+                                           "CANCELLED"):
+                yield "event: done\ndata: {}\n\n"
+                return
+            time.sleep(0.8)
+
+    return Response(stream_with_context(_stream()),
+                    mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-cache",
+                             "X-Accel-Buffering": "no"})
 
 
 @app.route("/api/qc/<sample_id>")
@@ -418,7 +630,7 @@ def api_mcp_status():
 
 @app.route("/api/tasks")
 def api_tasks():
-    """V4.1：真实任务记录查询（tasks.jsonl，无记录时如实返回空）。"""
+    """V4.3.1：任务列表（优先新任务库；无记录时回退旧 tasks.jsonl）。"""
     from src.agent.taskstore import query_tasks
     status = request.args.get("status") or None
     sample_id = request.args.get("sample_id") or None
@@ -426,6 +638,48 @@ def api_tasks():
         limit = min(50, max(1, int(request.args.get("limit", 10))))
     except ValueError:
         limit = 10
+
+    service = _get_task_service()
+    try:
+        rows = service.list(limit=50).get("tasks") or []
+    except Exception:  # noqa: BLE001
+        rows = []
+    mapped = []
+    for row in rows:
+        plan = row.get("plan") or {}
+        result = service._result(plan)  # 轻量：只读计划内已有结果
+        display = {
+            "COMPLETED": "succeeded",
+            "FAILED": "failed",
+            "CANCELLED": "cancelled",
+            "WAITING_FOR_CONFIRMATION": "needs_review",
+            "RUNNING": "running",
+            "CREATED": "pending",
+            "WAITING_FOR_INPUT": "needs_input",
+        }.get(row.get("status"), str(row.get("status", "")).lower())
+        item = {
+            "task_id": row.get("task_id"),
+            "task_type": row.get("kind"),
+            "goal": row.get("goal"),
+            "status": display,
+            "created_at": row.get("created_at"),
+            "recorded_at": row.get("updated_at"),
+            "sample_ids": [result["sample_id"]] if result.get(
+                "sample_id") else [],
+            "steps": plan.get("steps") or [],
+            "error_message": row.get("error", ""),
+            "source": "v431",
+        }
+        if status and display != status:
+            continue
+        if sample_id and sample_id not in item["sample_ids"]:
+            continue
+        mapped.append(item)
+    if mapped:
+        return jsonify({"code": 0, "available": True,
+                        "total": len(mapped),
+                        "tasks": mapped[:limit],
+                        "note": "来自 output/agent/agent_context.db 真实任务记录"})
     return jsonify({"code": 0,
                     **query_tasks(_PROJECT_ROOT, status=status,
                                   sample_id=sample_id, limit=limit)})

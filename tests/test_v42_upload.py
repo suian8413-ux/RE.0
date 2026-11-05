@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""V4.2 阶段二回归：专业版文件上传（功能 + 安全 10 项）。
+"""V4.3.1 文件上下文回归：真实保存 + 网格校验 + 可用操作 + 会话关联。
 
 运行：D:/RE.0/.venv/Scripts/python.exe tests/test_v42_upload.py
 说明：用 Werkzeug test_client（真实 app 栈，无需起服务器）。
@@ -21,6 +21,11 @@ client = app.test_client()
 
 _PASSED: list[str] = []
 
+VALID_OBJ = (
+    b"v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n"
+    b"f 1 2 3\nf 1 2 4\nf 2 3 4\nf 1 3 4\n"
+)
+
 
 def check(name: str, cond: bool, detail: str = "") -> None:
     _PASSED.append(name)
@@ -29,86 +34,106 @@ def check(name: str, cond: bool, detail: str = "") -> None:
         raise AssertionError(f"{name} {detail}")
 
 
-def _upload(data: bytes, filename: str, message: str = "分割并检查这个文件"):
+def upload(data: bytes, filename: str, conversation: str = "test-conv"):
+    return client.post("/api/files", data={
+        "conversation_id": conversation,
+        "file": (io.BytesIO(data), filename),
+    }, content_type="multipart/form-data")
+
+
+def chat_upload(data: bytes, filename: str, message: str):
     return client.post("/agent/v3/chat", data={
-        "message": message, "file": (io.BytesIO(data), filename),
+        "message": message, "session_id": "test-conv",
+        "file": (io.BytesIO(data), filename),
     }, content_type="multipart/form-data")
 
 
 def main() -> None:
-    # 真实小 STL（合法二进制头）
     real_stl = (ROOT / "output" / "00OMSZGW" / "tooth_31.stl")
     real_bytes = real_stl.read_bytes() if real_stl.is_file() else b""
 
-    # 1 OBJ 扩展名接受（内容空壳会进计划但分割失败——此处只验证接收）
-    r = _upload(b"solid x\nendsolid x\n", "case.obj")
+    # 1 合法 OBJ → 200 + file_id + 可用操作
+    r = upload(VALID_OBJ, "case.obj")
     j = r.get_json()
-    check("OBJ 上传被接受（进入管道）", r.status_code == 200
-          and j.get("code") == 0 and j.get("uploaded_file") == "case.obj",
-          str(j)[:120])
+    card = j.get("file") or {}
+    actions = {a["action_id"] for a in j.get("available_actions") or []}
+    check("合法 OBJ 上传成功并有 file_id",
+          r.status_code == 200 and j.get("code") == 0
+          and str(card.get("file_id", "")).startswith("file_"),
+          str(j)[:160])
+    check("上传后返回真实可用操作", {"segment", "check"} <= actions,
+          str(actions))
 
-    # 2 STL 上传接受
+    # 2 合法 STL → 200
     if real_bytes:
-        r = _upload(real_bytes, "case.stl")
-        j = r.get_json()
-        check("STL 上传被接受", r.status_code == 200
-              and j.get("uploaded_file") == "case.stl", str(j)[:120])
+        r = upload(real_bytes, "case.stl")
+        check("合法 STL 上传成功",
+              r.status_code == 200
+              and r.get_json().get("file", {}).get("file_type") == "stl",
+              str(r.get_json())[:120])
 
-    # 3 不支持格式拒绝
-    r = _upload(b"x", "evil.exe")
+    # 3 伪网格（无面片）→ 400，不进入上下文
+    r = upload(b"solid x\nendsolid x\n", "bad.obj")
+    check("空壳 OBJ 被网格校验拒绝", r.status_code == 400
+          and "网格" in r.get_json().get("msg", ""),
+          str(r.get_json())[:120])
+
+    # 4 不支持格式
+    r = upload(b"x", "evil.exe")
     check(".exe 拒绝 400", r.status_code == 400
-          and "不支持" in r.get_json().get("msg", ""), str(r.get_json()))
+          and "不支持" in r.get_json().get("msg", ""),
+          str(r.get_json())[:120])
 
-    # 4 空文件拒绝 + 清理
-    r = _upload(b"", "empty.stl")
+    # 5 空文件
+    r = upload(b"", "empty.stl")
     check("空文件拒绝 400", r.status_code == 400
-          and "为空" in r.get_json().get("msg", ""), str(r.get_json()))
+          and "为空" in r.get_json().get("msg", ""),
+          str(r.get_json())[:120])
 
-    # 5 路径穿越文件名（secure_filename 应净化）
-    r = _upload(b"solid x\nendsolid x\n", "..\\..\\evil.obj")
+    # 6 路径穿越文件名 → 存储名净化，且不影响上下文
+    r = upload(VALID_OBJ, "..\\..\\evil.obj")
     j = r.get_json()
-    if r.status_code == 200:
-        check("路径穿越文件名被净化",
-              ".." not in (j.get("uploaded_file") or ""),
-              j.get("uploaded_file"))
-    else:
-        check("路径穿越文件名被拒绝", r.status_code == 400, str(j)[:100])
+    name = (j.get("file") or {}).get("original_filename", "")
+    check("路径穿越文件名被净化/拒绝",
+          r.status_code in (200, 400) and "..\\" not in name,
+          f"{r.status_code} {name}")
 
-    # 6 上传后 QC 任务（文件+质检意图 → QC 不需要文件也成立，验证不串）
-    r = _upload(b"solid x\nendsolid x\n", "case2.stl",
-                message="帮我分割这个文件并检查质量")
+    # 7 纯文件消息 → 快速返回 waiting_for_user + 文件卡（不触发分割）
+    fid = (upload(VALID_OBJ, "only.obj").get_json() or {}).get(
+        "file", {}).get("file_id")
+    r = client.post("/agent/v3/chat", json={
+        "message": "", "file_id": fid, "session_id": "test-conv"})
+    j = r.get_json()
+    check("纯文件返回 waiting_for_user", r.status_code == 200
+          and j.get("status") == "waiting_for_user"
+          and (j.get("file") or {}).get("file_id") == fid,
+          str(j)[:160])
+    check("纯文件不生成分割任务", not j.get("task_id"), str(j.get("task_id")))
+
+    # 8 文件 + 文字 → 计划里带真实 storage 路径（不是用户文本）
+    r = chat_upload(VALID_OBJ, "plan.obj", "分割这个文件并检查质量")
     j = r.get_json()
     plan = j.get("plan") or {}
     seg = next((s for s in plan.get("steps", [])
                 if s["action"] == "run_segmentation"), {})
-    check("上传文件路径进入计划步骤（非用户文本拼接）",
-          (seg.get("args") or {}).get("input_path", "").endswith(".stl")
-          and "agent_uploads" in (seg.get("args") or {}).get("input_path", ""),
-          str(seg.get("args"))[:140])
+    path = (seg.get("args") or {}).get("input_path", "")
+    check("文件路径进入计划步骤", path.endswith(".obj")
+          and "agent_uploads" in path, str(seg.get("args"))[:160])
 
-    # 7 无文件且无消息 → 400
+    # 9 两次上传 file_id / 存储不同（uuid 隔离）
+    a = upload(VALID_OBJ, "same.obj").get_json().get("file", {})
+    b = upload(VALID_OBJ, "same.obj").get_json().get("file", {})
+    check("重复上传生成不同 file_id",
+          a.get("file_id") and b.get("file_id")
+          and a["file_id"] != b["file_id"],
+          f"{a.get('file_id')} vs {b.get('file_id')}")
+
+    # 10 无消息无文件 → 400
     r = client.post("/agent/v3/chat", data={},
                     content_type="multipart/form-data")
     check("无消息无文件 → 400", r.status_code == 400, str(r.status_code))
 
-    # 8 上传目录隔离（agent_uploads/v3/<hash>）
-    r = _upload(b"solid x\nendsolid x\n", "iso.stl")
-    j = r.get_json()
-    tr = client.post("/agent/v3/chat", data={
-        "message": "分割并检查这个文件",
-        "file": (io.BytesIO(b"solid y\nendsolid y\n"), "iso.stl"),
-    }, content_type="multipart/form-data").get_json()
-    seg_a = next((s for s in (j.get("plan") or {}).get("steps", [])
-                  if s["action"] == "run_segmentation"), {})
-    seg_b = next((s for s in (tr.get("plan") or {}).get("steps", [])
-                  if s["action"] == "run_segmentation"), {})
-    pa = (seg_a.get("args") or {}).get("input_path", "")
-    pb = (seg_b.get("args") or {}).get("input_path", "")
-    check("两次上传保存目录不同（uuid 隔离）",
-          pa != pb and "agent_uploads" in pa and "agent_uploads" in pb,
-          f"{pa} vs {pb}")
-
-    print(f"\n文件上传回归全部通过：{len(_PASSED)} 项")
+    print(f"\n文件上下文回归全部通过：{len(_PASSED)} 项")
 
 
 if __name__ == "__main__":

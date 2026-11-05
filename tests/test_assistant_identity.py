@@ -66,9 +66,10 @@ def main() -> None:
     check("C01b 能力问题走注册表摘要", r.status == "completed"
           and bool(fb.get("capability_summary")), r.summary()[:60])
     r = router.route("你能分割 OBJ 吗？")
+    cap_text = str(r.fallback.get("capability_answer", ""))
     check("C02 分割能力按真实工具回答", r.status == "completed"
-          and "AVAILABLE" in str(r.fallback.get("capability_answer", {}))
-          or "DEGRADED" in str(r.fallback.get("capability_answer", {})),
+          and ".obj" in cap_text and "确认" in cap_text
+          and not any("调度 Skill" in step for step in r.steps),
           r.summary()[:80])
     c = check_capability("run_quality_control", ROOT)
     check("C03/C05 QC 工具真实可用", c["status"] == AVAILABLE)

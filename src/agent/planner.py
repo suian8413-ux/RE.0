@@ -1,17 +1,15 @@
 # -*- coding: utf-8 -*-
-"""V3.0 阶段三：任务规划器（Task Planner）。
+"""V3.0 任务规划器 + V4.3.1 执行链路增强。
 
-设计原则（任务书 §方向一 + §七）：
-  - 4B 不做自由多步规划（不可靠）；由确定性意图模板生成计划，
-    模型负责理解意图与向用户解释，执行由受控工具完成；
-  - 计划是结构化 TaskPlan（Schema 可落盘），每步带状态，
-    支持依赖检查、SAFE_ACTION 确认、失败即停并标记后续步 skipped；
-  - 缺关键参数时诚实返回 needs_input + 缺参清单，绝不虚构执行成功；
-  - 计划落盘 output/agent/plans/<plan_id>.json，作为任务生命周期（阶段五）起点。
+V4.3.1 变更（仅执行链路，不做动态重规划）：
+  - 上传文件显式注入计划步骤，并补全单步"分割这个文件"模板；
+  - 执行时把 detect_jaw 结果回填 run_segmentation.jaw；
+  - run_segmentation 前生成唯一 output_dir，绝不覆盖既有结果；
+  - run_segmentation 成功后回填 sample_id 给核验/QC 步骤；
+  - 支持 resume（确认后从 needs_confirmation 步骤继续）；
+  - 支持 on_event / should_cancel，为任务事件流与取消预留接口。
 
-意图模板：
-  segment_and_check : 分割 + 检查/质检   → 判颌 → 分割 → 指标 → 渲染摘要
-  report_and_export : 报告 + 打包/导出   → prepare_report → export_report
+仍保留的边界：计划是确定性模板，本阶段不做自由规划与运行中改计划。
 """
 from __future__ import annotations
 
@@ -33,9 +31,24 @@ class PlanStep:
     args: dict[str, Any] = field(default_factory=dict)
     description: str = ""
     depends_on: list[str] = field(default_factory=list)
-    status: str = "pending"          # pending/running/succeeded/failed/skipped
+    status: str = "pending"   # pending/running/succeeded/failed/skipped/needs_confirmation
     result: Any = None
     error: str = ""
+    optional: bool = False    # 工具未注册时可跳过（如 QC 插件式能力）
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "PlanStep":
+        return cls(
+            step_id=str(payload.get("step_id", "")),
+            action=str(payload.get("action", "")),
+            args=dict(payload.get("args") or {}),
+            description=str(payload.get("description", "")),
+            depends_on=list(payload.get("depends_on") or []),
+            status=str(payload.get("status", "pending")),
+            result=payload.get("result"),
+            error=str(payload.get("error", "")),
+            optional=bool(payload.get("optional", False)),
+        )
 
 
 @dataclass
@@ -44,12 +57,30 @@ class TaskPlan:
     goal: str
     kind: str
     steps: list[PlanStep] = field(default_factory=list)
-    status: str = "pending"          # pending/needs_input/running/completed/failed
+    status: str = "pending"   # pending/needs_input/running/needs_confirmation/
+                              # completed/failed/cancelled
     missing_inputs: list[str] = field(default_factory=list)
     created_at: str = ""
+    file_id: str = ""
+    plan_version: int = 1
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "TaskPlan":
+        return cls(
+            plan_id=str(payload.get("plan_id", "")),
+            goal=str(payload.get("goal", "")),
+            kind=str(payload.get("kind", "")),
+            steps=[PlanStep.from_dict(item)
+                   for item in payload.get("steps", [])],
+            status=str(payload.get("status", "pending")),
+            missing_inputs=list(payload.get("missing_inputs") or []),
+            created_at=str(payload.get("created_at", "")),
+            file_id=str(payload.get("file_id", "")),
+            plan_version=int(payload.get("plan_version", 1) or 1),
+        )
 
 
 def _find_sample_id(query: str, root: Path) -> str | None:
@@ -65,29 +96,79 @@ def _find_sample_id(query: str, root: Path) -> str | None:
     return None
 
 
-def build_plan(query: str, root_dir: str | Path,
-               file_path: str | None = None) -> TaskPlan | None:
-    """意图模板命中则返回 TaskPlan；单步意图返回 None（走原 Skill 路径）。
+def _has_input_file(query: str) -> str | None:
+    match = re.search(r"([\w./\\-]+\.(?:obj|stl|ply))", query,
+                      re.IGNORECASE)
+    return match.group(1) if match else None
 
-    file_path：上传文件的服务器路径（V4.2）——显式注入计划步骤，
-    不拼接进用户文本，杜绝路径注入。"""
+
+def unique_output_dir(input_path: str | Path,
+                      root_dir: str | Path) -> str:
+    """为聊天/Agent 分割生成唯一目录，绝不覆盖 output/<sample_id>。"""
+    base = Path(input_path).stem
+    for suffix in ("_lower", "_upper"):
+        if base.endswith(suffix):
+            base = base[: -len(suffix)]
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    out_root = Path(root_dir) / "output"
+    candidate = out_root / f"{base}_v431_{stamp}"
+    index = 1
+    while candidate.exists():
+        candidate = out_root / f"{base}_v431_{stamp}_{index}"
+        index += 1
+    return str(candidate)
+
+
+def _new_plan(goal: str, kind: str, steps: list[PlanStep],
+              created_at: str | None = None) -> TaskPlan:
+    return TaskPlan(
+        plan_id=f"plan_{time.strftime('%Y%m%d_%H%M%S')}_"
+                f"{uuid.uuid4().hex[:6]}",
+        goal=goal, kind=kind, steps=steps,
+        created_at=created_at or time.strftime("%Y-%m-%d %H:%M:%S"))
+
+
+def build_plan(query: str, root_dir: str | Path,
+               file_path: str | None = None,
+               action: str | None = None,
+               file_id: str = "") -> TaskPlan | None:
+    """确定性模板：只覆盖"检查/分割/报告/渲染"四类明确目标。
+
+    file_path / file_id：上传文件的真实上下文，显式注入步骤参数，
+    不拼接进用户文本。
+    action：前端功能按钮的意图（check / segment / segment_and_check）。
+    """
     root = Path(root_dir)
     text = (query or "").lower()
-    plan_id = f"plan_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+    action = (action or "").strip().lower()
+    input_path = file_path or _has_input_file(query)
+    sample_id = _find_sample_id(query, root)
 
-    def _has_input_file(q: str) -> str | None:
-        m = re.search(r"([\w./\\-]+\.(?:obj|stl|ply))", q, re.IGNORECASE)
-        return m.group(1) if m else None
+    wants_segment = ("分割" in text or "切分" in text or "segment" in text
+                     or action in ("segment", "segment_and_check"))
+    wants_quality = any(key in text for key in
+                        ("检查", "质检", "质量", "结果", "完整性")) \
+        or action in ("segment_and_check", "check")
+    wants_integrity = ("完整性" in text or "模型检查" in text
+                       or action in ("segment_and_check", "check"))
 
-    # ── 模板 1：分割 + 检查 ──────────────────────────────
-    if ("分割" in text or "切分" in text) and any(
-            k in text for k in ("检查", "质检", "结果", "质量")):
-        # V4.2：上传文件优先于用户口述路径（显式参数，杜绝路径注入）
-        input_path = file_path or _has_input_file(query)
-        sample_id = _find_sample_id(query, root)
-        steps: list[PlanStep] = []
+    # ── 模板 0：只做模型完整性检查 ──────────────────────
+    if action == "check" or (wants_integrity and not wants_segment):
+        steps = [PlanStep("s1", "check_mesh",
+                          {"input_path": input_path} if input_path else {},
+                          "检查网格可解析性、面片数与尺度")]
+        plan = _new_plan(query or "检查模型完整性", "mesh_check", steps)
+        plan.file_id = file_id
+        if not input_path:
+            plan.missing_inputs = [
+                "input_path（请先上传 .obj/.stl/.ply 模型文件）"]
+            plan.status = "needs_input"
+        return plan
+
+    # ── 模板 1：分割（可含检查/QC） ─────────────────────
+    if wants_segment:
         if sample_id and not input_path:
-            # 已有病例的"分割并检查"→ 检查现有产物
+            # 已有病例的"分割并检查"→ 检查现有产物（保持 V3.0 行为）
             steps = [
                 PlanStep("s1", "get_sample_info", {"sample_id": sample_id},
                          "读取病例信息"),
@@ -97,59 +178,61 @@ def build_plan(query: str, root_dir: str | Path,
                          {"sample_id": sample_id}, "读取问题牙摘要",
                          depends_on=["s1"]),
             ]
-        else:
-            steps = [
-                PlanStep("s1", "detect_jaw", {}, "判颌（如需）",
-                         depends_on=[]),
-                PlanStep("s2", "run_segmentation", {},
-                         "执行分割", depends_on=["s1"]),
-                PlanStep("s3", "get_metrics", {}, "读取质检指标",
-                         depends_on=["s2"]),
-                PlanStep("s4", "get_render_summary", {}, "读取问题牙摘要",
-                         depends_on=["s2"]),
-            ]
-        plan = TaskPlan(plan_id=plan_id, goal=query, kind="segment_and_check",
-                        steps=steps,
-                        created_at=time.strftime("%Y-%m-%d %H:%M:%S"))
-        if input_path:
-            for s in steps:
-                if s.action in ("detect_jaw", "run_segmentation"):
-                    s.args["input_path"] = input_path
-        missing = []
-        if not input_path and not sample_id:
-            missing.append("input_path（待分割网格文件路径，.obj/.stl/.ply）")
-        plan.missing_inputs = missing
-        plan.status = "needs_input" if missing else "pending"
+            plan = _new_plan(query, "segment_and_check", steps)
+            plan.file_id = file_id
+            return plan
+
+        steps: list[PlanStep] = []
+        if wants_integrity and input_path:
+            steps.append(PlanStep("s0", "check_mesh",
+                                  {"input_path": input_path},
+                                  "检查网格完整性（可解析/面片/尺度）"))
+        steps.append(PlanStep("s1", "detect_jaw",
+                              {"input_path": input_path} if input_path else {},
+                              "判定上下颌"))
+        steps.append(PlanStep("s2", "run_segmentation",
+                              {"input_path": input_path} if input_path else {},
+                              "执行三维牙齿分割",
+                              depends_on=["s1"]))
+        steps.append(PlanStep("s3", "get_sample_info", {},
+                              "核验 manifest 与单牙产物",
+                              depends_on=["s2"]))
+        steps.append(PlanStep("s4", "run_quality_control", {},
+                              "执行四态质检（结果/输出/任务）",
+                              depends_on=["s2"], optional=True))
+        kind = "segment_and_check" if wants_quality else "segment_only"
+        plan = _new_plan(query, kind, steps)
+        plan.file_id = file_id
+        if not input_path:
+            plan.missing_inputs = [
+                "input_path（请先上传 .obj/.stl/.ply 模型文件）"]
+            plan.status = "needs_input"
         return plan
 
-    # ── 模板 2：报告 + 打包 ──────────────────────────────
+    # ── 模板 2：报告 + 打包 ─────────────────────────────
     if any(k in text for k in ("报告", "总览")) and any(
             k in text for k in ("打包", "zip", "导出")):
-        sample_id = _find_sample_id(query, root)
         steps = [
             PlanStep("s1", "prepare_report", {}, "生成三视图报告"),
             PlanStep("s2", "export_report", {"include_renders": True},
                      "打包 zip", depends_on=["s1"]),
         ]
-        plan = TaskPlan(plan_id=plan_id, goal=query, kind="report_and_export",
-                        steps=steps,
-                        created_at=time.strftime("%Y-%m-%d %H:%M:%S"))
+        plan = _new_plan(query, "report_and_export", steps)
+        plan.file_id = file_id
         if sample_id:
-            for s in steps:
-                s.args["sample_id"] = sample_id
+            for step in steps:
+                step.args["sample_id"] = sample_id
         else:
             plan.missing_inputs = ["sample_id（病例 ID）"]
         plan.status = "needs_input" if plan.missing_inputs else "pending"
         return plan
 
-    # ── 模板 3：单步渲染动作（SAFE_ACTION 确认流） ────────
+    # ── 模板 3：单步渲染动作（SAFE_ACTION 确认流） ───────
     if "渲染" in text and any(k in text for k in (
             "一下", "这个", "帮我", "重新", "一套", "出来")):
-        sample_id = _find_sample_id(query, root)
         steps = [PlanStep("s1", "render_sample", {}, "渲染病例多视图与拼图")]
-        plan = TaskPlan(plan_id=plan_id, goal=query, kind="render_only",
-                        steps=steps,
-                        created_at=time.strftime("%Y-%m-%d %H:%M:%S"))
+        plan = _new_plan(query, "render_only", steps)
+        plan.file_id = file_id
         if sample_id:
             steps[0].args["sample_id"] = sample_id
         else:
@@ -160,80 +243,148 @@ def build_plan(query: str, root_dir: str | Path,
     return None
 
 
+def _emit(callback: Callable | None, step: PlanStep,
+          event_type: str, detail: str = "") -> None:
+    if callback is None:
+        return
+    try:
+        callback(step, event_type, detail)
+    except Exception:  # noqa: BLE001 — 事件回调失败不影响执行
+        pass
+
+
 def execute_plan(plan: TaskPlan, registry: Any,
                  confirm_callback: Callable | None = None,
-                 confirm: bool = False) -> TaskPlan:
-    """逐步执行计划；失败即停并标记后续步 skipped。
+                 confirm: bool = False,
+                 resume: bool = False,
+                 on_event: Callable | None = None,
+                 should_cancel: Callable[[], bool] | None = None,
+                 root_dir: str | Path | None = None) -> TaskPlan:
+    """逐步执行计划；失败即停并标记后续 skipped。
 
-    confirm=False 时 SAFE_ACTION 步骤返回 needs_confirmation（不执行）；
-    confirm=True 时直接放行（确认由调用方完成，如前端确认按钮/CLI 交互）。
+    resume=True：跳过已成功步骤，把 needs_confirmation 步骤重置为 pending，
+    用于"用户确认后从原任务继续"，不重跑已完成的判颌/检查。
     """
     plan.status = "running"
-    outputs: dict[str, Any] = {}
+    if not plan.plan_version:
+        plan.plan_version = 1
+    if resume:
+        for step in plan.steps:
+            if step.status in ("succeeded", "skipped"):
+                continue
+            if step.status == "needs_confirmation":
+                step.status = "pending"
+            step.error = ""
+
+    root = Path(root_dir) if root_dir is not None else None
     aborted = False
-    for step in plan.steps:
+    for index, step in enumerate(plan.steps):
+        if should_cancel is not None and should_cancel():
+            for rest in plan.steps[index:]:
+                if rest.status in ("pending", "running"):
+                    rest.status = "skipped"
+                    rest.error = "任务已取消"
+            plan.status = "cancelled"
+            _emit(on_event, step, "task_cancelled", "用户取消")
+            return plan
+        if step.status in ("succeeded", "skipped"):
+            continue
         if aborted:
             step.status = "skipped"
             step.error = "前置步骤失败，计划中止"
+            _emit(on_event, step, "step_skipped", step.error)
             continue
         deps_ok = all(
-            next((s for s in plan.steps if s.step_id == d), None)
-            and next(s for s in plan.steps if s.step_id == d).status
+            next((s for s in plan.steps if s.step_id == dep), None)
+            and next(s for s in plan.steps if s.step_id == dep).status
             == "succeeded"
-            for d in step.depends_on)
+            for dep in step.depends_on)
         if step.depends_on and not deps_ok:
             step.status = "skipped"
             step.error = "前置步骤未成功"
+            _emit(on_event, step, "step_skipped", step.error)
             continue
+
+        # 执行前数据流：唯一输出目录（绝不覆盖既有结果）
+        if step.action == "run_segmentation":
+            args = dict(step.args)
+            input_path = str(args.get("input_path") or "")
+            if input_path and not args.get("output_dir") and root is not None:
+                args["output_dir"] = unique_output_dir(input_path, root)
+            step.args = args
+
         step.status = "running"
+        _emit(on_event, step, "step_started", step.description)
         try:
             args = dict(step.args)
-            # 仅对需要确认的工具（SAFE_ACTION）走确认回调，READ 工具直通
             spec = None
             if hasattr(registry, "get"):
                 try:
                     spec = registry.get(step.action)
-                except Exception:
+                except Exception:  # noqa: BLE001
                     spec = None
+            if step.optional and spec is None:
+                step.status = "skipped"
+                step.error = "工具未注册，可选步骤跳过"
+                _emit(on_event, step, "step_skipped", step.error)
+                continue
             needs_confirm = bool(
                 spec and getattr(spec, "requires_confirmation", False))
             step_confirm = confirm
             if needs_confirm and not step_confirm \
                     and confirm_callback is not None:
                 step_confirm = bool(confirm_callback(step.action, args))
-            tr = registry.call(step.action, args, confirm=step_confirm)
-            if tr.ok:
+            tool_result = registry.call(step.action, args,
+                                        confirm=step_confirm)
+            if tool_result.ok:
                 step.status = "succeeded"
-                step.result = tr.data
-                outputs[step.step_id] = tr.data
-                # 数据流：run_segmentation 产出 output_dir → 供后续步骤
+                step.result = tool_result.data
+                _emit(on_event, step, "step_succeeded", step.description)
+                data = tool_result.data if isinstance(
+                    tool_result.data, dict) else {}
+                if step.action == "detect_jaw" and data.get("jaw"):
+                    for later in plan.steps:
+                        if later.action == "run_segmentation" and \
+                                str(later.args.get("jaw", "auto")) == "auto":
+                            later.args["jaw"] = data["jaw"]
                 if step.action == "run_segmentation":
-                    out_dir = (tr.data or {}).get("output_dir")
-                    if out_dir:
-                        sid = Path(out_dir).name
-                        for s in plan.steps:
-                            if s.action in ("get_metrics",
-                                            "get_render_summary") \
-                                    and not s.args.get("sample_id"):
-                                s.args["sample_id"] = sid
+                    output_dir = data.get("output_dir")
+                    # 自定义输出目录时以真实目录名为准（与 backend 一致）
+                    sample_id = (Path(output_dir).name if output_dir
+                                 else data.get("sample_id") or "")
+                    if sample_id:
+                        data["sample_id"] = sample_id
+                    for later in plan.steps:
+                        if later.action in (
+                                "get_sample_info", "run_quality_control",
+                                "get_metrics", "get_render_summary",
+                                "prepare_report", "export_report") \
+                                and not later.args.get("sample_id") \
+                                and sample_id:
+                            later.args["sample_id"] = sample_id
             else:
-                code = tr.error.code if tr.error else ""
+                code = tool_result.error.code if tool_result.error else ""
+                message = (tool_result.error.message
+                           if tool_result.error else "unknown error")
                 if code == "confirmation_required":
-                    # 确认拒绝 ≠ 执行失败：等待用户确认
                     step.status = "needs_confirmation"
-                    step.error = tr.error.message if tr.error else ""
+                    # 用户可见文案：不暴露工具内部 confirm 参数
+                    step.error = "等待你确认后执行"
                     plan.status = "needs_confirmation"
+                    _emit(on_event, step, "step_needs_confirmation",
+                          "等待用户确认")
                     return plan
                 step.status = "failed"
-                step.error = (tr.error.message if tr.error
-                              else "unknown error")
+                step.error = message
                 plan.status = "failed"
                 aborted = True
-        except Exception as exc:  # 受控执行，异常入计划记录
+                _emit(on_event, step, "step_failed", message)
+        except Exception as exc:  # noqa: BLE001 — 受控执行，异常入计划记录
             step.status = "failed"
             step.error = str(exc)
             plan.status = "failed"
             aborted = True
+            _emit(on_event, step, "step_failed", str(exc))
     if plan.status != "failed":
         plan.status = ("completed" if all(
             s.status in ("succeeded", "skipped") for s in plan.steps)
