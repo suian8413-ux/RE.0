@@ -1,11 +1,14 @@
 {
   "created_at": "2026-11-05",
   "baseline_commit": "b0e629b11ad2a8ba38a8bd2b96c4f7d89f122b1c",
+  "code_commit": "b652b8b8b7a6fff4e2ea9eb124558eade0f99952",
+  "report_commit": "5def934df37f54c613dde9367d67b9a8274fe90a",
+  "final_code_commit": "fafad56f7b4ca9fe8b90bf67ff088d002f8ade7b",
   "environment": {
     "python": "D:/RE.0/.venv/Scripts/python.exe",
     "browser": "Chrome headless 1440x1000",
     "test_server": "http://127.0.0.1:8021",
-    "vlm": "disabled (RE0_VLM_AUTOSTART=0)"
+    "vlm": "disabled"
   },
   "unit_suites": [
     {
@@ -52,14 +55,20 @@
     },
     {
       "name": "test_v42_upload.py",
-      "checks": 12,
-      "passed": 12,
+      "checks": 16,
+      "passed": 16,
       "status": "PASS"
     },
     {
       "name": "test_v431_execution.py",
-      "checks": 17,
-      "passed": 17,
+      "checks": 18,
+      "passed": 18,
+      "status": "PASS"
+    },
+    {
+      "name": "test_v431_recovery.py",
+      "checks": 13,
+      "passed": 13,
       "status": "PASS"
     },
     {
@@ -88,29 +97,29 @@
     }
   ],
   "unit_total": {
-    "checks": 294,
-    "passed": 294
+    "checks": 312,
+    "passed": 312
   },
   "http_e2e": {
     "summary": {
-      "created_at": "2026-11-05 08:58:38",
-      "elapsed_s": 40.3,
-      "conversation_id": "e2e-1793840278",
-      "file_id": "file_04a6b4d64ad1434e",
-      "task_id": "task_20261105_085800_c8fcf8b3",
-      "sample_id": "00OMSZGW_v431_20261105_085804",
-      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+      "created_at": "2026-11-05 13:34:07",
+      "elapsed_s": 25.2,
+      "conversation_id": "e2e-1793856822",
+      "file_id": "file_fc93216647db4a02",
+      "task_id": "task_20261105_133343_d1e27654",
+      "sample_id": "00OMSZGW_v431_20261105_133345",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345",
       "tooth_count": 14,
       "qc_overall": "WARNING",
-      "n": 12,
-      "passed": 12
+      "n": 14,
+      "passed": 14
     },
     "detail": [
       {
         "id": "E1",
         "scene": "上传合法 OBJ 并生成 file_id",
         "passed": true,
-        "detail": "file_id=file_04a6b4d64ad1434e size=20644191"
+        "detail": "file_id=file_fc93216647db4a02 size=20644191"
       },
       {
         "id": "E2",
@@ -122,7 +131,7 @@
         "id": "E3",
         "scene": "计划引用真实文件路径",
         "passed": true,
-        "detail": "status=needs_confirmation input=D:\\RE.0\\data\\processed\\agent_uploads\\v431\\16d74d9b4983\\00OMSZGW_lower.obj"
+        "detail": "status=needs_confirmation input=D:\\RE.0\\data\\processed\\agent_uploads\\v431\\ee94961fb5af\\00OMSZGW_lower.obj"
       },
       {
         "id": "E4",
@@ -134,13 +143,25 @@
         "id": "E5",
         "scene": "分割前生成唯一输出目录（不覆盖）",
         "passed": true,
-        "detail": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804"
+        "detail": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345"
       },
       {
         "id": "E6",
         "scene": "按 task_id 确认后进入后台执行",
         "passed": true,
-        "detail": "task=task_20261105_085800_c8fcf8b3 status=RUNNING"
+        "detail": "task=task_20261105_133343_d1e27654 status=RUNNING"
+      },
+      {
+        "id": "E6b",
+        "scene": "确认响应保留 file_id",
+        "passed": true,
+        "detail": "file_fc93216647db4a02 vs file_fc93216647db4a02"
+      },
+      {
+        "id": "E6c",
+        "scene": "重复确认被拒绝（不会重复分割）",
+        "passed": true,
+        "detail": "HTTP 409"
       },
       {
         "id": "E7",
@@ -152,13 +173,13 @@
         "id": "E8",
         "scene": "run_segmentation 真实成功",
         "passed": true,
-        "detail": "00OMSZGW_v431_20261105_085804"
+        "detail": "00OMSZGW_v431_20261105_133345"
       },
       {
         "id": "E9",
         "scene": "manifest 与产物核验",
         "passed": true,
-        "detail": "[{\"detail\": \"D:\\\\RE.0\\\\output\\\\00OMSZGW_v431_20261105_085804\", \"name\": \"output_dir\", \"ok\": true}, {\"detail\": \"manifest.json 存在且可解析\", \"name\": \"manifest\", \"ok\": true}, {\"detail\": \"STL=14 manifest_fdi=14\", \"name\": \"tooth_count\", \"ok\": true}, {\"detail\": \"STL=14 GLB=14\", \"name\": \"stl_glb_pair\", \"ok\": tru"
+        "detail": "[{\"detail\": \"D:\\\\RE.0\\\\output\\\\00OMSZGW_v431_20261105_133345\", \"name\": \"output_dir\", \"ok\": true}, {\"detail\": \"manifest.json 存在且可解析\", \"name\": \"manifest\", \"ok\": true}, {\"detail\": \"STL=14 manifest_fdi=14\", \"name\": \"tooth_count\", \"ok\": true}, {\"detail\": \"STL=14 GLB=14\", \"name\": \"stl_glb_pair\", \"ok\": tru"
       },
       {
         "id": "E10",
@@ -170,7 +191,7 @@
         "id": "E11",
         "scene": "输出目录与牙位真实存在",
         "passed": true,
-        "detail": "dir=D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804 teeth=14"
+        "detail": "dir=D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345 teeth=14"
       },
       {
         "id": "E12",
@@ -184,6 +205,9 @@
     "task_completed": true,
     "three_d_loaded": true,
     "qc_rendered": true,
+    "task_history": true,
+    "task_detail": true,
+    "sample_id": "00OMSZGW_v431_20261105_132922",
     "console_errors": [
       "console: Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
     ],
@@ -196,14 +220,53 @@
       "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\05_running.png",
       "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\06_completed.png",
       "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\07_3d_viewer.png",
-      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\08_qc_report.png"
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\08_qc_report.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\09_task_history.png",
+      "D:\\RE.0\\research\\agent_upgrade_v431\\screenshots\\10_task_detail.png"
     ],
-    "task_text": "任务 已完成 · v1\n目标：分割这个文件 · task_id：task_20261105_123815_61ede371\n✅ s1 detect_jaw：判定上下颌\n✅ s2 run_segmentation：执行三维牙齿分割\n✅ s3 get_sample_info：核验 manifest 与单牙产物\n✅ s4 run_quality_control：执行四态质检（结果/输出/任务）\n步骤 4/4（来自后端任务事件，非估算耗时）\n分割结果：00OMSZGW_v431_20261105_123826，14 颗牙\n颌位=lower 模式=cut manifest=success · QC WARNING\n输出目录：D:\\RE.0\\output\\00OMSZGW_v431_20261105_123826\n📂 在 3D 查看器加载\n🧪 查看 QC 报告"
+    "task_text": "任务 已完成 · v1\n目标：分割这个文件 · task_id：task_20261105_132920_5d9f3dfc\n✅ s1 detect_jaw：判定上下颌\n✅ s2 run_segmentation：执行三维牙齿分割\n✅ s3 get_sample_info：核验 manifest 与单牙产物\n✅ s4 run_quality_control：执行四态质检（结果/输出/任务）\n步骤 4/4（来自后端任务事件，非估算耗时）\n分割结果：00OMSZGW_v431_20261105_132922，14 颗牙\n颌位=lower 模式=cut manifest=success · QC WARNING\n输出目录：D:\\RE.0\\output\\00OMSZGW_v431_20261105_132922\n📂 在 3D 查看器加载\n🧪 查看 QC 报告"
+  },
+  "restart_recovery": {
+    "ok": true,
+    "task_id": "task_20261105_130540_bd244320",
+    "pre_kill_status": "RUNNING",
+    "db_after_kill_status": "RUNNING",
+    "post_restart_status": "INTERRUPTED",
+    "artifact_state": {
+      "exists": true,
+      "fdi": 0,
+      "glb": 0,
+      "manifest": false,
+      "manifest_ok": false,
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_130543",
+      "stl": 0,
+      "summary": "输出目录存在；STL=0 GLB=0 manifest_fdi=0；manifest 与产物不一致或不完整"
+    },
+    "duplicate_output": false,
+    "residual_worker": false,
+    "listener_count": 1
+  },
+  "concurrency": {
+    "ok": true,
+    "chat": {
+      "elapsed": 0.02,
+      "status": "completed",
+      "reply_len": 238
+    },
+    "upload": {
+      "elapsed": 0.08,
+      "code": 0,
+      "file_id": "file_04b6e636aaa44ca4"
+    },
+    "main_still_running": true,
+    "main_task_final": "COMPLETED",
+    "sample_id": "00OMSZGW_v431_20261105_133139",
+    "tooth_count": 14
   },
   "artifacts": [
     {
-      "sample_id": "00OMSZGW_v431_20261105_085804",
-      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_085804",
+      "sample_id": "00OMSZGW_v431_20261105_133345",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133345",
       "manifest": {
         "jaw": "lower",
         "mode": "cut",
@@ -228,12 +291,18 @@
       },
       "stl_count": 14,
       "glb_count": 14,
-      "has_agent_metrics": true,
-      "has_renders": true
+      "qc_overall": "WARNING",
+      "qc_non_pass": [
+        {
+          "type": "output",
+          "check": "agent/reports/",
+          "status": "WARNING"
+        }
+      ]
     },
     {
-      "sample_id": "00OMSZGW_v431_20261105_123826",
-      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_123826",
+      "sample_id": "00OMSZGW_v431_20261105_132922",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_132922",
       "manifest": {
         "jaw": "lower",
         "mode": "cut",
@@ -258,8 +327,50 @@
       },
       "stl_count": 14,
       "glb_count": 14,
-      "has_agent_metrics": true,
-      "has_renders": true
+      "qc_overall": "WARNING",
+      "qc_non_pass": [
+        {
+          "type": "output",
+          "check": "agent/reports/",
+          "status": "WARNING"
+        }
+      ]
+    },
+    {
+      "sample_id": "00OMSZGW_v431_20261105_133139",
+      "output_dir": "D:\\RE.0\\output\\00OMSZGW_v431_20261105_133139",
+      "manifest": {
+        "jaw": "lower",
+        "mode": "cut",
+        "status": "success",
+        "fdi_count": 14,
+        "fdi_ids": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ]
+      },
+      "stl_count": 14,
+      "glb_count": 14,
+      "qc_overall": "WARNING",
+      "qc_non_pass": [
+        {
+          "type": "output",
+          "check": "agent/reports/",
+          "status": "WARNING"
+        }
+      ]
     }
   ],
   "metrics": [
@@ -340,13 +451,30 @@
       "target": "100%",
       "actual": "100%",
       "status": "PASS"
+    },
+    {
+      "name": "服务重启恢复（单进程）",
+      "target": "不永久 RUNNING",
+      "actual": "INTERRUPTED",
+      "status": "PASS"
+    },
+    {
+      "name": "并发聊天/上传不阻塞",
+      "target": "不阻塞",
+      "actual": "0.02s / 0.08s",
+      "status": "PASS"
     }
   ],
   "known_gaps": [
     "动态任务编排/暂停/恢复/运行中改计划未实现",
     "SSE 后端已提供，前端仍用轮询",
     "多轮任务指代（刚才那个任务）未实现",
-    "多会话并发压力未测试",
-    "前端 Three.js 依赖 unpkg CDN，离线/代理阻断时页面模块无法启动"
+    "N 路并发压力未测试",
+    "真实 900s 超时/队列恢复未执行",
+    "前端断网/500 清理未做浏览器故障注入",
+    "运行中取消分割仅在步骤边界生效",
+    "多进程 worker_id 假设未验证",
+    "前端 Three.js 依赖 unpkg CDN",
+    "SQLite 瞬时 readonly 根因未完全定位（已重试+FAILED 兜底）"
   ]
 }

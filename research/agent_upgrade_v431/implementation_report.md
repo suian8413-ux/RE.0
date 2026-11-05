@@ -214,3 +214,23 @@ manifest 核验（`TaskService._verify`）：
 ---
 
 *本报告只描述本轮实际改动；未完成项在最终报告中再次列明。*
+
+---
+
+## 10. V4 结项补充（提交 fafad56）
+
+最终结项检查中发现的可靠性/显示问题，已做最小修复：
+
+1. **任务 worker_id**：TaskStore 新增 `worker_id`；TaskService 启动生成新 worker；重启后旧 worker 的 `RUNNING/CREATED/PLANNING` 任务立即判定 `INTERRUPTED`，不等 30 分钟。
+2. **恢复前产物检查**：`_artifact_state` 检查输出目录、manifest、STL/GLB/FDI 数；完整/不完整分别给出"需人工确认/需人工处理"，不自动重跑。
+3. **SQLite 写重试**：`TaskStore._retry_write` 对 `readonly/locked/busy` 做 4 次退避重试，每次重开连接。
+4. **执行异常兜底**：`TaskService._run` 包住整个执行流程；任何异常（含 `task_started` 写入失败）都尽力落库 `FAILED` + `task_failed`，不再假 `RUNNING`。
+5. **执行中计划快照**：`_on_event` 在写事件的同时更新 `plan_json`，轮询/重启可看到 `run_segmentation.running`。
+6. **前端修复**：
+   - 任务历史详情改用独立 `toggleTaskDetail`（原 `toggleCollapse` 对无图标 div 无效）；
+   - 任务历史面板渲染后重算 `maxHeight`，不再只显示一行；
+   - `loadQcReport/loadTaskHistory/loadMcpStatus` 显式挂到 `window`，手动面板刷新按钮可用；
+   - 任务状态新增 `INTERRUPTED`，详情显示 artifact_state。
+7. **测试**：新增 `tests/test_v431_recovery.py`（13 项）；`test_v42_upload` 增至 16 项（PLY/会话隔离/先文字后文件）；`test_v431_execution` 增至 18 项（迟到写入）；HTTP 闭环增至 14 项（重复确认 409、file_id 保留）。
+
+最终全量：312/312；HTTP 14/14；浏览器 10 步；重启/并发专项通过。
