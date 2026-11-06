@@ -32,6 +32,14 @@ _REQUIRED_MODULES = (
 )
 
 
+def _project_venv_python() -> str:
+    """V5：worktree 无独立 .venv，优先本地、回落主工作区环境。"""
+    local = os.path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe")
+    if os.path.isfile(local):
+        return local
+    return r"D:\RE.0\.venv\Scripts\python.exe"
+
+
 def _check_runtime() -> None:
     """V4.3.1：启动前依赖自检，避免用错解释器后整条专业版 500。"""
     import importlib.util
@@ -39,17 +47,36 @@ def _check_runtime() -> None:
                if importlib.util.find_spec(name) is None]
     if not missing:
         return
+
+    # 用错解释器（常见：PowerShell 里直接 python run.py 命中全局 Python）
+    # 时自动切换到项目 .venv，避免每次都要手动敲完整路径。
+    venv_python = _project_venv_python()
+    current = os.path.normcase(os.path.abspath(sys.executable))
+    target = os.path.normcase(os.path.abspath(venv_python))
+    if current != target and os.path.isfile(venv_python):
+        print("[INFO] 当前 Python 解释器缺少依赖，自动切换到项目环境：")
+        print(f"       {venv_python}")
+        sys.stdout.flush()
+        try:
+            os.execv(venv_python, [venv_python, *sys.argv])
+        except OSError as exc:
+            print(f"[WARN] 自动切换失败: {exc}")
+        # execv 成功后不会返回；失败则落到下面的报错。
+
     print("[ERROR] 当前 Python 解释器缺少依赖：")
     for item in missing:
         print(f"        - {item}")
     print(f"        当前解释器: {sys.executable}")
-    print("        推荐使用项目环境："
-          r"D:\RE.0\.venv\Scripts\python.exe run.py")
+    print(f"        推荐使用项目环境：{venv_python} run.py")
     sys.exit(2)
 
 
 PORT = 8000
-URL = f"http://localhost:{PORT}/viewer"
+# V5 Phase 3（D7 渐进替代）：默认打开新工作站；旧行为可用
+# RE0_ENTRY_URL=http://localhost:8000/viewer 覆盖，旧查看器路径保持不变。
+URL = os.environ.get(
+    "RE0_ENTRY_URL",
+    f"http://localhost:{PORT}/v5/pages/workbench.html")
 
 # VLM 独立环境（Day 1 的 spike venv），主服务不依赖 transformers。
 VLM_PYTHON = os.environ.get(
@@ -132,7 +159,7 @@ def main():
     print("=" * 55)
     print(f"  项目根目录: {PROJECT_ROOT}")
     print(f"  Python    : {sys.executable}")
-    print(f"  查看器地址: {URL}")
+    print(f"  工作站地址: {URL}")
     print(f"  按 Ctrl+C 停止服务器")
     print("=" * 55)
 
