@@ -426,3 +426,46 @@ class TaskService:
             "summary": "manifest 与产物一致" if ok else "manifest 与产物不一致",
             "checks": checks,
         }
+
+    # ── V5 包装方法（A1：A1U3_task_service_contract §1.2 实施项）──
+    # 职责：为 V5Agent 编排（V5Executor 执行链）提供统一落库入口，
+    #       不复制 V4 start/confirm/cancel 编排，不创建第二 TaskStore。
+
+    def create_task(self, plan: TaskPlan, *, conversation_id: str = "",
+                    file_id: str = "") -> dict[str, Any]:
+        """创建 V5 任务记录（CREATED + task_created 事件），不启动执行。"""
+        task_id = f"task_{time.strftime('%Y%m%d_%H%M%S')}_" \
+                  f"{uuid.uuid4().hex[:8]}"
+        plan.file_id = file_id or plan.file_id
+        self.tasks.create(
+            task_id=task_id, conversation_id=conversation_id,
+            file_id=file_id, goal=plan.goal, kind=plan.kind,
+            status="CREATED", plan=plan.to_dict(),
+            plan_version=plan.plan_version, worker_id=self.worker_id)
+        return self.payload(task_id)
+
+    def record_event(self, task_id: str, event_type: str, *,
+                     step_id: str = "", status: str = "",
+                     detail: str = "") -> None:
+        self.tasks.add_event(task_id, event_type, step_id=step_id,
+                             status=status, detail=detail)
+
+    def update_task_plan(self, task_id: str, plan_dict: dict[str, Any], *,
+                         status: str | None = None,
+                         error: str | None = None) -> None:
+        """同步计划快照（可选推进状态）；执行中由 V5 编排调用。"""
+        self.tasks.update(task_id, plan=plan_dict, status=status, error=error)
+
+    def finish_task(self, task_id: str, status: str,
+                    error: str = "", plan_dict: dict[str, Any] | None = None
+                    ) -> None:
+        """写入终态（COMPLETED/FAILED/CANCELLED/INTERRUPTED）与对应事件。"""
+        self.tasks.update(task_id, status=status, error=error,
+                          plan=plan_dict)
+        event = {"COMPLETED": "task_finished",
+                 "FAILED": "task_failed",
+                 "CANCELLED": "task_cancelled",
+                 "INTERRUPTED": "task_interrupted"}.get(status)
+        if event:
+            self.tasks.add_event(task_id, event, status=status,
+                                 detail=error or "")

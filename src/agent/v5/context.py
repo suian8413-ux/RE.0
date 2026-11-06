@@ -24,6 +24,7 @@ class WorkspaceContext:
     last_instruction: str = ""
     results: list[dict[str, Any]] = field(default_factory=list)  # 步骤结果摘要
     pending_question: str | None = None                     # 尚未解决的问题
+    current_task_id: str = ""                               # V5 落库任务锚点（A1）
 
     # ------------------------------------------------------------------
     def attach_file(self, path: str) -> None:

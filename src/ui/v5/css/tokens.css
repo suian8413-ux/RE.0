@@ -1,0 +1,40 @@
+/* RE.0 V5 设计令牌（A1U3_frontend_technology_contract §2；视觉体系对齐 U2 v1.1） */
+:root {
+  /* 主色：薄荷绿-青医疗科技体系 */
+  --mint: #34d399;
+  --teal: #14b8a6;
+  --teal-deep: #0d9488;
+  --cyan: #06b6d4;
+  --teal-dark: #0f766e;
+  /* 3D 视口深青 */
+  --viewport-bg-1: #0f3d33;
+  --viewport-bg-2: #1e4a34;
+  /* 中性 */
+  --bg-page: linear-gradient(135deg, #f0faf6 0%, #e8f5f1 50%, #eef7f4 100%);
+  --surface: #ffffff;
+  --surface-2: #f7fcfa;
+  --surface-3: #eef6f3;
+  --ink: #1a2e28;
+  --ink-2: #5a7268;
+  --ink-3: #8aa39a;
+  --line: #dcebe5;
+  --line-2: #c7ddd5;
+  /* 状态语义（state_contract 层3） */
+  --st-success: #10b981;   /* 成功/通过 */
+  --st-warning: #f59e0b;   /* 等待确认/复核中 */
+  --st-running: #3b82f6;   /* 运行中 */
+  --st-danger: #ef4444;    /* 失败 */
+  --st-review: #8b5cf6;    /* 人工复核 */
+  --st-unsupported: #a78bfa; /* 算法不支持（虚线） */
+  /* 圆角与阴影（U2：大圆角 ~14px、柔和阴影） */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 14px; --r-xl: 20px;
+  --shadow-card: 0 4px 20px rgba(20, 184, 166, 0.10);
+  --shadow-float: 0 10px 40px rgba(13, 148, 136, 0.16);
+  /* 字体 */
+  --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px;
+  --fs-xl: 20px; --fs-2xl: 26px;
+  /* 间距 */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+}

@@ -31,7 +31,8 @@ class V5Agent:
     def __init__(self, root_dir: str,
                  registry: ToolRegistry | None = None,
                  on_event: Callable[[dict[str, Any]], None] | None = None,
-                 search_handler: Callable[[str], Any] | None = None) -> None:
+                 search_handler: Callable[[str], Any] | None = None,
+                 task_service: Any | None = None) -> None:
         self.root_dir = root_dir
         self._registry = registry or self._default_registry(root_dir)
         self.unified = UnifiedToolService(self._registry)
@@ -40,6 +41,8 @@ class V5Agent:
         self.executor = V5Executor(self.unified, on_event)
         self._search = search_handler
         self._on_event = on_event or (lambda event: None)
+        # A1：统一任务落库入口（TaskService），None 时保持原内存行为（测试兼容）
+        self._service = task_service
 
     @staticmethod
     def _default_registry(root_dir: str) -> ToolRegistry:
@@ -82,14 +85,18 @@ class V5Agent:
                 return self._answer("plan_rejected", str(exc),
                                     data={"kind": intent.kind})
             context.set_plan(plan.to_dict())
+            task_id = self._ensure_task(plan, context,
+                                        reason="plan_created")
             if plan.status == "pending" and all(
                     s.status != "needs_confirmation" for s in plan.steps):
                 plan.status = "running"
-            report = self.executor.execute(plan, context,
-                                           confirm_step=confirm_step,
-                                           should_cancel=should_cancel)
+            report = self.executor.execute(
+                plan, context, confirm_step=confirm_step,
+                should_cancel=should_cancel,
+                on_event=self._task_event_emitter(task_id))
             self._sync_plan(plan, report)
             context.current_plan = plan.to_dict()  # 执行后状态回写上下文
+            self._persist_task_state(task_id, plan)
             if report.status == "waiting_confirmation":
                 return self._answer(
                     "waiting_confirmation",
@@ -123,10 +130,13 @@ class V5Agent:
         plan = self.planner.replan(prev, new_goal=new_goal,
                                    drop_steps=drop_steps, context=context)
         context.set_plan(plan.to_dict())
-        report = self.executor.execute(plan, context,
-                                       confirm_step=confirm_step)
+        task_id = self._ensure_task(plan, context, reason="plan_revised")
+        report = self.executor.execute(
+            plan, context, confirm_step=confirm_step,
+            on_event=self._task_event_emitter(task_id))
         self._sync_plan(plan, report)
         context.current_plan = plan.to_dict()  # 执行后状态回写上下文
+        self._persist_task_state(task_id, plan)
         return self._answer(
             "task_result",
             self._summarize(plan, report),
@@ -141,6 +151,74 @@ class V5Agent:
                                        confirm_step=step_id)
 
     # ------------------------------------------------------------------
+
+    # ------------------------------------------------------------------
+    # A1：任务落库辅助（经 TaskService，不绕过统一入口）
+    # ------------------------------------------------------------------
+
+    _PLAN_STATUS_TO_TASK = {
+        "pending": "CREATED",
+        "running": "RUNNING",
+        "needs_confirmation": "WAITING_FOR_CONFIRMATION",
+        "completed": "COMPLETED",
+        "failed": "FAILED",
+        "cancelled": "CANCELLED",
+        "interrupted": "INTERRUPTED",
+    }
+
+    def _ensure_task(self, plan, context, reason: str = "plan_created"
+                     ) -> str:
+        """确保计划关联任务记录；返回 task_id（无落库能力时返回空串）。"""
+        if self._service is None:
+            return ""
+        task_id = context.current_task_id
+        if task_id:
+            self._service.record_event(
+                task_id, reason,
+                detail=f"{plan.plan_id} v{plan.plan_version}"
+                       f"（kept={sum(1 for s in plan.steps if s.status == 'succeeded')}）")
+            return task_id
+        try:
+            payload = self._service.create_task(
+                plan, conversation_id=str(context.conversation_id or ""))
+        except Exception:  # noqa: BLE001 — 落库失败不阻断对话主链路
+            return ""
+        task_id = str(payload.get("task_id") or "")
+        context.current_task_id = task_id
+        return task_id
+
+    def _task_event_emitter(self, task_id: str):
+        """把执行器步骤事件按 task_id 转发落库（无落库时返回 None）。"""
+        if self._service is None or not task_id:
+            return None
+
+        def _emit(event: dict[str, Any]) -> None:
+            try:
+                self._service.record_event(
+                    task_id, str(event.get("type") or ""),
+                    step_id=str(event.get("step") or ""),
+                    detail=str(event.get("reason") or event.get("tool") or ""))
+            except Exception:  # noqa: BLE001 — 事件缺失不回滚状态
+                pass
+
+        return _emit
+
+    def _persist_task_state(self, task_id: str, plan) -> None:
+        """执行后同步计划快照与状态（终态时写终态事件）。"""
+        if self._service is None or not task_id:
+            return
+        try:
+            status = self._PLAN_STATUS_TO_TASK.get(plan.status, "FAILED")
+            error = next((s.error for s in plan.steps if s.status == "failed"),
+                         "")
+            self._service.update_task_plan(task_id, plan.to_dict(),
+                                           status=status, error=error)
+            if plan.status in ("completed", "failed", "cancelled",
+                               "interrupted"):
+                self._service.finish_task(task_id, status, error=error,
+                                          plan_dict=plan.to_dict())
+        except Exception:  # noqa: BLE001
+            pass
 
     def _knowledge(self, intent, context) -> dict[str, Any]:
         if self._search is None:

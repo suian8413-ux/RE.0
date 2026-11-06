@@ -349,3 +349,135 @@ class TaskStore(_BaseStore):
                 item["plan"] = {}
             items.append(item)
         return items
+
+
+# ═══════════════════════════════════════════════════════════════
+# V5 Phase 3（A1）：会话消息持久化（A1U3_conversation_persistence_contract）
+# 纪律：同一 agent_context.db 内新增表；不建独立对话数据库；
+#       Message 与 Task/Event 职责分离（工具事件不伪装消息）。
+# ═══════════════════════════════════════════════════════════════
+
+_CHAT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS chat_messages (
+    message_id      TEXT PRIMARY KEY,
+    client_msg_id   TEXT NOT NULL DEFAULT '',
+    conversation_id TEXT NOT NULL,
+    seq             INTEGER NOT NULL,
+    role            TEXT NOT NULL,
+    content         TEXT NOT NULL,
+    message_type    TEXT NOT NULL DEFAULT 'text',
+    task_id         TEXT NOT NULL DEFAULT '',
+    metadata_json   TEXT NOT NULL DEFAULT '{}',
+    created_at      TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_messages_seq
+    ON chat_messages(conversation_id, seq);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_messages_client
+    ON chat_messages(client_msg_id) WHERE client_msg_id != '';
+CREATE INDEX IF NOT EXISTS idx_chat_messages_conv
+    ON chat_messages(conversation_id, message_id);
+"""
+
+
+class ChatStore(_BaseStore):
+    """会话消息表（V5）：seq 会话内严格递增；client_msg_id 幂等。"""
+
+    @staticmethod
+    def _retry_write(action, attempts: int = 4) -> Any:
+        """SQLite 瞬时 readonly/locked/busy 重试（与 TaskStore 同策略）。"""
+        last: Exception | None = None
+        for index in range(attempts):
+            try:
+                return action()
+            except sqlite3.OperationalError as exc:
+                message = str(exc).lower()
+                if not any(key in message
+                           for key in ("readonly", "locked", "busy")):
+                    raise
+                last = exc
+                time.sleep(0.15 * (index + 1))
+        assert last is not None
+        raise last
+
+    def __init__(self, root_dir: str | Path) -> None:
+        super().__init__(root_dir)
+        with self._init_lock:
+            with self._session() as connection:
+                connection.executescript(_CHAT_SCHEMA)
+
+    def add_message(self, *, conversation_id: str, role: str, content: str,
+                    message_type: str = "text", task_id: str = "",
+                    metadata: dict[str, Any] | None = None,
+                    client_msg_id: str = "") -> dict[str, Any]:
+        """写入一条消息；client_msg_id 命中幂等索引时返回既有消息。"""
+        if client_msg_id:
+            existing = self.find_by_client_msg_id(client_msg_id)
+            if existing:
+                return existing
+        message_id = f"msg_{uuid.uuid4().hex[:16]}"
+
+        def _do_insert() -> None:
+            with self._session() as connection:
+                row = connection.execute(
+                    "SELECT COALESCE(MAX(seq),0)+1 AS nxt FROM chat_messages"
+                    " WHERE conversation_id=?", (conversation_id,)).fetchone()
+                connection.execute(
+                    "INSERT INTO chat_messages (message_id, client_msg_id,"
+                    " conversation_id, seq, role, content, message_type,"
+                    " task_id, metadata_json, created_at)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (message_id, client_msg_id, conversation_id,
+                     int(row["nxt"]), role, str(content)[:8000],
+                     message_type, task_id,
+                     json.dumps(metadata or {}, ensure_ascii=False,
+                                default=str),
+                     now_text()))
+
+        self._retry_write(_do_insert)
+        return self.get_message(message_id) or {}
+
+    def find_by_client_msg_id(self, client_msg_id: str) -> dict | None:
+        if not client_msg_id:
+            return None
+        with self._session() as connection:
+            row = connection.execute(
+                "SELECT * FROM chat_messages WHERE client_msg_id=?",
+                (client_msg_id,)).fetchone()
+        return self._to_dict(row) if row else None
+
+    def get_message(self, message_id: str) -> dict | None:
+        with self._session() as connection:
+            row = connection.execute(
+                "SELECT * FROM chat_messages WHERE message_id=?",
+                (message_id,)).fetchone()
+        return self._to_dict(row) if row else None
+
+    def list_messages(self, conversation_id: str, *,
+                      after_seq: int = 0, limit: int = 200
+                      ) -> list[dict[str, Any]]:
+        with self._session() as connection:
+            rows = connection.execute(
+                "SELECT * FROM chat_messages WHERE conversation_id=?"
+                " AND seq>? ORDER BY seq ASC LIMIT ?",
+                (conversation_id, int(after_seq), int(limit))).fetchall()
+        return [self._to_dict(row) for row in rows]
+
+    def conversations(self, limit: int = 50) -> list[dict[str, Any]]:
+        """最近会话列表（按最后消息时间倒序）。"""
+        with self._session() as connection:
+            rows = connection.execute(
+                "SELECT conversation_id, MAX(seq) AS last_seq,"
+                " COUNT(*) AS message_count, MAX(created_at) AS last_at"
+                " FROM chat_messages GROUP BY conversation_id"
+                " ORDER BY last_at DESC LIMIT ?", (int(limit),)).fetchall()
+        return [dict(row) for row in rows]
+
+    @staticmethod
+    def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        try:
+            item["metadata"] = json.loads(item.get("metadata_json") or "{}")
+        except ValueError:
+            item["metadata"] = {}
+        item.pop("metadata_json", None)
+        return item

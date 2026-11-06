@@ -109,6 +109,11 @@ def _get_task_service():
                 _task_service = TaskService(
                     _PROJECT_ROOT, toolbox.registry)
     return _task_service
+
+# V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变
+from src.server.v5_agent_api import register_v5_blueprint
+register_v5_blueprint(app, _get_task_service)
+
 _chat_toolbox = None
 _chat_vlm_router = None
 _chat_vlm_failed = False

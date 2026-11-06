@@ -49,15 +49,19 @@ class V5Executor:
     # ------------------------------------------------------------------
 
     def execute(self, plan, context, confirm_step: str | None = None,
-                should_cancel: Callable[[], bool] | None = None
+                should_cancel: Callable[[], bool] | None = None,
+                on_event: Callable[[dict[str, Any]], None] | None = None
                 ) -> ExecutionReport:
         """执行计划。
 
         - needs_confirmation 步骤：未经 confirm_step 指名确认则暂停等待
           （2-G 用户控制权）；
         - 已 succeeded 步骤直接跳过（重规划后不重复成功步骤）；
-        - 每步结果写入 context（2-B）并评估。
+        - 每步结果写入 context（2-B）并评估；
+        - on_event：本次调用的局部事件回调（A1：按 task_id 转发落库），
+          未提供时回退实例级回调。
         """
+        emit = on_event or self._on_event
         report = ExecutionReport(plan_id=plan.plan_id,
                                  plan_version=plan.plan_version,
                                  status="running")
@@ -65,7 +69,7 @@ class V5Executor:
             if should_cancel and should_cancel():
                 step.status = "skipped"
                 report.status = "cancelled"
-                self._on_event({"type": "step_skipped", "step": step.step_id,
+                emit({"type": "step_skipped", "step": step.step_id,
                                 "reason": "用户取消"})
                 break
             if step.status == "succeeded":
@@ -75,7 +79,7 @@ class V5Executor:
             if step.status == "needs_confirmation" and confirm_step != step.step_id:
                 report.status = "waiting_confirmation"
                 report.needs_confirm_step = step.step_id
-                self._on_event({"type": "step_needs_confirmation",
+                emit({"type": "step_needs_confirmation",
                                 "step": step.step_id})
                 return report
             if step.status == "skipped":
@@ -96,7 +100,7 @@ class V5Executor:
                 continue
 
             step.status = "running"
-            self._on_event({"type": "step_started", "step": step.step_id,
+            emit({"type": "step_started", "step": step.step_id,
                             "tool": step.action})
             started = time.perf_counter()
             result = self._unified.call(ToolCallRequest(
@@ -114,7 +118,7 @@ class V5Executor:
                                      "tool_id": step.action,
                                      "duration_ms": duration_ms,
                                      "summary": verdict["summary"]})
-                self._on_event({"type": "step_succeeded", "step": step.step_id})
+                emit({"type": "step_succeeded", "step": step.step_id})
             else:
                 step.status = "failed"
                 step.error = verdict["reason"]
@@ -126,7 +130,7 @@ class V5Executor:
                                      "status": "failed",
                                      "error_code": result.error_code,
                                      "reason": verdict["reason"]})
-                self._on_event({"type": "step_failed", "step": step.step_id,
+                emit({"type": "step_failed", "step": step.step_id,
                                 "reason": verdict["reason"]})
                 if verdict.get("replan_hint"):
                     report.replan_hint = verdict["replan_hint"]

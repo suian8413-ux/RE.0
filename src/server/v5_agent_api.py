@@ -1,0 +1,268 @@
+# -*- coding: utf-8 -*-
+"""V5 Agent API Blueprint（A1 阶段 1 骨架）。
+
+依据：A0_http_api_design.md + A1U3_api_contract_final.md（冻结版）。
+- 路由只负责接收请求、校验参数、调用业务服务、返回响应（A1.1 要求）；
+- V5Agent 任务落库经统一 TaskService（不创建第二事实源）；
+- 会话消息持久化经 ChatStore（chat_messages 表，D1 契约）；
+- 错误响应统一 envelope {ok:false, error_code, error_message, detail}。
+"""
+from __future__ import annotations
+
+import os
+import uuid
+
+from flask import Blueprint, jsonify, request, send_from_directory
+
+_UI_V5_DIR = os.path.join(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))), "ui", "v5")
+
+_MAX_MESSAGE_LEN = 4000
+
+_v5_state: dict = {}  # 单例容器：agent / chats / contexts / provider
+
+
+def _get_task_service():
+    provider = _v5_state.get("task_service_provider")
+    if provider is not None:
+        return provider()
+    # 兜底：独立装配（测试场景）；正常部署经 app.py 注入共享实例
+    from src.agent.runtime.service import TaskService
+    from src.agent.tools.project_tools import ProjectToolbox
+    root = os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))))
+    return TaskService(root, ProjectToolbox(root_dir=root).registry)
+
+
+def _get_chats():
+    if "chats" not in _v5_state:
+        from src.agent.context.store import ChatStore
+        root = _v5_state["root_dir"]
+        _v5_state["chats"] = ChatStore(root)
+    return _v5_state["chats"]
+
+
+def _get_agent():
+    if "agent" not in _v5_state:
+        from src.agent.v5.agent_core import V5Agent
+        service = _get_task_service()
+        _v5_state["agent"] = V5Agent(
+            root_dir=_v5_state["root_dir"],
+            registry=getattr(service, "registry", None),
+            task_service=service)
+    return _v5_state["agent"]
+
+
+def _get_context(session_id: str):
+    contexts = _v5_state.setdefault("contexts", {})
+    if session_id not in contexts:
+        from src.agent.v5.context import WorkspaceContext
+        contexts[session_id] = WorkspaceContext(
+            conversation_id=session_id, root_dir=_v5_state["root_dir"])
+    return contexts[session_id]
+
+
+def _err(code: str, message: str, http: int, detail: dict | None = None):
+    return jsonify({"ok": False, "error_code": code,
+                    "error_message": message, "detail": detail or {}}), http
+
+
+def _map_answer(result: dict) -> tuple[str, dict | None]:
+    """V5Agent 响应 → 契约 type 词。"""
+    rtype = result.get("type") or "chat"
+    mapping = {
+        "identity": "chat", "chitchat": "chat", "capability": "chat",
+        "knowledge": "chat", "clarification": "clarify",
+        "waiting_confirmation": "plan", "task_result": "task_result",
+        "plan_rejected": "error",
+    }
+    return mapping.get(rtype, "chat"), result
+
+
+def register_v5_blueprint(app, task_service_provider=None) -> None:
+    """注册 V5 蓝图（app.py 唯一改动点调用本函数）。"""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))))
+    _v5_state["root_dir"] = root
+    if task_service_provider is not None:
+        _v5_state["task_service_provider"] = task_service_provider
+
+    bp = Blueprint("v5_agent", __name__)
+
+    # ── POST /api/v5/chat ─────────────────────────────────────────
+    @bp.route("/api/v5/chat", methods=["POST"])
+    def v5_chat():
+        data = request.get_json(silent=True) or {}
+        message = str(data.get("message") or "")
+        if not message:
+            return _err("INVALID_PARAM", "message 不能为空", 400)
+        if len(message) > _MAX_MESSAGE_LEN:
+            return _err("INVALID_PARAM",
+                        f"message 超长（≤{_MAX_MESSAGE_LEN} 字符）", 400)
+        session_id = str(data.get("session_id") or ""
+                         ) or f"s_{uuid.uuid4().hex[:8]}"
+        client_msg_id = str(data.get("client_msg_id") or "")
+        file_ids = data.get("file_ids") or []
+        if not isinstance(file_ids, list):
+            return _err("INVALID_PARAM", "file_ids 必须为数组", 400)
+
+        chats = _get_chats()
+        user_msg = chats.add_message(
+            conversation_id=session_id, role="user", content=message,
+            client_msg_id=client_msg_id)
+
+        # file_ids 归属校验（防跨会话引用）
+        if file_ids:
+            files = _get_task_service().files
+            for fid in file_ids:
+                record = files.get(str(fid))
+                if record is None:
+                    return _err("FILE_NOT_FOUND",
+                                f"文件 {fid} 不存在", 404)
+                if record.get("conversation_id") not in ("", session_id):
+                    return _err("PERMISSION_DENIED",
+                                "文件不属于当前会话", 403,
+                                {"file_id": fid})
+
+        context = _get_context(session_id)
+        action = data.get("action")
+        confirm_step = str(data.get("confirm_step") or data.get("step_id")
+                           or "") or None
+        try:
+            if action == "confirm":
+                result = _get_agent().confirm_and_continue(
+                    context, step_id=confirm_step or "")
+            elif action == "replan":
+                result = _get_agent().replan_and_execute(
+                    context, new_goal=message)
+            elif action == "reject":
+                if context.current_task_id:
+                    _get_task_service().record_event(
+                        context.current_task_id, "task_rejected",
+                        detail="用户拒绝计划")
+                context.current_task_id = ""
+                context.current_plan = None
+                reply_text = "已拒绝该计划。您可以修改目标后重新提出。"
+                agent_msg = chats.add_message(
+                    conversation_id=session_id, role="assistant",
+                    content=reply_text, message_type="text")
+                return jsonify({"ok": True, "type": "chat",
+                                "session_id": session_id,
+                                "message": {"role": "agent",
+                                            "text": reply_text,
+                                            "seq": agent_msg["seq"]},
+                                "plan": None, "task_id": None,
+                                "task_status": None, "error": None})
+            else:
+                result = _get_agent().handle(message, context)
+        except Exception as exc:  # noqa: BLE001 — 错误协议统一出口
+            return _err("INTERNAL_ERROR",
+                        "服务内部错误，请稍后重试", 500,
+                        {"exception": f"{type(exc).__name__}: {exc}"})
+
+        rtype, result = _map_answer(result)
+        plan = (result.get("data") or {}).get("plan")
+        plan_summary = None
+        if plan:
+            plan_summary = {"plan_id": plan.get("plan_id"),
+                            "version": plan.get("plan_version"),
+                            "status": plan.get("status"),
+                            "steps": plan.get("steps")}
+        reply_text = str(result.get("text") or "")
+        msg_type = {"plan": "plan_card", "task_result": "task_result",
+                    "clarify": "clarify"}.get(rtype, "text")
+        agent_msg = chats.add_message(
+            conversation_id=session_id, role="assistant",
+            content=reply_text, message_type=msg_type,
+            task_id=str(context.current_task_id or ""),
+            metadata={"plan": plan_summary} if plan_summary else None)
+
+        task_status = None
+        if plan:
+            task_status = {
+                "pending": "CREATED", "running": "RUNNING",
+                "needs_confirmation": "WAITING_CONFIRMATION",
+                "completed": "COMPLETED", "failed": "FAILED",
+                "cancelled": "CANCELLED",
+                "interrupted": "INTERRUPTED"}.get(plan.get("status"))
+        return jsonify({
+            "ok": True, "type": rtype, "session_id": session_id,
+            "message": {"role": "agent", "text": reply_text,
+                        "seq": agent_msg["seq"], "type": msg_type},
+            "plan": plan_summary,
+            "task_id": context.current_task_id or None,
+            "task_status": task_status,
+            "data": result.get("data") or {},
+            "error": None,
+        })
+
+    # ── GET /api/v5/sessions ──────────────────────────────────────
+    @bp.route("/api/v5/sessions")
+    def v5_sessions():
+        return jsonify({"ok": True, "sessions": _get_chats().conversations()})
+
+    # ── GET /api/v5/sessions/<sid>/messages ───────────────────────
+    @bp.route("/api/v5/sessions/<session_id>/messages")
+    def v5_messages(session_id):
+        try:
+            after_seq = int(request.args.get("after_seq", 0))
+            limit = min(200, max(1, int(request.args.get("limit", 200))))
+        except ValueError:
+            return _err("INVALID_PARAM", "after_seq/limit 必须为整数", 400)
+        return jsonify({"ok": True, "session_id": session_id,
+                        "messages": _get_chats().list_messages(
+                            session_id, after_seq=after_seq, limit=limit)})
+
+    # ── GET /api/v5/plans/<plan_id> ───────────────────────────────
+    @bp.route("/api/v5/plans/<plan_id>")
+    def v5_plan(plan_id):
+        tasks = _get_task_service().tasks
+        for task in reversed(tasks.list(limit=200)):
+            plan = task.get("plan") or {}
+            if plan.get("plan_id") == plan_id:
+                return jsonify({"ok": True, "task_id": task.get("task_id"),
+                                "plan": plan,
+                                "plan_version": task.get("plan_version")})
+        return _err("TOOL_NOT_FOUND", f"计划 {plan_id} 不存在", 404)
+
+    # ── GET /api/v5/capabilities ──────────────────────────────────
+    @bp.route("/api/v5/capabilities")
+    def v5_capabilities():
+        report = _get_task_service().registry.capability_report()
+        return jsonify({"ok": True, "capabilities": report,
+                        "checked_at": None})
+
+    # ── GET /api/v5/health ────────────────────────────────────────
+    @bp.route("/api/v5/health")
+    def v5_health():
+        layers = {"flask_process": {"status": "ok"},
+                  "api_reachable": {"status": "ok"}}
+        try:
+            service = _get_task_service()
+            registry = service.registry
+            spec_count = len(registry.specs()) if hasattr(registry, "specs") \
+                else 0
+            layers["agent_core"] = {"status": "ok"}
+            layers["model_loaded"] = {"status": "not_monitored",
+                                      "reason": "暂无模型加载检测接口"}
+            layers["tools_registered"] = {"status": "ok",
+                                          "count": spec_count}
+            layers["gpu"] = {"status": "not_monitored",
+                             "reason": "暂无 GPU 检测接口（如实降级）"}
+        except Exception as exc:  # noqa: BLE001
+            layers["agent_core"] = {"status": "degraded",
+                                    "reason": str(exc)[:200]}
+        return jsonify({"ok": True, "layers": layers})
+
+    # ── 静态伺服：/v5/<path>（新工作站前端）──────────────────────
+    @bp.route("/v5/")
+    @bp.route("/v5")
+    def v5_index():
+        return send_from_directory(_UI_V5_DIR, "index.html")
+
+    @bp.route("/v5/<path:filename>")
+    def v5_static(filename):
+        return send_from_directory(_UI_V5_DIR, filename)
+
+    app.register_blueprint(bp)
+    return bp

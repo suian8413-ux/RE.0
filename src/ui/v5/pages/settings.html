@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>设置 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css">
+<style>body{padding:32px;}.page{max-width:720px;margin:0 auto;}.back{font-size:13px;color:var(--ink-2);}
+.card{margin-top:16px;background:var(--surface);border-radius:14px;box-shadow:var(--shadow-card);padding:20px;}
+.layer{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;}
+.layer:last-child{border-bottom:none;}</style></head>
+<body><div class="page">
+<a class="back" href="/v5/pages/workbench.html">← 返回工作台</a>
+<h2 style="margin:10px 0 4px;">设置与服务健康</h2>
+<p style="color:var(--ink-2);font-size:13px;">六层分离健康检查（api_contract_final §4）；每层独立判定</p>
+<div class="card" id="healthCard"><div class="v5-empty">正在检测 <span class="v5-loading"></span></div></div>
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+const L = {flask_process:'Flask 进程', api_reachable:'API 可达', agent_core:'Agent Core', model_loaded:'模型加载状态', tools_registered:'工具注册', gpu:'GPU 状态'};
+try {
+  const d = await api.health();
+  document.getElementById('healthCard').innerHTML = Object.entries(L).map(([k, label]) => {
+    const l = d.layers[k] || {status:'unknown'};
+    const cls = l.status === 'ok' ? 'b-success' : l.status === 'not_monitored' ? 'b-muted' : 'b-warning';
+    const st = l.status === 'ok' ? '正常' : l.status === 'not_monitored' ? '未监测（如实降级）' : l.status;
+    const extra = l.reason ? ` · ${l.reason}` : (l.count !== undefined ? ` · ${l.count} 项` : '');
+    return `<div class="layer"><span>${label}</span><span class="v5-badge ${cls}">${st}${extra}</span></div>`;
+  }).join('');
+} catch (e) {
+  document.getElementById('healthCard').innerHTML = `<div class="v5-empty">服务不可达：${e.message}</div>`;
+}
+</script></div></body></html>
