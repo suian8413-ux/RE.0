@@ -12,10 +12,11 @@ async function request(method, path, opts = {}) {
   const timer = setTimeout(() => controller.abort(), timeout);
   if (signal) signal.addEventListener('abort', () => controller.abort());
   try {
+    const isForm = (typeof FormData !== 'undefined') && body instanceof FormData;
     const resp = await fetch(url.toString(), {
       method,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers: (body !== undefined && !isForm) ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? (isForm ? body : JSON.stringify(body)) : undefined,
       signal: controller.signal,
     });
     let data = null;
@@ -40,13 +41,20 @@ function normalizeError(err) {
 
 // ── 会话与对话（api_contract_final §1） ──────────────────────────
 export const api = {
-  chat({ sessionId, message, clientMsgId, action, confirmStep }) {
+  chat({ sessionId, message, clientMsgId, action, confirmStep, fileIds }) {
     return request('POST', '/api/v5/chat', {
-      body: { session_id: sessionId, message, client_msg_id: clientMsgId, action: action || null, confirm_step: confirmStep || null },
+      body: { session_id: sessionId, message, client_msg_id: clientMsgId, action: action || null, confirm_step: confirmStep || null, file_ids: fileIds || [] },
       timeout: CHAT_TIMEOUT,
     });
   },
   sessions() { return request('GET', '/api/v5/sessions'); },
+  uploadFiles(sessionId, fileList, timeout = 120000) {
+    // multipart 上传（白名单 .obj/.stl/.ply）；返回 {ok, files:[{file_id,...}]}
+    const fd = new FormData();
+    fd.append('session_id', sessionId);
+    fileList.forEach(f => fd.append('files', f));
+    return request('POST', '/api/v5/files', { body: fd, timeout });
+  },
   messages(sessionId, afterSeq = 0, limit = 200) {
     return request('GET', `/api/v5/sessions/${encodeURIComponent(sessionId)}/messages`, { params: { after_seq: afterSeq, limit } });
   },

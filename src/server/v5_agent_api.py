@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from pathlib import Path
 
 from flask import Blueprint, jsonify, request, send_from_directory
 
@@ -94,8 +95,6 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
     def v5_chat():
         data = request.get_json(silent=True) or {}
         message = str(data.get("message") or "")
-        if not message:
-            return _err("INVALID_PARAM", "message 不能为空", 400)
         if len(message) > _MAX_MESSAGE_LEN:
             return _err("INVALID_PARAM",
                         f"message 超长（≤{_MAX_MESSAGE_LEN} 字符）", 400)
@@ -106,16 +105,12 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
         if not isinstance(file_ids, list):
             return _err("INVALID_PARAM", "file_ids 必须为数组", 400)
 
-        chats = _get_chats()
-        user_msg = chats.add_message(
-            conversation_id=session_id, role="user", content=message,
-            client_msg_id=client_msg_id)
-
-        # file_ids 归属校验（防跨会话引用）
+        # file_ids 归属校验（防跨会话引用）；通过后作为附件进入 Agent 消息
+        attachments: list[dict] = []
         if file_ids:
-            files = _get_task_service().files
+            files_store = _get_task_service().files
             for fid in file_ids:
-                record = files.get(str(fid))
+                record = files_store.get(str(fid))
                 if record is None:
                     return _err("FILE_NOT_FOUND",
                                 f"文件 {fid} 不存在", 404)
@@ -123,6 +118,31 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                     return _err("PERMISSION_DENIED",
                                 "文件不属于当前会话", 403,
                                 {"file_id": fid})
+                attachments.append({
+                    "file_id": record["file_id"],
+                    "filename": record["original_filename"],
+                    "file_type": record["file_type"],
+                    "file_size": record["file_size"],
+                    "path": record["actual_storage_path"],
+                })
+
+        if not message and attachments:
+            message = "（上传了病例文件，请检查该文件并给出下一步建议）"
+        if not message:
+            return _err("INVALID_PARAM", "message 不能为空", 400)
+
+        chats = _get_chats()
+        user_msg = chats.add_message(
+            conversation_id=session_id, role="user", content=message,
+            client_msg_id=client_msg_id,
+            metadata={"attachments": attachments} if attachments else None)
+
+        # 附件挂载到工作区上下文（intent 经 context.files 取真实输入路径，
+        # 不污染对话文本；文件必须真实存在）
+        if attachments:
+            context = _get_context(session_id)
+            for a in attachments:
+                context.attach_file(a["path"])
 
         context = _get_context(session_id)
         action = data.get("action")
@@ -195,6 +215,61 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
             "data": result.get("data") or {},
             "error": None,
         })
+
+    # ── POST /api/v5/files（multipart 上传；白名单 .obj/.stl/.ply） ──
+    @bp.route("/api/v5/files", methods=["POST"])
+    def v5_upload_files():
+        uploaded = request.files.getlist("files") or (
+            [request.files["file"]] if "file" in request.files else [])
+        if not uploaded:
+            return _err("INVALID_PARAM",
+                        "未收到文件（multipart 字段 files）", 400)
+        session_id = str(request.form.get("session_id") or "").strip()
+        if not session_id:
+            return _err("INVALID_PARAM", "session_id 不能为空", 400)
+        allowed = (".obj", ".stl", ".ply")
+        root = _v5_state.get("root_dir") or os.getcwd()
+        files_store = _get_task_service().files
+        saved: list[dict] = []
+        errors: list[dict] = []
+        for item in uploaded:
+            original = item.filename or ""
+            ext = os.path.splitext(original)[1].lower()
+            if ext not in allowed:
+                errors.append({"filename": original,
+                               "error": f"不支持的格式 {ext or '(无扩展名)'}"
+                                        f"（仅 .obj/.stl/.ply）"})
+                continue
+            upload_dir = os.path.join(
+                root, "data", "processed", "v5_uploads",
+                "".join(ch if ch.isalnum() or ch in "._-"
+                        else "_" for ch in session_id) or "session")
+            os.makedirs(upload_dir, exist_ok=True)
+            base = os.path.basename(original)
+            safe = "".join(ch if ch.isalnum() or ch in "._-"
+                           else "_" for ch in base) or f"upload{ext}"
+            stored_path = os.path.join(upload_dir,
+                                       f"{uuid.uuid4().hex[:8]}_{safe}")
+            item.save(stored_path)
+            record = files_store.add(
+                original_filename=original,
+                stored_filename=os.path.basename(stored_path),
+                actual_storage_path=str(Path(stored_path)),
+                file_size=os.path.getsize(stored_path),
+                sha256=files_store.sha256_of(stored_path),
+                conversation_id=session_id,
+                validation_status="not_validated",
+                validation_detail="上传登记成功；网格校验待分割/检查工具执行",
+                available_actions=[],
+                file_type=ext.lstrip("."))
+            saved.append({k: record[k] for k in (
+                "file_id", "original_filename", "file_type",
+                "file_size", "sha256")})
+        if not saved:
+            return _err("UNSUPPORTED_FORMAT",
+                        "所有文件均被拒绝", 400, {"errors": errors})
+        return jsonify({"ok": True, "files": saved,
+                        "errors": errors or None})
 
     # ── GET /api/v5/sessions ──────────────────────────────────────
     @bp.route("/api/v5/sessions")

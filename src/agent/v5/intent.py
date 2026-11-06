@@ -38,6 +38,10 @@ _KNOWLEDGE_PAT = re.compile(r"文档|指南|说明|怎么用|使用方法|是什
 _QC_PAT = re.compile(r"(检查|核查|质检|qc|质量)\s*(一下|结果|质量)?", re.IGNORECASE)
 _EXPORT_PAT = re.compile(r"(导出|打包|下载).*(zip|报告|结果)|export", re.IGNORECASE)
 _SEGMENT_PAT = re.compile(r"分割|segment|切分牙齿|分牙", re.IGNORECASE)
+# 分割"请求"动词（排除"分割质量/分割结果/分割产物"这类质检宾语）
+_SEGMENT_REQUEST_PAT = re.compile(
+    r"分割(?!质量|结果|产物)|segment(?! quality| result)|切分牙齿|分牙",
+    re.IGNORECASE)
 _JAW_PAT = re.compile(r"(上颌|下颌|上牙|下牙|jaw).*(判断|识别|分类)|判断.*(上颌|下颌)", re.IGNORECASE)
 _INSPECT_PAT = re.compile(r"(查看|检查|读取|看看).*(信息|manifest|病例|模型|牙数)|(病例|模型)信息", re.IGNORECASE)
 
@@ -101,7 +105,11 @@ def classify(text: str, root_dir: str | Path,
             missing = ["sample_id 或输入文件"]
         return Intent(kind, 0.85, goal=raw, sample_id=sample,
                       input_path=input_path, missing=missing, raw=raw)
-    if _QC_PAT.search(raw) and not _INSPECT_PAT.search(raw):
+    if (_QC_PAT.search(raw) and not _INSPECT_PAT.search(raw)
+            and not _SEGMENT_REQUEST_PAT.search(raw)):
+        # 分割+质检是同一工作流（QC 步骤由分割计划自动携带），
+        # QC 意图只负责独立的"仅质量检查"请求；
+        # "分割质量/分割结果"是对产物的质检，仍属 QC（exclusion 不生效）
         missing = [] if (sample or input_path) else ["sample_id 或输入文件"]
         return Intent(QC, 0.85, goal=raw, sample_id=sample,
                       input_path=input_path, missing=missing, raw=raw)

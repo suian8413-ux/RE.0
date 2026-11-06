@@ -1344,6 +1344,31 @@ body {
 </head>
 <body>
 
+<!-- ═══ V5 新版本入口（用户授权 2026-11-06：仅新增此按钮，其余逻辑零改动） ═══ -->
+<a id="v5-switch-btn" href="/v5/pages/workbench.html" target="_self"
+   title="切换到 RE.0 V5.0 智能工作站"
+   style="position:fixed;top:64px;right:14px;z-index:99999;display:inline-flex;align-items:center;gap:7px;
+          padding:9px 18px;border-radius:999px;border:none;cursor:pointer;text-decoration:none;
+          background:linear-gradient(135deg,#14b8a6,#06b6d4);color:#fff;
+          font-size:13px;font-weight:700;font-family:inherit;letter-spacing:.5px;
+          box-shadow:0 4px 14px rgba(20,184,166,.4);transition:transform .15s ease,box-shadow .15s ease;">
+  ✦ 使用新版本
+</a>
+<script>
+  (function () {
+    var btn = document.getElementById('v5-switch-btn');
+    btn.addEventListener('mouseenter', function () {
+      btn.style.transform = 'translateY(-1px)';
+      btn.style.boxShadow = '0 6px 18px rgba(20,184,166,.5)';
+    });
+    btn.addEventListener('mouseleave', function () {
+      btn.style.transform = '';
+      btn.style.boxShadow = '0 4px 14px rgba(20,184,166,.4)';
+    });
+  })();
+</script>
+<!-- ═══ V5 新版本入口结束 ═══ -->
+
 <!-- ═══════════ Sidebar ═══════════ -->
 <div id="sidebar">
   <!-- Header -->

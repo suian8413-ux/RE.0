@@ -93,6 +93,12 @@ class V5Planner:
         if kind in (QC,) and sample:
             steps.append(self._step("qc", "qc", {"sample_id": sample},
                                     "质量检查"))
+        if kind == QC and not sample:
+            # 真实业务约束：QC 检查的是分割产物，不是原始输入文件
+            raise PlanningError(
+                "质量检查依赖分割产物。当前病例还没有分割结果，"
+                "请先要求分割该病例（例如「分割这个病例的牙齿并检查质量」），"
+                "分割完成后再执行质量检查。")
         if kind in (EXPORT, WORKFLOW) and (sample or steps):
             steps.append(self._step("export", "export",
                                     {"sample_id": sample or ""},
@@ -100,6 +106,12 @@ class V5Planner:
                                     depends_on=[s.step_id for s in steps[-1:]]))
 
         if not steps:
+            if kind in (MODEL_INSPECT, QC) and input_path and not sample:
+                raise PlanningError(
+                    "病例检视和质量检查基于已导入系统的病例数据"
+                    "（sample_id），暂不支持直接检视原始文件。"
+                    "您可以先要求分割该病例（分割完成后会生成可检视的"
+                    "病例数据），或使用「导入病例」将文件纳入系统。")
             raise PlanningError("无法为该目标生成可执行步骤")
         return _new_plan(goal, kind, steps)
 

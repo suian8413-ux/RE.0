@@ -54,7 +54,7 @@
 .vp-empty b { color: #fff; font-size: var(--fs-md); display: block; margin-bottom: 6px; }
 
 /* AI 助手列 */
-.wb-chat { width: 320px; flex-shrink: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; }
+.wb-chat { width: 320px; flex-shrink: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; position: relative; }
 .chat-head { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
 .chat-head-t { font-weight: 800; font-size: var(--fs-md); display: flex; gap: 8px; align-items: center; }
 .chat-online { font-size: 10px; color: var(--st-success); background: #ecfdf5; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
@@ -77,6 +77,19 @@
 .chat-chips { padding: 0 var(--sp-4) var(--sp-2); display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 11px; color: var(--teal-deep); background: #ecfdf5; border-radius: 999px; padding: 4px 10px; font-weight: 600; }
 .chip:hover { background: #d1fae5; }
+/* 文件附件：拖拽 + 选择（白名单 .obj/.stl/.ply） */
+.chat-attach { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); border: 1.5px solid var(--line-2); font-size: 15px; flex-shrink: 0; cursor: pointer; transition: border-color .15s, background .15s; }
+.chat-attach:hover { border-color: var(--teal); background: #f0fdfa; }
+.chat-att-box { padding: 0 var(--sp-4) 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-att-box:empty { display: none; }
+.att-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--teal-deep); background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 999px; padding: 3px 6px 3px 10px; font-weight: 600; max-width: 100%; }
+.att-chip .att-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-chip .att-x { width: 15px; height: 15px; border-radius: 50%; background: #d1fae5; border: none; color: var(--teal-deep); font-size: 10px; line-height: 15px; text-align: center; cursor: pointer; padding: 0; }
+.att-chip.uploading { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.att-chip.failed { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.wb-chat.dragover { outline: 2px dashed var(--teal); outline-offset: -6px; border-radius: var(--r-lg); background: rgba(20,184,166,.04); }
+.chat-drop-hint { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(240,253,250,.92); color: var(--teal-deep); font-weight: 700; font-size: var(--fs-md); z-index: 5; pointer-events: none; border-radius: inherit; }
+.wb-chat.dragover .chat-drop-hint { display: flex; }
 .chat-input-row { padding: var(--sp-3) var(--sp-4) var(--sp-4); display: flex; gap: var(--sp-2); }
 .chat-input { flex: 1; border: 1.5px solid var(--line-2); border-radius: 999px; padding: 9px 14px; font-size: var(--fs-sm); background: var(--surface-2); }
 .chat-input:focus { border-color: var(--teal); }
@@ -198,10 +211,14 @@
         <span class="chip" data-fill="判断上颌还是下颌">判颌</span>
         <span class="chip" data-fill="检查病例质量">质量检查</span>
       </div>
+      <div class="chat-att-box" id="chatAttBox"></div>
       <div class="chat-input-row">
-        <input class="chat-input" id="chatInput" placeholder="输入目标，交给 Agent 执行…" maxlength="4000">
+        <button class="chat-attach" id="chatAttach" title="选择文件（.obj / .stl / .ply）">📎</button>
+        <input class="chat-input" id="chatInput" placeholder="输入目标，或拖入病例文件，交给 Agent 执行…" maxlength="4000">
         <button class="chat-send" id="chatSend" title="发送">➤</button>
+        <input type="file" id="chatFileInput" multiple accept=".obj,.stl,.ply" hidden>
       </div>
+      <div class="chat-drop-hint">📂 松开以添加病例文件（.obj / .stl / .ply）</div>
     </aside>
   </div>
 
@@ -276,17 +293,67 @@ async function checkHealth() {
   }
 }
 
-// ── Agent 对话（真实 /api/v5/chat；client_msg_id 幂等） ──
+// ── Agent 对话（真实 /api/v5/chat；client_msg_id 幂等；支持文件附件） ──
 let sending = false;
+let pendingFiles = [];   // 待发送附件：{file, chip}
+const ALLOWED_EXT = ['.obj', '.stl', '.ply'];
+
+function addFiles(fileList) {
+  const box = $('chatAttBox');
+  for (const f of fileList) {
+    const ext = '.' + (f.name.split('.').pop() || '').toLowerCase();
+    if (!ALLOWED_EXT.includes(ext)) {
+      toast(`不支持的文件格式：${f.name}（仅 .obj / .stl / .ply）`, true);
+      continue;
+    }
+    if (pendingFiles.some(p => p.file === f)) continue;
+    const chip = document.createElement('span');
+    chip.className = 'att-chip';
+    chip.innerHTML = `<span class="att-name">📎 ${f.name}</span><button class="att-x" title="移除">✕</button>`;
+    chip.querySelector('.att-x').onclick = () => {
+      pendingFiles = pendingFiles.filter(p => p.file !== f);
+      chip.remove();
+    };
+    $('chatAttBox').appendChild(chip);
+    pendingFiles.push({ file: f, chip });
+  }
+}
+
+async function uploadPending() {
+  // 批量上传 → file_ids；全部失败则抛错中止发送，部分失败以真实结果继续
+  const toUpload = pendingFiles.filter(p => !p.fileId);
+  if (!toUpload.length) return pendingFiles.map(p => p.fileId);
+  toUpload.forEach(p => p.chip.classList.add('uploading'));
+  try {
+    const d = await api.uploadFiles(store.sessionId, toUpload.map(p => p.file));
+    for (const p of toUpload) {
+      const hit = (d.files || []).find(x => x.original_filename === p.file.name);
+      if (hit) { p.fileId = hit.file_id; p.chip.classList.remove('uploading'); }
+      else { p.chip.classList.remove('uploading'); p.chip.classList.add('failed'); }
+    }
+    const okIds = pendingFiles.filter(p => p.fileId).map(p => p.fileId);
+    if (!okIds.length) throw { code: 'UPLOAD_FAILED', message: '文件上传失败，请重试' };
+    return okIds;
+  } catch (e) {
+    toUpload.forEach(p => { p.chip.classList.remove('uploading'); p.chip.classList.add('failed'); });
+    throw e.code ? e : { code: 'UPLOAD_FAILED', message: e.message || '文件上传失败' };
+  }
+}
+
 async function sendMessage() {
   const text = input.value.trim();
-  if (!text || sending) return;
+  if ((!text && !pendingFiles.length) || sending) return;
   sending = true; sendBtn.disabled = true;
-  appendMsg('user', text);
+  const displayText = text || `📎 已上传 ${pendingFiles.length} 个病例文件，请检查并给出建议`;
+  appendMsg('user', displayText + (pendingFiles.length
+    ? '\n' + pendingFiles.map(p => `📎 ${p.file.name}`).join('\n') : ''));
   input.value = '';
   const cmid = newClientMsgId();
   try {
-    const d = await api.chat({ sessionId: store.sessionId, message: text, clientMsgId: cmid });
+    let fileIds = [];
+    if (pendingFiles.length) fileIds = await uploadPending();
+    const d = await api.chat({ sessionId: store.sessionId, message: text, clientMsgId: cmid, fileIds });
+    clearAttachments();
     handleAgentReply(d);
   } catch (e) {
     appendMsg('agent', e.message || '请求失败', 'error');
@@ -294,6 +361,11 @@ async function sendMessage() {
   } finally {
     sending = false; sendBtn.disabled = false; input.focus();
   }
+}
+
+function clearAttachments() {
+  pendingFiles.forEach(p => p.chip.remove());
+  pendingFiles = [];
 }
 
 function handleAgentReply(d) {
@@ -400,6 +472,24 @@ function renderTeeth() {
 sendBtn.onclick = sendMessage;
 input.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => { input.value = c.dataset.fill; input.focus(); });
+
+// 文件附件：选择按钮 + 整列拖拽（白名单 .obj/.stl/.ply）
+const chatAside = document.querySelector('.wb-chat');
+$('chatAttach').onclick = () => $('chatFileInput').click();
+$('chatFileInput').addEventListener('change', e => {
+  addFiles([...e.target.files]); e.target.value = '';
+});
+['dragenter', 'dragover'].forEach(ev => chatAside.addEventListener(ev, e => {
+  e.preventDefault(); chatAside.classList.add('dragover');
+}));
+['dragleave', 'drop'].forEach(ev => chatAside.addEventListener(ev, e => {
+  e.preventDefault();
+  if (ev === 'dragleave' && chatAside.contains(e.relatedTarget)) return;
+  chatAside.classList.remove('dragover');
+  if (ev === 'drop' && e.dataTransfer?.files?.length) addFiles([...e.dataTransfer.files]);
+}));
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
 
 // 启动
 restoreSession();
