@@ -1,10 +1,16 @@
 """Agent 工具注册表：统一权限、参数校验、异常包装与审计。
 
-设计：
-  - READ：只读，无需确认；
-  - SAFE_ACTION：写文件/跑模型，按工具配置是否需要确认；
-  - DANGEROUS：默认拒绝注册，VLM 看不到；
-  - 所有工具返回统一 ToolResult envelope，VLM 只看 ok/error.code。
+V5.0 Phase 1.2 重构说明（兼容优先）：
+  - 共享原语（PermissionLevel / ToolError / ToolResult / ToolExecutionError /
+    ToolTimeout / 超时执行器）迁移至 protocol.py，此处 re-export 保持
+    既有导入路径（`from src.agent.tools.registry import ToolResult` 等）不变；
+  - 执行职责拆分至 executor.py（ToolExecutor），本类的 call() 保留为
+    兼容 facade：签名、ToolResult envelope、审计与异常语义全部不变；
+  - ToolSpec 新增 V5 可选字段（version / status / status_reason /
+    side_effects / dependencies），全部带默认值，既有 14 个工具注册
+    零改动；
+  - specs() 输出契约冻结（字段与语义不变），VLM Router / system prompt
+    消费方零影响；能力状态经 capability_report() 单独暴露。
 
 用法：
     registry = ToolRegistry()
@@ -14,76 +20,24 @@
 
 from __future__ import annotations
 
-import queue
-import threading
-import time
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Callable
+from typing import Any
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel
 
-from src.agent.io.audit import AuditLogger, new_audit_id
-
-
-class PermissionLevel(str, Enum):
-    READ = "READ"
-    SAFE_ACTION = "SAFE_ACTION"
-    DANGEROUS = "DANGEROUS"
-
-
-class ToolError(BaseModel):
-    code: str
-    message: str
-
-
-class ToolResult(BaseModel):
-    ok: bool
-    tool: str
-    data: Any = None
-    warnings: list[str] = Field(default_factory=list)
-    error: ToolError | None = None
-    audit_id: str
-
-
-class ToolExecutionError(RuntimeError):
-    """工具内部可预期的失败，带错误码。"""
-
-    def __init__(self, code: str, message: str) -> None:
-        self.code = code
-        self.message = message
-        super().__init__(message)
-
-
-class ToolTimeout(RuntimeError):
-    """V4.3.1：工具执行超过 ToolSpec.timeout_s。"""
-
-
-def _call_with_timeout(handler: Callable[[Any], Any], parsed: Any,
-                       timeout_s: float) -> Any:
-    """在守护线程中执行 handler；超时立即返回，避免 HTTP/任务被挂死。
-
-    说明：Python 无法安全强杀线程，超时后后台线程可能继续运行；
-    因此超时只作为"调用方不再等待"的边界，必须在任务结果中标记失败。
-    """
-    outcome: queue.Queue = queue.Queue(maxsize=1)
-
-    def _target() -> None:
-        try:
-            outcome.put(("ok", handler(parsed)))
-        except BaseException as exc:  # noqa: BLE001 — 原样回传给调用线程
-            outcome.put(("error", exc))
-
-    worker = threading.Thread(target=_target, daemon=True,
-                              name="re0-tool-call")
-    worker.start()
-    worker.join(float(timeout_s))
-    if worker.is_alive():
-        raise ToolTimeout(f"工具执行超过 {timeout_s}s")
-    kind, payload = outcome.get_nowait()
-    if kind == "error":
-        raise payload
-    return payload
+from src.agent.io.audit import AuditLogger
+from src.agent.tools.executor import ToolExecutor
+from src.agent.tools.protocol import (  # noqa: F401 — 兼容 re-export
+    PermissionLevel,
+    ToolCallRequest,
+    ToolCallResult,
+    ToolError,
+    ToolExecutionError,
+    ToolResult,
+    ToolStatus,
+    ToolTimeout,
+    call_with_timeout,
+)
 
 
 @dataclass
@@ -92,10 +46,16 @@ class ToolSpec:
     description: str
     permission: PermissionLevel
     arguments_model: type[BaseModel]
-    handler: Callable[[BaseModel], Any]
+    handler: Any
     requires_confirmation: bool = False
     timeout_s: float | None = None
     tags: list[str] = field(default_factory=list)
+    # ---- V5.0 Phase 1.2 新增可选字段（默认值保证旧注册零改动） ----
+    version: str = "1.0.0"
+    status: ToolStatus = ToolStatus.AVAILABLE
+    status_reason: str = ""
+    side_effects: list[str] = field(default_factory=list)
+    dependencies: list[str] = field(default_factory=list)
 
 
 class ToolRegistry:
@@ -104,6 +64,10 @@ class ToolRegistry:
         self._tools: dict[str, ToolSpec] = {}
         self._audit = audit_logger
         self._allow_dangerous = allow_dangerous
+        self._executor = ToolExecutor(self._lookup, audit_logger)
+
+    def _lookup(self, name: str) -> ToolSpec:
+        return self.get(name)
 
     def register(self, spec: ToolSpec) -> None:
         if spec.permission == PermissionLevel.DANGEROUS and not self._allow_dangerous:
@@ -122,7 +86,11 @@ class ToolRegistry:
         return sorted(self._tools)
 
     def specs(self) -> list[dict[str, Any]]:
-        """给 VLM Router / system prompt 用的工具清单。"""
+        """给 VLM Router / system prompt 用的工具清单。
+
+        冻结契约（v1.2 方案 §4.6）：字段集合与语义不变，旧消费者
+        （ChatAgent._call / VLMRouter / vlm/prompts.py）零影响。
+        """
         output = []
         for spec in sorted(self._tools.values(), key=lambda item: item.name):
             output.append({
@@ -135,67 +103,24 @@ class ToolRegistry:
             })
         return output
 
+    def capability_report(self) -> list[dict[str, Any]]:
+        """V5 能力状态报告（独立于冻结的 specs()）。"""
+        report = []
+        for spec in sorted(self._tools.values(), key=lambda item: item.name):
+            report.append({
+                "tool_id": spec.name,
+                "version": spec.version,
+                "status": spec.status.value,
+                "status_reason": spec.status_reason,
+                "permission": spec.permission.value,
+                "requires_confirmation": spec.requires_confirmation,
+                "timeout_s": spec.timeout_s,
+                "side_effects": list(spec.side_effects),
+                "dependencies": list(spec.dependencies),
+            })
+        return report
+
     def call(self, name: str, arguments: dict[str, Any] | None = None,
              confirm: bool = False) -> ToolResult:
-        arguments = dict(arguments or {})
-        audit_id = new_audit_id()
-        started = time.perf_counter()
-
-        def finish(ok: bool, data: Any = None,
-                   error: ToolError | None = None) -> ToolResult:
-            duration_ms = (time.perf_counter() - started) * 1000.0
-            if self._audit is not None:
-                try:
-                    self._audit.log(
-                        audit_id=audit_id, tool=name,
-                        permission=spec.permission.value
-                        if "spec" in locals() else "UNKNOWN",
-                        arguments=arguments, ok=ok,
-                        error=error.model_dump() if error else None,
-                        duration_ms=duration_ms)
-                except OSError:
-                    pass
-            return ToolResult(
-                ok=ok, tool=name, data=data,
-                warnings=[], error=error, audit_id=audit_id)
-
-        try:
-            spec = self.get(name)
-        except KeyError:
-            return finish(False, error=ToolError(
-                code="unknown_tool", message=f"未注册的工具：{name}"))
-
-        try:
-            parsed = spec.arguments_model.model_validate(arguments)
-        except ValidationError as exc:
-            return finish(False, error=ToolError(
-                code="invalid_arguments", message=str(exc)))
-
-        if spec.requires_confirmation and not confirm:
-            return finish(False, error=ToolError(
-                code="confirmation_required",
-                message=f"工具 {name} 需要确认；请设置 confirm=True"))
-
-        try:
-            if spec.timeout_s:
-                data = _call_with_timeout(
-                    spec.handler, parsed, float(spec.timeout_s))
-            else:
-                data = spec.handler(parsed)
-        except ToolTimeout as exc:
-            return finish(False, error=ToolError(
-                code="timeout", message=str(exc)))
-        except ToolExecutionError as exc:
-            return finish(False, error=ToolError(
-                code=exc.code, message=exc.message))
-        except FileNotFoundError as exc:
-            return finish(False, error=ToolError(
-                code="not_found", message=str(exc)))
-        except PermissionError as exc:
-            return finish(False, error=ToolError(
-                code="permission_denied", message=str(exc)))
-        except Exception as exc:  # noqa: BLE001
-            return finish(False, error=ToolError(
-                code="tool_error",
-                message=f"{type(exc).__name__}: {exc}"))
-        return finish(True, data=data)
+        """兼容 facade：签名与语义与 V4 完全一致，委托统一执行器。"""
+        return self._executor.execute(name, arguments, confirm=confirm)

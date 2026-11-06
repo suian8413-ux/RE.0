@@ -22,7 +22,11 @@ _PERMISSION_NOTE = {
 
 
 def _local_tools(root_dir: Path) -> list[dict[str, Any]]:
-    """来自 ToolRegistry 真实注册表（当前 13 个）。"""
+    """来自 ToolRegistry 真实注册表。
+
+    TD-19（Phase 1.2 修正）：原注释"当前 13 个"过期，实测 14 个
+    （tests/test_tool_executor_v5.py 断言数量防漂移）。
+    """
     try:
         from src.agent.tools.project_tools import ProjectToolbox
         tb = ProjectToolbox(root_dir=root_dir)

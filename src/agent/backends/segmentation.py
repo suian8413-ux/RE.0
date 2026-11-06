@@ -17,7 +17,11 @@ from src.agent.schemas import (
 from src.utils.paths import FINETUNED_DIR, OUTPUT_DIR, find_annotation
 from src.inference.predictor import output_sample_name, predict_single
 
-ALLOWED_EXTENSIONS = {".obj", ".stl", ".ply", ".off"}
+# TD-17（Phase 1.2 修正）：原为 {.obj, .stl, .ply, .off}，但全部上游入口
+# （upload.py / project_tools / skills / vlm / /segment / /segment-enhanced）
+# 均只放行 .obj/.stl/.ply，且 QC 层同样拒绝 .off —— .off 为不可达死配置。
+# 统一为三格式；直接调用本 API 传入 .off 将得到明确的格式错误。
+ALLOWED_EXTENSIONS = {".obj", ".stl", ".ply"}
 FDI_PATTERN = re.compile(r"^tooth_(\d+)\.(stl|glb)$", re.IGNORECASE)
 
 
