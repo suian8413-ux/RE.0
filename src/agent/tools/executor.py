@@ -157,6 +157,19 @@ class ToolExecutor:
             if authority is None:
                 from src.agent.v5.authorization import get_authority
                 authority = get_authority()
+            # M4-A4：先判实例归属。别家实例签发的票在本账本里必然不存在，
+            # 若不区分，多 worker 部署只会得到含糊的「票据无效」而无从排查。
+            accepts = getattr(authority, "accepts", None)
+            if callable(accepts) and not accepts(confirmation_token):
+                issuer = getattr(authority, "instance_of", lambda t: None)(
+                    confirmation_token)
+                self_instance = getattr(authority, "instance_id", "?")
+                return finish(False, error=ToolError(
+                    code="ticket_from_other_instance",
+                    message=(f"该确认票据由实例 {issuer} 签发，当前实例为 "
+                             f"{self_instance}，无法校验；票据未执行。"
+                             "多 worker 部署需启用 sticky session 或"
+                             "外置票据账本（见 M4-A ADR-004）")))
             ctx = grant_context or {}
             grant = authority.consume(
                 confirmation_token,

@@ -145,7 +145,7 @@ class V5Agent:
                 on_event=self._task_event_emitter(task_id),
                 step_grants=grants, grant_context=gctx)
             self._sync_plan(plan, report)
-            self._sync_context_sample(plan, context)
+            self._sync_context_sample(plan, context, task_id)
             context.current_plan = plan.to_dict()  # 执行后状态回写上下文
             self._persist_task_state(task_id, plan)
             if report.status == "waiting_confirmation":
@@ -228,7 +228,7 @@ class V5Agent:
             on_event=self._task_event_emitter(task_id),
             step_grants=grants, grant_context=gctx)
         self._sync_plan(plan, report)
-        self._sync_context_sample(plan, context)
+        self._sync_context_sample(plan, context, task_id)
         context.current_plan = plan.to_dict()  # 执行后状态回写上下文
         self._persist_task_state(task_id, plan)
         if report.status == "waiting_confirmation":
@@ -277,7 +277,7 @@ class V5Agent:
             plan, context, on_event=self._task_event_emitter(task_id),
             step_grants=grants, grant_context=gctx)
         self._sync_plan(plan, report)
-        self._sync_context_sample(plan, context)
+        self._sync_context_sample(plan, context, task_id)
         context.current_plan = plan.to_dict()
         self._persist_task_state(task_id, plan)
         if report.status == "waiting_confirmation":
@@ -331,7 +331,8 @@ class V5Agent:
             return task_id
         try:
             payload = self._service.create_task(
-                plan, conversation_id=str(context.conversation_id or ""))
+                plan, conversation_id=str(context.conversation_id or ""),
+                sample_id=str(context.sample_id or ""))
         except Exception:  # noqa: BLE001 — 落库失败不阻断对话主链路
             return ""
         task_id = str(payload.get("task_id") or "")
@@ -418,12 +419,15 @@ class V5Agent:
         return next((s.description or s.action for s in plan.steps
                      if s.step_id == step_id), step_id)
 
-    @staticmethod
-    def _sync_context_sample(plan, context) -> None:
+    def _sync_context_sample(self, plan, context, task_id: str = "") -> None:
         """分割成功后把真实产物目录写成当前样本，供后续「查看结果/QC」使用。
 
         只认 `run_segmentation` 的 succeeded 结果里的 `output_dir`，
         不从用户文本或计划参数猜样本名。
+
+        同时把 sample_id 回写到任务记录（M4-A4）：否则「分割前创建的任务」
+        在库里永远没有样本线索，重启后无法判断它产出的东西该和谁对上。
+        回写失败不影响主链路——样本索引本身可由 reconcile 从磁盘重建。
         """
         for step in reversed(plan.steps):
             if step.action == "run_segmentation" and step.status == "succeeded":
@@ -433,6 +437,11 @@ class V5Agent:
                     sample = Path(str(out_dir)).name
                     context.sample_id = sample
                     context.note_artifact(sample)
+                    if task_id and self._service is not None:
+                        try:
+                            self._service.set_task_sample(task_id, sample)
+                        except Exception:  # noqa: BLE001
+                            pass
                 return
 
     @staticmethod

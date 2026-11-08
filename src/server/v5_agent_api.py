@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 from pathlib import Path
 
@@ -42,6 +43,41 @@ def _get_chats():
         root = _v5_state["root_dir"]
         _v5_state["chats"] = ChatStore(root)
     return _v5_state["chats"]
+
+
+_startup_lock = threading.Lock()
+
+
+def _startup_report(*, force: bool = False):
+    """启动恢复报告（懒计算 + 缓存，M4-A4）。
+
+    为什么懒计算：`app.py` 在导入期就注册蓝图，如果这里立刻扫盘，
+    每次导入（含测试收集）都要付一次全量 reconcile 的代价。
+    为什么缓存：启动检查的结论在进程生命周期内不变——票据不落盘
+    （ADR-004），同进程内重跑只会得到同样结果，除非磁盘被外部改动，
+    那种情况用 `?recheck=1` 显式要求。
+
+    返回 None 表示检查本身失败（已记入 `startup_error`），由路由转 500；
+    检查失败不等于服务不可用，因此不抛异常打断请求。
+    """
+    if os.environ.get("RE0_SKIP_STARTUP_CHECK") in ("1", "true", "yes"):
+        return None
+    with _startup_lock:
+        cached = _v5_state.get("startup_report")
+        if cached is not None and not force:
+            return cached
+        try:
+            from src.agent.v5.recovery import recover_on_startup
+            report = recover_on_startup(_v5_state["root_dir"])
+        except Exception as exc:  # noqa: BLE001
+            _v5_state["startup_error"] = f"{type(exc).__name__}: {exc}"[:300]
+            _v5_state["startup_report"] = None
+            return None
+        _v5_state["startup_report"] = report
+        _v5_state.pop("startup_error", None)
+        if not report.ok:
+            _v5_state["startup_error"] = "；".join(report.warnings[:3])
+        return report
 
 
 def _get_agent():
@@ -340,6 +376,20 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
             layers["agent_core"] = {"status": "degraded",
                                     "reason": str(exc)[:200]}
         return jsonify({"ok": True, "layers": layers})
+
+    # ── GET /api/v5/startup（M4-A4 启动恢复报告）──────────────────
+    # 首次访问触发一次恢复检查，之后返回缓存；?recheck=1 强制重跑。
+    # 只读任务状态、只修派生索引——启动检查绝不改写用户的任务事实。
+    @bp.route("/api/v5/startup")
+    def v5_startup():
+        force = str(request.args.get("recheck") or "") in ("1", "true", "yes")
+        report = _startup_report(force=force)
+        if report is None:
+            return _err("STARTUP_CHECK_FAILED",
+                        _v5_state.get("startup_error") or "启动检查未完成", 500)
+        payload = report.to_dict()
+        payload["summary_text"] = report.summary()
+        return jsonify({"ok": True, "startup": payload})
 
     # ── 静态伺服：/v5/<path>（新工作站前端）──────────────────────
     @bp.route("/v5/")

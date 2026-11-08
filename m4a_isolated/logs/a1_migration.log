@@ -1,0 +1,116 @@
+M4-A1 迁移框架与统一连接策略验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a1_d_6hwpou
+
+--- T1 新库全量建表 -------------------------------------------------
+PASS  T1-1 空库起始版本为 0  [实际=0 期望=0]
+PASS  T1-2 迁移到最新版本 v6  [实际=6 期望=6]
+PASS  T1-3 六条迁移全部执行  [实际=6 期望=6]
+PASS  T1-4 迁移报告成功  [实际=True 期望=True]
+PASS  T1-5 空库不产生备份（无可丢数据）  [实际=None 期望=None]
+PASS  T1-6 六张表齐备  [实际=['chat_messages', 'conversations', 'files', 'task_artifacts', 'task_events', 'tasks'] 期望=['chat_messages', 'conversations', 'files', 'task_artifacts', 'task_events', 'tasks']]
+PASS  T1-7 user_version 落库为 6  [实际=6 期望=6]
+PASS  T1-8 新库为 WAL 模式（迁移连接也设 WAL）  [实际='wal' 期望='wal']
+PASS  T1-9 tasks 具备 M4-A 新列  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
+
+--- T2 重复执行幂等 -------------------------------------------------
+PASS  T2-1 二次迁移不执行任何迁移  [实际=[] 期望=[]]
+PASS  T2-2 六条全部跳过  [实际=6 期望=6]
+PASS  T2-3 版本不变  [实际=6 期望=6]
+PASS  T2-4 二次迁移仍报告成功  [实际=True 期望=True]
+PASS  T2-5 三次迁移依然幂等  [实际=[] 期望=[]]
+
+--- T3 V4.3.1 老库升级（v1 → v6） -----------------------------------
+PASS  T3-1 老库 user_version 为 0  [实际=0 期望=0]
+PASS  T3-2 按表结构探测出真实版本 v1  [实际=1 期望=1]
+PASS  T3-3 老库确实没有 worker_id 列
+PASS  T3-4 起始版本取自结构探测而非 user_version  [实际=1 期望=1]
+PASS  T3-5 升级到 v6  [实际=6 期望=6]
+PASS  T3-6 只跑 v2~v6 五条  [实际=5 期望=5]
+PASS  T3-7 files 行数不丢失  [实际=3 期望=3]
+PASS  T3-8 tasks 行数不丢失  [实际=2 期望=2]
+PASS  T3-9 task_events 行数不丢失  [实际=3 期望=3]
+PASS  T3-10 报告标记数据完整  [实际=True 期望=True]
+PASS  T3-11 新列已加到老库  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
+PASS  T3-12 老数据内容未被改写  [实际='目标0' 期望='目标0']
+PASS  T3-13 新列取默认值  [实际='' 期望='']
+PASS  T3-14 迁移前生成了备份  [C:\Users\岁安\AppData\Local\Temp\m4a_a1_d_6hwpou\t3\backups\agent_context.v1.20261108-133418.bak]
+PASS  T3-15 老行在新列上可按默认值过滤到  [实际=2 期望=2]
+
+--- T4 备份是有效的迁移前快照 --------------------------------------------
+PASS  T4-1 备份文件存在  [1 个]
+PASS  T4-2 备份保持 v1 的四表结构  [实际=['conversations', 'files', 'task_events', 'tasks'] 期望=['conversations', 'files', 'task_events', 'tasks']]
+PASS  T4-3 备份的 user_version 仍为 0（迁移从未发生）  [实际=0 期望=0]
+PASS  T4-4 备份里没有 worker_id 列  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'kind', 'plan_json', 'plan_version', 'status', 'task_id', 'updated_at']]
+PASS  T4-5 备份数据完整可读  [实际=3 期望=3]
+PASS  T4-6 已是最新时不再重复备份  [None]
+
+--- T5 v2 老库（已有 worker_id）升级 ----------------------------------
+PASS  T5-1 探测为 v2  [实际=2 期望=2]
+PASS  T5-2 从 v2 起跳  [实际=2 期望=2]
+PASS  T5-3 执行 v3~v6 四条  [实际=4 期望=4]
+PASS  T5-4 行数不变  [实际=2 期望=2]
+PASS  T5-5 既有 worker_id 值保留  [实际='w_legacy' 期望='w_legacy']
+
+--- T6 版本超前拒绝启动 -----------------------------------------------
+PASS  T6-1 版本超前被拒绝  [库版本 v99 高于代码已知最高版本 v6；该库由更新版本的程序写入，拒绝用旧代码打开]
+PASS  T6-2 错误信息指明「由更新版本写入」  [库版本 v99 高于代码已知最高版本 v6；该库由更新版本的程序写入，拒绝用旧代码打开]
+PASS  T6-3 错误信息不含误导性的「结构不一致」  [库版本 v99 高于代码已知最高版本 v6；该库由更新版本的程序写入，拒绝用旧代码打开]
+PASS  T6-4 拒绝后库仍可读且数据未动  [实际=2 期望=2]
+
+--- T7 user_version 与表结构不一致 -----------------------------------
+PASS  T7-1 结构不一致被拒绝  [user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数据]
+PASS  T7-2 错误信息同时给出两个版本号  [user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数据]
+
+--- T8 迁移中途异常 → 整条链回滚 -----------------------------------------
+PASS  T8-1 迁移失败抛出 MigrationError  [[v2 boom] 迁移执行失败，整条链已回滚：模拟迁移中途失败]
+PASS  T8-2 错误指明失败的迁移  [[v2 boom] 迁移执行失败，整条链已回滚：模拟迁移中途失败]
+PASS  T8-3 整条链回滚，一张表都没留下  [实际=[] 期望=[]]
+PASS  T8-4 user_version 停在迁移前  [实际=0 期望=0]
+PASS  T8-5 回滚后可用正确链条重新迁移  [实际=2 期望=2]
+
+--- T9 派生库 v0 → v3 --------------------------------------------
+PASS  T9-1 空库起始 0  [实际=0 期望=0]
+PASS  T9-2 迁移到 v3  [实际=3 期望=3]
+PASS  T9-3 派生库不备份（ADR-001）  [实际=None 期望=None]
+PASS  T9-4 三张表齐备  [实际=['artifacts', 'qc_reports', 'samples'] 期望=['artifacts', 'qc_reports', 'samples']]
+PASS  T9-5 samples 指标索引存在  [['idx_artifacts_fdi', 'idx_artifacts_kind', 'idx_artifacts_sample', 'idx_qc_sample', 'idx_qc_type', 'idx_samples_created', 'idx_samples_status', 'sqlite_autoindex_artifacts_1', 'sqlite_autoindex_qc_reports_1', 'sqlite_autoindex_samples_1']]
+PASS  T9-6 查询索引存在  [['idx_artifacts_fdi', 'idx_artifacts_kind', 'idx_artifacts_sample', 'idx_qc_sample', 'idx_qc_type', 'idx_samples_created', 'idx_samples_status', 'sqlite_autoindex_artifacts_1', 'sqlite_autoindex_qc_reports_1', 'sqlite_autoindex_samples_1']]
+PASS  T9-7 派生库为 WAL（原先为 delete）  [实际='wal' 期望='wal']
+PASS  T9-8 samples 具备 ADR-002 全部字段  [['created_at', 'jaw', 'manifest_sha', 'mode', 'sample_id', 'sample_kind', 'source_path', 'status', 'tooth_count', 'updated_at']]
+
+--- T10 派生库重复迁移幂等 ---------------------------------------------
+PASS  T10-1 二次迁移无动作  [实际=[] 期望=[]]
+PASS  T10-2 版本不变  [实际=3 期望=3]
+PASS  T10-3 三次迁移仍幂等  [实际=[] 期望=[]]
+
+--- T11 session() 异常回滚 ----------------------------------------
+PASS  T11-1 异常时插入被回滚  [实际=0 期望=0]
+PASS  T11-2 正常退出时提交  [实际=1 期望=1]
+
+--- T12 transaction() 嵌套 SAVEPOINT ----------------------------
+PASS  T12-1 内层回滚，外层提交（SAVEPOINT 生效）  [实际=['outer'] 期望=['outer']]
+PASS  T12-2 外层失败时内外层全部回滚  [实际=['outer'] 期望=['outer']]
+
+--- T13 业务连接不得用于 transaction() --------------------------------
+PASS  T13-1 业务连接被拒绝  [transaction() 需要 raw_connect() 的连接（isolation_level=None）；业务连]
+PASS  T13-2 错误提示指向 raw_connect  [transaction() 需要 raw_connect() 的连接（isolation_level=None）；业务连接请直接使用 conn.commit()]
+
+--- T14 连接不泄漏 -------------------------------------------------
+PASS  T14-1 句柄计数不可用（非 Windows），跳过  [skip]
+PASS  T14-2 源码不再使用不关闭连接的 with self._connect()  [0 处残留]
+
+--- T15 静态断言：src/ 下无裸 sqlite3.connect -------------------------
+PASS  T15-1 不存在绕过统一连接策略的裸 sqlite3.connect  [0 处：[]]
+
+--- T16 prune_backups 清理过期备份 ----------------------------------
+PASS  T16-1 只删过期备份  [实际=['agent_context.v1.20200101-000000.bak'] 期望=['agent_context.v1.20200101-000000.bak']]
+PASS  T16-2 未过期备份保留
+
+--- T17 迁移报告字段 ------------------------------------------------
+PASS  T17-1 报告含全部 ADR-008 字段  [['applied', 'backup_path', 'data_preserved', 'db_path', 'detected_version', 'error', 'final_version', 'initial_version', 'label', 'ok', 'row_counts_after', 'row_counts_before', 'skipped']]
+PASS  T17-2 迁移前行数记录正确  [实际=3 期望=3]
+PASS  T17-3 迁移后行数记录正确  [实际=3 期望=3]
+PASS  T17-4 数据完整性标记  [实际=True 期望=True]
+PASS  T17-5 summary 可读  [[agent_context] v1 → v6，执行 5 条：v2:tasks.worker_id, v3:tasks.sample_id, v4:tasks.issuer_instance_id, v5:task_artifacts, v6:chat_messages]
+
+=== 合计 PASS=78 FAIL=0 用时 4.7s ===

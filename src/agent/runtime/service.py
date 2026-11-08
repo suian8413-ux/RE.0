@@ -29,6 +29,15 @@ _PLAN_TO_TASK = {
 }
 
 
+def _current_instance_id() -> str:
+    """本进程实例标识；导入失败不影响任务创建（降级为空串）。"""
+    try:
+        from src.agent.v5.authorization import current_instance_id
+        return current_instance_id()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 class TaskService:
     def __init__(self, root_dir: str | Path, registry: Any,
                  files: FileStore | None = None,
@@ -41,6 +50,8 @@ class TaskService:
         self.executor = executor or TaskExecutor(max_workers=1)
         # 单进程部署：worker_id 用于识别"上一个进程遗留的 RUNNING 任务"
         self.worker_id = f"worker_{uuid.uuid4().hex[:12]}"
+        # M4-A4：实例标识随任务落库，启动恢复据此判断票据归属（ADR-004）
+        self.instance_id = _current_instance_id()
         # M3-A：只有经服务端票据授权的 task_id 才允许以 confirm=True 执行。
         # 关闭 `start(confirm=True)` HTTP 直驱与内部函数旁路（P0-02）。
         self._authorized_tasks: set[str] = set()
@@ -146,7 +157,8 @@ class TaskService:
             task_id=task_id, conversation_id=conversation_id,
             file_id=file_id, goal=plan.goal, kind=plan.kind,
             status="CREATED", plan=plan.to_dict(),
-            plan_version=plan.plan_version, worker_id=self.worker_id)
+            plan_version=plan.plan_version, worker_id=self.worker_id,
+            issuer_instance_id=self.instance_id)
         # M3-A：客户端/CLI 提供的 confirm 布尔一律忽略（P0-02）。
         # 创建阶段永远同步执行到第一个 SAFE_ACTION 后等待确认，
         # 后台续跑只能由 confirm() 校验服务端票据后触发。
@@ -460,8 +472,13 @@ class TaskService:
     #       不复制 V4 start/confirm/cancel 编排，不创建第二 TaskStore。
 
     def create_task(self, plan: TaskPlan, *, conversation_id: str = "",
-                    file_id: str = "") -> dict[str, Any]:
-        """创建 V5 任务记录（CREATED + task_created 事件），不启动执行。"""
+                    file_id: str = "", sample_id: str = "") -> dict[str, Any]:
+        """创建 V5 任务记录（CREATED + task_created 事件），不启动执行。
+
+        ``sample_id`` 是**跨库逻辑引用**（样本在派生库）：这里只记录
+        「本任务声称处理的是哪个样本」，不保证该样本已登记——是否真实
+        存在由 reconcile 以磁盘为准判定（ADR-003）。
+        """
         task_id = f"task_{time.strftime('%Y%m%d_%H%M%S')}_" \
                   f"{uuid.uuid4().hex[:8]}"
         plan.file_id = file_id or plan.file_id
@@ -469,7 +486,8 @@ class TaskService:
             task_id=task_id, conversation_id=conversation_id,
             file_id=file_id, goal=plan.goal, kind=plan.kind,
             status="CREATED", plan=plan.to_dict(),
-            plan_version=plan.plan_version, worker_id=self.worker_id)
+            plan_version=plan.plan_version, worker_id=self.worker_id,
+            sample_id=sample_id or "", issuer_instance_id=self.instance_id)
         return self.payload(task_id)
 
     def record_event(self, task_id: str, event_type: str, *,
@@ -483,6 +501,16 @@ class TaskService:
                          error: str | None = None) -> None:
         """同步计划快照（可选推进状态）；执行中由 V5 编排调用。"""
         self.tasks.update(task_id, plan=plan_dict, status=status, error=error)
+
+    def set_task_sample(self, task_id: str, sample_id: str) -> None:
+        """回写任务对应的样本（分割完成后由编排层调用，M4-A4）。
+
+        与 `update_task_plan` 分开：样本是**执行中才确定**的事实，
+        混进 plan 更新会让「计划快照」与「产物归属」两件事互相牵连。
+        """
+        if not task_id or not sample_id:
+            return
+        self.tasks.update(task_id, sample_id=sample_id)
 
     def finish_task(self, task_id: str, status: str,
                     error: str = "", plan_dict: dict[str, Any] | None = None

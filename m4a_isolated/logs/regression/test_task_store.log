@@ -1,0 +1,18 @@
+  [ok] 纯只读计划不入库
+  [ok] 执行类计划入库
+  [ok] tasks.jsonl 共 3 条
+  [ok] 按状态过滤 failed → 1 条
+  [ok] needs_confirmation → needs_review 映射
+  [ok] 按病例过滤
+  [ok] 不存在的病例 → 0 条
+  [ok] 查询不编造：note 声明来源
+  [ok] 无记录时如实返回 total=0
+  [FAIL] 真实端到端：任务入库并可查询 None
+Traceback (most recent call last):
+  File "D:\RE.0_imaging_migration\tests\test_task_store.py", line 98, in <module>
+    main()
+  File "D:\RE.0_imaging_migration\tests\test_task_store.py", line 90, in main
+    check("真实端到端：任务入库并可查询", q.ok and len(tasks) >= 1
+  File "D:\RE.0_imaging_migration\tests\test_task_store.py", line 27, in check
+    raise AssertionError(f"{name} {detail}")
+AssertionError: 真实端到端：任务入库并可查询 None

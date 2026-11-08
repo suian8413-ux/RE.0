@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import secrets
 import threading
 import time
@@ -33,13 +35,36 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 __all__ = [
-    "GrantAuthority", "ConfirmationGrant", "GrantError",
+    "GrantAuthority", "ConfirmationGrant", "GrantError", "INSTANCE_ID",
     "get_authority", "reset_authority", "arguments_digest", "session_principal",
+    "current_instance_id",
 ]
 
 DEFAULT_TTL_S = 600.0
 # 进程级密钥：服务重启后所有票据自然失效，且无法跨进程伪造。
 _SERVER_SECRET = secrets.token_hex(32)
+
+
+def _make_instance_id() -> str:
+    """本进程的实例标识（M4-A4）。
+
+    票据格式为 `<instance_id>.<secret>`，收到别家实例的票时能给出
+    「票据来自其他实例」而不是含糊的「无效」，让多 worker 部署的故障可诊断。
+    多 worker 场景应显式设置 RE0_INSTANCE_ID，否则每个进程各拿一个随机 ID。
+    """
+    override = os.environ.get("RE0_INSTANCE_ID", "").strip()
+    if override:
+        safe = re.sub(r"[^A-Za-z0-9_-]", "", override)[:16]
+        if safe:
+            return safe
+    return "i" + secrets.token_hex(4)
+
+
+INSTANCE_ID = _make_instance_id()
+
+
+def current_instance_id() -> str:
+    return INSTANCE_ID
 
 
 def session_principal(session_id: str) -> str:
@@ -103,30 +128,58 @@ class _Entry:
 class _AuditEvent:
     at: float
     action: str                 # issue / consume / reject / revoke
-    token_prefix: str
+    token_prefix: str           # 最多 6 位，不足以重建票据
     detail: str
+    # 签发/校验该票的实例（M4-A4）。实例标识不是秘密——它同时写在
+    # tasks.issuer_instance_id 里——所以单独成列，而不是靠加长
+    # token_prefix 去「看见」它（那会让短伪造票据被整条记进审计）。
+    instance: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {"at": self.at, "action": self.action,
-                "token_prefix": self.token_prefix, "detail": self.detail}
+                "token_prefix": self.token_prefix, "detail": self.detail,
+                "instance": self.instance}
 
 
 class GrantAuthority:
     """进程内授权账本；所有公开方法线程安全，查询/校验永不抛异常。"""
 
     def __init__(self, ttl_s: float = DEFAULT_TTL_S,
-                 clock: Callable[[], float] = time.time) -> None:
+                 clock: Callable[[], float] = time.time,
+                 instance_id: str | None = None) -> None:
         self._ttl = float(ttl_s)
         self._clock = clock
+        self.instance_id = instance_id or INSTANCE_ID
         self._entries: dict[str, _Entry] = {}
         self._audit: list[_AuditEvent] = []
         self._lock = threading.RLock()
 
     # ------------------------------------------------------------------
     def _log(self, action: str, token: str, detail: str) -> None:
-        # token 只记录前 6 位，绝不把完整票据写入审计日志
+        # token 只记录前 6 位，绝不把完整票据写入审计日志。
+        # 不要把这里改长：reject() 会把客户端任意字符串当 token 传进来，
+        # 前缀越长，越可能把一条短伪造票据原样记进日志（M3-C S7-4c、
+        # M3-D R3-10 就是盯这个）。实例标识走 instance 列，不靠这里。
         self._audit.append(_AuditEvent(self._clock(), action,
-                                       token[:6] if token else "", detail))
+                                       token[:6] if token else "", detail,
+                                       self.instance_id))
+
+    @staticmethod
+    def instance_of(token: str) -> str | None:
+        """从票据解析签发实例。非 `<instance>.<secret>` 格式返回 None。"""
+        prefix, sep, rest = str(token or "").partition(".")
+        if sep and rest and prefix:
+            return prefix
+        return None
+
+    def accepts(self, token: str) -> bool:
+        """这张票是否可能属于本实例。
+
+        无法解析实例的票据（例如伪造的任意字符串）返回 True，交给后续
+        「票据不存在」校验报 invalid，而不是误报成跨实例。
+        """
+        other = self.instance_of(token)
+        return other is None or other == self.instance_id
 
     def _sweep(self, now: float) -> None:
         for tok, e in list(self._entries.items()):
@@ -151,7 +204,9 @@ class GrantAuthority:
             if not val or not isinstance(val, str):
                 raise GrantError(f"{key} 必须由服务端提供且非空")
         now = self._clock()
-        token = secrets.token_urlsafe(32)          # 256 bit 熵，不可枚举
+        # M4-A4：票据携带签发实例，跨实例出示时能给出可诊断的错误。
+        # 256 bit 熵不变（前缀只是标识，不降低不可枚举性）。
+        token = f"{self.instance_id}.{secrets.token_urlsafe(32)}"
         grant = ConfirmationGrant(
             token=token, principal=principal,
             conversation_id=conversation_id, plan_id=plan_id,
@@ -191,6 +246,12 @@ class GrantAuthority:
                 task_id: str | None = None) -> ConfirmationGrant | None:
         """校验并一次性消费票据。任何不匹配/过期/撤销/重放/参数变化 → None。"""
         if not token or not isinstance(token, str):
+            return None
+        if not self.accepts(token):
+            # 别家实例的票：本账本里根本不会有，直接给出可诊断的原因
+            self._log("reject", token,
+                      f"instance_mismatch issuer={self.instance_of(token)}"
+                      f" self={self.instance_id}")
             return None
         now = self._clock()
         digest = arguments_digest(arguments)

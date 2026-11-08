@@ -198,7 +198,15 @@ class TaskStore(_BaseStore):
     def create(self, *, task_id: str, conversation_id: str, file_id: str,
                goal: str, kind: str, status: str,
                plan: dict[str, Any], plan_version: int = 1,
-               worker_id: str = "", sample_id: str = "") -> dict[str, Any]:
+               worker_id: str = "", sample_id: str = "",
+               issuer_instance_id: str = "") -> dict[str, Any]:
+        """创建任务记录。
+
+        ``issuer_instance_id``（M4-A4）：创建该任务的进程实例。票据不落盘
+        （ADR-004），重启后旧票必然失效——这个字段让启动恢复能区分
+        「本实例上次留下的待确认任务」与「别的实例留下的」，
+        从而给出可操作的提示而不是一句含糊的「票据无效」。
+        """
         stamp = now_text()
 
         def _do_insert() -> None:
@@ -206,12 +214,14 @@ class TaskStore(_BaseStore):
                 connection.execute(
                     "INSERT INTO tasks (task_id, conversation_id, file_id,"
                     " goal, kind, status, plan_version, plan_json, error,"
-                    " worker_id, sample_id, created_at, updated_at)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    " worker_id, sample_id, issuer_instance_id,"
+                    " created_at, updated_at)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (task_id, conversation_id, file_id, goal, kind, status,
                      int(plan_version),
                      json.dumps(plan, ensure_ascii=False, default=str),
-                     "", worker_id, sample_id, stamp, stamp))
+                     "", worker_id, sample_id, issuer_instance_id,
+                     stamp, stamp))
 
         self._retry_write(_do_insert)
         self.add_event(task_id, "task_created", status=status, detail=goal)
