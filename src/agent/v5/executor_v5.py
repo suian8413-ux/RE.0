@@ -127,6 +127,28 @@ class V5Executor:
             duration_ms = (time.perf_counter() - started) * 1000.0
 
             verdict = self._evaluate(step, result)
+            # M3-C：授权未通过 ≠ 任务失败。
+            # 票据缺失/无效/过期/已用/被篡改时，工具**没有被执行**，
+            # 因此不能把步骤钉死成 failed（那会让一次错误票据永久破坏
+            # 合法用户的确认流程，形成拒绝服务）。这里回到「等待确认」，
+            # 由上层重新签发绑定当前计划的新票据。
+            if not verdict["ok"] and (result.error_code or "").lower() in (
+                    "confirmation_required", "authorization_denied"):
+                step.status = "needs_confirmation"
+                report.status = "waiting_confirmation"
+                report.needs_confirm_step = step.step_id
+                report.failures.append({
+                    "step_id": step.step_id, "tool_id": step.action,
+                    "error_code": result.error_code,
+                    "reason": verdict["reason"], "authorization": True})
+                report.steps.append({"step_id": step.step_id,
+                                     "status": "needs_confirmation",
+                                     "error_code": result.error_code,
+                                     "reason": verdict["reason"]})
+                emit({"type": "step_authorization_denied",
+                      "step": step.step_id,
+                      "reason": verdict["reason"]})
+                return report
             if verdict["ok"]:
                 step.status = "succeeded"
                 step.result = result.data
@@ -200,9 +222,87 @@ class V5Executor:
             # QC 评估：FAIL 不合格；WARNING 可用但提示
             verdict = data.get("overall") or data.get("verdict")
             if verdict == "FAIL":
+                # 必须带出真实失败项；只报「FAIL」等于没有反馈
+                fails: list[str] = []
+                for rep in data.get("reports") or []:
+                    for chk in rep.get("checks") or []:
+                        if chk.get("status") != "FAIL":
+                            continue
+                        detail = str(chk.get("detail") or "").strip()
+                        fails.append(f"{rep.get('qc_type')}/{chk.get('name')}"
+                                     + (f"：{detail}" if detail else ""))
+                reason = ("；".join(fails[:4]) if fails
+                          else "四类 QC 报告未给出失败明细")
                 return {"ok": False,
-                        "reason": f"QC 未通过：{data.get('failures')}"}
+                        "reason": f"QC 未通过（FAIL）：{reason}"}
             return {"ok": True, "summary": {"qc": verdict or "PASS"},
+                    "artifacts": artifacts}
+
+        # ── M3-C：医学影像工具评估 ──────────────────────────────
+        if step.action == "detect_jaw":
+            # 颌位判断：必须带回真实结论；无结论不得当成功
+            jaw = data.get("jaw")
+            if not jaw:
+                return {"ok": False, "reason": "颌位判断未返回结论"}
+            return {"ok": True,
+                    "summary": {"jaw": jaw,
+                                "confidence": data.get("confidence")},
+                    "artifacts": artifacts}
+
+        if step.action == "validate_imaging_input":
+            return {"ok": True,
+                    "summary": {"format": data.get("format"),
+                                "size_bytes": data.get("size_bytes"),
+                                "vertices": data.get("vertices"),
+                                "faces": data.get("faces")},
+                    "artifacts": artifacts}
+
+        if step.action == "collect_imaging_result":
+            count = int(data.get("artifact_count") or 0)
+            if count <= 0:
+                return {"ok": False,
+                        "reason": "后处理完成但没有登记到任何产物"}
+            viewport = data.get("viewport_manifest") or {}
+            return {"ok": True,
+                    "summary": {"artifact_count": count,
+                                "object_count": viewport.get("object_count", 0),
+                                "qc": (data.get("qc") or {}).get("overall")},
+                    "artifacts": artifacts}
+
+        if step.action == "get_viewport_manifest":
+            # 查询类：0 对象是**真实的空结果**，不是伪造成功，也不是任务失败
+            return {"ok": True,
+                    "summary": {"object_count": int(data.get("object_count") or 0),
+                                "schema": data.get("schema")},
+                    "artifacts": artifacts}
+
+        if step.action in ("list_artifacts",):
+            return {"ok": True,
+                    "summary": {"count": int(data.get("count") or 0),
+                                "total": int(data.get("total") or 0)},
+                    "artifacts": artifacts}
+
+        if step.action == "get_qc_report":
+            # 查询类：把真实结论原样带出；FAIL/NOT_EVALUATED 不得被包装成 PASS
+            return {"ok": True,
+                    "summary": {"qc": data.get("overall"),
+                                "count": int(data.get("count") or 0)},
+                    "artifacts": artifacts}
+
+        if step.action == "export_artifacts":
+            count = int(data.get("count") or 0)
+            if count <= 0:
+                return {"ok": False, "reason": "导出完成但没有产物被打包"}
+            return {"ok": True,
+                    "summary": {"count": count,
+                                "zip_rel_path": data.get("zip_rel_path"),
+                                "size_bytes": data.get("size_bytes")},
+                    "artifacts": ([data["zip_rel_path"]]
+                                  if data.get("zip_rel_path") else [])}
+
+        if step.action == "query_task_history":
+            return {"ok": True,
+                    "summary": {"total": int(data.get("total") or 0)},
                     "artifacts": artifacts}
 
         if step.action == "get_sample_info":
@@ -214,8 +314,19 @@ class V5Executor:
                         "artifacts": artifacts}
             if data.get("sample_dir"):
                 artifacts.append(data["sample_dir"])
-            return {"ok": True, "summary": {"tooth_count": data.get("tooth_count")},
+            # 键名用 sample_teeth：这是「已有病例里有几颗牙」，
+            # 与 run_segmentation 的「刚刚分割出几颗牙」语义不同，
+            # 复用 tooth_count 会让摘要把查询说成新分割（虚构结果）。
+            return {"ok": True,
+                    "summary": {"sample_teeth": data.get("tooth_count")},
                     "artifacts": artifacts}
+
+        if step.action == "export_report":
+            return {"ok": True,
+                    "summary": {"report_path": data.get("zip_path")
+                                or data.get("report_path")},
+                    "artifacts": ([data["zip_path"]]
+                                  if data.get("zip_path") else [])}
 
         # 其他工具：ok 即成功，摘要记录键名
         return {"ok": True,

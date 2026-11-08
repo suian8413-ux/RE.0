@@ -36,7 +36,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from src.agent.tools.protocol import PermissionLevel, ToolExecutionError
 from src.agent.tools.registry import ToolRegistry, ToolSpec
@@ -98,11 +98,20 @@ class GetViewportManifestArgs(BaseModel):
 
 
 class ExportArtifactsArgs(BaseModel):
-    artifact_ids: list[str] = Field(min_length=1, max_length=500,
+    artifact_ids: list[str] = Field(default_factory=list, max_length=500,
                                     description="服务端登记的 artifact_id 列表")
+    sample_id: str | None = Field(
+        default=None,
+        description="按样本导出该样本全部已登记产物（与 artifact_ids 二选一）")
     dest_name: str | None = Field(
         default=None, max_length=80,
         description="zip 文件名（仅字母数字 . _ -，自动补 .zip）；不接受目录")
+
+    @model_validator(mode="after")
+    def _need_target(self):
+        if not self.artifact_ids and not self.sample_id:
+            raise ValueError("必须提供 artifact_ids 或 sample_id 之一")
+        return self
 
 
 # ── 输出契约（§4.3 output_schema） ──────────────────────────────────
@@ -424,9 +433,20 @@ class ImagingToolbox:
     # ── SAFE_ACTION ──────────────────────────────────────
 
     def _export_artifacts(self, args: ExportArtifactsArgs) -> dict[str, Any]:
+        requested = list(args.artifact_ids)
+        if not requested and args.sample_id:
+            sample_id = self._sample_id(args.sample_id)
+            rows = self.store.records(sample_id)
+            requested = [str(r.get("artifact_id")) for r in rows
+                         if r.get("artifact_id")]
+            if not requested:
+                raise ToolExecutionError(
+                    "nothing_to_export",
+                    f"sample_id={sample_id} 还没有已登记产物；"
+                    "请先执行 collect_imaging_result")
         exported: list[dict[str, Any]] = []
         seen: set[str] = set()
-        for artifact_id in args.artifact_ids:
+        for artifact_id in requested:
             if artifact_id in seen:
                 continue
             seen.add(artifact_id)
@@ -466,9 +486,24 @@ class ImagingToolbox:
         export_dir.mkdir(parents=True, exist_ok=True)
         zip_path = ensure_within(self.root, export_dir / name)
         if zip_path.exists():
-            raise ToolExecutionError(
-                "export_exists",
-                f"导出文件已存在，拒绝覆盖：{rel_to(self.root, zip_path)}")
+            if args.dest_name:
+                # 用户点名要的文件名：不擅自改名，明确拒绝
+                raise ToolExecutionError(
+                    "export_exists",
+                    f"导出文件已存在，拒绝覆盖：{rel_to(self.root, zip_path)}")
+            # 自动命名用的是秒级时间戳，同一秒内再次导出会撞名。
+            # 导出本身是非幂等操作（用户要的就是一份新文件），
+            # 因此自增序号：既不覆盖已有文件，也不让用户白跑一次。
+            stem = zip_path.stem
+            for index in range(2, 100):
+                candidate = ensure_within(
+                    self.root, export_dir / f"{stem}_{index}.zip")
+                if not candidate.exists():
+                    zip_path = candidate
+                    break
+            else:
+                raise ToolExecutionError(
+                    "export_exists", "同名导出文件过多，请稍后重试")
 
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
             for item in exported:

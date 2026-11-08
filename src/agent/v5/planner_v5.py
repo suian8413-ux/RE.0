@@ -11,22 +11,78 @@ from __future__ import annotations
 
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
 from src.agent.planner import PlanStep, TaskPlan
 from src.agent.v5.capability_resolver import CapabilityResolver
 from src.agent.v5.intent import (
+    ARTIFACT_QUERY,
+    COLLECT,
     EXPORT,
+    IMAGING_RESULT,
     JAW_CLASSIFY,
     MODEL_INSPECT,
     QC,
+    QC_REPORT,
     SEGMENTATION,
+    TASK_STATUS,
+    VALIDATE_INPUT,
     WORKFLOW,
 )
 
 
 class PlanningError(Exception):
     pass
+
+
+def _sample_id_from_dir(out_dir: str | None) -> str:
+    return Path(out_dir).name if out_dir else ""
+
+
+def _rel_to_root(path: str | None, root_dir: str | Path) -> str | None:
+    """把输入路径归一为「相对隔离根」的形式；越界或定位不到则返回 None。
+
+    解析顺序（都不做存在性伪造）：
+      1. 已是绝对路径 → 直接尝试相对化；
+      2. 相对路径 → 先按 `root_dir/<path>` 解析（用户口语里的路径通常相对工作区）；
+      3. 再按仓库根解析（CLI/测试常用 CWD 相对路径）。
+
+    `validate_imaging_input` / `collect_imaging_result` 只接受相对路径
+    （`safe_join` 拒绝绝对路径），因此必须在规划期归一，不能把绝对路径
+    直接塞进 args —— 否则会被路径守卫正确拒绝，看起来像"工具坏了"。
+    """
+    if not path:
+        return None
+    root = Path(root_dir).expanduser().resolve()
+    candidate = Path(path).expanduser()
+    repo_root = Path(__file__).resolve().parents[3]
+    attempts: list[Path] = []
+    if candidate.is_absolute():
+        attempts.append(candidate)
+    else:
+        attempts.append(root / candidate)
+        attempts.append(repo_root / candidate)
+    for item in attempts:
+        try:
+            return item.resolve().relative_to(root).as_posix()
+        except (ValueError, OSError):
+            continue
+    return None
+
+
+def _last_segmentation_sample(context) -> str | None:
+    """从上下文已完成的步骤结果里取最近一次分割的 sample_id。
+
+    只认真实执行过的 `run_segmentation` succeeded 记录；不做文本猜测，
+    也不从 artifacts 里凑一个名字（那可能不是产物目录）。
+    """
+    for row in reversed(list(getattr(context, "results", None) or [])):
+        if row.get("tool_id") == "run_segmentation" and row.get("ok"):
+            out_dir = (row.get("summary") or {}).get("output_dir")
+            if out_dir:
+                return Path(str(out_dir)).name
+    return None
 
 
 def _new_plan(goal: str, kind: str, steps: list[PlanStep],
@@ -62,7 +118,103 @@ class V5Planner:
             raise PlanningError("缺少输入文件（.obj/.stl/.ply）")
 
         steps: list[PlanStep] = []
-        if kind in (MODEL_INSPECT, WORKFLOW, QC, EXPORT) and sample:
+
+        # ── M3-C：影像专用意图（各自独立、最小步骤） ──────────────
+        if kind == VALIDATE_INPUT:
+            rel = _rel_to_root(input_path, context.root_dir)
+            if not rel:
+                raise PlanningError(
+                    "文件校验需要位于项目根目录内的输入文件；"
+                    "请通过上传入口先上传，或提供相对路径")
+            steps.append(self._step(
+                "validate", "validate", {"path": rel},
+                "校验输入文件：格式白名单 / 大小上限 / 网格解析 / SHA-256"))
+            return _new_plan(goal, kind, steps)
+
+        if kind == ARTIFACT_QUERY:
+            args = {"sample_id": sample} if sample else {}
+            steps.append(self._step(
+                "artifacts", "artifacts", args,
+                "查询已登记的医学影像产物（按样本/FDI）"))
+            return _new_plan(goal, kind, steps)
+
+        if kind == IMAGING_RESULT:
+            target = sample or _sample_id_from_dir(
+                _last_segmentation_sample(context))
+            if not target:
+                raise PlanningError(
+                    "还没有可查看的分割结果。请先执行牙齿分割并登记产物"
+                    "（collect），或指定 sample_id。")
+            steps.append(self._step(
+                "manifest", "manifest", {"sample_id": target},
+                "读取后端生成的视口 manifest 并校验契约"))
+            steps.append(self._step(
+                "artifacts", "artifacts", {"sample_id": target},
+                "列出该样本已登记的产物", depends_on=["manifest"]))
+            return _new_plan(goal, kind, steps)
+
+        if kind == QC_REPORT:
+            target = sample or _sample_id_from_dir(
+                _last_segmentation_sample(context))
+            if not target:
+                raise PlanningError(
+                    "还没有可查询的 QC 报告。请先执行分割并登记产物，"
+                    "或指定 sample_id。")
+            steps.append(self._step(
+                "qc_report", "qc_report", {"sample_id": target},
+                "查询持久化 QC 报告（input/result/output/task 四类）"))
+            return _new_plan(goal, kind, steps)
+
+        if kind == COLLECT:
+            # 登记已有分割产物：不重新分割，只做「扫描 → 登记 → QC → manifest」。
+            # 有副作用（写产物库与视口 manifest），因此需要确认。
+            target = sample or _sample_id_from_dir(
+                _last_segmentation_sample(context))
+            if not target:
+                raise PlanningError(
+                    "登记产物需要指定 sample_id（已完成分割的病例目录），"
+                    "或先完成一次分割。")
+            collect_args: dict[str, Any] = {"sample_id": target}
+            rel_input = _rel_to_root(input_path, context.root_dir)
+            if rel_input:
+                collect_args["input_path"] = rel_input
+            steps.append(self._step(
+                "collect", "collect", collect_args,
+                "登记分割产物并生成三维结果 manifest（需确认）",
+                needs_confirm=True))
+            return _new_plan(goal, kind, steps)
+
+        if kind == TASK_STATUS:
+            args: dict[str, Any] = {"limit": 10}
+            if sample:
+                args["sample_id"] = sample
+            steps.append(self._step(
+                "tasks", "task_history", args, "查询真实任务历史（不编造）"))
+            return _new_plan(goal, kind, steps)
+
+        if kind == EXPORT:
+            export_kind = getattr(intent, "export_kind", None) or "report"
+            target = sample or _last_segmentation_sample(context)
+            if not target:
+                raise PlanningError(
+                    "导出需要指定 sample_id，或先完成一次分割并登记产物。")
+            if export_kind == "artifacts":
+                steps.append(self._step(
+                    "export_artifacts", "export_artifacts",
+                    {"sample_id": target},
+                    "打包导出该样本的产物 zip（需确认）",
+                    needs_confirm=True))
+            else:
+                steps.append(self._step(
+                    "inspect", "inspect", {"sample_id": target},
+                    "读取病例信息与产物概况"))
+                steps.append(self._step(
+                    "export", "export", {"sample_id": target},
+                    "打包导出病例报告", depends_on=["inspect"]))
+            return _new_plan(goal, kind, steps)
+
+        # ── 原有链路 ────────────────────────────────────────────
+        if kind in (MODEL_INSPECT, WORKFLOW, QC) and sample:
             steps.append(self._step("inspect", "inspect",
                                     {"sample_id": sample},
                                     "读取病例信息与产物概况"))
@@ -79,17 +231,33 @@ class V5Planner:
             if input_path:
                 from src.agent.planner import unique_output_dir
                 out_dir = unique_output_dir(input_path, context.root_dir)
+            target_sample = sample or _sample_id_from_dir(out_dir)
             steps.append(self._step("segment", "segment",
                                     {"input_path": input_path or "",
-                                     "jaw": "auto",
+                                     "jaw": getattr(intent, "jaw", None) or "auto",
+                                     "mode": getattr(intent, "mode", None) or "auto",
                                      "output_dir": out_dir},
                                     "执行牙齿分割（需确认）",
                                     needs_confirm=True))
-            if sample or out_dir:
+            # M3-C：分割成功后必须把真实产物登记 + 生成视口 manifest，
+            # 否则前端拿不到结果。此步有副作用（写产物库与 manifest），
+            # 因此同样需要一次独立确认（不复用 segment 的票据）。
+            if target_sample:
+                collect_args: dict[str, Any] = {"sample_id": target_sample}
+                rel_input = _rel_to_root(input_path, context.root_dir)
+                if rel_input:
+                    collect_args["input_path"] = rel_input
+                steps.append(self._step(
+                    "collect", "collect", collect_args,
+                    "登记分割产物并生成三维结果 manifest（需确认）",
+                    needs_confirm=True, depends_on=["segment"]))
+            if target_sample:
                 steps.append(self._step("qc", "qc",
-                                        {"sample_id": sample or ""},
+                                        {"sample_id": target_sample},
                                         "分割结果质量检查",
-                                        depends_on=["segment"]))
+                                        depends_on=["collect"]
+                                        if any(s.step_id == "collect"
+                                               for s in steps) else ["segment"]))
         if kind in (QC,) and sample:
             steps.append(self._step("qc", "qc", {"sample_id": sample},
                                     "质量检查"))
@@ -99,7 +267,7 @@ class V5Planner:
                 "质量检查依赖分割产物。当前病例还没有分割结果，"
                 "请先要求分割该病例（例如「分割这个病例的牙齿并检查质量」），"
                 "分割完成后再执行质量检查。")
-        if kind in (EXPORT, WORKFLOW) and (sample or steps):
+        if kind == WORKFLOW and (sample or steps):
             steps.append(self._step("export", "export",
                                     {"sample_id": sample or ""},
                                     "打包导出报告",
@@ -130,6 +298,33 @@ class V5Planner:
         """
         version = (previous.plan_version or 1) + 1
         goal = new_goal or previous.goal
+
+        # M3-C：目标里显式改变了执行参数（如「改成 no_cut 模式」）时，
+        # 只改 goal 文本是不够的——旧步骤的 args 还停在旧参数上，执行出来
+        # 仍是旧行为。此处按新目标重建计划，再把「参数完全相同且已成功」
+        # 的步骤状态并回去，既不重复已完成动作，也不悄悄沿用旧参数。
+        if new_goal and context is not None:
+            from src.agent.v5.intent import classify
+            fresh = classify(new_goal, context.root_dir,
+                             context_files=context.files)
+            if fresh.kind in (previous.kind, VALIDATE_INPUT) and not fresh.missing:
+                try:
+                    rebuilt = self.build_plan(fresh, context)
+                except PlanningError:
+                    rebuilt = None
+                if rebuilt is not None and rebuilt.steps:
+                    for step in rebuilt.steps:
+                        match = next(
+                            (p for p in previous.steps
+                             if p.action == step.action
+                             and p.status == "succeeded"
+                             and dict(p.args) == dict(step.args)), None)
+                        if match is not None:
+                            step.status = "succeeded"
+                            step.result = match.result
+                    return _new_plan(new_goal, previous.kind, rebuilt.steps,
+                                     version=version)
+
         kept: list[PlanStep] = []
         for step in previous.steps:
             if step.step_id in (drop_steps or []):

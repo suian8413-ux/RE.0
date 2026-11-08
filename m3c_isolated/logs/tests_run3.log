@@ -1,0 +1,124 @@
+=== M3-C Agent 调用链验收 D:\RE.0_imaging_migration\m3c_isolated ===
+db=D:\RE.0_imaging_migration\m3c_isolated\db\m3c_test.sqlite3  python=3.11.3
+
+--- S1 上传文件后识别下一步 ---
+PASS  S1-1 模糊请求转为澄清（不擅自执行）  ['clarification']
+PASS  S1-2 澄清时给出可执行的下一步  [您想完成什么目标？可以要求：查看病例信息、判断上/下颌、牙齿分割、质量检查、导出报告。]
+PASS  S1-3 文件可用性 → 真实校验任务  ['task_result']
+PASS  S1-4 选中输入校验工具  ['validate_imaging_input']
+PASS  S1-5 复用上下文文件（用户未重复给路径）  ['inputs/synthetic_arch.stl']
+PASS  S1-6 返回真实顶点/面片数  [v=6144 f=2048]
+PASS  S1-7 回复中说明真实结果  [任务完成（计划 plan_20261108_123154_d2b9c2 v1）：1/1 步成功。　输入校验通过（.stl，6144 顶点 / 2048 面）。]
+
+--- S2 识别上下颌 ---
+PASS  S2-1 颌位判断任务完成  ['task_result']
+PASS  S2-2 选中颌位判断工具  ['detect_jaw']
+PASS  S2-3 步骤真实成功  ['succeeded']
+PASS  S2-4 带回真实颌位结论  [lower]
+PASS  S2-5 摘要中给出中文结论  [任务完成（计划 plan_20261108_123156_a7b8eb v1）：1/1 步成功。　颌位判断：下颌（置信度 0.99）。]
+PASS  S2-6 「属于...还是...」同样识别为颌位判断  ['task_result']
+
+--- S3 自动分割（高风险暂停） ---
+PASS  S3-1 分割属高风险，暂停等确认  ['waiting_confirmation']
+PASS  S3-2 选中真实分割工具  ['run_segmentation']
+PASS  S3-3 分割步骤未执行  ['needs_confirmation']
+PASS  S3-4 暂停位置为 segment  ['segment']
+PASS  S3-5 票据绑定 segment  ['segment']
+PASS  S3-6 票据绑定真实工具名  ['run_segmentation']
+PASS  S3-7 服务端签发一次性票据  [token_len=43]
+PASS  S3-8 分割计划携带产物登记步骤  ['collect_imaging_result']
+PASS  S3-9 登记同样需要确认  ['needs_confirmation']
+PASS  S3-10 QC 依赖产物登记  [['collect']]
+PASS  S3-11 未确认就没有产物落盘  [D:\RE.0_imaging_migration\m3c_isolated\output\synthetic_arch_v431_20261108_123200]
+
+--- S4 指定颌位与分割模式 ---
+PASS  S4-1 指定参数后仍需确认  ['waiting_confirmation']
+PASS  S4-2 解析下颌  ['lower']
+PASS  S4-3 解析 cut 模式  ['cut']
+PASS  S4-4 解析 no_cut 模式  ['no_cut']
+PASS  S4-5 未指定颌位时用安全默认 auto（不猜测）  ['auto']
+
+--- S5 缺少必要参数 ---
+PASS  S5-1 无输入文件时不虚构执行  ['clarification']
+PASS  S5-2 明确指出缺少输入文件  [信息不足：输入文件路径（.obj/.stl/.ply）。请补充后重试。]
+PASS  S5-3 无样本时不虚构执行  ['clarification']
+PASS  S5-4 明确指出缺少样本  [信息不足：sample_id 或输入文件。请补充后重试。]
+PASS  S5-5 目标不存在时不执行  ['clarification']
+PASS  S5-6 指出是哪个病例找不到  [信息不足：未找到病例 nope_999（output/ 下没有该目录）。请补充后重试。]
+PASS  S5-7 参数不足时不留半成品计划  [None]
+
+--- S6 确认高风险操作 ---
+PASS  S6-1 产物导出需确认  ['waiting_confirmation']
+PASS  S6-2 拿到服务端票据  [RzPiocSSKv...]
+PASS  S6-3 导出声明为 SAFE_ACTION  ['safe_action']
+PASS  S6-4 导出声明为非幂等  ['non_idempotent']
+PASS  S6-5 持票确认后真实执行  ['task_result']
+PASS  S6-6 导出步骤真实成功  ['succeeded']
+PASS  S6-7 zip 真实落盘  [D:\RE.0_imaging_migration\m3c_isolated\output\_exports\artifacts_20261108_123200.zip]
+PASS  S6-8 zip 非空  [12017 B]
+PASS  S6-9 zip 条目数与声明一致  [5]
+PASS  S6-10 zip 内含真实产物文件  [['manifest.json', 'glb/tooth_31.glb', 'stl/tooth_31.stl', 'glb/tooth_32.glb']]
+PASS  S6-11 回复说明导出位置  [任务完成（计划 plan_20261108_123200_4dd87e v1）：1/1 步成功。　导出 5 个产物到 output/_exports/artif]
+
+--- S7 普通肯定词无正式授权 ---
+PASS  S7-1 进入等待确认  ['waiting_confirmation']
+PASS  S7-2 普通肯定词不构成授权、不触发执行  [clarification]
+PASS  S7-3 裸 step_id 被拒绝  ['authorization_denied']
+PASS  S7-4 伪造票据被拒绝  ['authorization_denied']
+PASS  S7-5 错误票据未破坏计划（仍待确认，不形成拒绝服务）  ['needs_confirmation']
+PASS  S7-6 真票仍可正常执行（计划未被污染）  ['task_result']
+PASS  S7-7 真票执行成功  ['succeeded']
+PASS  S7-8 计划未因攻击请求丢失  [plan_20261108_123200_e28480]
+
+--- S8 修改已确认参数 ---
+PASS  S8-1 首次计划待确认  ['waiting_confirmation']
+PASS  S8-2 首次参数 mode=cut  ['cut']
+PASS  S8-3 重规划后重新进入待确认  ['waiting_confirmation']
+PASS  S8-4 参数被真实修改为 no_cut（不只是改文案）  ['no_cut']
+PASS  S8-5 计划版本递增  [1 -> 2]
+PASS  S8-6 重规划后重新签发票据  [9QgEYWPO7P]
+PASS  S8-7 旧票据在新计划上被拒绝  ['authorization_denied']
+PASS  S8-8 重新提出的参数保持一致  ['no_cut']
+
+--- S9 取消任务与重复确认 ---
+PASS  S9-1 取消后任务状态为 cancelled  ['cancelled']
+PASS  S9-2 分割步骤被跳过  ['skipped']
+PASS  S9-3 取消后没有产物落盘  [D:\RE.0_imaging_migration\m3c_isolated\output\synthetic_arch_v431_20261108_123200]
+PASS  S9-4 取消如实反馈  [任务状态：cancelled]
+PASS  S9-5 已消费票据不能用于另一计划（重放防护）  ['authorization_denied']
+
+--- S10 执行失败与恢复 ---
+PASS  S10-1 产物登记需确认  ['waiting_confirmation']
+PASS  S10-2 选中产物登记工具  ['collect_imaging_result']
+PASS  S10-3 失败也走任务结果通道（不是假成功）  ['task_result']
+PASS  S10-4 任务状态如实为 failed  ['failed']
+PASS  S10-5 失败原因具体（指出缺 GLB）  [任务未完成：input_qc 未执行：未提供 input_path；viewport manifest: manifest 声明 fdi_ids=[31, 32]，实际可用产物=[32]；以真实文件为准，不补齐缺失牙位]
+PASS  S10-6 记住用户点名的关注样本（便于重试）  ['m3c_broken']
+PASS  S10-7 失败样本未被登记为已有产物  [[]]
+PASS  S10-8 失败后仍可发起下一次可执行任务  [waiting_confirmation]
+PASS  S10-9 QC 结果如实反馈（不把 FAIL 说成 PASS）  [任务未完成：QC 未通过（FAIL）：output/agent/renders/：缺失]
+PASS  S10-10 QC 未通过时给出具体失败项  [任务未完成：QC 未通过（FAIL）：output/agent/renders/：缺失]
+
+--- C 连续对话与上下文切换 ---
+PASS  C-1 文件校验  ['task_result']
+PASS  C-2 颌位判断  ['task_result']
+PASS  C-3 进入分割（等确认）  ['waiting_confirmation']
+PASS  C-4 查看视口结果  ['task_result']
+PASS  C-5 查询 QC 报告  ['task_result']
+PASS  C-6 查询任务历史  ['task_result']
+PASS  C-7 导出产物  ['waiting_confirmation']
+PASS  C-8 会话标识保持  ['conv_cont']
+PASS  C-9 计划历史保留（未被覆盖）  [6 个历史版本]
+PASS  C-10 会话之间严格隔离  [新会话无计划、无样本]
+PASS  C-11 未重复给样本时沿用上下文  ['task_result']
+
+--- B 基础对话能力 ---
+PASS  B-1 寒暄正常  ['chitchat']
+PASS  B-2 身份问答正常  ['identity']
+PASS  B-3 身份回答包含项目标识  [我是RE.0 专业助手，3D 牙齿分割项目专业 AI 助手。服务于 RE.0 三]
+PASS  B-4 能力查询正常  ['capability']
+PASS  B-5 能力清单覆盖 21 个工具  [21 项]
+PASS  B-6 能力清单包含医学影像工具  [含 collect_imaging_result]
+PASS  B-7 知识查询正常  ['knowledge']
+
+=== 合计 PASS=96 FAIL=0 ===

@@ -1,6 +1,6 @@
 {
-  "startedAt": "2026-11-08T04:12:37.196Z",
-  "finishedAt": "2026-11-08T04:12:42.680Z",
+  "startedAt": "2026-11-08T04:41:22.736Z",
+  "finishedAt": "2026-11-08T04:41:27.808Z",
   "url": "http://127.0.0.1:8100/v5/pages/viewer.html?manifest=/m2-assets/viewport_manifest.json",
   "pass": 16,
   "fail": 0,
@@ -53,7 +53,7 @@
     {
       "name": "V4 真实鼠标拖拽可旋转",
       "ok": true,
-      "detail": "delta=20.8085"
+      "detail": "delta=21.0511"
     },
     {
       "name": "V5 单牙显隐真实影响渲染",

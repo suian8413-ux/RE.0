@@ -204,6 +204,38 @@ class GrantAuthority:
                       f"plan={plan_id} step={step_id} tool={tool_id}")
             return g
 
+    def inspect(self, token: str) -> dict[str, Any] | None:
+        """只读查询票据的绑定信息（不消费、不改状态、不写审计）。
+
+        为什么需要：一个计划里可能有多个待确认步骤（分割链是
+        segment → collect 两次确认）。Agent 层若假设「全局只有一个
+        待确认步骤」，多确认计划就永远无法推进。改为以票据自身绑定的
+        step_id 为准，只看它是否确实处于待确认状态。
+
+        只返回 public_view：principal 与参数摘要不出本进程。
+        """
+        if not token or not isinstance(token, str):
+            return None
+        now = self._clock()
+        with self._lock:
+            entry = self._entries.get(token)
+            if entry is None or entry.consumed or entry.revoked:
+                return None
+            if entry.grant.expires_at <= now:
+                return None
+            return entry.grant.public_view()
+
+    def reject(self, token: str, reason: str) -> None:
+        """记录一次被拒绝的授权尝试（不消费、不改状态）。
+
+        为什么需要：Agent 层在票据**无法绑定到任何待确认步骤**时会提前
+        返回空授权，此时不会走到 `consume()`，伪造/失效票据的尝试就不会
+        进审计日志。安全审计必须能看见攻击尝试，因此在这里补一条记录。
+        票据只记前 6 位，不落完整 token。
+        """
+        with self._lock:
+            self._log("reject", token or "", f"unbindable:{reason}")
+
     def revoke_plan(self, plan_id: str) -> int:
         """重规划 / 拒绝 / 任务取消时，使该计划的所有票据立即失效。"""
         n = 0
