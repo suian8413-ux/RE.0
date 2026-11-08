@@ -266,6 +266,46 @@ def test_i10_workbench_adapter_snapshot() -> None:
         runtime.shutdown()
 
 
+# ── I-11 重启恢复：attach 自动 resync（Phase 6 链路 10）─────────
+def test_i11_resync_on_attach() -> None:
+    store, _ = new_store()
+    # 预置真实任务事实源：1 等待确认 + 1 运行中 + 1 已完成（终态不重演）
+    make_task(store, "task_W")
+    store.add_event("task_W", "task_started", status="RUNNING")
+    store.update("task_W", status="WAITING_FOR_CONFIRMATION")
+    make_task(store, "task_R")
+    store.add_event("task_R", "task_started", status="RUNNING")
+    make_task(store, "task_D")
+    store.update("task_D", status="COMPLETED")
+
+    # 模拟进程重启：全新 runtime 挂接既有事实源
+    runtime = CharacterRuntime()
+    runtime.attach(store)          # 默认 resync=True
+    try:
+        snap = runtime.snapshot()
+        eq("I-11a 重启后聚合态=等待确认（等待任务主导）",
+           snap["state"], "WAITING_CONFIRMATION")
+        eq("I-11b 等待集合含 task_W", "task_W" in
+           [str(t) for t in _waiting_ids(runtime)], True)
+        # 幂等：重复 resync 不重复推进（稳定 event_id 去重）
+        before = runtime.manager.counters["consumed"]
+        runtime.resync(store)
+        eq("I-11c 重复 resync 幂等（dedup 生效）",
+           runtime.manager.counters["consumed"], before)
+        # 收敛：等待任务确认后回到运行任务执行态
+        store.add_event("task_W", "task_confirmed", status="RUNNING")
+        eq("I-11d 权威事件可正常收敛", runtime.manager.current().state,
+           CharacterState.EXECUTING)
+    finally:
+        runtime.shutdown()
+
+
+def _waiting_ids(runtime) -> set:
+    """读取 manager 私有等待集合（测试观测用）。"""
+    with runtime.manager._lock:
+        return set(runtime.manager._waiting)
+
+
 def main() -> int:
     for name, fn in sorted(globals().items()):
         if name.startswith("test_i"):

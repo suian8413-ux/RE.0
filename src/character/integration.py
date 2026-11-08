@@ -45,11 +45,14 @@ class CharacterRuntime:
         self._counters = {"consumed": 0, "dropped": 0, "errors": 0}
 
     # ── 生命周期 ────────────────────────────────────────────────
-    def attach(self, task_store: Any) -> None:
+    def attach(self, task_store: Any, *, resync: bool = True) -> None:
         """挂接到 TaskStore（幂等：重复 attach 同一 store 不重复注册）。
 
         换 store 重挂（审查修复 F7）：先从旧 store 摘除本运行时监听器再挂新
         store，避免旧 store 泄漏监听器继续喂数据、而 detach 只摘新 store。
+        resync=True（默认）时按真实任务表重演活跃任务状态（RE0-CHARACTER-
+        MIGRATION 后续 Phase 6 链路"重启恢复后状态一致"）：RE.0 进程重启/
+        运行时重建后，角色状态从 SQLite 任务事实源恢复，而不是停留在空态。
         """
         if task_store is None:
             return
@@ -60,6 +63,73 @@ class CharacterRuntime:
         if previous is not None and previous is not task_store:
             previous.remove_event_listener(self._on_event)
         task_store.add_event_listener(self._on_event)
+        if resync:
+            self.resync(task_store)
+
+    def resync(self, task_store: Any = None) -> int:
+        """从任务事实源重演活跃任务状态（进程重启恢复）。
+
+        只重演**活跃**状态（CREATED/PLANNED/RUNNING/WAITING_FOR_CONFIRMATION）；
+        终态任务不产生角色事件（空闲基线由无事件自然达成）。合成事件使用稳定
+        event_id（`resync_<task_id>_<状态序>`）——重复 resync 经 dedup 幂等。
+        返回重演的事件条数。**永不抛异常**（失败静默降级，计数 errors）。
+        """
+        store = task_store if task_store is not None else self._store
+        if store is None:
+            return 0
+        replayed = 0
+        try:
+            tasks = store.list(limit=500)
+        except Exception:
+            with self._lock:
+                self._counters["errors"] += 1
+            return 0
+        # 由轻到重排序重演顺序，保证 WAITING_FOR_CONFIRMATION 最后落定（聚合口径）
+        order = {"CREATED": 0, "PLANNED": 1, "RUNNING": 2,
+                 "WAITING_FOR_CONFIRMATION": 3}
+        active = [t for t in tasks if str(t.get("status") or "") in order]
+        active.sort(key=lambda t: (order.get(str(t.get("status")), 9),
+                                   str(t.get("task_id") or "")))
+        for task in active:
+            task_id = str(task.get("task_id") or "")
+            status = str(task.get("status") or "")
+            if not task_id:
+                continue
+            for event_type, payload in self._resync_events(status):
+                try:
+                    event = normalize({
+                        "event_id": f"resync_{task_id}_{event_type}_{payload.get('status', '')}",
+                        "task_id": task_id,
+                        "ts": str(task.get("updated_at") or ""),
+                        "event_type": event_type,
+                        "step_id": "",
+                        "status": payload.get("status", ""),
+                        "detail": "resync",
+                    })
+                    if event is None:
+                        continue
+                    self._manager.consume(event)
+                    replayed += 1
+                except Exception:
+                    with self._lock:
+                        self._counters["errors"] += 1
+        if replayed:
+            self._broadcast(self._manager.current())
+        return replayed
+
+    @staticmethod
+    def _resync_events(status: str) -> list[tuple[str, dict]]:
+        """任务状态 → 合成事件序列（只造 15 词内的真实语义事件）。"""
+        if status in ("CREATED", "PLANNED"):
+            return [("task_created", {"status": status})]
+        if status == "RUNNING":
+            return [("task_created", {"status": "RUNNING"}),
+                    ("task_started", {"status": "RUNNING"})]
+        if status == "WAITING_FOR_CONFIRMATION":
+            return [("task_created", {"status": "RUNNING"}),
+                    ("task_started", {"status": "RUNNING"}),
+                    ("step_needs_confirmation", {})]
+        return []
 
     def detach(self) -> None:
         """解除挂接（幂等）。"""
