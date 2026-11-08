@@ -154,9 +154,16 @@ def test_toolbox_read_tools_and_export():
         assert not result.ok
         assert result.error.code == "confirmation_required"
 
-        # export_report 不需要确认
+        # export_report 自 M5-C 起需要确认（渲染/打包有副作用，
+        # 与 run_segmentation 同门槛；无票据裸调用必须被拦下）
         result = registry.call(
             "export_report", {"sample_id": "01343APK_upper"})
+        assert not result.ok
+        assert result.error.code == "confirmation_required"
+
+        # 确认后可执行（打包内容校验保留）
+        result = registry.call(
+            "export_report", {"sample_id": "01343APK_upper"}, confirm=True)
         assert result.ok, result.error
         zip_path = Path(result.data["zip_path"])
         assert zip_path.is_file()

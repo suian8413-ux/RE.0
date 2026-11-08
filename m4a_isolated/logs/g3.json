@@ -1,59 +1,63 @@
 {
   "pass": 41,
   "fail": 0,
-  "elapsed": 79.0,
+  "elapsed": 87.9,
   "evidence": {
     "input": {
-      "path": "data\\raw\\train\\upper\\00OMSZGW_upper.obj",
-      "size_mb": 20.35
+      "path": "data\\raw\\train\\lower\\00OMSZGW_lower.obj",
+      "size_mb": 19.69
     },
     "handle_type": "waiting_confirmation",
     "segment_args": {
-      "input_path": "D:\\RE.0_imaging_migration\\data\\raw\\train\\upper\\00OMSZGW_upper.obj",
+      "input_path": "D:\\RE.0_imaging_migration\\data\\raw\\train\\lower\\00OMSZGW_lower.obj",
       "jaw": "auto",
       "mode": "auto",
-      "output_dir": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_160121"
+      "output_dir": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_162947"
     },
-    "segment_seconds": 71.2,
+    "segment_seconds": 79.5,
     "segment_status": "succeeded",
     "segment_error": "",
-    "jaw": "upper",
-    "jaw_confidence": 0.981171,
-    "output_dir": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_160121",
-    "stl_count": 12,
-    "glb_count": 12,
+    "jaw": "lower",
+    "jaw_confidence": 0.929349,
+    "output_dir": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_162947",
+    "stl_count": 14,
+    "glb_count": 14,
     "tooth_sizes": {
-      "tooth_11.stl": 543784,
-      "tooth_12.stl": 341384,
-      "tooth_13.stl": 492184,
-      "tooth_14.stl": 513034,
-      "tooth_15.stl": 497484,
-      "tooth_16.stl": 722934,
-      "tooth_17.stl": 690084,
-      "tooth_21.stl": 525084,
-      "tooth_22.stl": 411234,
-      "tooth_23.stl": 450484,
-      "tooth_24.stl": 457634,
-      "tooth_25.stl": 548334
+      "tooth_31.stl": 299284,
+      "tooth_32.stl": 410784,
+      "tooth_33.stl": 452684,
+      "tooth_34.stl": 448784,
+      "tooth_35.stl": 571084,
+      "tooth_36.stl": 728834,
+      "tooth_37.stl": 880684,
+      "tooth_41.stl": 302184,
+      "tooth_42.stl": 469184,
+      "tooth_43.stl": 407534,
+      "tooth_44.stl": 444634,
+      "tooth_45.stl": 410934,
+      "tooth_46.stl": 802934,
+      "tooth_47.stl": 922684
     },
     "fdi_ids": [
-      11,
-      12,
-      13,
-      14,
-      15,
-      16,
-      17,
-      21,
-      22,
-      23,
-      24,
-      25
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
     ],
     "collect_space": {
-      "sample_id": "00OMSZGW_v431_20261108_160121",
-      "artifact_count": 25,
-      "object_count": 12,
+      "sample_id": "00OMSZGW_v431_20261108_162947",
+      "artifact_count": 29,
+      "object_count": 14,
       "qc": {
         "overall": "WARNING",
         "types": {
@@ -65,11 +69,11 @@
       },
       "viewport_manifest": {
         "schema": "re0.viewport.manifest/v1",
-        "object_count": 12,
+        "object_count": 14,
         "validation_issues": [],
-        "manifest_rel_path": "output/00OMSZGW_v431_20261108_160121/agent/viewport_manifest.json"
+        "manifest_rel_path": "output/00OMSZGW_v431_20261108_162947/agent/viewport_manifest.json"
       },
-      "jaw": "upper",
+      "jaw": "lower",
       "mode": "cut",
       "warnings": []
     },
@@ -84,88 +88,98 @@
     },
     "viewport_manifest": {
       "schema": "re0.viewport.manifest/v1",
-      "object_count": 12,
+      "object_count": 14,
       "validation_issues": [],
-      "manifest_rel_path": "output/00OMSZGW_v431_20261108_160121/agent/viewport_manifest.json"
+      "manifest_rel_path": "output/00OMSZGW_v431_20261108_162947/agent/viewport_manifest.json"
     },
-    "sample_id": "00OMSZGW_v431_20261108_160121",
+    "sample_id": "00OMSZGW_v431_20261108_162947",
     "manifest_objects": [
       {
-        "id": "tooth-11",
-        "url": "/api/v5/artifacts/863421c608d3d7cb/file",
-        "fdi": 11
+        "id": "tooth-31",
+        "url": "/api/v5/artifacts/df7195cfbf1f1064/file",
+        "fdi": 31
       },
       {
-        "id": "tooth-12",
-        "url": "/api/v5/artifacts/5655c88ad16f453b/file",
-        "fdi": 12
+        "id": "tooth-32",
+        "url": "/api/v5/artifacts/c382065877955aab/file",
+        "fdi": 32
       },
       {
-        "id": "tooth-13",
-        "url": "/api/v5/artifacts/f03083bb91eabad5/file",
-        "fdi": 13
+        "id": "tooth-33",
+        "url": "/api/v5/artifacts/449c87d7b4cc5125/file",
+        "fdi": 33
       },
       {
-        "id": "tooth-14",
-        "url": "/api/v5/artifacts/0c95c35e85af9ba2/file",
-        "fdi": 14
+        "id": "tooth-34",
+        "url": "/api/v5/artifacts/bce5e83d9c61d411/file",
+        "fdi": 34
       },
       {
-        "id": "tooth-15",
-        "url": "/api/v5/artifacts/b6a2b10847fb9810/file",
-        "fdi": 15
+        "id": "tooth-35",
+        "url": "/api/v5/artifacts/27286b8eacdadf60/file",
+        "fdi": 35
       },
       {
-        "id": "tooth-16",
-        "url": "/api/v5/artifacts/3210aae11da41c1e/file",
-        "fdi": 16
+        "id": "tooth-36",
+        "url": "/api/v5/artifacts/5d7877b08ff07a11/file",
+        "fdi": 36
       },
       {
-        "id": "tooth-17",
-        "url": "/api/v5/artifacts/e7e159b0967cba72/file",
-        "fdi": 17
+        "id": "tooth-37",
+        "url": "/api/v5/artifacts/b29736687467e8bb/file",
+        "fdi": 37
       },
       {
-        "id": "tooth-21",
-        "url": "/api/v5/artifacts/9660bcc36e4987e0/file",
-        "fdi": 21
+        "id": "tooth-41",
+        "url": "/api/v5/artifacts/23a6d4275ea3f906/file",
+        "fdi": 41
       },
       {
-        "id": "tooth-22",
-        "url": "/api/v5/artifacts/a65709e5471aea06/file",
-        "fdi": 22
+        "id": "tooth-42",
+        "url": "/api/v5/artifacts/c845f25eff48f66c/file",
+        "fdi": 42
       },
       {
-        "id": "tooth-23",
-        "url": "/api/v5/artifacts/7ee120df2ef4c689/file",
-        "fdi": 23
+        "id": "tooth-43",
+        "url": "/api/v5/artifacts/71e6992d1c200c28/file",
+        "fdi": 43
       },
       {
-        "id": "tooth-24",
-        "url": "/api/v5/artifacts/3ec08500b52b2bea/file",
-        "fdi": 24
+        "id": "tooth-44",
+        "url": "/api/v5/artifacts/cc17be3d3c9e147c/file",
+        "fdi": 44
       },
       {
-        "id": "tooth-25",
-        "url": "/api/v5/artifacts/f079dec3318fc728/file",
-        "fdi": 25
+        "id": "tooth-45",
+        "url": "/api/v5/artifacts/a61eba1c1af17998/file",
+        "fdi": 45
+      },
+      {
+        "id": "tooth-46",
+        "url": "/api/v5/artifacts/d95e3dd5c15cb214/file",
+        "fdi": 46
+      },
+      {
+        "id": "tooth-47",
+        "url": "/api/v5/artifacts/53419951fc158929/file",
+        "fdi": 47
       }
     ],
-    "api_total": 25,
+    "api_total": 29,
     "task": {
-      "task_id": "task_20261108_160121_9d521d95",
+      "task_id": "task_20261108_162947_9362ee3c",
       "status": "COMPLETED",
       "goal": "分割这个病例的牙齿",
-      "sample_id": "00OMSZGW_v431_20261108_160121"
+      "sample_id": "00OMSZGW_v431_20261108_162947"
     },
-    "task_artifact_edges": 25,
-    "sample_dir": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_160121"
+    "task_artifact_edges": 29,
+    "sample_dir": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_162947"
   },
   "results": [
     {
       "name": "G3-0 真实输入存在",
       "ok": true,
-      "detail": "00OMSZGW_upper.obj 20.4MB"
+      "detail": "00OMSZGW_lower.obj 19.7MB"
     },
     {
       "name": "G3-1 分割属高风险，暂停等确认（不绕过授权）",
@@ -185,7 +199,7 @@
     {
       "name": "G3-4 计划里带真实输入路径",
       "ok": true,
-      "detail": "D:\\RE.0_imaging_migration\\data\\raw\\train\\upper\\00OMSZGW_upper.obj"
+      "detail": "D:\\RE.0_imaging_migration\\data\\raw\\train\\lower\\00OMSZGW_lower.obj"
     },
     {
       "name": "G3-5 判颌默认为 auto（交由真实分类器）",
@@ -195,7 +209,7 @@
     {
       "name": "G3-6 未确认时没有任何产物落盘",
       "ok": true,
-      "detail": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_160121"
+      "detail": "D:\\RE.0_imaging_migration\\output\\00OMSZGW_v431_20261108_162947"
     },
     {
       "name": "G3-7 计划携带产物登记步骤",
@@ -215,7 +229,7 @@
     {
       "name": "G3-10 任务已真实落库",
       "ok": true,
-      "detail": "task_20261108_160121_9d521d95"
+      "detail": "task_20261108_162947_9362ee3c"
     },
     {
       "name": "G3-11 分割步骤真实成功",
@@ -225,37 +239,37 @@
     {
       "name": "G3-12 自动判颌给出真实结论",
       "ok": true,
-      "detail": "upper"
+      "detail": "lower"
     },
     {
       "name": "G3-13 判颌带置信度（低置信度不得伪装成确定）",
       "ok": true,
-      "detail": "0.981171"
+      "detail": "0.929349"
     },
     {
       "name": "G3-14 真实产出 tooth_*.stl",
       "ok": true,
-      "detail": "12 个：['tooth_11.stl', 'tooth_12.stl', 'tooth_13.stl', 'tooth_14.stl', 'tooth_15.stl', 'tooth_16.stl']"
+      "detail": "14 个：['tooth_31.stl', 'tooth_32.stl', 'tooth_33.stl', 'tooth_34.stl', 'tooth_35.stl', 'tooth_36.stl']"
     },
     {
       "name": "G3-15 真实产出 tooth_*.glb",
       "ok": true,
-      "detail": "12 个"
+      "detail": "14 个"
     },
     {
       "name": "G3-16 产物非空（每颗牙都有真实几何）",
       "ok": true,
-      "detail": "最小 tooth_12.stl=341384B"
+      "detail": "最小 tooth_31.stl=299284B"
     },
     {
       "name": "G3-17 牙位编号全部合法且与颌位一致",
       "ok": true,
-      "detail": "fdi=[11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25] 非法=[]"
+      "detail": "fdi=[31, 32, 33, 34, 35, 36, 37, 41, 42, 43, 44, 45, 46, 47] 非法=[]"
     },
     {
       "name": "G3-18 产物可被网格库真实解析",
       "ok": true,
-      "detail": "v=32622 f=10874"
+      "detail": "v=17952 f=5984"
     },
     {
       "name": "G3-19 推进到下一个确认点时给出新票据",
@@ -270,7 +284,7 @@
     {
       "name": "G3-21 登记件数 = 2×牙数+1（STL+GLB+manifest）",
       "ok": true,
-      "detail": "实际=25 期望=25"
+      "detail": "实际=29 期望=29"
     },
     {
       "name": "G3-22 QC overall 是四态之一",
@@ -295,12 +309,12 @@
     {
       "name": "G3-26 manifest 对象数 = 牙数",
       "ok": true,
-      "detail": "实际=12 期望=12"
+      "detail": "实际=14 期望=14"
     },
     {
       "name": "G3-27 拿到真实 sample_id",
       "ok": true,
-      "detail": "00OMSZGW_v431_20261108_160121"
+      "detail": "00OMSZGW_v431_20261108_162947"
     },
     {
       "name": "G3-28 manifest 端点可用",
@@ -310,12 +324,12 @@
     {
       "name": "G3-29 端点返回的对象数与牙数一致",
       "ok": true,
-      "detail": "实际=12 期望=12"
+      "detail": "实际=14 期望=14"
     },
     {
       "name": "G3-30 每个对象都有后端给定的 URL",
       "ok": true,
-      "detail": "['/api/v5/artifacts/863421c608d3d7cb/file', '/api/v5/artifacts/5655c88ad16f453b/file']"
+      "detail": "['/api/v5/artifacts/df7195cfbf1f1064/file', '/api/v5/artifacts/c382065877955aab/file']"
     },
     {
       "name": "G3-31 医学语义如实标记 NOT_VERIFIED",
@@ -325,7 +339,7 @@
     {
       "name": "G3-32 产物端点总数一致",
       "ok": true,
-      "detail": "实际=25 期望=25"
+      "detail": "实际=29 期望=29"
     },
     {
       "name": "G3-33 索引状态为 synced",
@@ -340,27 +354,27 @@
     {
       "name": "G3-35 全部产物文件存在且 SHA 一致",
       "ok": true,
-      "detail": "实际=25 期望=25"
+      "detail": "实际=29 期望=29"
     },
     {
       "name": "G3-36 任务可按 task_id 查回",
       "ok": true,
-      "detail": "task_20261108_160121_9d521d95"
+      "detail": "task_20261108_162947_9362ee3c"
     },
     {
       "name": "G3-37 任务记录了真实 sample_id",
       "ok": true,
-      "detail": "实际='00OMSZGW_v431_20261108_160121' 期望='00OMSZGW_v431_20261108_160121'"
+      "detail": "实际='00OMSZGW_v431_20261108_162947' 期望='00OMSZGW_v431_20261108_162947'"
     },
     {
       "name": "G3-38 任务→产物关联边数正确",
       "ok": true,
-      "detail": "实际=25 期望=25"
+      "detail": "实际=29 期望=29"
     },
     {
       "name": "G3-39 按任务查产物端点一致",
       "ok": true,
-      "detail": "实际=25 期望=25"
+      "detail": "实际=29 期望=29"
     },
     {
       "name": "G3-40 无「有边无行」的断裂记录",

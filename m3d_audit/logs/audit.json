@@ -1,16 +1,16 @@
 {
-  "pass": 50,
+  "pass": 52,
   "fail": 0,
   "results": [
     {
       "name": "R1-1 同一会话主体派生稳定",
       "ok": true,
-      "detail": "'acc96d2d9332ca5c8d5b94a1'"
+      "detail": "'902808fb815f1916f84c0bf4'"
     },
     {
       "name": "R1-2 不同会话主体不同",
       "ok": true,
-      "detail": "acc96d2d vs ad8e2af9"
+      "detail": "902808fb vs 5f1c1ac5"
     },
     {
       "name": "R1-3 主体为 24 位摘要（不泄露 session 原文）",
@@ -38,9 +38,9 @@
       "detail": "6 个"
     },
     {
-      "name": "R2-2 write 但无需确认的工具清单（缺口如实列出）",
+      "name": "R2-2 write 但无需确认的工具清单（M5-C 后应为空；非空即新缺口）",
       "ok": true,
-      "detail": "['export_report', 'prepare_report']"
+      "detail": "[]"
     },
     {
       "name": "R2-3 医学影像域 write 工具 100% 需确认",
@@ -58,9 +58,19 @@
       "detail": "tags=['render', 'write'] confirm=True"
     },
     {
-      "name": "R2-5 缺口可被无票据调用（证实为真实缺口）",
+      "name": "R2-4 prepare_report 声明 write 且需确认",
       "ok": true,
-      "detail": "ok=True code=None"
+      "detail": "tags=['report', 'render', 'write'] confirm=True"
+    },
+    {
+      "name": "R2-4 export_report 声明 write 且需确认",
+      "ok": true,
+      "detail": "tags=['report', 'write'] confirm=True"
+    },
+    {
+      "name": "R2-5 无票据调用被拦下（缺口已闭合，须 CONFIRMATION_REQUIRED）",
+      "ok": true,
+      "detail": "ok=False code=CONFIRMATION_REQUIRED"
     },
     {
       "name": "R3-1 正常签发并消费",
@@ -150,7 +160,7 @@
     {
       "name": "R4-6 重复请求确认会签发新票",
       "ok": true,
-      "detail": "i69e7cc9 vs i69e7cc9"
+      "detail": "ia7b0048 vs ia7b0048"
     },
     {
       "name": "R4-7 旧票（被新签发取代）不可执行",

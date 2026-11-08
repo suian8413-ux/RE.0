@@ -125,8 +125,12 @@ def r2_write_coverage() -> str:
         if not spec.requires_confirmation:
             gaps.append(spec.name)
     check("R2-1 存在 write 标签工具", checked > 0, f"{checked} 个")
-    eq(sorted(gaps), ["export_report", "prepare_report"],
-       "R2-2 write 但无需确认的工具清单（缺口如实列出）")
+    # M5-C（2026-11-08）已关闭本缺口：prepare_report（渲染子进程）与
+    # export_report（时间戳 zip，非幂等）改为 requires_confirmation=True。
+    # 本断言从「缺口如实列出」改为「缺口保持关闭」——若未来出现新的
+    # write-无确认工具，这里会再次非空并如实暴露。
+    eq(sorted(gaps), [],
+       "R2-2 write 但无需确认的工具清单（M5-C 后应为空；非空即新缺口）")
 
     imaging = {"validate_imaging_input", "collect_imaging_result",
                "list_artifacts", "get_artifact", "get_qc_report",
@@ -136,21 +140,22 @@ def r2_write_coverage() -> str:
            and not registry.get(n).requires_confirmation]
     eq(bad, [], "R2-3 医学影像域 write 工具 100% 需确认")
 
-    for name in ("run_segmentation", "render_sample"):
+    for name in ("run_segmentation", "render_sample", "prepare_report",
+                 "export_report"):
         spec = registry.get(name)
         check(f"R2-4 {name} 声明 write 且需确认",
               "write" in set(spec.tags) and spec.requires_confirmation,
               f"tags={spec.tags} confirm={spec.requires_confirmation}")
 
-    # 缺口的行为验证：确实能无票据写入（证明是真实缺口，不是文档笔误）
+    # 缺口闭合验证：无票据调用现在必须被确认门禁拦下（M5-C 行为反转）
     from src.agent.tools.protocol import ToolCallRequest
     from src.agent.tools.unified import UnifiedToolService
     unified = UnifiedToolService(registry)
     result = unified.call(ToolCallRequest(
         tool_id="export_report", arguments={"sample_id": "m3c_ok"},
         task_id="audit", caller="m3d", confirm=False))
-    check("R2-5 缺口可被无票据调用（证实为真实缺口）",
-          result.ok or result.error_code != "CONFIRMATION_REQUIRED",
+    check("R2-5 无票据调用被拦下（缺口已闭合，须 CONFIRMATION_REQUIRED）",
+          not result.ok and result.error_code == "CONFIRMATION_REQUIRED",
           f"ok={result.ok} code={result.error_code}")
     return "r2"
 

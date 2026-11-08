@@ -1,7 +1,7 @@
 {
   "pass": 81,
   "fail": 0,
-  "elapsed": 8.3,
+  "elapsed": 8.7,
   "results": [
     {
       "name": "U1-1 初始为空",
@@ -16,7 +16,7 @@
     {
       "name": "U1-3 读回字段完整",
       "ok": true,
-      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 3, 'source_path': 'inputs/a.stl', 'manifest_sha': 'mh1', 'created_at': '2026-11-08T07:47:53+00:00', 'updated_at': '2026-11-08T07:47:53+00:00'}"
+      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 3, 'source_path': 'inputs/a.stl', 'manifest_sha': 'mh1', 'created_at': '2026-11-08T08:25:48+00:00', 'updated_at': '2026-11-08T08:25:48+00:00'}"
     },
     {
       "name": "U1-4 默认状态 registered",
@@ -66,12 +66,12 @@
     {
       "name": "U2-2 created_at 保持不变",
       "ok": true,
-      "detail": "实际='2026-11-08T07:47:53+00:00' 期望='2026-11-08T07:47:53+00:00'"
+      "detail": "实际='2026-11-08T08:25:48+00:00' 期望='2026-11-08T08:25:48+00:00'"
     },
     {
       "name": "U2-3 updated_at 已刷新",
       "ok": true,
-      "detail": "2026-11-08T07:47:54+00:00 vs 2026-11-08T07:47:53+00:00"
+      "detail": "2026-11-08T08:25:49+00:00 vs 2026-11-08T08:25:48+00:00"
     },
     {
       "name": "U2-4 字段被更新",
@@ -151,7 +151,7 @@
     {
       "name": "U5-1 解析成功",
       "ok": true,
-      "detail": "SampleRecord(sample_id='sample_ok', sample_kind='synthetic', jaw='upper', mode='cut', status='registered', tooth_count=3, source_path='inputs/a.stl', manifest_sha='b202469f0119871294fa6227aba47d8fa9543500e5fd66c22bd683b8a4308118', created_at='2026-11-08T07:47:59+00:00', updated_at='2026-11-08T07:47:59+00:00')"
+      "detail": "SampleRecord(sample_id='sample_ok', sample_kind='synthetic', jaw='upper', mode='cut', status='registered', tooth_count=3, source_path='inputs/a.stl', manifest_sha='f3034a11cf3d3a047d6e1bc0a6d4e14f2fa70727d699a3f338b44d17ac81c9ef', created_at='2026-11-08T08:25:54+00:00', updated_at='2026-11-08T08:25:54+00:00')"
     },
     {
       "name": "U5-2 sample_id",
@@ -191,7 +191,7 @@
     {
       "name": "U5-9 manifest 哈希已计算",
       "ok": true,
-      "detail": "b202469f0119871294fa6227aba47d8fa9543500e5fd66c22bd683b8a4308118"
+      "detail": "f3034a11cf3d3a047d6e1bc0a6d4e14f2fa70727d699a3f338b44d17ac81c9ef"
     },
     {
       "name": "U6-1 目录不存在返回 None",
@@ -281,7 +281,7 @@
     {
       "name": "U8-12 两个任务都在",
       "ok": true,
-      "detail": "实际={'t1', 't2'} 期望={'t1', 't2'}"
+      "detail": "实际={'t2', 't1'} 期望={'t2', 't1'}"
     },
     {
       "name": "U8-13 每个任务的产物数量正确",
@@ -376,12 +376,12 @@
     {
       "name": "U14-1 写锁被占用时写入确实等待",
       "ok": true,
-      "detail": "等待=0.35s"
+      "detail": "等待=0.38s"
     },
     {
       "name": "U14-2 放锁后写入成功",
       "ok": true,
-      "detail": "[0.34868812561035156]"
+      "detail": "[0.38373374938964844]"
     },
     {
       "name": "U14-3 拿到 seq=1（未与未提交行冲突）",
@@ -401,7 +401,7 @@
     {
       "name": "U14-6 同 client_msg_id 返回同一条",
       "ok": true,
-      "detail": "实际='msg_a9ed242a11784c65' 期望='msg_a9ed242a11784c65'"
+      "detail": "实际='msg_1f4c7efd14334059' 期望='msg_1f4c7efd14334059'"
     },
     {
       "name": "U14-7 没有写出重复消息",

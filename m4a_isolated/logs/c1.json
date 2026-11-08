@@ -275,7 +275,7 @@
     {
       "name": "C10-1 取文件前后各表行数不变",
       "ok": true,
-      "detail": "实际={'artifacts': 5, 'qc_reports': 0, 'samples': 1} 期望={'artifacts': 5, 'qc_reports': 0, 'samples': 1}"
+      "detail": "实际={'artifacts': 5, 'qc_reports': 4, 'samples': 1} 期望={'artifacts': 5, 'qc_reports': 4, 'samples': 1}"
     },
     {
       "name": "C10-2 只接受 GET（POST → 405）",

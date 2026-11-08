@@ -1,7 +1,7 @@
 {
   "pass": 155,
   "fail": 0,
-  "elapsed": 8.8,
+  "elapsed": 10.7,
   "results": [
     {
       "name": "V1-1 账本实例标识可注入",
@@ -11,7 +11,7 @@
     {
       "name": "V1-2 票据以实例标识为前缀",
       "ok": true,
-      "detail": "instAAA.FhYx3tI6QR"
+      "detail": "instAAA.b-TigduWBZ"
     },
     {
       "name": "V1-3 票据恰好两段",
@@ -31,7 +31,7 @@
     {
       "name": "V1-6 本实例接受自己的票",
       "ok": true,
-      "detail": "instAAA.FhYx3tI6QR"
+      "detail": "instAAA.b-TigduWBZ"
     },
     {
       "name": "V1-7 无分隔符串不误判为跨实例",
@@ -56,7 +56,7 @@
     {
       "name": "V1-11 别家实例拒绝该票",
       "ok": true,
-      "detail": "instAAA.FhYx3tI6QR"
+      "detail": "instAAA.b-TigduWBZ"
     },
     {
       "name": "V1-12 审计前缀不超过 6 位",
@@ -66,7 +66,7 @@
     {
       "name": "V1-13 审计不含完整票据",
       "ok": true,
-      "detail": "{'at': 1794125617.7821324, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}"
+      "detail": "{'at': 1794126366.3683207, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}"
     },
     {
       "name": "V1-14 审计前缀不含密钥全文",
@@ -241,7 +241,7 @@
     {
       "name": "V6-5 全非法时退回随机 ID",
       "ok": true,
-      "detail": "iaed0484e"
+      "detail": "i9345df94"
     },
     {
       "name": "V7-1 签发实例已落库",
@@ -291,7 +291,7 @@
     {
       "name": "V7-10 时间戳已写入",
       "ok": true,
-      "detail": "2026-11-08 16:13:38"
+      "detail": "2026-11-08 16:26:06"
     },
     {
       "name": "V7-11 样本 ID 已落库",
@@ -501,7 +501,7 @@
     {
       "name": "V11-2 更新时间未被触碰",
       "ok": true,
-      "detail": "实际='2026-11-08 16:13:42' 期望='2026-11-08 16:13:42'"
+      "detail": "实际='2026-11-08 16:26:12' 期望='2026-11-08 16:26:12'"
     },
     {
       "name": "V11-3 未产生新事件",
@@ -651,7 +651,7 @@
     {
       "name": "V17-3 含实例标识",
       "ok": true,
-      "detail": "ib205d06c"
+      "detail": "idef2bda9"
     },
     {
       "name": "V17-4 含两个库版本",
@@ -666,7 +666,7 @@
     {
       "name": "V17-6 提供可读 summary",
       "ok": true,
-      "detail": "[启动检查 ib205d06c] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）"
+      "detail": "[启动检查 idef2bda9] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）"
     },
     {
       "name": "V17-7 结果被缓存复用",
@@ -761,12 +761,12 @@
     {
       "name": "V18-16 本实例票据正常绑定",
       "ok": true,
-      "detail": "实际={'s1': 'instSelf.cqxtrCwjXCYYS8zLyEpG043GroA8GK7dqJAF0So2WtQ'} 期望={'s1': 'instSelf.cqxtrCwjXCYYS8zLyEpG043GroA8GK7dqJAF0So2WtQ'}"
+      "detail": "实际={'s1': 'instSelf.bFyOE_p9qKBdWVJugRCn520eC22wDg9rhXC7eU_yjC0'} 期望={'s1': 'instSelf.bFyOE_p9qKBdWVJugRCn520eC22wDg9rhXC7eU_yjC0'}"
     },
     {
       "name": "V18-17 授权上下文完整",
       "ok": true,
-      "detail": "{'principal': 'eaac2344481c9582871d4998', 'conversation_id': 'c1', 'task_id': ''}"
+      "detail": "{'principal': '746fa9bff56b1cb9bc5aa205', 'conversation_id': 'c1', 'task_id': ''}"
     },
     {
       "name": "V18-18 每个调用点都检查 auth_error",

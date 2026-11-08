@@ -25,12 +25,12 @@
     {
       "name": "R4 没有任何 /m2-assets 死链",
       "ok": true,
-      "detail": "12 个 URL"
+      "detail": "14 个 URL"
     },
     {
       "name": "R5 URL 不含文件路径（只有 artifact_id）",
       "ok": true,
-      "detail": "/api/v5/artifacts/863421c608d3d7cb/file"
+      "detail": "/api/v5/artifacts/87a9a83f838fe5f1/file"
     },
     {
       "name": "R6 GLB Content-Type 正确（浏览器可直接喂 GLTFLoader）",
