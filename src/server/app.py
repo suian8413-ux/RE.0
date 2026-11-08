@@ -130,13 +130,19 @@ def _attach_character_runtime(service) -> None:
     """
     global _character_runtime
     try:
+        from src.character.adapters.pet_channel import CompanionPetAdapter
         from src.character.integration import attach_character_runtime
-        _character_runtime = attach_character_runtime(service.tasks)
+        adapters = []
+        if os.environ.get("RE0_COMPANION_DISABLE") != "1":
+            # P3 桌宠 JSONL 通道（单向脱敏输出；RE0_COMPANION_EVENTS_DIR 可
+            # 重定向到测试目录；RE0_COMPANION_DISABLE=1 整体停用）
+            adapters.append(CompanionPetAdapter())
+        _character_runtime = attach_character_runtime(service.tasks,
+                                                      adapters=adapters)
     except Exception:
         _character_runtime = None  # 可选组件不可用：静默降级，不记录敏感信息
-    # 审查 F4 登记：_character_runtime 当前无对外出口（快照 API / 健康检查
-    # 属 P3/P4 范围，本轮迁移刻意不新增 HTTP 端点）；挂接本身即交付目标——
-    # 状态广播经 runtime._adapters（未来装配 Workbench/Desktop Adapter）。
+    # F4 登记（P5 更新）：runtime 出口 = 挂接的 Adapter 集合。桌宠通道经
+    # CompanionPetAdapter 落盘官方协议 JSONL；快照 HTTP API 仍属后续范围。
 
 # V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变
 from src.server.v5_agent_api import register_v5_blueprint
