@@ -15,6 +15,11 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+# 视口 manifest 相对**样本目录**的路径。
+# 定义在契约层，供 adapter（写）与 tools（读）共用，避免 tools 与 adapter 互相依赖。
+VIEWPORT_MANIFEST_REL = "agent/viewport_manifest.json"
+
+
 @dataclass(frozen=True)
 class Artifact:
     artifact_id: str

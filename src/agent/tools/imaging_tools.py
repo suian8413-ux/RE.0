@@ -41,6 +41,7 @@ from pydantic import BaseModel, Field, model_validator
 from src.agent.tools.protocol import PermissionLevel, ToolExecutionError
 from src.agent.tools.registry import ToolRegistry, ToolSpec
 from src.imaging.artifacts import ArtifactStore
+from src.imaging.contracts import VIEWPORT_MANIFEST_REL
 from src.imaging.inputs import validate_input
 from src.imaging.manifest_adapter import validate_viewport_manifest
 from src.imaging.paths import IsolationError, ensure_within, rel_to, safe_join
@@ -54,9 +55,6 @@ __all__ = [
 # 与 V4 `project_tools._SAMPLE_ID_RE` 保持同一约束口径
 _SAMPLE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _EXPORT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
-
-# viewport manifest 的落盘位置（沿用 V4 `agent/` 子目录约定）
-VIEWPORT_MANIFEST_REL = "agent/viewport_manifest.json"
 
 EXPORTS_DIR = "_exports"
 
@@ -303,14 +301,13 @@ class ImagingToolbox:
                 "imaging_result_incomplete",
                 "；".join(result.diagnostics[:5]) or "适配层判定结果不完整")
 
-        # 后端生成并持久化视口 manifest（M4-C 的唯一事实源）
+        # M4-A3：viewport manifest 已由 adapter.persist_result 在**落库之前**
+        # 写好（文件先于库）。这里不再重复写盘，只确认它确实存在。
         manifest_path = sample_dir / VIEWPORT_MANIFEST_REL
-        manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        import json
-
-        manifest_path.write_text(
-            json.dumps(result.viewport_manifest, ensure_ascii=False, indent=2),
-            encoding="utf-8")
+        if not manifest_path.is_file():
+            raise ToolExecutionError(
+                "viewport_manifest_missing",
+                f"适配层返回成功但 {VIEWPORT_MANIFEST_REL} 未落盘，拒绝登记")
 
         artifacts = [
             {

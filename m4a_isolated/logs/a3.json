@@ -1,0 +1,372 @@
+{
+  "pass": 73,
+  "fail": 0,
+  "elapsed": 3.3,
+  "results": [
+    {
+      "name": "R1-1 计算成功",
+      "ok": true,
+      "detail": "实际='success' 期望='success'"
+    },
+    {
+      "name": "R1-2 未写入 samples 表",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R1-3 未写入 artifacts 表",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R1-4 未生成 viewport manifest",
+      "ok": true,
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_qwfspnu2\\r1\\output\\s1\\agent\\viewport_manifest.json"
+    },
+    {
+      "name": "R1-5 样本目录无新增文件",
+      "ok": true,
+      "detail": "实际=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl'] 期望=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']"
+    },
+    {
+      "name": "R1-6 计算结果里已带 viewport manifest",
+      "ok": true,
+      "detail": "re0.viewport.manifest/v1"
+    },
+    {
+      "name": "R1-7 已扫描到真实产物",
+      "ok": true,
+      "detail": "5 个"
+    },
+    {
+      "name": "R1-8 重复执行结果一致",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R1-9 重复执行状态一致",
+      "ok": true,
+      "detail": "实际='success' 期望='success'"
+    },
+    {
+      "name": "R2-1 落库操作确实发生过",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "R2-2 每一次写库时 viewport manifest 都已存在",
+      "ok": true,
+      "detail": "[{'op': 'register', 'manifest_exists': True}, {'op': 'upsert_sample', 'manifest_exists': True}]"
+    },
+    {
+      "name": "R2-3 写库顺序为 产物 → 样本",
+      "ok": true,
+      "detail": "['register', 'upsert_sample']"
+    },
+    {
+      "name": "R2-4 文件确实落盘",
+      "ok": true,
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_qwfspnu2\\r2\\output\\s1\\agent\\viewport_manifest.json"
+    },
+    {
+      "name": "R3-1 处理成功",
+      "ok": true,
+      "detail": "实际='success' 期望='success'"
+    },
+    {
+      "name": "R3-2 viewport manifest 已落盘",
+      "ok": true,
+      "detail": "agent/viewport_manifest.json"
+    },
+    {
+      "name": "R3-3 samples 表有记录",
+      "ok": true,
+      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': '3ac3434ca6ac023cd8f4270b6bb7b519f61fb7c6657147d7556fd354df3e3f6f', 'created_at': '2026-11-08T05:19:30+00:00', 'updated_at': '2026-11-08T05:19:30+00:00'}"
+    },
+    {
+      "name": "R3-4 状态为 registered",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "R3-5 牙数正确",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "R3-6 颌位正确",
+      "ok": true,
+      "detail": "实际='lower' 期望='lower'"
+    },
+    {
+      "name": "R3-7 模式正确",
+      "ok": true,
+      "detail": "实际='no_cut' 期望='no_cut'"
+    },
+    {
+      "name": "R3-8 产物索引五条（manifest+2×2）",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R3-9 一致性校验通过",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "R3-10 重复处理不产生重复记录",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R3-11 样本不重复",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R4-1 初始库为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R4-2 检查一个样本",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R4-3 补登记五条",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R4-4 新增样本记录",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R4-5 库中已有五条",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R4-6 状态正确",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "R4-7 报告成功",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "R5-1 第二次零变更",
+      "ok": true,
+      "detail": "[reconcile *] 无需修复（检查 1 个样本）"
+    },
+    {
+      "name": "R5-2 无新增",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R5-3 无删除",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R5-4 无更新",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R5-5 第三次仍零变更",
+      "ok": true,
+      "detail": "[reconcile *] 无需修复（检查 1 个样本）"
+    },
+    {
+      "name": "R5-6 记录内容完全不变",
+      "ok": true,
+      "detail": "实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '67c1f902282084010102432caff4c169d027721151837cc6a404e0585f374ffd', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '67c1f902282084010102432caff4c169d027721151837cc6a404e0585f374ffd', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]"
+    },
+    {
+      "name": "R6-1 初始为完整",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "R6-2 清除一条孤儿记录",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R6-3 标记为不完整",
+      "ok": true,
+      "detail": "实际='incomplete' 期望='incomplete'"
+    },
+    {
+      "name": "R6-4 报告列出不完整样本",
+      "ok": true,
+      "detail": "['s1']"
+    },
+    {
+      "name": "R6-5 库里只剩四条",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "R6-6 补登记回来",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R6-7 状态恢复",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "R7-1 刷新一条",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R7-2 哈希已更新",
+      "ok": true,
+      "detail": "d3110ed2 → ef909dc4"
+    },
+    {
+      "name": "R7-3 其他产物哈希未变",
+      "ok": true,
+      "detail": "实际='d3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881' 期望='d3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881'"
+    },
+    {
+      "name": "R7-4 记录数不变",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R8-1 初始有一个样本",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R8-2 移除失效样本",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R8-3 样本表清空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R8-4 孤儿索引清空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R8-5 报告列出孤儿样本",
+      "ok": true,
+      "detail": "['s1']"
+    },
+    {
+      "name": "R9-1 报告说要补五条",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R9-2 实际未写入产物",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R9-3 实际未写入样本",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R9-4 报告标记 dry_run",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "R9-5 真实执行补五条",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R9-6 已落库",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R10-1 范围标注正确",
+      "ok": true,
+      "detail": "实际='touch_me' 期望='touch_me'"
+    },
+    {
+      "name": "R10-2 目标样本已处理",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "R10-3 其他样本未被扫描",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "R10-4 全量扫描后两个样本都在",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "R11-1 样本标记为 failed",
+      "ok": true,
+      "detail": "实际='failed' 期望='failed'"
+    },
+    {
+      "name": "R11-2 报告列出失败样本",
+      "ok": true,
+      "detail": "['bad']"
+    },
+    {
+      "name": "R11-3 仍保留产物索引（保留失败证据）",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "R12-1 报告给出警告",
+      "ok": true,
+      "detail": "['s1: manifest 缺失或无法解析']"
+    },
+    {
+      "name": "R12-2 不为损坏样本造记录",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "R12-3 已有记录被降级为 incomplete",
+      "ok": true,
+      "detail": "实际='incomplete' 期望='incomplete'"
+    },
+    {
+      "name": "R13-1 脏记录已写入",
+      "ok": true,
+      "detail": "实际=6 期望=6"
+    },
+    {
+      "name": "R13-2 脏记录被清除",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "R13-3 恢复到与磁盘一致",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "R13-4 幽灵记录已不存在",
+      "ok": true,
+      "detail": "['9596491b6dabd886', 'c224963b0d33a978', 'cf942b17497bbeda', 'd73517ae09782ff6', 'dda0dc8aad601467']"
+    }
+  ]
+}
