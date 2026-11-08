@@ -64,6 +64,23 @@
 .vp-empty { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%,-50%); color: rgba(255,255,255,.8); text-align: center; font-size: var(--fs-sm); max-width: 320px; line-height: 1.7; pointer-events: none; }
 .vp-empty b { color: #fff; font-size: var(--fs-md); display: block; margin-bottom: 6px; }
 .thumb-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: rgba(255,255,255,.65); }
+.thumb-view .thumb-ok { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:#fff; font-size:11px; font-weight:800; line-height:1.25; text-align:center; padding:0 4px; }
+.thumb-view .thumb-ok small { font-weight:600; opacity:.85; font-size:9px; }
+/* 单牙对象列表（M4-C：真实产物驱动，不伪造牙位） */
+.vp-objects { position: absolute; z-index: 3; left: 12px; bottom: 12px; width: 132px; max-height: 64%; display: flex; flex-direction: column; background: rgba(255,255,255,.93); border-radius: 10px; padding: 6px; }
+.vp-objects[hidden] { display: none; }
+.vp-obj-head { font-size: 10px; font-weight: 800; color: var(--ink-2); display: flex; justify-content: space-between; padding: 1px 3px 4px; }
+.vp-obj-note { font-size: 9px; color: #92400e; padding: 0 3px 4px; line-height: 1.3; }
+.vp-obj-note[hidden] { display: none; }
+.vp-obj-list { overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.vp-obj { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border-radius: 6px; font-size: 11px; font-weight: 700; color: var(--ink-2); cursor: pointer; border: 1px solid transparent; }
+.vp-obj:hover { background: #f0fdfa; }
+.vp-obj.sel { background: #ccfbf1; color: var(--teal-deep); border-color: #5eead4; }
+.vp-obj.off { opacity: .42; }
+.vp-obj .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; flex-shrink: 0; }
+.vp-obj .lbl { flex: 1; text-align: left; }
+.vp-obj .eye { border: 0; background: transparent; font-size: 10px; cursor: pointer; padding: 0; color: inherit; }
+.vp-obj.err { color: var(--st-danger); }
 
 /* AI 助手列 */
 .wb-chat { width: 320px; flex-shrink: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; position: relative; }
@@ -128,9 +145,9 @@
 .task-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 11px; }
 .task-kv .k { color: var(--ink-3); }
 .task-kv .v { color: var(--ink); font-weight: 600; }
-/* 牙位图谱 */
-.teeth-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-.tooth { aspect-ratio: 1; border-radius: 5px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: var(--ink-3); border: 1.5px solid transparent; }
+/* 牙位图谱：上颌 2 行 + 下颌 2 行，共 4 行，压缩行高以放进 148px 面板 */
+.teeth-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.tooth { height: 15px; border-radius: 4px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; color: var(--ink-3); border: 1.5px solid transparent; }
 .tooth.t-detected { background: #ccfbf1; color: var(--teal-dark); }
 .tooth.t-undetected { background: #fef3c7; color: #92400e; }
 .tooth.t-empty { background: var(--surface); border-color: var(--line); color: var(--ink-3); }
@@ -189,9 +206,9 @@
     <section class="wb-center">
       <div class="wb-viewport-row">
         <div class="wb-thumbs">
-          <div class="thumb-card"><div class="thumb-view"><span class="thumb-empty">未加载</span></div><div class="thumb-label">输入模型</div></div>
-          <div class="thumb-card"><div class="thumb-view"><span class="thumb-empty">未生成</span></div><div class="thumb-label">分割结果</div></div>
-          <div class="thumb-card"><div class="thumb-view"><span class="thumb-empty">未检查</span></div><div class="thumb-label">QC 概览</div></div>
+          <div class="thumb-card"><div class="thumb-view" id="thumbInput"><span class="thumb-empty">未加载</span></div><div class="thumb-label" id="thumbInputLabel">输入模型</div></div>
+          <div class="thumb-card"><div class="thumb-view" id="thumbSeg"><span class="thumb-empty">未生成</span></div><div class="thumb-label" id="thumbSegLabel">分割结果</div></div>
+          <div class="thumb-card"><div class="thumb-view" id="thumbQc"><span class="thumb-empty">未检查</span></div><div class="thumb-label" id="thumbQcLabel">QC 概览</div></div>
         </div>
         <div class="wb-viewport" id="viewport">
           <div class="vp-toolbar">
@@ -206,11 +223,16 @@
             <button id="wbVpSelect" type="button" title="选择下一个对象">🦷</button>
             <button id="wbVpFocus" type="button" title="聚焦选中对象">🎯</button>
           </div>
+          <div class="vp-objects" id="vpObjects" hidden>
+            <div class="vp-obj-head"><span>单牙产物</span><span id="vpObjCount">0</span></div>
+            <div class="vp-obj-note" id="vpObjNote" hidden></div>
+            <div class="vp-obj-list" id="vpObjList"></div>
+          </div>
           <div class="vp-empty" id="vpEmpty">
             <b>等待影像数据</b>
             三维视口已就绪（WebGL）。<br>由后端提供影像对象清单后加载；<br>未加载时不显示任何模型，也不伪造牙位状态。
           </div>
-          <div class="vp-status"><span class="v5-badge b-muted" id="vpStatus">视口：空态</span></div>
+          <div class="vp-status"><span class="v5-badge b-muted" id="vpQc" hidden>QC —</span><span class="v5-badge b-muted" id="vpStatus">视口：空态</span></div>
         </div>
       </div>
     </section>
@@ -263,18 +285,19 @@
       </div>
     </div>
     <div class="wb-panel wb-teethmap">
-      <div class="panel-title">牙位图谱 <span class="v5-devtag">无病例数据时为空态 · 阶段 3 接真实产物</span></div>
+      <div class="panel-title">牙位图谱 <span class="v5-devtag">上颌/下颌各 2 行 · 只标真实产物</span></div>
       <div class="teeth-row" id="teethRow"></div>
       <div class="teeth-legend">
         <span><i style="background:#ccfbf1"></i>已分割</span>
         <span><i style="background:#fef3c7"></i>未检出/待复核</span>
+        <span><i style="background:#f1f5f9;border:1px solid var(--line)"></i>本例未分析</span>
         <span><i style="border:1.5px dashed #a78bfa"></i>不支持</span>
       </div>
     </div>
   </footer>
 </div>
 
-<div class="v5-mock-banner">V5 工作站 · 三维视口已接入真实模型加载与交互 · 工具执行、产物与 QC 联动待后续阶段接入（未冒充）</div>
+<div class="v5-mock-banner">V5 工作站 · 三维视口、牙位图谱与 QC 徽标由真实产物驱动（manifest 受控地址，前端不拼路径）· 任务历史页与启动恢复尚未迁移（M4-D / M4-E，未冒充）</div>
 
 <script type="module">
 import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
@@ -469,17 +492,27 @@ function pollTaskStatus(taskId) {
     if (['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'].includes(task.status)) {
       import('/v5/js/store.js').then(m => m.stopPolling('task:' + taskId));
       appendMsg('agent', `任务 ${taskId} 状态：${st.label}`);
+      if (task.status === 'COMPLETED') {
+        // M4-C：完成才去取产物。取不到就说取不到，不画一个空病例当结果。
+        const sid = taskSampleId(task);
+        if (sid) loadSampleViewport(sid, { taskId });
+        else appendMsg('agent', '任务已完成，但响应里没有样本标识，无法载入产物（未使用缓存或猜测值）。', 'error');
+      } else if (task.error) {
+        appendMsg('agent', `失败原因：${task.error}`, 'error');
+        $('vpStatus').textContent = '视口：任务未成功，未载入产物';
+      }
     }
   }, 2000);
 }
 
 // 牙位图谱（FDI 11-17/21-27 上颌；31-37/41-47 下颌）
 // M1 修复：无真实产物数据时一律渲染空态，绝不出现「已检出」。
-// detectedFdi 只能来自后端真实产物清单；M1 恒传 null。
-function renderTeeth(detectedFdi = null) {
+// M4-C：detectedFdi 来自 manifest.objects[].fdi；jaw 来自 manifest.jaw，
+// 用来把「本例未分析的另一颌」标成中性空态，而不是「未检出」。
+function renderTeeth(detectedFdi = null, jaw = null) {
   const row = $('teethRow');
   if (!row) return null;
-  const cells = toothCells(detectedFdi);
+  const cells = toothCells(detectedFdi, jaw);
   row.innerHTML = '';
   cells.forEach(c => {
     const d = document.createElement('div');
@@ -492,11 +525,211 @@ function renderTeeth(detectedFdi = null) {
     row.appendChild(d);
   });
   row.dataset.hasRealData = detectedFdi === null ? 'false' : 'true';
+  row.dataset.jaw = jaw || '';
   return countByState(cells);
 }
 
 // 供 M2 接入真实单牙产物时调用；M1 不调用，避免伪造。
-window.__v5_setTeethFromArtifacts = fdiList => renderTeeth(fdiList);
+window.__v5_setTeethFromArtifacts = (fdiList, jaw = null) => renderTeeth(fdiList, jaw);
+
+// ══════════════════════════════════════════════════════════════
+// M4-C：任务完成 → 取 manifest → 视口 / 牙位图 / QC 三处同步
+//
+// 数据源只有一个：GET /api/v5/samples/<sid>/viewport-manifest。
+// 该端点已做契约校验，objects[].url 是后端签发的受控地址（不是文件路径），
+// 前端零拼接。取不到就明确报错，不拿上一次的病例凑数。
+// ══════════════════════════════════════════════════════════════
+let currentSampleId = '';     // 当前视口正在展示的样本
+let loadedSampleId = '';      // 已成功载入的样本（防重复载入）
+
+const INDEX_NOTE = {
+  synced: '',
+  incomplete: '索引不完整：这里不是全部产物',
+  failed: 'manifest 声明失败：产物不可信',
+  unindexed: '该样本尚未建索引：0 个对象 ≠ 没有产物',
+};
+const JAW_TEXT = { lower: '下颌', upper: '上颌', unknown: '未知颌位' };
+const QC_CLS = { PASS: 'b-success', WARNING: 'b-warning', FAIL: 'b-danger' };
+const QC_BG = {
+  PASS: 'linear-gradient(150deg,#064e3b,#065f46)',
+  WARNING: 'linear-gradient(150deg,#78350f,#92400e)',
+  FAIL: 'linear-gradient(150deg,#7f1d1d,#991b1b)',
+};
+
+function taskSampleId(task) {
+  const r = task?.result || {};
+  if (r.sample_id) return String(r.sample_id);
+  if (Array.isArray(task?.sample_ids) && task.sample_ids.length) return String(task.sample_ids[0]);
+  const step = (task?.plan?.steps || []).find(s => s && s.args && s.args.sample_id);
+  return step ? String(step.args.sample_id) : '';
+}
+
+function resetCaseView() {
+  renderTeeth();                                   // 空态，不沿用上一个病例
+  $('vpObjects').hidden = true;
+  $('vpObjList').innerHTML = '';
+  $('vpObjCount').textContent = '0';
+  $('vpObjNote').hidden = true;
+  $('vpQc').hidden = true;
+  ['thumbInput', 'thumbSeg', 'thumbQc'].forEach((id) => {
+    $(id).style.background = '';
+    $(id).innerHTML = '<span class="thumb-empty">未载入</span>';
+  });
+  $('thumbInputLabel').textContent = '输入模型';
+  $('thumbSegLabel').textContent = '分割结果';
+  $('thumbQcLabel').textContent = 'QC 概览';
+}
+
+function renderThumb(id, big, small) {
+  // 用 DOM 组装而不是拼 innerHTML：jaw/mode 来自 manifest 文本字段，
+  // 一旦 manifest 被篡改成带标签的字符串，拼接就等于执行它。
+  const box = $(id);
+  box.innerHTML = '';
+  const wrap = document.createElement('span');
+  wrap.className = 'thumb-ok';
+  const head = document.createElement('span');
+  head.textContent = big == null ? '' : String(big);
+  const sub = document.createElement('small');
+  sub.textContent = small ? String(small) : '';
+  wrap.append(head, sub);
+  box.appendChild(wrap);
+}
+
+function showEmpty(title, detail, foot) {
+  const box = $('vpEmpty');
+  box.innerHTML = '';
+  const b = document.createElement('b');
+  b.textContent = title;
+  box.append(b, document.createTextNode(detail || ''));
+  if (foot) box.append(document.createElement('br'), document.createTextNode(foot));
+  box.style.display = '';
+}
+
+function renderQcBadge(qcSummary) {
+  const overall = (qcSummary && qcSummary.overall) || 'NOT_EVALUATED';
+  const types = (qcSummary && qcSummary.types) || {};
+  const names = Object.keys(types);
+  const badge = $('vpQc');
+  badge.hidden = false;
+  badge.className = 'v5-badge ' + (QC_CLS[overall] || 'b-muted');
+  badge.textContent = 'QC ' + overall;
+  badge.title = names.length
+    ? names.map(k => `${k}=${types[k]}`).join(' / ')
+    : '后端未返回 QC 明细';
+  // WARNING / FAIL 如实显示：不因为「看起来不好」就改成 PASS
+  $('thumbQc').style.background = QC_BG[overall] || '';
+  renderThumb('thumbQc', overall, names.length ? names.length + ' 项已评' : '无明细');
+  $('thumbQcLabel').textContent = 'QC · ' + (names.join('/') || '未评估');
+  return overall;
+}
+
+function renderObjectList() {
+  const list = wbViewport.getObjectList();
+  const box = $('vpObjList');
+  box.innerHTML = '';
+  $('vpObjCount').textContent = String(list.length);
+  $('vpObjects').hidden = list.length === 0;
+  list.forEach((o) => {
+    const row = document.createElement('div');
+    row.className = 'vp-obj'
+      + (o.state === 'error' ? ' err' : '')
+      + (o.visible === false ? ' off' : '');
+    row.dataset.id = o.id;
+    row.title = o.state === 'error'
+      ? `FDI ${o.fdi ?? '—'} 加载失败`
+      : `FDI ${o.fdi ?? '—'} · ${o.triangles || 0} 三角面`;
+    row.innerHTML = `<span class="dot"></span><span class="lbl">FDI ${o.fdi ?? '—'}</span>`
+      + `<button class="eye" type="button" title="${o.visible === false ? '显示' : '隐藏'}">${o.visible === false ? '🚫' : '👁'}</button>`;
+    row.onclick = () => {
+      wbViewport.selectObject(o.id);
+      wbViewport.focusObject(o.id);
+      syncObjectSelection();
+    };
+    row.querySelector('.eye').onclick = (ev) => {
+      ev.stopPropagation();
+      const cur = wbViewport.getObjectList().find(x => x.id === o.id);
+      wbViewport.setObjectVisible(o.id, !(cur && cur.visible));
+      renderObjectList();
+    };
+    box.appendChild(row);
+  });
+  syncObjectSelection();
+}
+
+function syncObjectSelection() {
+  // createViewport 内部会在 return 之前就 emit() 一次 → 回调 onState，
+  // 而那一刻 `wbViewport` 这个 const 还在 TDZ。直接读它会抛 ReferenceError，
+  // 把整个模块脚本打断（页面看着有 canvas，实际后面全没执行）。
+  if (!vpReady) return;
+  const sel = wbViewport.getState().selectedId;
+  document.querySelectorAll('.vp-obj').forEach((el) => {
+    el.classList.toggle('sel', el.dataset.id === sel);
+  });
+}
+
+async function loadSampleViewport(sampleId, { taskId = '' } = {}) {
+  if (!sampleId) return;
+  if (sampleId === loadedSampleId && sampleId === currentSampleId) return;
+  currentSampleId = sampleId;
+  loadedSampleId = '';
+  resetCaseView();
+  store.currentCase = sampleId;
+  $('kvCase').textContent = sampleId;
+  $('vpStatus').textContent = '视口：加载中';
+
+  let env;
+  try {
+    env = await api.viewportManifest(sampleId);
+  } catch (e) {
+    $('vpStatus').textContent = `视口：加载失败（${e.code || 'ERROR'}）`;
+    showEmpty('产物未载入',
+      `${e.message || '请求失败'}（错误码 ${e.code || 'UNKNOWN'}）`,
+      taskId ? `任务 ${taskId}` : '');
+    appendMsg('agent', `载入病例产物失败：${e.message || e.code}`, 'error');
+    return;
+  }
+
+  const manifest = env.manifest || {};
+  const objects = manifest.objects || [];
+  const state = env.index_state || 'synced';
+  const note = INDEX_NOTE[state] || '';
+  $('vpObjNote').hidden = !note;
+  $('vpObjNote').textContent = note;
+
+  // 输入 / 分割两张缩略卡：数值全部来自 manifest，不推算
+  renderThumb('thumbInput', JAW_TEXT[manifest.jaw] || manifest.jaw || '未知颌位',
+    manifest.mode ? `模式 ${manifest.mode}` : '模式未记录');
+  renderThumb('thumbSeg', `${objects.length} 个对象`,
+    `${manifest.sample_kind || ''} ${
+      (manifest.validation_issues || []).length ? '· 有校验提示' : ''}`.trim());
+  $('thumbSegLabel').textContent = '分割结果';
+  renderQcBadge(manifest.qc_summary);
+
+  // 牙位图谱只认 manifest 里的真实 FDI（智齿/非法牙位已被后端剔除）
+  const fdis = objects.map(o => o.fdi).filter(f => typeof f === 'number');
+  renderTeeth(fdis.length ? fdis : null, manifest.jaw || null);
+
+  if (!objects.length) {
+    $('vpStatus').textContent = `视口：无可加载对象（${objects.length}）`;
+    const why = (manifest.validation_issues || [])[0] || note || '后端未返回可加载的单牙产物';
+    showEmpty('没有可渲染的单牙产物', why,
+      '牙位图谱保持空态：不把「未检出」显示成「已分割」。');
+    appendMsg('agent', `病例 ${sampleId} 已载入，但没有可渲染的单牙产物：${why}`);
+    return;
+  }
+
+  try {
+    await wbViewport.loadObjects(objects);
+    $('vpEmpty').style.display = 'none';
+    renderObjectList();
+    loadedSampleId = sampleId;
+  } catch (e) {
+    $('vpStatus').textContent = '视口：加载失败';
+    showEmpty('三维加载失败', `${e.message || e}`,
+      '对象清单已取到，但模型未能加载。');
+    appendMsg('agent', `三维模型加载失败：${e.message || e}`, 'error');
+  }
+}
 
 // 事件绑定
 sendBtn.onclick = sendMessage;
@@ -534,6 +767,7 @@ const vpSource = new URLSearchParams(location.search).get('manifest')
   || document.querySelector('meta[name="re0-viewport-manifest"]')?.content
   || null;
 
+let vpReady = false;
 const wbViewport = createViewport({
   container: $('viewport'),
   onState: s => {
@@ -547,6 +781,13 @@ const wbViewport = createViewport({
     $('wbVpWire').dataset.active = String(s.wireframe);
     $('wbVpSpin').dataset.active = String(s.autoRotate);
     // 牙位图谱不随视口加载变化：只有真实单牙产物（含 fdi）才允许标 detected。
+    syncObjectSelection();
+  },
+  onError: ({ id, error }) => {
+    // 单个对象失败不影响其他对象，但必须留痕：列表里那一行会标红。
+    console.warn('[viewport] 对象加载失败', id, error);
+    $('vpStatus').textContent = '视口：部分对象加载失败';
+    $('vpStatus').className = 'v5-badge b-warning';
   },
 });
 
@@ -558,7 +799,10 @@ $('wbVpShot').onclick = () => {
   const a = document.createElement('a');
   a.href = wbViewport.screenshot(); a.download = 're0_viewport.png'; a.click();
 };
-$('wbVpShowAll').onclick = () => wbViewport.getObjectList().forEach(o => wbViewport.setObjectVisible(o.id, true));
+$('wbVpShowAll').onclick = () => {
+  wbViewport.getObjectList().forEach(o => wbViewport.setObjectVisible(o.id, true));
+  renderObjectList();
+};
 $('wbVpSelect').onclick = () => {
   const list = wbViewport.getObjectList();
   if (!list.length) return;
@@ -571,15 +815,25 @@ $('wbVpFocus').onclick = () => {
   if (id) wbViewport.focusObject(id);
 };
 window.__v5Viewport = wbViewport;
+vpReady = true;
 
-if (vpSource) {
+// 深链接：?case=<sample_id> 直接载入该样本的真实产物（供任务中心跳转与验收使用）。
+// 只接受 sample_id，不接受路径：产物地址一律由后端 manifest 给出。
+const caseParam = new URLSearchParams(location.search).get('case');
+if (caseParam) {
+  loadSampleViewport(caseParam);
+} else if (vpSource) {
   wbViewport.loadManifest(vpSource).catch(e => {
     $('vpStatus').textContent = '视口：加载失败';
     console.error('[viewport]', e);
   });
 }
 
-window.__v5_debug = { store, api, renderTeeth, toothCells, countByState, wbViewport }; // 控制台检查辅助
+window.__v5_debug = {
+  store, api, renderTeeth, toothCells, countByState, wbViewport,
+  loadSampleViewport, renderObjectList, renderQcBadge,
+  get currentSampleId() { return currentSampleId; },
+}; // 控制台与真实浏览器验收的检查辅助
 </script>
 </body>
 </html>

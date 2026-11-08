@@ -6,6 +6,7 @@ QCReportRecord 直接序列化 V4 `src.agent.qc.QCReport.to_dict()`，不新建 
 """
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -18,6 +19,41 @@ def _now() -> str:
 # 视口 manifest 相对**样本目录**的路径。
 # 定义在契约层，供 adapter（写）与 tools（读）共用，避免 tools 与 adapter 互相依赖。
 VIEWPORT_MANIFEST_REL = "agent/viewport_manifest.json"
+
+# 产物文件访问地址模板（M4-C）。
+#
+# 为什么写在契约层而不是服务端：manifest 的 ``objects[].url`` 必须由后端给定
+# （前端不拼路径），所以「产物怎么被访问」本身就是产物契约的一部分。签发端
+# （tools 构造 adapter 时）和服务端（注册路由时）都用这一个模板，避免两边各写
+# 一份字面量后悄悄漂移。
+#
+# 关键设计：URL 里带的是 **artifact_id**，不是文件路径。前端拿到的不是「去哪
+# 读文件」，而是「向哪个接口要哪件产物」——路径由后端反查登记记录后自行拼接并
+# 校验。这样 manifest 即使被篡改成绝对路径也读不到任意文件（计划书 §5.3）。
+ARTIFACT_FILE_URL_TEMPLATE = "/api/v5/artifacts/{artifact_id}/file"
+
+_ARTIFACT_URL_PREFIX, _ARTIFACT_URL_SUFFIX = ARTIFACT_FILE_URL_TEMPLATE.split(
+    "{artifact_id}")
+# artifact_id 在登记层是 UUID 风格字符串（字母数字 + . _ -），不接受斜杠与点段。
+_ARTIFACT_FILE_URL_RE = re.compile(
+    "^" + re.escape(_ARTIFACT_URL_PREFIX) + r"[A-Za-z0-9._-]{1,128}"
+    + re.escape(_ARTIFACT_URL_SUFFIX) + "$")
+
+
+def artifact_file_url(artifact_id: str) -> str:
+    """按 artifact_id 签发受控文件地址。"""
+    return ARTIFACT_FILE_URL_TEMPLATE.format(artifact_id=artifact_id)
+
+
+def is_artifact_file_url(url: str) -> bool:
+    """判断 URL 是不是本系统的受控产物地址。
+
+    存在的理由：受控地址**不带扩展名**（路径由后端反查登记行决定），所以
+    「URL 以 .glb 结尾」这条老校验会把合法 manifest 判成非法。而如果因此干脆
+    不看 URL 形状，``/etc/passwd`` 这种伪造 URL 就会被放行。判定必须精确到
+    「这就是我们签发的那种地址」。
+    """
+    return bool(_ARTIFACT_FILE_URL_RE.match(url or ""))
 
 
 @dataclass(frozen=True)

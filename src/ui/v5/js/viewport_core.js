@@ -265,7 +265,14 @@ export function createViewport({ container, onState = () => {}, onError = () => 
     const loaded = [...objects.values()].filter(o => o.state === 'loaded').length;
     const failed = [...objects.values()].filter(o => o.state === 'error').length;
     // 关键：任一失败，整体绝不报 ready。
-    phase = failed === 0 && loaded > 0 ? 'ready' : (loaded > 0 ? 'partial' : 'error');
+    // 但「清单为空」不是失败：这个病例确实没有可用单牙产物，报 error 会让
+    // 「没检出牙」显示成「系统坏了」。空清单回到 idle（空态），由调用方
+    // 用 total=0 自行给出原因。
+    if (list.length === 0) {
+      phase = 'idle';
+    } else {
+      phase = failed === 0 && loaded > 0 ? 'ready' : (loaded > 0 ? 'partial' : 'error');
+    }
     if (loaded > 0) fitCameraToScene();
     emit();
     renderFrame();

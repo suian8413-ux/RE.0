@@ -17,11 +17,12 @@ M4-A3 把写序列拆成两段（ADR-003）：
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
 from .artifacts import ArtifactStore, sample_from_manifest, scan_sample
-from .contracts import VIEWPORT_MANIFEST_REL, ImagingResult
+from .contracts import VIEWPORT_MANIFEST_REL, Artifact, ImagingResult
 from .inputs import validate_input
 from .manifest_adapter import build_viewport_manifest, validate_viewport_manifest
 from .paths import IsolationError, safe_join
@@ -33,9 +34,12 @@ class ImagingAdapterError(RuntimeError):
 
 
 def default_url_builder(rel_path: str) -> str:
-    """后端给定的 URL：映射到隔离测试资产目录中的副本。
+    """**仅供 M2 隔离测试**：把产物映射到隔离服务器的 ``/m2-assets/`` 目录。
 
-    生产环境应由 Artifact 服务签发 URL，本函数只用于 M2-B 隔离测试。
+    生产路径不得使用本函数：``/m2-assets/`` 只在 ``m2_isolated/serve_m2.py``
+    里存在，主服务没有该路由，签出去的 URL 全是死链（M4-C 已实测确认）。
+    生产请给 ``ImagingAdapter`` 传 ``url_from_artifact``，签
+    ``/api/v5/artifacts/<aid>/file`` 受控端点。
     """
     p = Path(rel_path)
     return f"/m2-assets/{p.parent.name}_{p.name}"
@@ -44,10 +48,12 @@ def default_url_builder(rel_path: str) -> str:
 class ImagingAdapter:
     def __init__(self, root: str | Path, db_path: str | Path,
                  *, url_builder: Callable[[str], str] | None = None,
+                 url_from_artifact: Callable[[Artifact], str] | None = None,
                  sample_kind: str = "synthetic"):
         self.root = Path(root).expanduser().resolve()
         self.sample_kind = sample_kind
         self.url_builder = url_builder or default_url_builder
+        self.url_from_artifact = url_from_artifact
         self.store = ArtifactStore(db_path)
 
     def validate(self, input_rel: str) -> dict[str, Any]:
@@ -88,7 +94,15 @@ class ImagingAdapter:
             diagnostics.append(
                 f"manifest.status={manifest.status}（失败任务不得记录为成功）")
 
-        artifacts = scan_sample(sample_dir, self.root, self.url_builder)
+        artifacts = scan_sample(
+            sample_dir, self.root,
+            None if self.url_from_artifact else self.url_builder)
+        if self.url_from_artifact is not None:
+            # ``url_hint`` 会写进派生库并被接口读出来。若这里仍留着
+            # ``/m2-assets/...``，接口就会把死链交给前端，等于「后端给了 URL
+            # 但那个 URL 不存在」。所以 hint 也换成同一套受控地址。
+            artifacts = [replace(a, url_hint=self.url_from_artifact(a))
+                         for a in artifacts]
 
         qc_records = []
         if input_path is not None:
@@ -102,6 +116,7 @@ class ImagingAdapter:
         viewport = build_viewport_manifest(
             manifest, artifacts,
             url_builder=self.url_builder,
+            url_from_artifact=self.url_from_artifact,
             sample_kind=self.sample_kind,
             qc_summary=summary,
         )

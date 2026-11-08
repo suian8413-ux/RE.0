@@ -1,0 +1,286 @@
+{
+  "pass": 56,
+  "fail": 0,
+  "results": [
+    {
+      "name": "C1-1 旧 builder 的产出（事实记录）",
+      "ok": true,
+      "detail": "实际='/m2-assets/s_tooth_31.glb' 期望='/m2-assets/s_tooth_31.glb'"
+    },
+    {
+      "name": "C1-2 主服务注册了产物查询蓝图",
+      "ok": true,
+      "detail": "18 条路由"
+    },
+    {
+      "name": "C1-3 主服务存在受控文件端点",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C1-4 主服务没有任何 /m2-assets 路由（旧 URL 必然是 404）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C1-5 实际请求旧 URL 得到 404",
+      "ok": true,
+      "detail": "实际=404 期望=404"
+    },
+    {
+      "name": "C2-1 manifest 含 3 个单牙对象",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "C2-2 没有任何 /m2-assets 死链",
+      "ok": true,
+      "detail": "['/api/v5/artifacts/dda0dc8aad601467/file', '/api/v5/artifacts/9596491b6dabd886/"
+    },
+    {
+      "name": "C2-3 URL 全部是受控产物地址",
+      "ok": true,
+      "detail": "/api/v5/artifacts/dda0dc8aad601467/file"
+    },
+    {
+      "name": "C2-4 URL 里不含文件路径（只有 artifact_id）",
+      "ok": true,
+      "detail": "/api/v5/artifacts/dda0dc8aad601467/file"
+    },
+    {
+      "name": "C2-5 契约校验通过（端点会先校验再返回）",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C2-6 每个对象都带前端需要的字段",
+      "ok": true,
+      "detail": "['color', 'fdi', 'format', 'id', 'name', 'url']"
+    },
+    {
+      "name": "C2-7 登记行 url_hint 同步为受控地址（不是死链）",
+      "ok": true,
+      "detail": "实际='/api/v5/artifacts/dda0dc8aad601467/file' 期望='/api/v5/artifacts/dda0dc8aad601467/file'"
+    },
+    {
+      "name": "C3-1 manifest 里每一个 object.url 都能 200 取到、且内容对得上牙位",
+      "ok": true,
+      "detail": "3 个对象全部命中"
+    },
+    {
+      "name": "C3-2 响应头回显 artifact_id",
+      "ok": true,
+      "detail": "实际='dda0dc8aad601467' 期望='dda0dc8aad601467'"
+    },
+    {
+      "name": "C3-3 响应头回显内容哈希",
+      "ok": true,
+      "detail": "实际='c53f178915ec5c421cffafa5a2f82c2bdf2c8e5f92c0cbd2bce471cbd1ab52b4' 期望='c53f178915ec5c421cffafa5a2f82c2bdf2c8e5f92c0cbd2bce471cbd1ab52b4'"
+    },
+    {
+      "name": "C3-4 GLB 的 Content-Type 可被 GLTFLoader 接受",
+      "ok": true,
+      "detail": "实际='model/gltf-binary' 期望='model/gltf-binary'"
+    },
+    {
+      "name": "C3-5 ETag 用内容哈希",
+      "ok": true,
+      "detail": "\"c53f178915ec5c421cffafa5a2f82c2bdf2c8e5f92c0cbd2bce471cbd1ab52b4\""
+    },
+    {
+      "name": "C3-6 允许缓存但必须回源校验",
+      "ok": true,
+      "detail": "实际='private, no-cache' 期望='private, no-cache'"
+    },
+    {
+      "name": "C3-7 STL 也能取",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "C3-8 STL 的 Content-Type",
+      "ok": true,
+      "detail": "实际='model/stl' 期望='model/stl'"
+    },
+    {
+      "name": "C3-9 manifest.json 可取",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "C3-10 manifest 的 Content-Type",
+      "ok": true,
+      "detail": "实际='application/json' 期望='application/json'"
+    },
+    {
+      "name": "C3-11 未变更时返回 304 而非重传",
+      "ok": true,
+      "detail": "实际=304 期望=304"
+    },
+    {
+      "name": "C5-1 未登记的 artifact_id → 404",
+      "ok": true,
+      "detail": "实际=404 期望=404"
+    },
+    {
+      "name": "C5-2 错误码 artifact_not_found",
+      "ok": true,
+      "detail": "实际='artifact_not_found' 期望='artifact_not_found'"
+    },
+    {
+      "name": "C5-3 登记了但文件不在 → 409",
+      "ok": true,
+      "detail": "实际=409 期望=409"
+    },
+    {
+      "name": "C5-4 错误码 artifact_file_missing",
+      "ok": true,
+      "detail": "实际='artifact_file_missing' 期望='artifact_file_missing'"
+    },
+    {
+      "name": "C5-5 文件被改 → 409",
+      "ok": true,
+      "detail": "实际=409 期望=409"
+    },
+    {
+      "name": "C5-6 错误码 artifact_integrity_mismatch",
+      "ok": true,
+      "detail": "实际='artifact_integrity_mismatch' 期望='artifact_integrity_mismatch'"
+    },
+    {
+      "name": "C5-7 被改的文件内容没有被发出去",
+      "ok": true,
+      "detail": "b'{\"detail\":{},\"error_'"
+    },
+    {
+      "name": "C5-8 登记路径越界 → 409",
+      "ok": true,
+      "detail": "实际=409 期望=409"
+    },
+    {
+      "name": "C5-9 错误码 artifact_record_invalid（数据被污染，不是用户传坏参数）",
+      "ok": true,
+      "detail": "实际='artifact_record_invalid' 期望='artifact_record_invalid'"
+    },
+    {
+      "name": "C5-10 越界内容没有泄漏",
+      "ok": true,
+      "detail": "b'{\"detail\":{},\"'"
+    },
+    {
+      "name": "C5-11 超长 artifact_id → 400",
+      "ok": true,
+      "detail": "实际=400 期望=400"
+    },
+    {
+      "name": "C6-1 声明的样本正确 → 200",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "C6-2 拿 s2 的产物挂 s1 声明 → 403",
+      "ok": true,
+      "detail": "实际=403 期望=403"
+    },
+    {
+      "name": "C6-3 错误码 artifact_sample_mismatch",
+      "ok": true,
+      "detail": "实际='artifact_sample_mismatch' 期望='artifact_sample_mismatch'"
+    },
+    {
+      "name": "C6-4 任务与产物确有边 → 200",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "C6-5 任务没关联这件产物 → 403",
+      "ok": true,
+      "detail": "实际=403 期望=403"
+    },
+    {
+      "name": "C6-6 错误码 artifact_task_mismatch",
+      "ok": true,
+      "detail": "实际='artifact_task_mismatch' 期望='artifact_task_mismatch'"
+    },
+    {
+      "name": "C6-7 不存在的任务 → 403（不是 500）",
+      "ok": true,
+      "detail": "实际=403 期望=403"
+    },
+    {
+      "name": "C6-8 不带归属参数时按 artifact_id 正常取（文档已注明这不是访问控制）",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "C7-1 默认内联（视口要直接读）",
+      "ok": true,
+      "detail": "inline; filename=tooth_31.glb"
+    },
+    {
+      "name": "C7-2 download=1 时作为附件下载",
+      "ok": true,
+      "detail": "attachment; filename=tooth_31.glb"
+    },
+    {
+      "name": "C7-3 附件名用登记的文件名",
+      "ok": true,
+      "detail": "attachment; filename=tooth_31.glb"
+    },
+    {
+      "name": "C8-1 受控地址通过（不带扩展名是正常的）",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "C8-2 以 .glb 结尾的路径仍通过（M2 隔离测试兼容）",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "C8-3 任意文件路径被拒（漏洞就在这里）",
+      "ok": true,
+      "detail": "['object URL 既不是受控产物地址也不以 .glb 结尾：/etc/passwd']"
+    },
+    {
+      "name": "C8-4 伪造成受控地址形状但含点段 → 被拒",
+      "ok": true,
+      "detail": "[\"URL 含不安全片段：'/api/v5/artifacts/../../x/file'\", 'object URL 既不是受控产物地址也不以 .glb 结尾：/api/v5/artifacts/../../x/file']"
+    },
+    {
+      "name": "C8-5 format 不是 glb → 被拒（前端按 format 选 loader）",
+      "ok": true,
+      "detail": "[\"object format 不是 glb：'stl'（前端按 format 选 loader）\"]"
+    },
+    {
+      "name": "C9-1 manifest.qc_summary.overall == /qc 的 overall",
+      "ok": true,
+      "detail": "实际='FAIL' 期望='FAIL'"
+    },
+    {
+      "name": "C9-2 四类 QC 明细一致",
+      "ok": true,
+      "detail": "实际=['input', 'output', 'result', 'task'] 期望=['input', 'output', 'result', 'task']"
+    },
+    {
+      "name": "C9-3 QC 结论不是被强行拉成 PASS",
+      "ok": true,
+      "detail": "FAIL"
+    },
+    {
+      "name": "C9-4 医学语义恒 NOT_VERIFIED（QC PASS 不等于诊断正确）",
+      "ok": true,
+      "detail": "实际='NOT_VERIFIED' 期望='NOT_VERIFIED'"
+    },
+    {
+      "name": "C10-1 取文件前后各表行数不变",
+      "ok": true,
+      "detail": "实际={'artifacts': 5, 'qc_reports': 0, 'samples': 1} 期望={'artifacts': 5, 'qc_reports': 0, 'samples': 1}"
+    },
+    {
+      "name": "C10-2 只接受 GET（POST → 405）",
+      "ok": true,
+      "detail": "实际=405 期望=405"
+    }
+  ]
+}

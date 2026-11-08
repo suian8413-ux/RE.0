@@ -258,11 +258,11 @@ class ImagingToolbox:
             raise ToolExecutionError("path_escape", str(exc)) from exc
 
     def _record_by_id(self, artifact_id: str) -> dict[str, Any]:
-        for row in self.store.records():
-            if str(row.get("artifact_id")) == artifact_id:
-                return row
-        raise ToolExecutionError(
-            "artifact_not_found", f"未登记的 artifact_id：{artifact_id}")
+        row = self.store.get_artifact(artifact_id)
+        if row is None:
+            raise ToolExecutionError(
+                "artifact_not_found", f"未登记的 artifact_id：{artifact_id}")
+        return row
 
     # ── READ ─────────────────────────────────────────────
 
@@ -296,9 +296,14 @@ class ImagingToolbox:
             input_abs = self._resolve(args.input_path)
 
         from src.imaging.adapter import ImagingAdapter, ImagingAdapterError
+        from src.imaging.contracts import artifact_file_url
 
-        adapter = ImagingAdapter(self.root, self.db_path,
-                                 sample_kind=self.sample_kind)
+        # M4-C：生产路径必须按 artifact_id 签受控端点。默认的
+        # ``default_url_builder`` 指向 /m2-assets/，那是隔离服务器才有的路由，
+        # 主服务上签出来的每一个 URL 都是 404（G0 已实测）。
+        adapter = ImagingAdapter(
+            self.root, self.db_path, sample_kind=self.sample_kind,
+            url_from_artifact=lambda a: artifact_file_url(a.artifact_id))
         try:
             result = adapter.process_sample(sample_id, input_abs)
         except ImagingAdapterError as exc:

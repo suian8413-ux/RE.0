@@ -67,6 +67,25 @@ export const api = {
   taskEvents(taskId, limit = 300) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}/events`, { params: { limit } }); },
   cancelTask(taskId) { return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/cancel`); },
   files() { return request('GET', '/api/files/list').catch(() => null); }, // 阶段3接入
+
+  // ── 产物与视口（M4-B / M4-C；全部只读 GET） ──────────────────
+  // 注意：不要在这里拼产物文件地址。文件 URL 由 manifest 的 objects[].url
+  // 给出（后端签发的受控端点），前端只负责原样加载。
+  sampleArtifacts(sampleId, params = {}) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/artifacts`, { params });
+  },
+  taskArtifacts(taskId, params = {}) {
+    return request('GET', `/api/v5/tasks/${encodeURIComponent(taskId)}/artifacts`, { params });
+  },
+  artifact(artifactId) {
+    return request('GET', `/api/v5/artifacts/${encodeURIComponent(artifactId)}`);
+  },
+  sampleQc(sampleId, overall) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/qc`, { params: overall ? { overall } : undefined });
+  },
+  viewportManifest(sampleId) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/viewport-manifest`);
+  },
 };
 
 export function newClientMsgId() {

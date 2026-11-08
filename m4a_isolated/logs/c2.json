@@ -1,0 +1,61 @@
+{
+  "pass": 10,
+  "fail": 0,
+  "evidence": {
+    "sample_count": 5,
+    "objects_served": 70,
+    "bytes_served": 13891660
+  },
+  "results": [
+    {
+      "name": "R1 全部 5 个样本的清单形态正确（4 类断言）",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "R2 没有取不到的 GLB（0 个 404/409）",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "R3 取到的字节数与登记一致",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "R4 没有任何 /m2-assets 死链",
+      "ok": true,
+      "detail": "14 个 URL"
+    },
+    {
+      "name": "R5 URL 不含文件路径（只有 artifact_id）",
+      "ok": true,
+      "detail": "/api/v5/artifacts/604a04deb9176b7a/file"
+    },
+    {
+      "name": "R6 GLB Content-Type 正确（浏览器可直接喂 GLTFLoader）",
+      "ok": true,
+      "detail": "实际='model/gltf-binary' 期望='model/gltf-binary'"
+    },
+    {
+      "name": "R7 条件请求返回 304（14 个模型不会每次全量重传）",
+      "ok": true,
+      "detail": "实际=304 期望=304"
+    },
+    {
+      "name": "R8 STL 可取（下载/高精度查看走同一端点）",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "R9 医学语义恒 NOT_VERIFIED",
+      "ok": true,
+      "detail": "实际='NOT_VERIFIED' 期望='NOT_VERIFIED'"
+    },
+    {
+      "name": "R10 至少验证到一个真实可加载对象",
+      "ok": true,
+      "detail": "70"
+    }
+  ]
+}

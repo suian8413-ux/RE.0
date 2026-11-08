@@ -13,13 +13,28 @@
 
 **只读**：本模块不写任何表。HTTP 方法只允许 GET。
 
-端点（5 个，对应计划书 §4.2 的 1/2/3/4/5/6/7/8）::
+端点（6 个）::
 
     GET /api/v5/samples/<sample_id>/artifacts     按样本查产物（分页/类型/牙位）
     GET /api/v5/tasks/<task_id>/artifacts         按任务查产物（task_artifacts 关联）
     GET /api/v5/artifacts/<artifact_id>           单产物详情（含文件存在性与 SHA 校验）
+    GET /api/v5/artifacts/<artifact_id>/file      受控文件访问（M4-C：视口取 GLB/STL）
     GET /api/v5/samples/<sample_id>/qc            样本 QC 报告（四态不降级）
     GET /api/v5/samples/<sample_id>/viewport-manifest   三维视口 manifest（契约校验）
+
+受控文件访问（计划书 §5.3 硬约束）
+---------------------------------
+前端**不得**按 manifest 里的路径取文件——那样 manifest 就成了「任意文件读取」
+的凭据。视口要的 GLB 走 ``/api/v5/artifacts/<aid>/file``：
+
+    1. 用 artifact_id 反查登记行（不是把 URL 里的路径直接拼到磁盘根上）；
+    2. ``safe_join`` 限定在项目根内；
+    3. 重算 SHA-256 与登记值比对——磁盘被换掉的文件不发；
+    4. 若调用方声明了 ``sample_id`` / ``task_id``，必须与登记记录一致。
+
+第 4 条是**一致性校验，不是访问控制**：本系统暂无身份认证层（G0 §8 已明确
+本阶段不建设），所以不能宣称「只有样本主人能看」。它能挡住的是「拿了 A 样本
+的产物 id 却挂在 B 样本 / C 任务下请求」这类串台，以及把错配的凭据交给前端。
 
 索引同步状态（ADR-002 / D-4 的附加要求）
 --------------------------------------
@@ -36,6 +51,7 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from typing import Any
 
 from flask import Blueprint, jsonify, request
@@ -44,6 +60,16 @@ __all__ = ["register_v5_artifacts_blueprint"]
 
 _MAX_LIMIT = 1000
 _DEFAULT_LIMIT = 200
+
+# 显式给出 MIME：Windows 的注册表里没有 .glb，`mimetypes.guess_type` 会返回
+# None，浏览器拿到 octet-stream 就只能下载不能直接喂 GLTFLoader。
+_MIME_BY_FORMAT = {
+    "glb": "model/gltf-binary",
+    "gltf": "model/gltf+json",
+    "stl": "model/stl",
+    "obj": "text/plain; charset=utf-8",
+    "json": "application/json",
+}
 
 # 模块级单例：ArtifactStore 构造会跑一次迁移（幂等但非零成本），
 # 每个请求都新建会白白重复；用锁保护首次构造。
@@ -291,5 +317,86 @@ def register_v5_artifacts_blueprint(app, *, root_dir: str,
             return _err(exc.code, exc.message, status)
         state, _record = _index_state(sample_id)
         return jsonify({"ok": True, "index_state": state, **payload})
+
+    # ── 6. 受控文件访问（M4-C）─────────────────────────────────────
+    @bp.route("/api/v5/artifacts/<artifact_id>/file")
+    def artifact_file(artifact_id: str):
+        """按 artifact_id 取产物文件字节。这是**唯一**的产物取文件途径。
+
+        定位规则刻意与 ``artifact_detail`` 分开写：详情接口会返回登记记录（含
+        ``rel_path``），但取文件不信 URL、只看登记行，两件事不能合并成一个
+        「前端拿着路径来要文件」的接口。
+        """
+        from flask import send_file
+
+        from src.agent.tools.imaging_tools import _sha256
+        from src.imaging.paths import IsolationError, safe_join
+
+        if not artifact_id or len(artifact_id) > 128:
+            return _err("INVALID_PARAM", "artifact_id 长度非法", 400)
+
+        row = _toolbox().store.get_artifact(artifact_id)
+        if row is None:
+            return _err("artifact_not_found",
+                        f"未登记的 artifact_id：{artifact_id}", 404)
+
+        owner_sample = str(row.get("sample_id") or "")
+        want_sample = request.args.get("sample_id")
+        if want_sample and want_sample != owner_sample:
+            return _err(
+                "artifact_sample_mismatch",
+                f"artifact {artifact_id} 属于样本 {owner_sample}，"
+                f"请求声明的样本是 {want_sample}", 403)
+
+        want_task = request.args.get("task_id")
+        if want_task:
+            try:
+                edges = _task_store().artifacts_of_task(want_task)
+            except Exception as exc:  # noqa: BLE001
+                return _err("TASK_STORE_UNAVAILABLE",
+                            f"读取任务产物关联失败：{exc}", 503)
+            linked = {str(e.get("artifact_id") or "") for e in edges}
+            if artifact_id not in linked:
+                return _err(
+                    "artifact_task_mismatch",
+                    f"artifact {artifact_id} 未关联到任务 {want_task}"
+                    f"（该任务已登记 {len(linked)} 件产物）", 403)
+
+        rel = str(row.get("rel_path") or "")
+        try:
+            path = safe_join(_state["root_dir"], rel)
+        except IsolationError as exc:
+            # rel_path 来自登记库，合法写入不会越界；越界说明数据被污染，
+            # 这不是用户传了坏参数，所以是 409 而非 400。
+            return _err("artifact_record_invalid",
+                        f"artifact {artifact_id} 的登记路径非法（数据不一致）：{rel}",
+                        409)
+        if not path.is_file():
+            return _err("artifact_file_missing",
+                        f"artifact {artifact_id} 登记的文件不存在：{rel}", 409)
+        actual = _sha256(path)
+        if actual != str(row.get("sha256")):
+            return _err("artifact_integrity_mismatch",
+                        f"artifact {artifact_id} 的 SHA-256 与登记值不一致，"
+                        "文件可能在登记之后被改动", 409)
+
+        as_download = (request.args.get("download") or "").lower() in (
+            "1", "true", "yes")
+        response = send_file(
+            path,
+            mimetype=_MIME_BY_FORMAT.get(
+                str(row.get("format") or "").lower(),
+                "application/octet-stream"),
+            as_attachment=as_download,
+            download_name=Path(rel).name,
+            conditional=True,   # 支持 Range：大 STL 可以边下边渲染
+            etag=actual,        # ETag 用内容哈希，文件名/时间变了也不会误判未改
+        )
+        # 把「这就是你要的那件产物」写回响应头：前端与排障都能对上账，
+        # 不需要再猜 URL 对应哪个文件。
+        response.headers["X-Artifact-Id"] = artifact_id
+        response.headers["X-Artifact-Sha256"] = actual
+        response.headers["Cache-Control"] = "private, no-cache"
+        return response
 
     app.register_blueprint(bp)

@@ -238,6 +238,19 @@ class ArtifactStore:
                 rows = conn.execute("SELECT * FROM artifacts").fetchall()
         return [dict(r) for r in rows]
 
+    def get_artifact(self, artifact_id: str) -> dict[str, Any] | None:
+        """按主键取单条登记记录，未登记返回 ``None``。
+
+        单独开这个方法是因为 ``records()`` 是全表扫描：视口加载一次 manifest 会
+        连发 N 个文件请求（14 颗牙 = 14 个 GLB），每条都扫全表没有必要。
+        ``artifact_id`` 是主键，走 SQLite 自带的唯一索引。
+        """
+        with self._session() as conn:
+            row = conn.execute(
+                "SELECT * FROM artifacts WHERE artifact_id=?",
+                (artifact_id,)).fetchone()
+        return dict(row) if row is not None else None
+
     def query_artifacts(self, *, sample_id: str | None = None,
                         kind: str | None = None,
                         fdi_id: int | None = None,
