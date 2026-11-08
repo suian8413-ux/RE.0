@@ -151,10 +151,19 @@ class V5Planner:
                     optional=step.optional)
                 kept.append(retained)
             elif step.status in ("needs_confirmation", "pending", "running"):
+                # B005-R02（D3）：重规划不得把需确认步骤降级为 pending 绕过确认——
+                # 原需确认步骤（或其工具仍要求确认）在新版本计划中必须重新落
+                # needs_confirmation，等待新一轮服务端凭据授权。
+                still_needs_confirm = (
+                    step.status == "needs_confirmation"
+                    or bool(self._resolver.resolve_action(
+                        step.action).get("requires_confirmation")))
                 retained = PlanStep(
                     step_id=step.step_id, action=step.action,
                     args=dict(step.args), description=step.description,
-                    depends_on=list(step.depends_on), status="pending",
+                    depends_on=list(step.depends_on),
+                    status="needs_confirmation" if still_needs_confirm
+                    else "pending",
                     optional=step.optional)
                 kept.append(retained)
             else:  # 未知状态：保守保留原样

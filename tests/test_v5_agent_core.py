@@ -210,8 +210,9 @@ def test_multi_step_plan_with_confirmation():
         seg = next(s for s in plan["steps"]
                    if s["action"] == "run_segmentation")
         assert seg["status"] == "needs_confirmation"
-        # 11：用户确认后继续
-        out = agent.confirm_and_continue(ctx, seg["step_id"])
+        # 11：用户确认后继续（B005-R02：凭据授权）
+        token = out["data"]["confirmation"]["token"]
+        out = agent.confirm_and_continue(ctx, token)
         assert out["type"] == "task_result", out
         report = out["data"]["report"]
         assert report["status"] == "completed", report
@@ -249,9 +250,8 @@ def test_failure_replan_and_honest_reporting():
                                                 "teeth": [], "tooth_count": 0})
         ctx3 = WorkspaceContext("c3", td)
         out = agent3.handle(f"分割 {fake}", ctx3)
-        seg_step = next(s for s in out["data"]["plan"]["steps"]
-                        if s["action"] == "run_segmentation")
-        out = agent3.confirm_and_continue(ctx3, seg_step["step_id"])
+        out = agent3.confirm_and_continue(
+            ctx3, out["data"]["confirmation"]["token"])
         assert out["data"]["report"]["status"] == "failed"
         assert "未检出牙齿" in out["text"]
 
@@ -292,9 +292,7 @@ def test_task_history_and_artifact_association():
         agent = _make_agent(_make_root(td))
         ctx = WorkspaceContext("c1", td)
         out = agent.handle(f"分割 {Path(td) / 'in.obj'}", ctx)
-        seg = next(s for s in out["data"]["plan"]["steps"]
-                   if s["action"] == "run_segmentation")
-        agent.confirm_and_continue(ctx, seg["step_id"])
+        agent.confirm_and_continue(ctx, out["data"]["confirmation"]["token"])
         # 产物登记进上下文并与计划关联
         assert ctx.artifacts, "产物未登记"
         assert ctx.current_plan["plan_id"]
