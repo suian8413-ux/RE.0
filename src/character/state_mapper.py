@@ -56,6 +56,11 @@ TASK_FINISHED_STATUS_MAP: dict[str, CharacterState] = {
     "RUNNING": CharacterState.EXECUTING,
     "READY": CharacterState.EXECUTING,
     "CREATED": CharacterState.THINKING,
+    # M3 审查修复（F1）：manager._WAITING_TERMINAL_STATUS 声明 REJECTED 为权威
+    # 终态离开，本表必须对齐——否则 task_finished(REJECTED) 会被粘性放行后
+    # 落回 current（等待态）并被 _apply 重新登记，"用户拒绝"被静默吞掉。
+    # 语义锚：task_rejected 事件词 → IDLE（SIMPLE_MAP），同一业务事实同语义。
+    "REJECTED": CharacterState.IDLE,
 }
 
 # 显式"保持当前"的事件（写出来是为了让读者知道这不是遗漏）

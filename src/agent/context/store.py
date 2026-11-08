@@ -227,7 +227,10 @@ class TaskStore(_BaseStore):
       - 监听器是**旁路**：回调异常被吞掉、绝不外溢，通知失败不影响写库结果，
         也不改变任何任务语义（顺序/成败判定/事实源地位均不变）；
       - TaskStore 自身不知道任何监听方（Character 是谁与它无关）——
-        "Task System 通知 Character System，而不是被它控制"。
+        "Task System 通知 Character System，而不是被它控制"；
+      - **同步时延耦合**（审查 F8 登记）：通知在调用方线程内同步执行，当前
+        消费者全内存 O(1) 开销可接受；未来接慢消费者时必须改队列异步化，
+        届时同步契约同步修订。
     """
 
     TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
@@ -353,20 +356,24 @@ class TaskStore(_BaseStore):
                   step_id: str = "", status: str = "",
                   detail: str = "") -> None:
         stamp = now_text()  # 事件时间戳取首次尝试时刻（重试期间不漂移）
+        inserted: list[int] = []  # 成功写入行的自增 event_id（lastrowid）
 
         def _do() -> None:
             with self._session() as connection:
-                connection.execute(
+                cursor = connection.execute(
                     "INSERT INTO task_events (task_id, ts, event_type, step_id,"
                     " status, detail) VALUES (?,?,?,?,?,?)",
                     (task_id, stamp, event_type, step_id, status,
                      str(detail)[:2000]))
+                inserted.clear()
+                inserted.append(int(cursor.lastrowid or 0))
 
         self._retry_write(_do)
-        # post-commit 旁路通知（M3）：只交白名单字段构成的行快照，事件ID 为
-        # 自增列（写入时未知），Character 协议的 dedup_key 对缺失 event_id
-        # 有哈希退化路径，行为已测（tests/test_character_integration.py）。
+        # post-commit 旁路通知（M3）：行快照携带真实自增 event_id——Character
+        # 协议 dedup_key 优先用 event_id，同秒同型事件不会因秒级 ts 哈希退化
+        # 而被误判重复（审查修复 F3）。
         self._notify_listeners({
+            "event_id": str(inserted[0]) if inserted else "",
             "task_id": task_id,
             "ts": stamp,
             "event_type": event_type,

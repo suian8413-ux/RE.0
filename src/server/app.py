@@ -134,6 +134,9 @@ def _attach_character_runtime(service) -> None:
         _character_runtime = attach_character_runtime(service.tasks)
     except Exception:
         _character_runtime = None  # 可选组件不可用：静默降级，不记录敏感信息
+    # 审查 F4 登记：_character_runtime 当前无对外出口（快照 API / 健康检查
+    # 属 P3/P4 范围，本轮迁移刻意不新增 HTTP 端点）；挂接本身即交付目标——
+    # 状态广播经 runtime._adapters（未来装配 Workbench/Desktop Adapter）。
 
 # V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变
 from src.server.v5_agent_api import register_v5_blueprint

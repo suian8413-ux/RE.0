@@ -46,14 +46,19 @@ class CharacterRuntime:
 
     # ── 生命周期 ────────────────────────────────────────────────
     def attach(self, task_store: Any) -> None:
-        """挂接到 TaskStore（幂等：重复 attach 同一 store 不重复注册）。"""
+        """挂接到 TaskStore（幂等：重复 attach 同一 store 不重复注册）。
+
+        换 store 重挂（审查修复 F7）：先从旧 store 摘除本运行时监听器再挂新
+        store，避免旧 store 泄漏监听器继续喂数据、而 detach 只摘新 store。
+        """
         if task_store is None:
             return
         with self._lock:
             if self._attached and self._store is task_store:
                 return
-            self._store = task_store
-            self._attached = True
+            previous, self._store, self._attached = self._store, task_store, True
+        if previous is not None and previous is not task_store:
+            previous.remove_event_listener(self._on_event)
         task_store.add_event_listener(self._on_event)
 
     def detach(self) -> None:

@@ -109,7 +109,7 @@ class CharacterManager:
     def counters(self) -> dict:
         with self._lock:
             data = dict(self._counters)
-        data["seen"] = len(self._seen)
+            data["seen"] = len(self._seen)
         return data
 
     # ── 事件消费 ────────────────────────────────────────────────
@@ -267,6 +267,7 @@ class CharacterManager:
         self._is_degraded = True
         self._degrade_reason = f"{type(exc).__name__}: {exc}"[:200]
         self._state = CharacterState.WARNING
+        self._waiting.clear()   # 降级后等待登记不可信，清空（与 offline 同口径，F2）
         self._updated_at = _now_text()
         self._counters["errors"] += 1
         return self.current()

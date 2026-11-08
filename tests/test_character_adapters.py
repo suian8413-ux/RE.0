@@ -241,7 +241,11 @@ FORBIDDEN_IMPORT = re.compile(
     r"^\s*(?:from|import)\s+(torch|numpy|cv2|scipy|flask|requests|sqlite3|pandas)\b",
     re.MULTILINE,
 )
-REVERSE_DEP = re.compile(r"^\s*(?:from|import)\s+.*\bcharacter\b", re.MULTILINE)
+REVERSE_DEP = re.compile(
+    r"^\s*(?:(?:from|import)\s+.*\bcharacter\b"
+    r"|importlib\.import_module\(\s*[\"']src\.character"
+    r"|__import__\(\s*[\"']src\.character)",
+    re.MULTILINE)
 
 
 def test_static_guards() -> None:
@@ -277,21 +281,19 @@ def test_static_guards() -> None:
     # src/agent 仍然**零引用**：TaskStore 只提供通用监听器列表，不知道
     # Character 存在（"通知而不被控制"的结构保障）。
     reverse = []
-    for base in ("agent", "server"):
-        for path in (ROOT / "src" / base).rglob("*.py"):
-            text = path.read_text(encoding="utf-8")
-            if not REVERSE_DEP.search(text):
+    for path in (ROOT / "src").rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        if not REVERSE_DEP.search(text):
+            continue
+        rel = str(path.relative_to(ROOT))
+        if rel == str(Path("src") / "server" / "app.py"):
+            # 组合根单点：校验安全形态（guarded import + 单一挂接入口）
+            if ("except Exception" in text
+                    and text.count("attach_character_runtime") >= 1
+                    and "from src.character.integration import" in text):
                 continue
-            rel = str(path.relative_to(ROOT))
-            if base == "server" and path.name == "app.py":
-                # 组合根单点：校验安全形态（guarded import + 单一挂接入口）
-                if ("except Exception" in text
-                        and text.count("attach_character_runtime") >= 1
-                        and "from src.character.integration import"
-                        in text):
-                    continue
-            reverse.append(rel)
-    eq("src/agent 零 character 引用；src/server 仅 app.py 单点且守卫形态完整",
+        reverse.append(rel)
+    eq("src/ 全树零 character 引用（唯一豁免：server/app.py 组合根且守卫形态完整）",
        reverse, [])
 
     section("C4 无新增依赖声明")

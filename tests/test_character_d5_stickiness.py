@@ -19,6 +19,7 @@
 """
 from __future__ import annotations
 
+import itertools
 import sys
 import threading
 from pathlib import Path
@@ -37,16 +38,15 @@ def eq(name: str, actual, expected) -> None:
     _results.append((name, ok, "" if ok else f"actual={actual!r} expected={expected!r}"))
 
 
-_event_seq = 0
+# 事件序号：itertools.count 原子递增（F12 修复：4 线程并发下 += 1 存在丢失更新）
+_event_seq = itertools.count(1)
 
 
 def ev(event_type: str, task_id: str = "task_A", *, step_id: str = "",
        status: str = "", detail: str = "") -> CharacterEvent:
-    global _event_seq
-    _event_seq += 1
     return CharacterEvent(
         event_type=event_type, timestamp="2026-11-08 00:00:00",
-        event_id=f"evt_{_event_seq:05d}_{event_type}_{task_id}",
+        event_id=f"evt_{next(_event_seq):05d}_{event_type}_{task_id}",
         task_id=task_id, step_id=step_id, payload={"status": status} if status else {},
     )
 
@@ -179,6 +179,13 @@ def test_d5_10_finished_status_matrix() -> None:
     eq("D5-10d task_finished(status 缺失) 不构成离开（不猜测）",
        m4.current().state, CharacterState.WAITING_CONFIRMATION)
 
+    # F1 修复的端到端复现（对抗审查给出的事件序列）：REJECTED 必须真正离开
+    m5 = CharacterManager()
+    enter_waiting(m5)
+    m5.consume(ev("task_finished", "task_A", status="REJECTED"))
+    eq("D5-10e task_finished(REJECTED) → IDLE（拒绝不得被静默吞掉）",
+       m5.current().state, CharacterState.IDLE)
+
 
 # ── D5-11 重复事件处理 ──────────────────────────────────────────
 def test_d5_11_duplicates() -> None:
@@ -282,6 +289,19 @@ def test_d5_16_no_task_id() -> None:
        CharacterState.WAITING_CONFIRMATION)
     m.consume(ev("task_confirmed", ""))             # 无归属权威事件：保守清空并放行
     eq("D5-16b 无 task_id 权威事件放行", m.current().state, CharacterState.EXECUTING)
+
+
+# ── D5-17 协议双表一致性守卫（F1 修复的永久护栏）────────────────
+def test_d5_17_protocol_consistency() -> None:
+    from src.character.state_mapper import TASK_FINISHED_STATUS_MAP
+    # manager 认定的"权威终态离开"必须在 state_mapper 里有落点，
+    # 否则粘性放行后 map_event 落回 current，被 _apply 重新登记——拒绝被吞。
+    missing = [s for s in CharacterManager._WAITING_TERMINAL_STATUS
+               if s not in TASK_FINISHED_STATUS_MAP]
+    eq("D5-17 等待终态集合 ⊆ task_finished 状态映射表", missing, [])
+    # 单点复核（F1 的具体案例）：REJECTED 必须落到 IDLE
+    eq("D5-17b task_finished(REJECTED) → IDLE（与 task_rejected 同语义）",
+       TASK_FINISHED_STATUS_MAP.get("REJECTED"), CharacterState.IDLE)
 
 
 def main() -> int:

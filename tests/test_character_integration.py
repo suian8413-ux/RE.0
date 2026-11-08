@@ -146,11 +146,16 @@ def test_i3_poison_listener_isolation() -> None:
 def test_i4_attach_idempotent() -> None:
     store, _ = new_store()
     runtime = CharacterRuntime()
+    ok_first = store.add_event_listener(runtime._on_event)  # 直接注册用于对照
+    store.remove_event_listener(runtime._on_event)
     runtime.attach(store)
-    runtime.attach(store)  # 重复挂接
+    runtime.attach(store)  # 重复挂接（F6：必须断言未发生双重注册）
     try:
         make_task(store, "task_A")
-        eq("I-4 重复 attach 只消费一次", runtime.snapshot()["runtime_counters"]["consumed"], 1)
+        eq("I-4a 重复 attach 只消费一次", runtime.snapshot()["runtime_counters"]["consumed"], 1)
+        eq("I-4b 双重注册未发生（零重复事件）",
+           runtime.manager.counters["duplicates"], 0)
+        eq("I-4c 对照：首挂返回 True（监听器注册机制本身工作）", ok_first, True)
     finally:
         runtime.shutdown()
 
@@ -167,8 +172,11 @@ def test_i5_shutdown() -> None:
     store.add_event("task_A", "task_started", status="RUNNING")  # 不应再喂给 runtime
     eq("I-5b shutdown 后不再消费", runtime.snapshot()["runtime_counters"]["consumed"],
        counters_after["consumed"])
-    runtime.shutdown()  # 幂等
-    eq("I-5c 重复 shutdown 不抛错", True, True)
+    runtime.shutdown()  # 幂等（F10：二次 shutdown 后状态必须稳定不变）
+    snap2 = runtime.snapshot()
+    eq("I-5c 二次 shutdown 后计数/挂接态稳定",
+       (snap2["runtime_counters"]["consumed"], snap2["attached"]),
+       (counters_after["consumed"], False))
 
 
 # ── I-6 未知事件词经真实流被吸收 ────────────────────────────────
