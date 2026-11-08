@@ -230,7 +230,9 @@ class TaskStore(_BaseStore):
         "Task System 通知 Character System，而不是被它控制"；
       - **同步时延耦合**（审查 F8 登记）：通知在调用方线程内同步执行，当前
         消费者全内存 O(1) 开销可接受；未来接慢消费者时必须改队列异步化，
-        届时同步契约同步修订。
+        届时同步契约同步修订；
+      - **禁止监听器内同步写同库**（审查 F-N12）：回调里调用 add_event 会
+        形成"写→通知→写"无限递归。监听器契约 = 只读消费 + 外部副作用。
     """
 
     TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}

@@ -48,11 +48,11 @@ class CharacterRuntime:
     def attach(self, task_store: Any, *, resync: bool = True) -> None:
         """挂接到 TaskStore（幂等：重复 attach 同一 store 不重复注册）。
 
-        换 store 重挂（审查修复 F7）：先从旧 store 摘除本运行时监听器再挂新
-        store，避免旧 store 泄漏监听器继续喂数据、而 detach 只摘新 store。
-        resync=True（默认）时按真实任务表重演活跃任务状态（RE0-CHARACTER-
-        MIGRATION 后续 Phase 6 链路"重启恢复后状态一致"）：RE.0 进程重启/
-        运行时重建后，角色状态从 SQLite 任务事实源恢复，而不是停留在空态。
+        换 store 重挂（审查修复 F7/F-N2/F-N8）：摘除旧监听器与注册新监听器
+        在运行时锁内完成（防并发 attach 泄漏幽灵监听器）；跨 store 重挂先
+        manager.reset()——旧事实源的等待登记对新事实源不可信，避免陈旧
+        WAITING 永久锁死显示态。
+        resync=True（默认）时按真实任务表重演活跃任务状态（重启恢复）。
         """
         if task_store is None:
             return
@@ -60,9 +60,10 @@ class CharacterRuntime:
             if self._attached and self._store is task_store:
                 return
             previous, self._store, self._attached = self._store, task_store, True
-        if previous is not None and previous is not task_store:
-            previous.remove_event_listener(self._on_event)
-        task_store.add_event_listener(self._on_event)
+            if previous is not None and previous is not task_store:
+                previous.remove_event_listener(self._on_event)
+                self._manager.reset()   # F-N8：换事实源 → 旧状态/等待登记全部作废
+            task_store.add_event_listener(self._on_event)
         if resync:
             self.resync(task_store)
 
@@ -79,14 +80,22 @@ class CharacterRuntime:
             return 0
         replayed = 0
         try:
-            tasks = store.list(limit=500)
+            tasks = store.list(limit=501)
         except Exception:
             with self._lock:
                 self._counters["errors"] += 1
             return 0
-        # 由轻到重排序重演顺序，保证 WAITING_FOR_CONFIRMATION 最后落定（聚合口径）
-        order = {"CREATED": 0, "PLANNED": 1, "RUNNING": 2,
-                 "WAITING_FOR_CONFIRMATION": 3}
+        if len(tasks) > 500:
+            # 截断可观测（审查 F-N7）：>500 条时不与"0 活跃任务"混同
+            with self._lock:
+                self._counters["resync_truncated"] = \
+                    self._counters.get("resync_truncated", 0) + 1
+            tasks = tasks[:500]
+        # 由轻到重排序重演顺序，保证等待态最后落定（聚合口径）。
+        # 词表与 service._PLAN_TO_TASK 真实落库状态对齐（审查 F-N1：
+        # WAITING_FOR_INPUT 是真实持久化状态，事件路径认它，resync 不容排除）。
+        order = {"CREATED": 0, "PLANNED": 1, "READY": 1, "RUNNING": 2,
+                 "WAITING_FOR_CONFIRMATION": 3, "WAITING_FOR_INPUT": 3}
         active = [t for t in tasks if str(t.get("status") or "") in order]
         active.sort(key=lambda t: (order.get(str(t.get("status")), 9),
                                    str(t.get("task_id") or "")))
@@ -108,8 +117,11 @@ class CharacterRuntime:
                     })
                     if event is None:
                         continue
+                    before = self._manager.counters["consumed"]
                     self._manager.consume(event)
-                    replayed += 1
+                    if self._manager.counters["consumed"] > before:
+                        # 只把真实推进计入 replayed（审查 F-N3：dedup 命中不算重演）
+                        replayed += 1
                 except Exception:
                     with self._lock:
                         self._counters["errors"] += 1
@@ -120,15 +132,17 @@ class CharacterRuntime:
     @staticmethod
     def _resync_events(status: str) -> list[tuple[str, dict]]:
         """任务状态 → 合成事件序列（只造 15 词内的真实语义事件）。"""
-        if status in ("CREATED", "PLANNED"):
+        if status in ("CREATED", "PLANNED", "READY"):
             return [("task_created", {"status": status})]
         if status == "RUNNING":
             return [("task_created", {"status": "RUNNING"}),
                     ("task_started", {"status": "RUNNING"})]
-        if status == "WAITING_FOR_CONFIRMATION":
+        if status in ("WAITING_FOR_CONFIRMATION", "WAITING_FOR_INPUT"):
+            # 末事件携带真实等待 status 词（审查 F-N11：task_status 显示与 DB 一致）
             return [("task_created", {"status": "RUNNING"}),
                     ("task_started", {"status": "RUNNING"}),
-                    ("step_needs_confirmation", {})]
+                    ("step_needs_confirmation",
+                     {"status": "WAITING_FOR_CONFIRMATION"})]
         return []
 
     def detach(self) -> None:

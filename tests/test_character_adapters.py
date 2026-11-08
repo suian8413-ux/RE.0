@@ -281,19 +281,40 @@ def test_static_guards() -> None:
     # src/agent 仍然**零引用**：TaskStore 只提供通用监听器列表，不知道
     # Character 存在（"通知而不被控制"的结构保障）。
     reverse = []
+
+    def _unguarded_character_imports(path: Path) -> list[int]:
+        """AST 校验：character 相关 import 是否全部位于 try 保护内（F-N6）。"""
+        import ast as _ast
+        bad: list[int] = []
+        tree = _ast.parse(path.read_text(encoding="utf-8"))
+
+        def walk(node: "_ast.AST", guarded: bool) -> None:
+            for child in _ast.iter_child_nodes(node):
+                child_guarded = guarded or isinstance(node, _ast.Try)
+                if isinstance(child, (_ast.Import, _ast.ImportFrom)):
+                    mod = getattr(child, "module", None) or ""
+                    names = " ".join(a.name for a in getattr(child, "names", []))
+                    # 判定用 child_guarded（本子节点的受保护状态）——
+                    # 若误用入参 guarded，父节点是 Try 时子 import 会被误判
+                    if "character" in (mod + " " + names) and not child_guarded:
+                        bad.append(getattr(child, "lineno", 0))
+                walk(child, child_guarded)
+
+        walk(tree, False)
+        return bad
+
     for path in (ROOT / "src").rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         if not REVERSE_DEP.search(text):
             continue
         rel = str(path.relative_to(ROOT))
         if rel == str(Path("src") / "server" / "app.py"):
-            # 组合根单点：校验安全形态（guarded import + 单一挂接入口）
-            if ("except Exception" in text
-                    and text.count("attach_character_runtime") >= 1
-                    and "from src.character.integration import" in text):
+            # 组合根单点：AST 校验 import 必须在 try 保护内（豁免形态实质化）
+            if (not _unguarded_character_imports(path)
+                    and "attach_character_runtime" in text):
                 continue
         reverse.append(rel)
-    eq("src/ 全树零 character 引用（唯一豁免：server/app.py 组合根且守卫形态完整）",
+    eq("src/ 全树零 character 引用（唯一豁免：server/app.py 组合根且 import 实质受 try 保护）",
        reverse, [])
 
     section("C4 无新增依赖声明")

@@ -7,6 +7,10 @@
   - 缺少 task_id 允许（task_id=""），状态照常更新；
   - **任何内部异常都不得向外抛出**：置 is_degraded=True + WARNING，
     Agent 侧的调用方永远拿到一个 CharacterStatus，拿不到异常。
+  - **is_degraded 是"曾降级"粘性标志**（审查 F-N9 语义裁定）：一次性内部
+    异常后保持置位直到 reset()，用于让"发生过降级"持续可观测——
+    自愈清零会掩盖间歇性故障；需要"当前是否健康"语义的消费者应
+    比较 updated_at 与最近 consume 行为。
 
 第一版为进程内单例状态，零持久化（用户 5.2 C-04 允许）。
 `_seen` 是有界 FIFO（max_events），被淘汰的事件若再次到达会被当作新事件——
@@ -146,6 +150,14 @@ class CharacterManager:
             if self._state is CharacterState.WAITING_CONFIRMATION:
                 leave = self._waiting_leave(event)
                 if not leave or self._waiting:
+                    if leave and self._waiting:
+                        # 审查 F-N10：权威离开但他人仍等待 → 展示绑定切换到
+                        # 剩余等待者（确定性取最小 task_id），nav 深链不再指向
+                        # 已离开的旧任务
+                        remaining = min(self._waiting)
+                        self._task_id = remaining
+                        self._task_status = "WAITING_FOR_CONFIRMATION"
+                        self._updated_at = _now_text()
                     self._counters["protected"] += 1
                     if not is_known(event.event_type):
                         # 可观测性与 _apply 路径对齐：被吸收的未知词也要计数

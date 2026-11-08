@@ -22,7 +22,8 @@ sys.path.insert(0, str(ROOT))
 from src.agent.context.store import TaskStore  # noqa: E402
 from src.character.adapters.workbench import WorkbenchCharacterAdapter  # noqa: E402
 from src.character.integration import CharacterRuntime, attach_character_runtime  # noqa: E402
-from src.character.models import CharacterState  # noqa: E402
+from src.character.manager import CharacterManager  # noqa: E402
+from src.character.models import CharacterEvent, CharacterState  # noqa: E402
 
 _results: list[tuple[str, bool, str]] = []
 
@@ -304,6 +305,69 @@ def _waiting_ids(runtime) -> set:
     """读取 manager 私有等待集合（测试观测用）。"""
     with runtime.manager._lock:
         return set(runtime.manager._waiting)
+
+
+# ── I-12 resync 覆盖 WAITING_FOR_INPUT（审查 F-N1 阻塞项回归）──
+def test_i12_resync_waiting_for_input() -> None:
+    store, _ = new_store()
+    make_task(store, "task_I")
+    store.update("task_I", status="WAITING_FOR_INPUT")  # service 真实落库状态词
+    runtime = CharacterRuntime()
+    runtime.attach(store)
+    try:
+        eq("I-12a 重启后 WAITING_FOR_INPUT 任务恢复等待态",
+           runtime.manager.current().state, CharacterState.WAITING_CONFIRMATION)
+        eq("I-12b task_status 显示与 DB 一致（F-N11）",
+           runtime.manager.current().task_status, "WAITING_FOR_CONFIRMATION")
+        replayed = runtime.resync(store)
+        eq("I-12c 重复 resync 返回 0（F-N3：dedup 不计重演）", replayed, 0)
+    finally:
+        runtime.shutdown()
+
+
+# ── I-13 换 store 重挂：旧等待登记作废（审查 F-N8）──────────────
+def test_i13_store_switch_resets() -> None:
+    store1, _ = new_store()
+    make_task(store1, "task_X")
+    store1.add_event("task_X", "task_started", status="RUNNING")
+    store1.update("task_X", status="RUNNING")
+    store1.add_event("task_X", "step_needs_confirmation", step_id="s1")
+    store1.update("task_X", status="WAITING_FOR_CONFIRMATION")
+    runtime = CharacterRuntime()
+    runtime.attach(store1)           # 首次 attach 即 resync → 等待态成立
+    eq("I-13a store1 上进入等待（resync 重演 WAITING）",
+       runtime.manager.current().state, CharacterState.WAITING_CONFIRMATION)
+    store2, _ = new_store()          # 干净事实源，无任何等待任务
+    runtime.attach(store2)           # 跨源重挂 → manager.reset + resync
+    try:
+        make_task(store2, "task_Y")
+        eq("I-13b 换源后 reset，旧等待不再锁死", runtime.manager.current().state,
+           CharacterState.THINKING)
+        store2.add_event("task_Y", "task_confirmed", status="RUNNING")
+        eq("I-13c store2 权威事件正常生效（不被幽灵等待吸收）",
+           runtime.manager.current().state, CharacterState.EXECUTING)
+    finally:
+        runtime.shutdown()
+
+
+# ── I-14 多任务吸收权威事件时展示绑定切到剩余等待者（审查 F-N10）─
+def test_i14_display_rebind() -> None:
+    m = CharacterManager()
+    m.consume(CharacterEvent(event_type="task_created", timestamp="t",
+                             event_id="e1", task_id="task_A"))
+    m.consume(CharacterEvent(event_type="step_needs_confirmation", timestamp="t",
+                             event_id="e2", task_id="task_A", step_id="s1"))
+    m.consume(CharacterEvent(event_type="task_created", timestamp="t",
+                             event_id="e3", task_id="task_B"))
+    m.consume(CharacterEvent(event_type="step_needs_confirmation", timestamp="t",
+                             event_id="e4", task_id="task_B", step_id="s2"))
+    m.consume(CharacterEvent(event_type="task_confirmed", timestamp="t",
+                             event_id="e5", task_id="task_A"))
+    st = m.current()
+    eq("I-14a A 确认被吸收（B 仍等待）", st.state, CharacterState.WAITING_CONFIRMATION)
+    eq("I-14b 展示绑定切到剩余等待者 B（nav 深链不指向旧任务）",
+       st.task_id, "task_B")
+    eq("I-14c 绑定状态词与等待语义一致", st.task_status, "WAITING_FOR_CONFIRMATION")
 
 
 def main() -> int:
