@@ -1,7 +1,7 @@
 {
   "pass": 83,
   "fail": 0,
-  "elapsed": 3.4,
+  "elapsed": 5.5,
   "results": [
     {
       "name": "D1-1 登记件数 = 2×牙数+1（含 manifest）",
@@ -106,7 +106,7 @@
     {
       "name": "D2-9 三页并集 = 全量（无漏项）",
       "ok": true,
-      "detail": "实际={'b68ca82393a7c53e', 'a4729fa2ad720032', 'e8d4b0c484fe5f35', '9eb13b5647b961b2', 'b33492f48d316a83', '186dccbac0de5b28', 'aea602e3aeccbe8f'} 期望={'9eb13b5647b961b2', 'a4729fa2ad720032', 'b33492f48d316a83', '186dccbac0de5b28', 'b68ca82393a7c53e', 'e8d4b0c484fe5f35', 'aea602e3aeccbe8f'}"
+      "detail": "实际={'b33492f48d316a83', 'e8d4b0c484fe5f35', 'a4729fa2ad720032', 'aea602e3aeccbe8f', '9eb13b5647b961b2', 'b68ca82393a7c53e', '186dccbac0de5b28'} 期望={'aea602e3aeccbe8f', 'a4729fa2ad720032', 'b33492f48d316a83', 'e8d4b0c484fe5f35', '9eb13b5647b961b2', 'b68ca82393a7c53e', '186dccbac0de5b28'}"
     },
     {
       "name": "D2-10 越界 offset 仍返回真实 total",
@@ -256,7 +256,7 @@
     {
       "name": "D5-4 四类类型正确",
       "ok": true,
-      "detail": "实际={'result', 'input', 'task', 'output'} 期望={'input', 'task', 'output', 'result'}"
+      "detail": "实际={'input', 'task', 'output', 'result'} 期望={'input', 'task', 'output', 'result'}"
     },
     {
       "name": "D5-5 overall 过滤生效",
@@ -406,7 +406,7 @@
     {
       "name": "D8-1 查询前后表行数完全不变（只读）",
       "ok": true,
-      "detail": "实际={'artifacts': 5, 'qc_reports': 0, 'samples': 1} 期望={'artifacts': 5, 'qc_reports': 0, 'samples': 1}"
+      "detail": "实际={'artifacts': 5, 'qc_reports': 4, 'samples': 1} 期望={'artifacts': 5, 'qc_reports': 4, 'samples': 1}"
     },
     {
       "name": "D8-2 只接受 GET（POST → 405）",

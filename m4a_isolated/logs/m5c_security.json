@@ -1,0 +1,126 @@
+{
+  "pass": 24,
+  "fail": 0,
+  "results": [
+    {
+      "name": "S-A1 正常取文件 200",
+      "ok": true,
+      "detail": "实际=200"
+    },
+    {
+      "name": "S-A2 响应头带内容哈希",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S-A3 二次请求仍 200（每次请求独立处理）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S-B1 原地改写后取文件 → 409（不静默放行）",
+      "ok": true,
+      "detail": "实际=409"
+    },
+    {
+      "name": "S-B2 预置：篡改内容与原内容长度相同",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S-B3 尺寸不变改写 → 仍 409（SHA 不看尺寸）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S-C1 端点每次请求现算 SHA（行为证据：改写后请求立刻 409）",
+      "ok": true,
+      "detail": "见 S-B1/S-B3；残余窗口为保留限制 R-M4A-02"
+    },
+    {
+      "name": "S-C2 硬链接可创建（Windows 免特权）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S-C3 路径被替换为其他内容后 → 409",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S-D1 文件级 symlink 创建失败（WinError 1314 无特权）→ BLOCKED 如实记录",
+      "ok": true,
+      "detail": "[WinError 1314] 客户端没有所需的特权。: 'C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m5c_r5synz57\\"
+    },
+    {
+      "name": "S-D2 BLOCKED 不冒充 PASS（登记为环境限制）",
+      "ok": true,
+      "detail": "R-M4A-01 维持 BLOCKED，需特权/开发者模式环境复验"
+    },
+    {
+      "name": "S-E1 登记路径越界 → 409 artifact_record_invalid（不执行）",
+      "ok": true,
+      "detail": "实际=409"
+    },
+    {
+      "name": "S-F0 存在真实 V5 样本可试算",
+      "ok": true,
+      "detail": "00OMSZGW_v431_20261108_160121"
+    },
+    {
+      "name": "S-F0b 真实样本试算成功",
+      "ok": true,
+      "detail": "status=success diag=['input QC 未执行（未提供 input_path），已记 NOT_EVALUATED；result/output/task 三类照常评估']"
+    },
+    {
+      "name": "S-F1 四类 QC 记录齐全（不再整体跳过）",
+      "ok": true,
+      "detail": "实际=4"
+    },
+    {
+      "name": "S-F2 input 显式 NOT_EVALUATED（带原因，非静默）",
+      "ok": true,
+      "detail": "{'input': 'NOT_EVALUATED', 'result': 'PASS', 'output': 'WARNING', 'task': 'PASS'}"
+    },
+    {
+      "name": "S-F3 result/output/task 照常评估",
+      "ok": true,
+      "detail": "{'input': 'NOT_EVALUATED', 'result': 'PASS', 'output': 'WARNING', 'task': 'PASS'}"
+    },
+    {
+      "name": "S-F4 qc_summary 不伪造 PASS",
+      "ok": true,
+      "detail": "overall=WARNING"
+    },
+    {
+      "name": "S-F5 诊断信息说明 input 未执行的原因",
+      "ok": true,
+      "detail": "input QC 未执行（未提供 input_path），已记 NOT_EVALUATED；result/output/task 三类照常评估; QC 结论如实保留：WARNING（不得改为 PASS；QC PASS 也不等于医学诊断正确）"
+    },
+    {
+      "name": "S-G1 V4 目录被登记但标记 v4_legacy",
+      "ok": true,
+      "detail": "实际=v4_legacy"
+    },
+    {
+      "name": "S-G2 V5 管线样本保持 uploaded",
+      "ok": true,
+      "detail": "实际=uploaded"
+    },
+    {
+      "name": "S-G3 reconcile 报告包含该样本（登记或标记不完整均算）",
+      "ok": true,
+      "detail": "registered=[] incomplete=['SEC001_v431_20260101_000000', 'V4LEGACY_20250101']"
+    },
+    {
+      "name": "S-H1 A5 路径安全 85 项 + 2SKIP（本轮重跑）",
+      "ok": true,
+      "detail": "M5-F"
+    },
+    {
+      "name": "S-H2 故障注入 77 项（本轮重跑）",
+      "ok": true,
+      "detail": "M5-F"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "pass": 77,
   "fail": 0,
-  "elapsed": 4.8,
+  "elapsed": 14.8,
   "results": [
     {
       "name": "F1-1 子进程确实崩溃退出（exit 9）",
@@ -11,7 +11,7 @@
     {
       "name": "F1-2 viewport manifest 已落盘",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_fault_80nkevcy\\f1\\output\\s1\\agent\\viewport_manifest.json"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_fault_5ipez8pv\\f1\\output\\s1\\agent\\viewport_manifest.json"
     },
     {
       "name": "F1-3 崩溃点之后库里零产物",
@@ -201,7 +201,7 @@
     {
       "name": "F5-13 备份目录已保留升级前快照",
       "ok": true,
-      "detail": "[WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_fault_80nkevcy/f5/backups/inject-old.v6.20261108-154828.bak')]"
+      "detail": "[WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_fault_5ipez8pv/f5/backups/inject-old.v6.20261108-161421.bak')]"
     },
     {
       "name": "F6-1 并发写无异常",

@@ -107,6 +107,7 @@ def run(sample: str) -> None:
     section("Step 0 前置检查")
     candidates = [
         REPO / "data" / "raw" / "train" / "lower" / f"{sample}.obj",
+        REPO / "data" / "raw" / "train" / "upper" / f"{sample}.obj",
         REPO / "data" / "raw" / "inference" / f"{sample}.stl",
     ]
     input_path = next((p for p in candidates if p.is_file()), None)

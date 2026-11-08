@@ -147,6 +147,15 @@ def reconcile_sample(store: ArtifactStore, root: str | Path, sample_id: str,
                 store.set_sample_status(sample_id, "incomplete")
         return
 
+    # M5-C 新-02：区分 V5 管线产物与 V4 时代目录。
+    # 判定依据是 V5 视口清单文件是否存在：没有它的目录即便有
+    # manifest.json 也只是 V4 旧产物（甚至只是单测的磁盘固件），
+    # 登记时如实标记 v4_legacy，防止被当成 V5 新产物参与
+    # 视口联动、新旧对照等验收——端点对它 404 是正确行为。
+    record.sample_kind = (
+        "uploaded" if (sample_dir / "agent" / "viewport_manifest.json"
+                       ).is_file() else "v4_legacy")
+
     # 产物双向对比
     disk_artifacts = scan_sample(sample_dir, base, None)
     disk_by_id = {a.artifact_id: a for a in disk_artifacts}

@@ -26,7 +26,7 @@ from .contracts import VIEWPORT_MANIFEST_REL, Artifact, ImagingResult
 from .inputs import validate_input
 from .manifest_adapter import build_viewport_manifest, validate_viewport_manifest
 from .paths import IsolationError, safe_join
-from .qc_adapter import assert_no_downgrade, qc_summary, run_all_qc
+from .qc_adapter import assert_no_downgrade, qc_summary, run_all_qc, run_partial_qc
 
 
 class ImagingAdapterError(RuntimeError):
@@ -110,7 +110,13 @@ class ImagingAdapter:
             violations = assert_no_downgrade(qc_records)
             diagnostics.extend(violations)
         else:
-            diagnostics.append("input_qc 未执行：未提供 input_path")
+            # M5-C 新-01：不再整体跳过。result/output/task 只依赖磁盘
+            # 产物与 manifest，照常评估；input 记一条带原因的
+            # NOT_EVALUATED——「没跑」和「评估过但不通过」必须可区分。
+            qc_records = run_partial_qc(sample_id, self.root)
+            diagnostics.append(
+                "input QC 未执行（未提供 input_path），已记 NOT_EVALUATED；"
+                "result/output/task 三类照常评估")
 
         summary = qc_summary(qc_records)
         viewport = build_viewport_manifest(

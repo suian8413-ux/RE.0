@@ -198,13 +198,18 @@ class ProjectToolbox:
             "prepare_report",
             "生成/读取病例三视图总览与指标报告（不渲单牙多视图）",
             PermissionLevel.SAFE_ACTION, SampleArgs, self._prepare_report,
-            requires_confirmation=False, timeout_s=300,
+            # M5-C R-M4A-05：可能启动渲染子进程并写入 agent/，
+            # 与 render_sample 同类工作，必须经用户确认。
+            requires_confirmation=True, timeout_s=300,
             tags=["report", "render", "write"]))
         add(ToolSpec(
             "export_report", "把 manifest/metrics/renders 打包为 zip",
             PermissionLevel.SAFE_ACTION, ExportReportArgs,
-            self._export_report, requires_confirmation=False,
-            timeout_s=120, tags=["report", "write"]))
+            self._export_report,
+            # R-M4A-05：每次调用生成新 zip（时间戳命名，非幂等），
+            # 属有副作用动作，经确认后执行。
+            requires_confirmation=True, timeout_s=120,
+            tags=["report", "write"]))
 
     def _validate_sample_id(self, sample_id: str) -> str:
         if not _SAMPLE_ID_RE.match(sample_id) or sample_id in (".", ".."):

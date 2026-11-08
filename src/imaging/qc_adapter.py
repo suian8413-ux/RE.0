@@ -44,6 +44,34 @@ def run_all_qc(input_path: str | Path, sample_id: str,
     return [_record(r, sample_id) for r in reports]
 
 
+def run_partial_qc(sample_id: str,
+                   root_dir: str | Path) -> list[QCReportRecord]:
+    """无 input_path 时的 QC：仍然运行不依赖输入文件的三类。
+
+    M5-C 新-01：旧实现把四类**全部**跳过——「没跑」被记成「没有报告」，
+    qc_summary 返回空 types，前端无从区分「评估过但不通过」和「根本没评估」。
+    现在 result/output/task 照常运行（它们只看磁盘产物与 manifest），
+    input 类生成一条带明确原因的 NOT_EVALUATED 记录。
+
+    不允许为了让 QC 看起来更完整而把 NOT_EVALUATED 升级成 PASS。
+    """
+    from src.agent import qc  # V4 只读复用
+
+    root = Path(root_dir).expanduser().resolve()
+    input_report = qc.QCReport(
+        target=sample_id, qc_type="input").finalize()
+    input_report.checks.append(qc.Check(
+        "input_qc", qc.NOT_EVALUATED,
+        "未提供 input_path，输入质检未执行（collect 未携带原始输入路径）"))
+    reports = [
+        input_report.finalize(),
+        qc.run_result_qc(sample_id, root),
+        qc.run_output_qc(sample_id, root),
+        qc.run_task_qc(sample_id, root),
+    ]
+    return [_record(r, sample_id) for r in reports]
+
+
 def qc_summary(records: list[QCReportRecord]) -> dict[str, Any]:
     """整体取最差状态；NOT_EVALUATED 不升级为 PASS。"""
     if not records:

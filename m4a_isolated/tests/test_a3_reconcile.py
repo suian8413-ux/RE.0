@@ -184,8 +184,9 @@ def r2_persist_order() -> None:
     check("R2-2 每一次写库时 viewport manifest 都已存在",
           all(item["manifest_exists"] for item in observed),
           str(observed))
-    check("R2-3 写库顺序为 产物 → 样本",
-          [o["op"] for o in observed][:2] == ["register", "upsert_sample"],
+    check("R2-3 写库顺序为 产物 → 样本（允许中间夹 QC 落库）",
+          ([o["op"] for o in observed].index("register")
+           < [o["op"] for o in observed].index("upsert_sample")),
           str([o["op"] for o in observed]))
     check("R2-4 文件确实落盘", manifest_path.is_file(), str(manifest_path))
 

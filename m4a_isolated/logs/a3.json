@@ -1,7 +1,7 @@
 {
   "pass": 73,
   "fail": 0,
-  "elapsed": 2.6,
+  "elapsed": 6.2,
   "results": [
     {
       "name": "R1-1 计算成功",
@@ -21,7 +21,7 @@
     {
       "name": "R1-4 未生成 viewport manifest",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_q69y4wol\\r1\\output\\s1\\agent\\viewport_manifest.json"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_o9ylo1ff\\r1\\output\\s1\\agent\\viewport_manifest.json"
     },
     {
       "name": "R1-5 样本目录无新增文件",
@@ -51,22 +51,22 @@
     {
       "name": "R2-1 落库操作确实发生过",
       "ok": true,
-      "detail": "2"
+      "detail": "6"
     },
     {
       "name": "R2-2 每一次写库时 viewport manifest 都已存在",
       "ok": true,
-      "detail": "[{'op': 'register', 'manifest_exists': True}, {'op': 'upsert_sample', 'manifest_exists': True}]"
+      "detail": "[{'op': 'register', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'upsert_sample', 'manifest_exists': True}]"
     },
     {
-      "name": "R2-3 写库顺序为 产物 → 样本",
+      "name": "R2-3 写库顺序为 产物 → 样本（允许中间夹 QC 落库）",
       "ok": true,
-      "detail": "['register', 'upsert_sample']"
+      "detail": "['register', 'save_qc', 'save_qc', 'save_qc', 'save_qc', 'upsert_sample']"
     },
     {
       "name": "R2-4 文件确实落盘",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_q69y4wol\\r2\\output\\s1\\agent\\viewport_manifest.json"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_o9ylo1ff\\r2\\output\\s1\\agent\\viewport_manifest.json"
     },
     {
       "name": "R3-1 处理成功",
@@ -81,7 +81,7 @@
     {
       "name": "R3-3 samples 表有记录",
       "ok": true,
-      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': 'a38e0eceac0929bc9b384159f994f8a49215d64558b352c76a5abc46567d8ca7', 'created_at': '2026-11-08T07:48:03+00:00', 'updated_at': '2026-11-08T07:48:03+00:00'}"
+      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': '6f63edb4c8cc30d6fb9a38cdb75d6e71397ce69048c595297e7e97e34fd20f09', 'created_at': '2026-11-08T08:13:32+00:00', 'updated_at': '2026-11-08T08:13:32+00:00'}"
     },
     {
       "name": "R3-4 状态为 registered",
@@ -186,7 +186,7 @@
     {
       "name": "R5-6 记录内容完全不变",
       "ok": true,
-      "detail": "实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '025e0c774cf97cc6554b41c6f455bfadb85eb927b9118eeec686575b2b37866f', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '025e0c774cf97cc6554b41c6f455bfadb85eb927b9118eeec686575b2b37866f', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]"
+      "detail": "实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'dab28af640e1a04b8da742f74fdd54d87cf85ca5cd8d8e2c89185d605a1fd4ca', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'dab28af640e1a04b8da742f74fdd54d87cf85ca5cd8d8e2c89185d605a1fd4ca', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]"
     },
     {
       "name": "R6-1 初始为完整",
