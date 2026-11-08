@@ -1,7 +1,7 @@
 {
-  "pass": 136,
+  "pass": 155,
   "fail": 0,
-  "elapsed": 4.6,
+  "elapsed": 8.3,
   "results": [
     {
       "name": "V1-1 账本实例标识可注入",
@@ -11,7 +11,7 @@
     {
       "name": "V1-2 票据以实例标识为前缀",
       "ok": true,
-      "detail": "instAAA.fd8ppsqrc6"
+      "detail": "instAAA.H7zSjdmtdb"
     },
     {
       "name": "V1-3 票据恰好两段",
@@ -31,7 +31,7 @@
     {
       "name": "V1-6 本实例接受自己的票",
       "ok": true,
-      "detail": "instAAA.fd8ppsqrc6"
+      "detail": "instAAA.H7zSjdmtdb"
     },
     {
       "name": "V1-7 无分隔符串不误判为跨实例",
@@ -56,7 +56,7 @@
     {
       "name": "V1-11 别家实例拒绝该票",
       "ok": true,
-      "detail": "instAAA.fd8ppsqrc6"
+      "detail": "instAAA.H7zSjdmtdb"
     },
     {
       "name": "V1-12 审计前缀不超过 6 位",
@@ -66,7 +66,7 @@
     {
       "name": "V1-13 审计不含完整票据",
       "ok": true,
-      "detail": "{'at': 1794117211.8345788, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}"
+      "detail": "{'at': 1794119404.0814686, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}"
     },
     {
       "name": "V1-14 审计前缀不含密钥全文",
@@ -241,7 +241,7 @@
     {
       "name": "V6-5 全非法时退回随机 ID",
       "ok": true,
-      "detail": "ieeca3c37"
+      "detail": "i47d5fd51"
     },
     {
       "name": "V7-1 签发实例已落库",
@@ -291,7 +291,7 @@
     {
       "name": "V7-10 时间戳已写入",
       "ok": true,
-      "detail": "2026-11-08 13:53:32"
+      "detail": "2026-11-08 14:30:04"
     },
     {
       "name": "V7-11 样本 ID 已落库",
@@ -501,7 +501,7 @@
     {
       "name": "V11-2 更新时间未被触碰",
       "ok": true,
-      "detail": "实际='2026-11-08 13:53:34' 期望='2026-11-08 13:53:34'"
+      "detail": "实际='2026-11-08 14:30:07' 期望='2026-11-08 14:30:07'"
     },
     {
       "name": "V11-3 未产生新事件",
@@ -651,7 +651,7 @@
     {
       "name": "V17-3 含实例标识",
       "ok": true,
-      "detail": "i2c707d37"
+      "detail": "i3a361a4e"
     },
     {
       "name": "V17-4 含两个库版本",
@@ -666,7 +666,7 @@
     {
       "name": "V17-6 提供可读 summary",
       "ok": true,
-      "detail": "[启动检查 i2c707d37] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）"
+      "detail": "[启动检查 i3a361a4e] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）"
     },
     {
       "name": "V17-7 结果被缓存复用",
@@ -682,6 +682,101 @@
       "name": "V17-9 跳过开关生效时明确报 500",
       "ok": true,
       "detail": "实际=500 期望=500"
+    },
+    {
+      "name": "V18-1 跨实例票据不产生任何授权",
+      "ok": true,
+      "detail": "实际={} 期望={}"
+    },
+    {
+      "name": "V18-2 不产生授权上下文",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V18-3 明确报出跨实例",
+      "ok": true,
+      "detail": "{'error_code': 'ticket_from_other_instance', 'issuer': 'instOther', 'instance': 'instSelf'}"
+    },
+    {
+      "name": "V18-4 错误码为 ticket_from_other_instance",
+      "ok": true,
+      "detail": "实际='ticket_from_other_instance' 期望='ticket_from_other_instance'"
+    },
+    {
+      "name": "V18-5 指出签发实例",
+      "ok": true,
+      "detail": "实际='instOther' 期望='instOther'"
+    },
+    {
+      "name": "V18-6 指出当前实例",
+      "ok": true,
+      "detail": "实际='instSelf' 期望='instSelf'"
+    },
+    {
+      "name": "V18-7 审计记下 foreign_instance",
+      "ok": true,
+      "detail": "['unbindable:foreign_instance:instOther']"
+    },
+    {
+      "name": "V18-8 审计只留 6 位前缀",
+      "ok": true,
+      "detail": "['instOt']"
+    },
+    {
+      "name": "V18-9 答复类型",
+      "ok": true,
+      "detail": "实际='authorization_denied' 期望='authorization_denied'"
+    },
+    {
+      "name": "V18-10 答复文案点名两个实例",
+      "ok": true,
+      "detail": "该确认票据由实例 instOther 签发，当前实例 instSelf 无法校验；本次没有执行任何操作。多实例部署需启用 sticky session，或重新发"
+    },
+    {
+      "name": "V18-11 答复带错误码",
+      "ok": true,
+      "detail": "实际='ticket_from_other_instance' 期望='ticket_from_other_instance'"
+    },
+    {
+      "name": "V18-12 无实例前缀的伪造票据不算跨实例",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V18-13 伪造票据同样不产生授权",
+      "ok": true,
+      "detail": "实际={} 期望={}"
+    },
+    {
+      "name": "V18-14 伪造票据走原来的不可绑定路径",
+      "ok": true,
+      "detail": "['unbindable:foreign_instance:instOther', 'unbindable:unknown_expired_or_consumed']"
+    },
+    {
+      "name": "V18-15 本实例票据无错误",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V18-16 本实例票据正常绑定",
+      "ok": true,
+      "detail": "实际={'s1': 'instSelf.m99hHGAmcLBo6GEMqA_c3ndAeNij0RPaP8SWkwMuXXk'} 期望={'s1': 'instSelf.m99hHGAmcLBo6GEMqA_c3ndAeNij0RPaP8SWkwMuXXk'}"
+    },
+    {
+      "name": "V18-17 授权上下文完整",
+      "ok": true,
+      "detail": "{'principal': 'cf67c631a971ce8de6c749fb', 'conversation_id': 'c1', 'task_id': ''}"
+    },
+    {
+      "name": "V18-18 每个调用点都检查 auth_error",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "V18-19 执行器把跨实例算作待确认而非失败",
+      "ok": true,
+      "detail": "\"confirmation_required\", \"authorization_denied\", \"ticket_from_other_instance\""
     }
   ]
 }

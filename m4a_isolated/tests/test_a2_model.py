@@ -18,6 +18,7 @@
   U11 tasks.sample_id 写入与更新
   U12 索引齐备
   U13 产物维护（refresh / delete）
+  U14 会话消息 seq 并发安全（M4：读-算-写必须在写锁内）
 """
 from __future__ import annotations
 
@@ -439,6 +440,83 @@ def u13_artifact_maintenance() -> None:
 
 
 # ══════════════════════════════════════════════════════════════
+# U14 会话消息 seq 并发安全（M4 回归）
+# ══════════════════════════════════════════════════════════════
+
+def u14_message_seq_concurrency() -> None:
+    """seq 是「读 MAX+1 再插」算出来的，必须整段在写锁内完成。
+
+    旧写法在 Python 默认的延迟事务里「先读后写」：两个并发写入会读到同一
+    个 MAX，撞 (conversation_id, seq) 唯一索引抛 IntegrityError；而重试
+    白名单只认 OperationalError，于是消息直接丢了（调用方 500，库里没有）。
+    """
+    section("U14 会话消息 seq 并发安全（M4）")
+    import threading
+    from src.agent.context.store import ChatStore
+
+    root = TMP / "u14"
+    root.mkdir(parents=True, exist_ok=True)
+    chat = ChatStore(root)
+
+    # 1) 有人在写时，后到的写入必须等锁，而不是读到旧 MAX
+    holder = sqlite3.connect(str(chat.db_path), timeout=30,
+                             isolation_level=None)
+    try:
+        holder.execute("BEGIN IMMEDIATE")
+        holder.execute(
+            "INSERT INTO chat_messages (message_id, client_msg_id,"
+            " conversation_id, seq, role, content, created_at)"
+            " VALUES ('m_hold','','c1',1,'user','x','2026-01-01')")
+        done: list[float] = []
+        started = time.time()
+
+        def _writer() -> None:
+            chat.add_message(conversation_id="c1", role="user", content="a")
+            done.append(time.time() - started)
+
+        th = threading.Thread(target=_writer)
+        th.start()
+        time.sleep(0.3)
+        blocked = not done
+        holder.execute("ROLLBACK")     # 放锁；上面那行随之消失
+        th.join(timeout=10)
+    finally:
+        holder.close()
+
+    check("U14-1 写锁被占用时写入确实等待", blocked,
+          f"等待={done[0]:.2f}s" if done else "没等到")
+    check("U14-2 放锁后写入成功", len(done) == 1, str(done))
+    rows = chat.list_messages("c1")
+    eq([r["seq"] for r in rows], [1], "U14-3 拿到 seq=1（未与未提交行冲突）")
+
+    # 2) 并发压测：多线程写入不得丢消息、不得重号
+    def _burst(tag: str, n: int) -> None:
+        for i in range(n):
+            chat.add_message(conversation_id="c2", role="user",
+                             content=f"{tag}-{i}")
+
+    threads = [threading.Thread(target=_burst, args=(f"t{k}", 5))
+               for k in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=30)
+    msgs = chat.list_messages("c2", limit=100)
+    eq(len(msgs), 20, "U14-4 20 条消息一条不少")
+    eq(sorted(m["seq"] for m in msgs), list(range(1, 21)),
+       "U14-5 seq 连续且无重号")
+
+    # 3) client_msg_id 幂等：并发撞唯一索引时返回既有行，不丢也不重
+    first = chat.add_message(conversation_id="c3", role="user",
+                             content="hi", client_msg_id="cm-1")
+    second = chat.add_message(conversation_id="c3", role="user",
+                              content="hi again", client_msg_id="cm-1")
+    eq(second["message_id"], first["message_id"],
+       "U14-6 同 client_msg_id 返回同一条")
+    eq(len(chat.list_messages("c3")), 1, "U14-7 没有写出重复消息")
+
+
+# ══════════════════════════════════════════════════════════════
 # 入口
 # ══════════════════════════════════════════════════════════════
 
@@ -451,7 +529,7 @@ def main() -> int:
                u4_invalid_status, u5_from_manifest, u6_bad_manifest,
                u7_outside_path, u8_task_artifacts, u9_missing_task,
                u10_cascade, u11_task_sample, u12_indexes,
-               u13_artifact_maintenance):
+               u13_artifact_maintenance, u14_message_seq_concurrency):
         try:
             fn()
         except Exception as exc:  # noqa: BLE001

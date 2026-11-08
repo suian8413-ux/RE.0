@@ -22,6 +22,10 @@
   T15 静态断言：src/ 下除 persistence 外无裸 sqlite3.connect
   T16 prune_backups 清理过期备份
   T17 迁移报告的数据完整性字段正确
+  T18 版本探测逐级累加（M1：不得只看最高特征；结构无法识别时拒绝）
+  T19 行数减少在事务内回滚（M2：不能等到 COMMIT 之后再报告）
+  T20 迁移遇瞬时错误（并发建库的 readonly/busy）可自愈
+  T21 已是 WAL 的库建连接时不再抢写锁
 
 全部在临时目录内进行，不触碰仓库内任何既有库。
 """
@@ -44,6 +48,7 @@ REPO = ISO.parent
 sys.path.insert(0, str(REPO))
 
 from src.agent.persistence import (  # noqa: E402
+    CONTEXT_MIGRATIONS,
     Migration,
     MigrationError,
     connect,
@@ -633,6 +638,301 @@ def t17_report_fields() -> None:
 
 
 # ══════════════════════════════════════════════════════════════
+# T18 版本探测必须逐级累加（M1 回归）
+# ══════════════════════════════════════════════════════════════
+
+def _make_high_without_low(path: Path) -> None:
+    """构造「高版本对象在、低版本对象缺」的库。
+
+    真实成因：早期 ad-hoc 的 `CREATE TABLE IF NOT EXISTS chat_messages`
+    在启动时无条件执行，而 task_artifacts 是后来才收编进迁移链的。于是
+    库里出现了「v6 的对象在、v5 的对象缺」这种不连续状态。
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path)
+    conn.executescript(_V1_SQL)
+    # ad-hoc 加的列（收编前的写法：CREATE TABLE IF NOT EXISTS 不生效，
+    # 只能用 ALTER，所以这里模拟「列都加过了」）
+    conn.execute("ALTER TABLE tasks ADD COLUMN worker_id TEXT NOT NULL DEFAULT ''")
+    conn.execute("ALTER TABLE tasks ADD COLUMN sample_id TEXT NOT NULL DEFAULT ''")
+    conn.execute("ALTER TABLE tasks ADD COLUMN issuer_instance_id"
+                 " TEXT NOT NULL DEFAULT ''")
+    # 跳过了 task_artifacts（v5），却已经有 chat_messages（v6）
+    conn.execute("CREATE TABLE chat_messages (message_id TEXT PRIMARY KEY,"
+                 " client_msg_id TEXT NOT NULL DEFAULT '',"
+                 " conversation_id TEXT NOT NULL, seq INTEGER NOT NULL,"
+                 " role TEXT NOT NULL, content TEXT NOT NULL,"
+                 " message_type TEXT NOT NULL DEFAULT 'text',"
+                 " task_id TEXT NOT NULL DEFAULT '',"
+                 " metadata_json TEXT NOT NULL DEFAULT '{}',"
+                 " created_at TEXT NOT NULL)")
+    conn.execute("INSERT INTO tasks (task_id, status, created_at, updated_at)"
+                 " VALUES ('t_gap', 'done', '2026-01-01', '2026-01-01')")
+    conn.commit()
+    conn.close()
+
+
+def t18_cumulative_detection() -> None:
+    section("T18 版本探测逐级累加（M1）")
+    path = TMP / "t18" / "agent_context.db"
+    _make_high_without_low(path)
+
+    conn = raw_connect(path)
+    try:
+        detected = detect_context_version(conn)
+    finally:
+        conn.close()
+    # 旧实现只看最高特征：有 chat_messages 就报 6。
+    # 报 6 的后果是 v5 被跳过，task_artifacts 永远补不上。
+    eq(detected, 4, "T18-1 缺 v5 对象时不得谎报 v6")
+
+    probe = inspect_versions(path, detect_context_version)
+    eq(probe["user_version"], 0, "T18-2 老库 user_version 仍为 0")
+    eq(probe["detected"], 4, "T18-3 inspect_versions 同样逐级累加")
+
+    report = migrate_context(path)
+    eq(report.initial_version, 4, "T18-4 起始版本取自探测结果")
+    check("T18-5 缺的 v5 迁移被重新执行",
+          any(a.startswith("v5:") for a in report.applied),
+          str(report.applied))
+    conn = raw_connect(path)
+    try:
+        eq("task_artifacts" in table_names(conn), True,
+           "T18-6 task_artifacts 已补齐（旧实现会永久缺）")
+        eq(int(conn.execute("PRAGMA user_version").fetchone()[0]), 6,
+           "T18-7 user_version 落到 6")
+    finally:
+        conn.close()
+    eq(count_rows(path, "tasks"), 1, "T18-8 既有数据未丢")
+
+    # 库里只有一张非本库的表 → 结构无法识别，必须拒绝而不是静默建表
+    bad = TMP / "t18" / "foreign.db"
+    bad.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(bad)
+    conn.execute("CREATE TABLE other_app (x INTEGER)")
+    conn.execute("PRAGMA user_version=5")
+    conn.commit()
+    conn.close()
+    try:
+        migrate_context(bad)
+        check("T18-9 结构无法识别时拒绝迁移", False, "未抛异常")
+    except MigrationError as exc:
+        message = str(exc)
+        check("T18-9 结构无法识别时拒绝迁移", True, message[:70])
+        check("T18-10 报错指出结构无法识别",
+              "结构无法识别" in message, message[:90])
+        check("T18-11 报错列出缺失的结构特征",
+              "V4.3.1 四表" in message, message[:120])
+    conn = raw_connect(bad)
+    try:
+        eq(sorted(table_names(conn)), ["other_app"],
+           "T18-12 拒绝时没有往里加任何表")
+        eq(int(conn.execute("PRAGMA user_version").fetchone()[0]), 5,
+           "T18-13 拒绝时 user_version 未改")
+    finally:
+        conn.close()
+
+    # 派生库同一个坑：索引齐全但缺 samples，旧实现会报 v3 并跳过 v2
+    apath = TMP / "t18" / "artifact_registry.sqlite3"
+    migrate_artifacts(apath)
+    conn = raw_connect(apath)
+    try:
+        conn.execute("DROP TABLE samples")
+        conn.execute("PRAGMA user_version=0")
+    finally:
+        conn.close()
+    conn = raw_connect(apath)
+    try:
+        eq(detect_artifact_version(conn), 1,
+           "T18-14 缺 samples 时不得谎报 v3")
+    finally:
+        conn.close()
+    migrate_artifacts(apath)
+    conn = raw_connect(apath)
+    try:
+        eq("samples" in table_names(conn), True, "T18-15 samples 已补齐")
+        eq(int(conn.execute("PRAGMA user_version").fetchone()[0]), 3,
+           "T18-16 派生库版本落到 3")
+    finally:
+        conn.close()
+
+
+# ══════════════════════════════════════════════════════════════
+# T19 行数减少必须在事务内回滚（M2 回归）
+# ══════════════════════════════════════════════════════════════
+
+def t19_row_loss_rolls_back() -> None:
+    """迁移把行数变少时必须**回滚**，不是「提交后报告一下」。
+
+    旧实现把完整性校验放在 COMMIT 之后：损坏已经落盘，报告里写
+    ok=False 挽救不了数据，而且没有调用方会去读那份报告。
+    """
+    section("T19 行数减少在事务内回滚（M2）")
+    path = TMP / "t19" / "agent_context.db"
+    migrate_context(path)
+    conn = raw_connect(path)
+    try:
+        conn.executemany(
+            "INSERT INTO tasks (task_id, status, created_at, updated_at)"
+            " VALUES (?, 'done', '2026-01-01', '2026-01-01')",
+            [("t1",), ("t2",), ("t3",)])
+    finally:
+        conn.close()
+    eq(count_rows(path, "tasks"), 3, "T19-1 前置：3 行")
+
+    def _purge(c) -> None:
+        c.execute("DELETE FROM tasks WHERE task_id='t2'")
+
+    def _add_table(c) -> None:
+        c.execute("CREATE TABLE tmp_side_effect (x INTEGER)")
+
+    chain = list(CONTEXT_MIGRATIONS) + [
+        Migration(7, "bad_purge", _purge, "故意删数据，验证回滚"),
+        Migration(8, "never_runs", _add_table, "不该被执行"),
+    ]
+    try:
+        run_migrations(path, chain, detector=detect_context_version,
+                       label="t19")
+        check("T19-2 行数减少被拒绝", False, "未抛异常")
+    except MigrationError as exc:
+        message = str(exc)
+        check("T19-2 行数减少被拒绝", True, message[:70])
+        check("T19-3 报错点明行数减少", "行数减少" in message, message[:90])
+        check("T19-4 报错列出本次执行过的迁移", "bad_purge" in message,
+              message[:120])
+
+    eq(count_rows(path, "tasks"), 3, "T19-5 数据被回滚（一行没少）")
+    conn = raw_connect(path)
+    try:
+        eq(int(conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE task_id='t2'").fetchone()[0]),
+           1, "T19-6 被删的那行仍在")
+        eq(int(conn.execute("PRAGMA user_version").fetchone()[0]), 6,
+           "T19-7 user_version 停在迁移前")
+        eq("tmp_side_effect" in table_names(conn), False,
+           "T19-8 后续迁移未执行（整链回滚）")
+    finally:
+        conn.close()
+
+    # 正常链仍然认可数据完整性
+    ok_path = TMP / "t19" / "ok.db"
+    report = migrate_context(ok_path)
+    eq(report.ok, True, "T19-9 正常迁移 ok=True")
+    eq(report.data_preserved, True, "T19-10 正常迁移 data_preserved=True")
+
+
+# ══════════════════════════════════════════════════════════════
+# T20 并发首次建库的瞬时错误要能自愈
+# ══════════════════════════════════════════════════════════════
+
+def t20_transient_retry() -> None:
+    """并发首次建库会间歇拿到 SQLITE_READONLY / BUSY。
+
+    实测证据：故障注入的「两任务并发写产物库」在基线提交上 3 次里挂过 1 次，
+    报错是 `[v1 baseline_m3b] 迁移执行失败：attempt to write a readonly
+    database`。两个 worker 同时启动就会踩到——这不是「库坏了」，是「稍后
+    再来」。所以给迁移链加了有界重试，这里用一个会瞬时失败的迁移把策略
+    钉住，而不是靠并发去撞运气。
+    """
+    section("T20 迁移遇到瞬时错误可自愈")
+    path = TMP / "t20" / "agent_context.db"
+    calls = {"n": 0}
+
+    def _flaky(conn) -> None:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            # 只失败一次，模拟并发建库时的瞬时 readonly
+            raise sqlite3.OperationalError("attempt to write a readonly database")
+        conn.execute("CREATE TABLE IF NOT EXISTS retried_ok (x INTEGER)")
+
+    chain = list(CONTEXT_MIGRATIONS) + [
+        Migration(7, "flaky_once", _flaky, "第一次抛瞬时错误"),
+    ]
+    report = run_migrations(path, chain, detector=detect_context_version,
+                            label="t20")
+    eq(calls["n"], 2, "T20-1 瞬时失败后重试了一次")
+    eq(report.final_version, 7, "T20-2 重试后到达最新版本")
+    eq("v7:flaky_once" in report.applied, True, "T20-3 重试成功记入报告")
+    conn = raw_connect(path)
+    try:
+        eq("retried_ok" in table_names(conn), True, "T20-4 重试的那条确实生效")
+    finally:
+        conn.close()
+
+    # 非瞬时错误不得重试（否则真正的 bug 会被掩盖成「重试也没用」）
+    path2 = TMP / "t20" / "hard.db"
+    calls2 = {"n": 0}
+
+    def _broken(conn) -> None:
+        calls2["n"] += 1
+        raise sqlite3.OperationalError("no such column: nope")
+
+    chain2 = list(CONTEXT_MIGRATIONS) + [
+        Migration(7, "hard_fail", _broken, "真正的错"),
+    ]
+    try:
+        run_migrations(path2, chain2, detector=detect_context_version,
+                       label="t20b")
+        check("T20-5 非瞬时错误直接失败", False, "未抛异常")
+    except MigrationError as exc:
+        check("T20-5 非瞬时错误直接失败", True, str(exc)[:60])
+        eq(calls2["n"], 1, "T20-6 非瞬时错误只尝试一次")
+    conn = raw_connect(path2)
+    try:
+        # 新库首条迁移就失败：整链回滚后连基线表都不该留下
+        eq(sorted(table_names(conn)), [], "T20-7 失败后整链回滚（无半成品）")
+        eq(int(conn.execute("PRAGMA user_version").fetchone()[0]), 0,
+           "T20-8 失败后 user_version 仍为 0")
+    finally:
+        conn.close()
+
+
+# ══════════════════════════════════════════════════════════════
+# T21 建连接不重复切换 journal 模式
+# ══════════════════════════════════════════════════════════════
+
+def t21_wal_switch_once() -> None:
+    """已是 WAL 的库，建连接时不得再执行 `PRAGMA journal_mode=WAL`。
+
+    journal_mode 是库级持久设置，结果上「重设一次」没变化，但**代价**上去
+    抢了写锁：并发首建库时输掉竞争的那条连接会停在 SQLITE_READONLY，之后
+    每次写入都报 `attempt to write a readonly database`（Windows 实测，
+    故障注入 F6 约每 3 轮挂 1 轮）。这里用 trace 回调直接观测实际发出的 SQL。
+    """
+    section("T21 已是 WAL 时不再抢写锁")
+    from src.agent.persistence.sqlite import _ensure_wal
+
+    path = TMP / "t21" / "agent_context.db"
+    migrate_context(path)
+
+    conn = sqlite3.connect(str(path))
+    try:
+        seen: list[str] = []
+        conn.set_trace_callback(seen.append)
+        _ensure_wal(conn)
+        conn.set_trace_callback(None)
+        writes = [s for s in seen if "journal_mode=" in s.lower()]
+        eq(writes, [], "T21-1 已是 WAL 时没有再次切换")
+        check("T21-2 读了一次当前模式",
+              any("journal_mode" in s.lower() for s in seen), str(seen))
+    finally:
+        conn.close()
+
+    # 非 WAL 的库必须切过去（别为了去掉竞争而漏掉切换）
+    plain = TMP / "t21" / "plain.db"
+    plain.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(plain))
+    try:
+        eq(str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower(),
+           "delete", "T21-3 前置：新库是 delete 模式")
+        _ensure_wal(conn)
+        eq(str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower(),
+           "wal", "T21-4 非 WAL 库被切成 WAL")
+    finally:
+        conn.close()
+
+
+# ══════════════════════════════════════════════════════════════
 # 入口
 # ══════════════════════════════════════════════════════════════
 
@@ -646,7 +946,9 @@ def main() -> int:
                t8_failure_rollback, t9_artifact_db, t10_artifact_idempotent,
                t11_session_rollback, t12_nested_transaction,
                t13_transaction_needs_raw, t14_no_leak, t15_no_raw_connect,
-               t16_prune, t17_report_fields):
+               t16_prune, t17_report_fields, t18_cumulative_detection,
+               t19_row_loss_rolls_back, t20_transient_retry,
+               t21_wal_switch_once):
         try:
             fn()
         except Exception as exc:  # noqa: BLE001

@@ -11,8 +11,14 @@
 from __future__ import annotations
 
 import sqlite3
+from typing import Callable
 
-from .migrations import Migration
+from .migrations import (
+    Migration,
+    Feature,
+    detect_by_features,
+    missing_features,
+)
 from .sqlite import index_names, table_names
 
 _V1_TABLES = """
@@ -95,15 +101,30 @@ ARTIFACT_MIGRATIONS: list[Migration] = [
 _EXPECTED_INDEXES = ("idx_artifacts_kind", "idx_artifacts_fdi", "idx_qc_type")
 
 
+def _has_table(name: str) -> Callable[[sqlite3.Connection], bool]:
+    return lambda conn: name in table_names(conn)
+
+
+def _v3_ready(conn: sqlite3.Connection) -> bool:
+    names = index_names(conn)
+    return all(name in names for name in _EXPECTED_INDEXES)
+
+
+# 逐级累加：v1 只要求 artifacts，v2 要求 artifacts+samples，
+# v3 要求 artifacts+samples+索引——缺 samples 却建了索引的库不会被谎报成 v3。
+ARTIFACT_FEATURES: tuple[Feature, ...] = (
+    (1, "artifacts 表", _has_table("artifacts")),
+    (2, "samples 表", _has_table("samples")),
+    (3, "查询索引", _v3_ready),
+)
+
+
 def detect_artifact_version(conn: sqlite3.Connection) -> int:
-    tables = table_names(conn)
-    if "artifacts" not in tables:
-        return 0
-    if all(name in index_names(conn) for name in _EXPECTED_INDEXES):
-        return 3
-    if "samples" in tables:
-        return 2
-    return 1
+    return detect_by_features(conn, ARTIFACT_FEATURES)
+
+
+def artifact_feature_gaps(conn: sqlite3.Connection) -> list[str]:
+    return missing_features(conn, ARTIFACT_FEATURES)
 
 
 def migrate_artifacts(db_path):
@@ -112,4 +133,5 @@ def migrate_artifacts(db_path):
 
     return run_migrations(db_path, ARTIFACT_MIGRATIONS,
                           detector=detect_artifact_version,
+                          explain=artifact_feature_gaps,
                           label="artifact_registry", backup_dir=None)

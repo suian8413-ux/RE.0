@@ -26,6 +26,32 @@ from typing import Any, Iterator
 DEFAULT_TIMEOUT = 30.0
 
 
+def _ensure_wal(conn: sqlite3.Connection) -> None:
+    """只在库**还不是** WAL 时才切换。
+
+    `journal_mode` 是库级持久设置，写进文件头之后一直有效——所以「重复设置
+    是幂等 no-op」这句话对**结果**成立，对**代价**不成立：重复执行
+    `PRAGMA journal_mode=WAL` 要拿写锁，并发时会阻塞或失败，在 Windows 上
+    还会把输掉竞争的那条连接留在 SQLITE_READONLY 状态，之后它的每次写入都
+    报 `attempt to write a readonly database`。
+
+    实测（M4-A 故障注入 F6「两任务并发写产物库」）：两个 worker 同时首次
+    建库，约每 3 轮挂 1 轮，报错正是 readonly。先读后写把这条竞争去掉：
+    库一旦是 WAL，后续每条连接都只读一次头，不再抢写锁。
+    """
+    try:
+        mode = conn.execute("PRAGMA journal_mode").fetchone()
+    except sqlite3.Error:
+        return
+    if mode and str(mode[0]).lower() == "wal":
+        return
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+    except sqlite3.Error:
+        # 只读介质或网络盘可能不支持 WAL；不阻塞业务，保持原模式
+        pass
+
+
 def connect(path: str | Path, *, wal: bool = True,
             timeout: float = DEFAULT_TIMEOUT,
             foreign_keys: bool = True) -> sqlite3.Connection:
@@ -37,8 +63,7 @@ def connect(path: str | Path, *, wal: bool = True,
     conn = sqlite3.connect(str(path), timeout=timeout)
     conn.row_factory = sqlite3.Row
     if wal:
-        # WAL 是库级持久设置，只需设一次；重复设置是幂等 no-op。
-        conn.execute("PRAGMA journal_mode=WAL")
+        _ensure_wal(conn)
     conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
     if foreign_keys:
         conn.execute("PRAGMA foreign_keys=ON")
@@ -55,11 +80,7 @@ def raw_connect(path: str | Path, *, timeout: float = DEFAULT_TIMEOUT,
     conn = sqlite3.connect(str(path), timeout=timeout, isolation_level=None)
     conn.row_factory = sqlite3.Row
     if wal:
-        try:
-            conn.execute("PRAGMA journal_mode=WAL")
-        except sqlite3.OperationalError:
-            # 只读介质或网络盘可能不支持 WAL；不阻塞迁移，保持原模式
-            pass
+        _ensure_wal(conn)
     conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
     return conn
 

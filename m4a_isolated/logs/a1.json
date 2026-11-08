@@ -1,7 +1,7 @@
 {
-  "pass": 78,
+  "pass": 116,
   "fail": 0,
-  "elapsed": 3.0,
+  "elapsed": 2.9,
   "results": [
     {
       "name": "T1-1 空库起始版本为 0",
@@ -141,7 +141,7 @@
     {
       "name": "T3-14 迁移前生成了备份",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a1_rojcdbpl\\t3\\backups\\agent_context.v1.20261108-135318.bak"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a1_xu17bwn_\\t3\\backups\\agent_context.v1.20261108-143326.bak"
     },
     {
       "name": "T3-15 老行在新列上可按默认值过滤到",
@@ -226,12 +226,12 @@
     {
       "name": "T7-1 结构不一致被拒绝",
       "ok": true,
-      "detail": "user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数据"
+      "detail": "[v3 ] user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数"
     },
     {
       "name": "T7-2 错误信息同时给出两个版本号",
       "ok": true,
-      "detail": "user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数据"
+      "detail": "[v3 ] user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数据"
     },
     {
       "name": "T8-1 迁移失败抛出 MigrationError",
@@ -392,6 +392,196 @@
       "name": "T17-5 summary 可读",
       "ok": true,
       "detail": "[agent_context] v1 → v6，执行 5 条：v2:tasks.worker_id, v3:tasks.sample_id, v4:tasks.issuer_instance_id, v5:task_artifacts, v6:chat_messages"
+    },
+    {
+      "name": "T18-1 缺 v5 对象时不得谎报 v6",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "T18-2 老库 user_version 仍为 0",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "T18-3 inspect_versions 同样逐级累加",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "T18-4 起始版本取自探测结果",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "T18-5 缺的 v5 迁移被重新执行",
+      "ok": true,
+      "detail": "['v5:task_artifacts', 'v6:chat_messages']"
+    },
+    {
+      "name": "T18-6 task_artifacts 已补齐（旧实现会永久缺）",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "T18-7 user_version 落到 6",
+      "ok": true,
+      "detail": "实际=6 期望=6"
+    },
+    {
+      "name": "T18-8 既有数据未丢",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "T18-9 结构无法识别时拒绝迁移",
+      "ok": true,
+      "detail": "库里有表但结构无法识别（user_version=5）；拒绝继续以免写坏数据；结构缺失：v1:V4.3.1 四表、v2:tasks.work"
+    },
+    {
+      "name": "T18-10 报错指出结构无法识别",
+      "ok": true,
+      "detail": "库里有表但结构无法识别（user_version=5）；拒绝继续以免写坏数据；结构缺失：v1:V4.3.1 四表、v2:tasks.worker_id、v3:tasks.sampl"
+    },
+    {
+      "name": "T18-11 报错列出缺失的结构特征",
+      "ok": true,
+      "detail": "库里有表但结构无法识别（user_version=5）；拒绝继续以免写坏数据；结构缺失：v1:V4.3.1 四表、v2:tasks.worker_id、v3:tasks.sample_id、v4:tasks.issuer_instance_"
+    },
+    {
+      "name": "T18-12 拒绝时没有往里加任何表",
+      "ok": true,
+      "detail": "实际=['other_app'] 期望=['other_app']"
+    },
+    {
+      "name": "T18-13 拒绝时 user_version 未改",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "T18-14 缺 samples 时不得谎报 v3",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "T18-15 samples 已补齐",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "T18-16 派生库版本落到 3",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "T19-1 前置：3 行",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "T19-2 行数减少被拒绝",
+      "ok": true,
+      "detail": "迁移后行数减少，已回滚：{'tasks': (3, 2)}；本次执行 v7:bad_purge, v8:never_runs"
+    },
+    {
+      "name": "T19-3 报错点明行数减少",
+      "ok": true,
+      "detail": "迁移后行数减少，已回滚：{'tasks': (3, 2)}；本次执行 v7:bad_purge, v8:never_runs"
+    },
+    {
+      "name": "T19-4 报错列出本次执行过的迁移",
+      "ok": true,
+      "detail": "迁移后行数减少，已回滚：{'tasks': (3, 2)}；本次执行 v7:bad_purge, v8:never_runs"
+    },
+    {
+      "name": "T19-5 数据被回滚（一行没少）",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "T19-6 被删的那行仍在",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "T19-7 user_version 停在迁移前",
+      "ok": true,
+      "detail": "实际=6 期望=6"
+    },
+    {
+      "name": "T19-8 后续迁移未执行（整链回滚）",
+      "ok": true,
+      "detail": "实际=False 期望=False"
+    },
+    {
+      "name": "T19-9 正常迁移 ok=True",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "T19-10 正常迁移 data_preserved=True",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "T20-1 瞬时失败后重试了一次",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "T20-2 重试后到达最新版本",
+      "ok": true,
+      "detail": "实际=7 期望=7"
+    },
+    {
+      "name": "T20-3 重试成功记入报告",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "T20-4 重试的那条确实生效",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "T20-5 非瞬时错误直接失败",
+      "ok": true,
+      "detail": "[v7 hard_fail] 迁移执行失败，整条链已回滚：no such column: nope"
+    },
+    {
+      "name": "T20-6 非瞬时错误只尝试一次",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "T20-7 失败后整链回滚（无半成品）",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "T20-8 失败后 user_version 仍为 0",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "T21-1 已是 WAL 时没有再次切换",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "T21-2 读了一次当前模式",
+      "ok": true,
+      "detail": "['PRAGMA journal_mode']"
+    },
+    {
+      "name": "T21-3 前置：新库是 delete 模式",
+      "ok": true,
+      "detail": "实际='delete' 期望='delete'"
+    },
+    {
+      "name": "T21-4 非 WAL 库被切成 WAL",
+      "ok": true,
+      "detail": "实际='wal' 期望='wal'"
     }
   ]
 }

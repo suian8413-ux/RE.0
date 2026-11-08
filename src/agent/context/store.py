@@ -19,7 +19,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from src.agent.persistence import connect, migrate_context, prune_backups
+from src.agent.persistence import (
+    MigrationError,
+    connect,
+    migrate_context,
+    prune_backups,
+    raw_connect,
+    transaction,
+)
 
 if TYPE_CHECKING:
     from src.agent.persistence import MigrationReport
@@ -60,15 +67,40 @@ class _BaseStore:
         finally:
             connection.close()
 
+    @contextmanager
+    def _strict_write(self):
+        """严格写事务：事务一开始就取写锁，把「读-算-写」变成不可分割的一段。
+
+        为什么需要：业务连接用的是 Python 默认的延迟事务，`SELECT` 不开启
+        写事务。于是「先读 MAX(seq) 再 INSERT」这类写法在并发下会读到同一个
+        值，撞上唯一索引。ADR-007 允许 `raw_connect + transaction` 用于这种
+        小范围严格原子块——这里正是。
+        """
+        connection = raw_connect(self.db_path)
+        try:
+            with transaction(connection, "IMMEDIATE"):
+                yield connection
+        finally:
+            connection.close()
+
     def _ensure_schema(self) -> None:
         """版本化迁移（ADR-006/008），可反复调用。
 
         旧库（user_version=0）按表结构探测真实版本，不会被误标成最新。
         有数据的库在变更前自动 VACUUM INTO 备份。
+
+        迁移报告**必须被消费**：`run_migrations` 失败会直接抛异常，走到
+        这里还拿到 `ok=False` 只可能是新的失败路径——那也不能当作「库是
+        好的」继续用。
         """
         with self._init_lock:
-            self.last_migration = migrate_context(
+            report = migrate_context(
                 self.db_path, backup_dir=self.backup_dir)
+            self.last_migration = report
+            if not report.ok or not report.data_preserved:
+                raise MigrationError(
+                    f"事实库迁移未通过完整性校验：{report.error or '未知原因'}；"
+                    f"报告={report.to_dict()}")
             prune_backups(self.backup_dir)
 
 
@@ -409,7 +441,17 @@ class ChatStore(_BaseStore):
                     message_type: str = "text", task_id: str = "",
                     metadata: dict[str, Any] | None = None,
                     client_msg_id: str = "") -> dict[str, Any]:
-        """写入一条消息；client_msg_id 命中幂等索引时返回既有消息。"""
+        """写入一条消息；client_msg_id 命中幂等索引时返回既有消息。
+
+        M4：seq 是「读 MAX(seq)+1 再插」算出来的，不是数据库自增。旧的
+        写法在延迟事务里读、在提交时写，同会话两个并发写入会算出同一个
+        seq，撞上 (conversation_id, seq) 唯一索引抛 IntegrityError；而重试
+        白名单只认 OperationalError，于是这条消息直接丢了（调用方看到 500，
+        库里查不到）。现在用 BEGIN IMMEDIATE 先取写锁，读-算-写连成一段。
+
+        client_msg_id 的唯一索引是另一回事：撞上说明同一条消息已经写进去
+        了，属于幂等命中，返回既有行而不是报错。
+        """
         if client_msg_id:
             existing = self.find_by_client_msg_id(client_msg_id)
             if existing:
@@ -417,7 +459,7 @@ class ChatStore(_BaseStore):
         message_id = f"msg_{uuid.uuid4().hex[:16]}"
 
         def _do_insert() -> None:
-            with self._session() as connection:
+            with self._strict_write() as connection:
                 row = connection.execute(
                     "SELECT COALESCE(MAX(seq),0)+1 AS nxt FROM chat_messages"
                     " WHERE conversation_id=?", (conversation_id,)).fetchone()
@@ -433,7 +475,14 @@ class ChatStore(_BaseStore):
                                 default=str),
                      now_text()))
 
-        self._retry_write(_do_insert)
+        try:
+            self._retry_write(_do_insert)
+        except sqlite3.IntegrityError:
+            if client_msg_id:
+                existing = self.find_by_client_msg_id(client_msg_id)
+                if existing:
+                    return existing
+            raise
         return self.get_message(message_id) or {}
 
     def find_by_client_msg_id(self, client_msg_id: str) -> dict | None:

@@ -21,6 +21,7 @@
   V14  needs_confirm_step 从计划快照提取
   V15  reconcile 幂等：连续两次启动不产生重复登记（场景 10）
   V16  样本目录被外部删除后，启动恢复如实报告（而非假装正常）
+  V18  跨实例诊断在主链路上可达（M5：不再只是执行器里的死分支）
 """
 from __future__ import annotations
 
@@ -779,6 +780,102 @@ def v17_startup_endpoint() -> None:
 
 
 # ══════════════════════════════════════════════════════════════
+# V18 跨实例诊断在主链路上可达（M5 回归）
+# ══════════════════════════════════════════════════════════════
+
+def _agent_with(auth: GrantAuthority):
+    """构造真实 V5Agent 并换上指定实例的账本。
+
+    不 mock `_prepare_grants`：这条用例要证的正是「主链路」上能不能看到
+    跨实例诊断，所以必须走真的 Agent 对象。
+    """
+    from src.agent.v5.agent_core import V5Agent
+    from src.agent.v5.context import WorkspaceContext
+    root = TMP / "v18" / "ws"
+    root.mkdir(parents=True, exist_ok=True)
+    agent = V5Agent(str(root))
+    agent._authority = auth
+    ctx = WorkspaceContext("c1", str(root))
+    ctx.set_plan({
+        "plan_id": "p1", "plan_version": 1, "status": "waiting_confirmation",
+        "steps": [{"step_id": "s1", "action": "run_segmentation",
+                   "args": {}, "status": "needs_confirmation"}],
+    })
+    return agent, ctx
+
+
+def v18_foreign_ticket_on_main_path() -> None:
+    section("V18 跨实例诊断在主链路上可达（M5）")
+    other = authority("instOther")
+    token = issue(other)
+    me = authority("instSelf")
+    agent, ctx = _agent_with(me)
+
+    grants, gctx, err = agent._prepare_grants(ctx, token, "c1")
+    eq(grants, {}, "V18-1 跨实例票据不产生任何授权")
+    eq(gctx, None, "V18-2 不产生授权上下文")
+    check("V18-3 明确报出跨实例", bool(err), str(err))
+    eq((err or {}).get("error_code"), "ticket_from_other_instance",
+       "V18-4 错误码为 ticket_from_other_instance")
+    eq((err or {}).get("issuer"), "instOther", "V18-5 指出签发实例")
+    eq((err or {}).get("instance"), "instSelf", "V18-6 指出当前实例")
+
+    # 审计里也要能看见，且 detail 不能把整条票据写进去
+    details = [e["detail"] for e in me.audit_log()]
+    check("V18-7 审计记下 foreign_instance",
+          any("foreign_instance:instOther" in d for d in details),
+          str(details[-3:]))
+    prefixes = [e["token_prefix"] for e in me.audit_log()]
+    check("V18-8 审计只留 6 位前缀", all(len(p) <= 6 for p in prefixes),
+          str(prefixes[-3:]))
+
+    # 主链路答复：用户能读懂，且带机器可读错误码
+    answer = agent._foreign_ticket_answer(err or {})
+    eq(answer["type"], "authorization_denied", "V18-9 答复类型")
+    check("V18-10 答复文案点名两个实例",
+          "instOther" in answer["text"] and "instSelf" in answer["text"],
+          answer["text"][:80])
+    eq((answer.get("data") or {}).get("error_code"),
+       "ticket_from_other_instance", "V18-11 答复带错误码")
+
+    # 伪造的任意字符串不能被误报成跨实例（应走「票据不存在」）
+    grants2, _, err2 = agent._prepare_grants(ctx, "forged-token", "c1")
+    eq(err2, None, "V18-12 无实例前缀的伪造票据不算跨实例")
+    eq(grants2, {}, "V18-13 伪造票据同样不产生授权")
+    details2 = [e["detail"] for e in me.audit_log()]
+    check("V18-14 伪造票据走原来的不可绑定路径",
+          any("unknown_expired_or_consumed" in d for d in details2),
+          str(details2[-3:]))
+
+    # 本实例的票仍然正常绑定（修跨实例不能把正常流程一起拦掉）
+    mine = issue(me)
+    grants3, gctx3, err3 = agent._prepare_grants(ctx, mine, "c1")
+    eq(err3, None, "V18-15 本实例票据无错误")
+    eq(grants3, {"s1": mine}, "V18-16 本实例票据正常绑定")
+    check("V18-17 授权上下文完整",
+          {"principal", "conversation_id"} <= set(gctx3 or {}), str(gctx3))
+
+    # 三个入口都要消费第三个返回值，否则诊断照样看不见
+    import inspect as _inspect
+    from src.agent.v5 import agent_core as mod
+    src = _inspect.getsource(mod)
+    call_sites = src.count("self._prepare_grants(")
+    guarded = src.count("if auth_error:")
+    eq(guarded, call_sites, "V18-18 每个调用点都检查 auth_error")
+
+    # 执行器：跨实例被拒不等于失败（否则一次误用会永久钉死任务）
+    import re
+    from src.agent.v5.executor_v5 import V5Executor
+    esrc = _inspect.getsource(V5Executor)
+    match = re.search(
+        r'\(result\.error_code or ""\)\.lower\(\) in \(([^)]*)\)', esrc, re.S)
+    whitelist = (match.group(1) if match else "")
+    check("V18-19 执行器把跨实例算作待确认而非失败",
+          "ticket_from_other_instance" in whitelist,
+          re.sub(r"\s+", " ", whitelist).strip() or "未找到白名单")
+
+
+# ══════════════════════════════════════════════════════════════
 # 入口
 # ══════════════════════════════════════════════════════════════
 
@@ -793,7 +890,8 @@ def main() -> int:
                v8_status_dispatch, v9_stale_detection, v10_sample_hints,
                v11_readonly, v12_database_versions, v13_empty_is_honest,
                v14_pending_step, v15_reconcile_idempotent,
-               v16_directory_gone, v17_startup_endpoint):
+               v16_directory_gone, v17_startup_endpoint,
+               v18_foreign_ticket_on_main_path):
         try:
             fn()
         except Exception as exc:  # noqa: BLE001

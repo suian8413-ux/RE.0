@@ -55,6 +55,12 @@ _SUFFIX_FORMATS = {
 _SNIFF_BYTES = 64 * 1024
 _MAX_TRIANGLES = 50_000_000
 
+# OBJ 的顶点行在前、面行在后，判格式必须看到文件尾部。读尾巴是常数代价，
+# 与文件大小无关；只有「v/f 交错」这种非常规写法才退回顺序扫描。
+_OBJ_TAIL_BYTES = 256 * 1024
+_OBJ_SCAN_BUDGET = 32 * 1024 * 1024
+_OBJ_LINE_OVERLAP = 256
+
 # 环境变量：额外的允许读根（多个用 os.pathsep 分隔）；以及 CLI 显式放行开关
 ENV_INPUT_ROOTS = "RE0_INPUT_ROOTS"
 ENV_ALLOW_OUTSIDE = "RE0_ALLOW_OUTSIDE_INPUT"
@@ -216,31 +222,86 @@ def _looks_binary_stl(head: bytes, size: int) -> bool:
     return 84 + 50 * count == size
 
 
-def _looks_obj(head: bytes) -> bool:
-    """OBJ 是文本：需要同时出现顶点行与面行。"""
+def _obj_lines(blob: bytes) -> tuple[bool, bool]:
+    """在文本块里找 OBJ 的顶点行 / 面行，返回 ``(has_v, has_f)``。
+
+    只看行首标记：``v x y z`` 与 ``f a b c``。二进制内容优先当「不是 OBJ」
+    处理——前 1KB 出现 NUL 直接判否，别让随机二进制凑巧撞上 "f "。
+    """
     try:
-        text = head.decode("utf-8", errors="strict")
+        text = blob.decode("utf-8", errors="strict")
     except UnicodeDecodeError:
         try:
-            text = head.decode("latin-1")
+            text = blob.decode("latin-1")
         except Exception:  # noqa: BLE001
-            return False
+            return False, False
     if "\x00" in text[:1024]:
-        return False
+        return False, False
     has_v = has_f = False
     for line in text.splitlines():
         stripped = line.lstrip()
-        if stripped.startswith("v "):
+        if not has_v and stripped.startswith("v "):
             has_v = True
-        elif stripped.startswith("f "):
+        elif not has_f and stripped.startswith("f "):
             has_f = True
         if has_v and has_f:
+            break
+    return has_v, has_f
+
+
+def _looks_obj(head: bytes, handle: BinaryIO | None = None,
+               size: int = 0, budget: int = _OBJ_SCAN_BUDGET) -> bool:
+    """OBJ 是文本：需要同时出现顶点行与面行。
+
+    只看开头一小段是不够的：``v`` 行在前、``f`` 行在后，一行 ``v x y z``
+    约 30 字节，两千个顶点就吃满 64KB，而真实牙颌网格动辄数万顶点——按
+    「前 64KB 里必须同时有 v 和 f」判定，合法的大 OBJ 会被判成「内容不是
+    网格」，与「不破坏合法输入」冲突。
+
+    所以分三级判定：
+    1. 头部已同时有 v/f → 是 OBJ；
+    2. 头部有 v、文件比头部大 → 读**尾部**找 f（常数代价，与大小无关）；
+    3. 以上都不中（v/f 交错的非常规写法）→ 在 ``budget`` 内顺序续扫。
+
+    第 3 级的 ``budget`` 是硬上限：不能为了认格式把一个 GB 的文件读完。
+    """
+    has_v, has_f = _obj_lines(head)
+    if has_v and has_f:
+        return True
+    if handle is None:
+        return False
+
+    if has_v and size > len(head):
+        try:
+            handle.seek(max(len(head), size - _OBJ_TAIL_BYTES))
+            tail = handle.read(_OBJ_TAIL_BYTES)
+            handle.seek(len(head))
+        except OSError:
+            return False
+        if _obj_lines(tail)[1]:
             return True
+
+    # 兜底：顺序续扫。块之间留一点重叠，避免行被切在块边界上漏判。
+    overlap = head[-_OBJ_LINE_OVERLAP:]
+    scanned = len(head)
+    while scanned < budget:
+        chunk = handle.read(1024 * 1024)
+        if not chunk:
+            return False
+        scanned += len(chunk)
+        got_v, got_f = _obj_lines(overlap + chunk)
+        if got_f:
+            return True
+        overlap = chunk[-_OBJ_LINE_OVERLAP:]
     return False
 
 
-def detect_mesh_format(head: bytes, size: int) -> str | None:
-    """按内容判断网格格式；判断不出返回 None（视为内容不可信）。"""
+def detect_mesh_format(head: bytes, size: int,
+                       handle: BinaryIO | None = None) -> str | None:
+    """按内容判断网格格式；判断不出返回 None（视为内容不可信）。
+
+    ``handle`` 可选：给了就能对大 OBJ 继续往后扫（见 ``_looks_obj``）。
+    """
     if not head:
         return None
     if head[:3] == b"ply" or head[:3] == b"PLY":
@@ -254,7 +315,7 @@ def detect_mesh_format(head: bytes, size: int) -> str | None:
         return "stl-binary" if _looks_binary_stl(head, size) else None
     if _looks_binary_stl(head, size):
         return "stl-binary"
-    if _looks_obj(head):
+    if _looks_obj(head, handle, size):
         return "obj"
     return None
 
@@ -403,7 +464,18 @@ def resolve_input(raw: str | Path, *, policy: InputPolicy,
                     "input_changed_during_check",
                     "输入文件在校验过程中被替换，已拒绝读取",
                     {"resolved": str(real)})
+
+            if fd_stat.st_size == 0:
+                # 空文件先单独报——报「内容不是 STL」虽然也对，但不如直说「文件为空」
+                raise PathGuardError(
+                    "input_empty", "输入文件为空", {"resolved": str(real)})
+
             head = handle.read(_SNIFF_BYTES)
+            # 5. 真实类型校验：扩展名说了不算，文件头说了才算。
+            # 这里必须仍持有句柄：OBJ 的面行在文件尾部，要读尾巴才能判
+            # 定（见 _looks_obj）。判定全程在这枚 fd 上完成，不再按路径
+            # 二次打开，否则等于把 TOCTOU 窗口又开回来。
+            fmt = detect_mesh_format(head, fd_stat.st_size, handle)
     except PathGuardError:
         raise
     except OSError as exc:
@@ -411,13 +483,6 @@ def resolve_input(raw: str | Path, *, policy: InputPolicy,
             "input_unreadable", f"无法读取文件内容：{exc}",
             {"resolved": str(real)}) from exc
 
-    # 5. 真实类型校验：扩展名说了不算，文件头说了才算
-    if fd_stat.st_size == 0:
-        # 空文件先单独报——报「内容不是 STL」虽然也对，但不如直说「文件为空」
-        raise PathGuardError(
-            "input_empty", "输入文件为空", {"resolved": str(real)})
-
-    fmt = detect_mesh_format(head, fd_stat.st_size)
     expected = _SUFFIX_FORMATS.get(suffix)
     if fmt is None:
         raise PathGuardError(

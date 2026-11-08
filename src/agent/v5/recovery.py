@@ -175,10 +175,19 @@ def recover_on_startup(root: str | Path, *,
                        instance_id: str | None = None,
                        run_reconcile: bool = True,
                        task_limit: int = 200) -> StartupReport:
-    """服务启动自检。只读任务、修复派生索引，不改写用户的任务状态。
+    """服务启动自检：**只读事实源**，修复派生索引，不改写任务状态。
 
-    `tasks` / `artifacts` 可注入（测试用）；不传则按 root 构造，
-    构造过程本身会跑数据库迁移（ADR-006）。
+    「只读」的准确范围（不要读成「什么都不改」）：
+
+    · 只读——`output/` 下的真实产物文件、`tasks` / `task_events` 的行。
+      启动恢复不删除、不改写任何用户产物或任务状态，也不写入任务事件。
+    · 会写——派生库 `artifact_registry.sqlite3` 会被 `reconcile` 按磁盘
+      真相增删样本与产物登记（磁盘上没有的登记会被清除，这正是它的职责）；
+      另有 `prune_backups` 会清理过期备份文件。两者都不触碰事实源。
+    · 会被构造过程触发——不注入 `tasks` / `artifacts` 时，构造它们会执行
+      数据库迁移（ADR-006），那是结构变更，不是数据变更。
+
+    `tasks` / `artifacts` 可注入（测试用）；不传则按 root 构造。
     """
     base = Path(root).expanduser().resolve()
     report = StartupReport(

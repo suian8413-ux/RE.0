@@ -59,7 +59,8 @@ class V5Agent:
 
     def _prepare_grants(self, context: WorkspaceContext,
                         token: str | None, session_id: str
-                        ) -> tuple[dict[str, str], dict[str, Any] | None]:
+                        ) -> tuple[dict[str, str], dict[str, Any] | None,
+                                   dict[str, Any] | None]:
         """把服务端签发的票据绑定到「当前等待确认的步骤」。
 
         M3-C：不再假设「全局只有一个待确认步骤」。分割链要确认两次
@@ -67,9 +68,27 @@ class V5Agent:
         现在以**票据自身绑定的 step_id** 为准，只校验该步骤确实处于
         待确认状态；票据无效或绑定步骤不在等待列表时返回空授权，
         由统一 ToolExecutor 判定拒绝（不猜测、不放行）。
+
+        M5：第三个返回值专门报告「票据属于别的实例」。这种票据在本账本里
+        根本不存在，`inspect()` 只会说「查不到」，于是主链路给出的是含糊的
+        「票据无效」，A4 在 Executor 侧加的 `ticket_from_other_instance`
+        诊断永远走不到——多 worker 部署恰恰最需要说清这一种拒绝。
         """
         if not token:
-            return {}, None
+            return {}, None, None
+        # `accepts()` 只在**能解析出实例前缀且与本实例不同**时返回 False；
+        # 无法解析的伪造字符串会被放行到后面的「票据不存在」路径，
+        # 所以这里不会把伪造票据误报成跨实例。
+        accepts = getattr(self._authority, "accepts", None)
+        if callable(accepts) and not accepts(token):
+            issuer = getattr(self._authority, "instance_of",
+                             lambda t: None)(token) or "?"
+            self._authority.reject(token, f"foreign_instance:{issuer}")
+            return {}, None, {
+                "error_code": "ticket_from_other_instance",
+                "issuer": issuer,
+                "instance": getattr(self._authority, "instance_id", "?"),
+            }
         cur = context.current_plan or {}
         waiting = {str(s.get("step_id")) for s in (cur.get("steps") or [])
                    if s.get("status") == "needs_confirmation"}
@@ -78,15 +97,29 @@ class V5Agent:
         if not step_id:
             # 票据无效/过期/已消费/已撤销：记审计后拒绝，不猜测绑定目标
             self._authority.reject(token, "unknown_expired_or_consumed")
-            return {}, None
+            return {}, None, None
         if step_id not in waiting:
             self._authority.reject(token, f"step_not_waiting:{step_id}")
-            return {}, None
+            return {}, None, None
         return ({step_id: token}, {
             "principal": session_principal(session_id),
             "conversation_id": session_id,
             "task_id": context.current_task_id or "",
-        })
+        }, None)
+
+    @staticmethod
+    def _foreign_ticket_answer(err: dict[str, Any]) -> dict[str, Any]:
+        """跨实例票据的拒绝答复：说清是谁签的，而不是「票据无效」。"""
+        issuer = str(err.get("issuer") or "?")
+        me = str(err.get("instance") or "?")
+        return {
+            "type": "authorization_denied",
+            "text": (f"该确认票据由实例 {issuer} 签发，当前实例 {me} 无法校验；"
+                     "本次没有执行任何操作。多实例部署需启用 sticky session，"
+                     "或重新发起确认以取得本实例签发的票据。"),
+            "data": {"error_code": "ticket_from_other_instance",
+                     "issuer": issuer, "instance": me},
+        }
 
     def handle(self, text: str, context: WorkspaceContext,
                confirm_step: str | None = None,
@@ -100,8 +133,12 @@ class V5Agent:
         session_id = session_id or context.conversation_id or ""
         # M3-A：票据只能由服务端签发；这里只把「已签发 token」交给 Executor，
         # 客户端提供的裸 confirm_step 不再是授权。
-        grants, gctx = self._prepare_grants(context, confirmation_token,
-                                            session_id)
+        grants, gctx, auth_error = self._prepare_grants(
+            context, confirmation_token, session_id)
+        if auth_error:
+            # 跨实例票据：直接拒绝并说清原因。若照常往下走，Executor 只会
+            # 报「需要确认」并再签一张票，用户会卡在确认↔票据不认的循环里。
+            return self._foreign_ticket_answer(auth_error)
         context.last_instruction = text
         intent = classify(text, self.root_dir,
                           context_files=context.files)
@@ -215,8 +252,10 @@ class V5Agent:
         # 防止旧票据在新计划上重放。
         if new_goal or drop_steps:
             self._authority.revoke_plan(str(current.get("plan_id") or ""))
-        grants, gctx = self._prepare_grants(context, confirmation_token,
-                                            session_id)
+        grants, gctx, auth_error = self._prepare_grants(
+            context, confirmation_token, session_id)
+        if auth_error:
+            return self._foreign_ticket_answer(auth_error)
         from src.agent.planner import TaskPlan
         prev = TaskPlan.from_dict(current)
         plan = self.planner.replan(prev, new_goal=new_goal,
@@ -260,8 +299,10 @@ class V5Agent:
         current = context.current_plan
         if not current:
             return self._answer("plan_rejected", "当前没有等待确认的计划")
-        grants, gctx = self._prepare_grants(context, confirmation_token,
-                                            session_id)
+        grants, gctx, auth_error = self._prepare_grants(
+            context, confirmation_token, session_id)
+        if auth_error:
+            return self._foreign_ticket_answer(auth_error)
         if not grants:
             return self._answer(
                 "authorization_denied",

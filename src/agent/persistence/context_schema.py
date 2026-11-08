@@ -15,8 +15,14 @@ v1 有意保留「无 worker_id」的原始结构，让新库与老库走同一�
 from __future__ import annotations
 
 import sqlite3
+from typing import Callable
 
-from .migrations import Migration
+from .migrations import (
+    Migration,
+    Feature,
+    detect_by_features,
+    missing_features,
+)
 from .sqlite import table_columns, table_names
 
 _V1_TABLES = """
@@ -160,23 +166,47 @@ CONTEXT_MIGRATIONS: list[Migration] = [
 ]
 
 
+# V4.3.1 原始四表。v1 要求四表齐备——只有 tasks 的库不是 v1。
+V431_TABLES = frozenset({"files", "conversations", "tasks", "task_events"})
+
+
+def _has_table(name: str) -> Callable[[sqlite3.Connection], bool]:
+    return lambda conn: name in table_names(conn)
+
+
+def _has_task_column(name: str) -> Callable[[sqlite3.Connection], bool]:
+    return lambda conn: name in table_columns(conn, "tasks")
+
+
+def _v1_ready(conn: sqlite3.Connection) -> bool:
+    return V431_TABLES <= table_names(conn)
+
+
+# 版本 → (描述, 该版本必须存在的结构)。顺序即迁移顺序，必须连续。
+CONTEXT_FEATURES: tuple[Feature, ...] = (
+    (1, "V4.3.1 四表", _v1_ready),
+    (2, "tasks.worker_id", _has_task_column("worker_id")),
+    (3, "tasks.sample_id", _has_task_column("sample_id")),
+    (4, "tasks.issuer_instance_id", _has_task_column("issuer_instance_id")),
+    (5, "task_artifacts 表", _has_table("task_artifacts")),
+    (6, "chat_messages 表", _has_table("chat_messages")),
+)
+
+
 def detect_context_version(conn: sqlite3.Connection) -> int:
-    """按表结构判断实际版本（ADR-006）。从高到低探测，避免误判。"""
-    tables = table_names(conn)
-    if "tasks" not in tables:
-        return 0
-    if "chat_messages" in tables:
-        return 6
-    if "task_artifacts" in tables:
-        return 5
-    cols = table_columns(conn, "tasks")
-    if "issuer_instance_id" in cols:
-        return 4
-    if "sample_id" in cols:
-        return 3
-    if "worker_id" in cols:
-        return 2
-    return 1
+    """按表结构判断实际版本（ADR-006）。
+
+    **逐级累加**，不是只看最高特征：只有 v1..vN 的结构全部齐备才承认
+    vN（见 ``migrations.detect_by_features``）。旧实现「有 chat_messages
+    就是 v6」，在「chat_messages 在、task_artifacts 缺」的库上会谎报
+    v6，于是 v5 被跳过、task_artifacts 永远补不上。
+    """
+    return detect_by_features(conn, CONTEXT_FEATURES)
+
+
+def context_feature_gaps(conn: sqlite3.Connection) -> list[str]:
+    """结构上缺了哪些版本特征；给版本不一致的报错提供可操作信息。"""
+    return missing_features(conn, CONTEXT_FEATURES)
 
 
 def migrate_context(db_path, *, backup_dir=None):
@@ -185,4 +215,5 @@ def migrate_context(db_path, *, backup_dir=None):
 
     return run_migrations(db_path, CONTEXT_MIGRATIONS,
                           detector=detect_context_version,
+                          explain=context_feature_gaps,
                           label="agent_context", backup_dir=backup_dir)

@@ -132,8 +132,11 @@ class V5Executor:
             # 因此不能把步骤钉死成 failed（那会让一次错误票据永久破坏
             # 合法用户的确认流程，形成拒绝服务）。这里回到「等待确认」，
             # 由上层重新签发绑定当前计划的新票据。
+            # M4-A4 补 ticket_from_other_instance：多 worker 部署里拿到别家
+            # 实例的票同样属于「没执行」，同上不能钉成 failed。
             if not verdict["ok"] and (result.error_code or "").lower() in (
-                    "confirmation_required", "authorization_denied"):
+                    "confirmation_required", "authorization_denied",
+                    "ticket_from_other_instance"):
                 step.status = "needs_confirmation"
                 report.status = "waiting_confirmation"
                 report.needs_confirm_step = step.step_id

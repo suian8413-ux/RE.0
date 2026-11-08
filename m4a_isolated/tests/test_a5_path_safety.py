@@ -39,6 +39,7 @@ from src.agent.security.path_guard import (  # noqa: E402
     ALLOWED_SUFFIXES,
     InputPolicy,
     PathGuardError,
+    _looks_obj,
     detect_mesh_format,
     normalize_root,
     open_input,
@@ -121,6 +122,29 @@ def write_obj(path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
                     encoding="utf-8")
+    return path
+
+
+def write_obj_big(path: Path, vertices: int = 30000,
+                  *, interleave: bool = False) -> Path:
+    """大 OBJ：顶点行远超 64KB 嗅探窗口，面行落在文件尾部。
+
+    这是 H1 的复现场景——按「前 64KB 里必须同时有 v 和 f」判定，这种
+    完全合法的网格会被判成「内容不是网格」。
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [f"# {vertices} vertices\n"]
+    if interleave:
+        for i in range(vertices):
+            lines.append(f"v {i} 0 0\n")
+            if i + 3 < vertices:
+                lines.append(f"f {i + 1} {i + 2} {i + 3}\n")
+    else:
+        for i in range(vertices):
+            lines.append(f"v {i} 0 0\n")
+        for i in range(vertices - 2):
+            lines.append(f"f {i + 1} {i + 2} {i + 3}\n")
+    path.write_text("".join(lines), encoding="utf-8")
     return path
 
 
@@ -647,6 +671,73 @@ def p11_boundary_not_param_layer() -> None:
 
 
 # ══════════════════════════════════════════════════════════════
+# P12 大 OBJ（H1 回归）
+# ══════════════════════════════════════════════════════════════
+
+def p12_large_obj() -> None:
+    """H1：合法的「大 OBJ」不得被判成内容不是网格。
+
+    OBJ 的 v 行在前、f 行在后，一行约 10~30 字节；64KB 嗅探窗只看得到
+    约两千个顶点。真实牙颌网格数万顶点，f 行必然在窗口外——旧实现会把
+    这种完全合法的输入判成 ``input_type_mismatch``，与「不破坏合法输入」
+    直接冲突。
+    """
+    section("P12 大 OBJ 判定（H1 回归）")
+    root = new_root("p12")
+    policy = InputPolicy.for_project(root, label="t")
+
+    big = write_obj_big(root / "big.obj", vertices=30000)
+    size = big.stat().st_size
+    check("P12-1 夹具确实超出嗅探窗", size > 64 * 1024 * 2,
+          f"size={size}")
+    head = big.read_bytes()[:64 * 1024]
+    head_has_v = b"\nv " in head
+    head_has_f = b"\nf " in head
+    check("P12-2 头部（64KB）里确实只有 v 没有 f",
+          head_has_f is False and head_has_v is True,
+          f"head={len(head)}B 含v={head_has_v} 含f={head_has_f}")
+
+    verified = resolve_input(big, policy=policy)
+    eq(verified.fmt, "obj", "P12-3 大 OBJ 被识别为 obj")
+    eq(verified.size, size, "P12-4 大小正确")
+    with verified.open() as handle:
+        check("P12-5 通过校验后仍可正常打开",
+              len(handle.read(16)) == 16, "读到 16 字节")
+
+    # 面行被挤到最尾部（模拟真实网格：几万顶点后才出现 f）
+    tailed = write_obj_big(root / "tailed.obj", vertices=60000)
+    eq(resolve_input(tailed, policy=policy).fmt, "obj",
+       "P12-6 面行远在尾部仍可识别")
+
+    # 读尾巴是常数代价：即使给一个比文件小得多的扫描预算，也必须认出来。
+    # 这条证明判定不依赖「顺着往下扫到 f 为止」。
+    with open(tailed, "rb") as handle:
+        head2 = handle.read(64 * 1024)
+        got = _looks_obj(head2, handle, tailed.stat().st_size, budget=1024)
+    check("P12-7 扫描预算小于文件也认得出（走尾部读取）", got,
+          "退回了受限顺序扫描")
+
+    # 反向：只有顶点、没有面的大文件仍然不算网格。
+    vonly = root / "vonly_big.obj"
+    vonly.write_text("".join(f"v {i} 0 0\n" for i in range(30000)),
+                     encoding="utf-8")
+    expect_error(lambda: resolve_input(vonly, policy=policy),
+                 "input_type_mismatch", "P12-8 大文件无面片仍被拒")
+
+    # 反向：二进制垃圾改名 .obj 不得因「读到了尾部」而蒙混过关
+    junk = root / "junk.obj"
+    junk.write_bytes(b"RE0" * (1024 * 1024))
+    expect_error(lambda: resolve_input(junk, policy=policy),
+                 "input_type_mismatch", "P12-9 二进制垃圾仍被拒")
+
+    # 反向：v/f 交错（非常规写法）走顺序兜底也必须识别
+    inter = write_obj_big(root / "inter.obj", vertices=20000,
+                          interleave=True)
+    eq(resolve_input(inter, policy=policy).fmt, "obj",
+       "P12-10 v/f 交错写法可识别")
+
+
+# ══════════════════════════════════════════════════════════════
 # 入口
 # ══════════════════════════════════════════════════════════════
 
@@ -659,7 +750,7 @@ def main() -> int:
     for fn in (p1_whitelist, p2_normalization, p3_dotdot, p4_symlink,
                p5_real_type, p6_toctou, p7_unified_policy,
                p8_legit_inputs, p9_structured_errors, p10_coverage,
-               p11_boundary_not_param_layer):
+               p11_boundary_not_param_layer, p12_large_obj):
         try:
             fn()
         except Exception as exc:  # noqa: BLE001
