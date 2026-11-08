@@ -1,7 +1,7 @@
 {
   "phase": "all",
-  "startedAt": "2026-11-08T02:51:27.447Z",
-  "finishedAt": "2026-11-08T02:51:44.384Z",
+  "startedAt": "2026-11-08T03:27:27.931Z",
+  "finishedAt": "2026-11-08T03:27:44.349Z",
   "url": "http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json",
   "pass": 46,
   "fail": 0,
@@ -79,22 +79,22 @@
     {
       "name": "I1 真实拖拽使相机旋转",
       "ok": true,
-      "detail": "delta=38.5911"
+      "detail": "delta=38.0013"
     },
     {
       "name": "I2 真实滚轮使相机距离变化",
       "ok": true,
-      "detail": "dist 19.32 -> 11.66"
+      "detail": "dist 19.43 -> 11.71"
     },
     {
       "name": "I3 真实右键拖拽使 controls.target 平移",
       "ok": true,
-      "detail": "delta=6.6870"
+      "detail": "delta=6.5936"
     },
     {
       "name": "I4 重置视角改变相机回到拟合位置",
       "ok": true,
-      "detail": "z=19.24"
+      "detail": "z=19.26"
     },
     {
       "name": "I5 场景含 5 个独立对象",
@@ -124,22 +124,22 @@
     {
       "name": "I9 自动旋转使相机随时间变化",
       "ok": true,
-      "detail": "delta=2.2258"
+      "detail": "delta=2.2060"
     },
     {
       "name": "I10 截图返回真实 PNG dataURL",
       "ok": true,
-      "detail": "len=70958"
+      "detail": "len=70694"
     },
     {
       "name": "I11 聚焦对象改变 controls.target",
       "ok": true,
-      "detail": "delta=0.4909"
+      "detail": "delta=0.5221"
     },
     {
       "name": "I12 dispose 释放 renderer 并移除 canvas",
       "ok": true,
-      "detail": "{\"canvasGone\":true,\"state\":true} beforeTris=19988"
+      "detail": "{\"canvasGone\":true,\"state\":true} beforeTris=39470"
     },
     {
       "name": "W1 未配置数据源时视口为真实空态、不伪造成功",
@@ -214,7 +214,7 @@
     {
       "name": "W12 工作台视口真实鼠标拖拽可旋转",
       "ok": true,
-      "detail": "delta=13.2624"
+      "detail": "delta=26.7307"
     },
     {
       "name": "N1 页面无 JS 异常",
@@ -224,7 +224,7 @@
     {
       "name": "N2 three.js 本地模块均由 127.0.0.1 提供",
       "ok": true,
-      "detail": "30 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/GLTFLoader.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js"
+      "detail": "30 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js, 200 /v5/vendor/three/addons/loaders/OBJLoader.js"
     },
     {
       "name": "N3 无外网 CDN 请求",
@@ -242,10 +242,10 @@
     "404 http://127.0.0.1:8099/test-assets/DOES_NOT_EXIST.glb"
   ],
   "expectedApiStubs": [
-    "501 http://127.0.0.1:8099/api/v5/sessions/s_2bf03363/messages?after_seq=0&limit=200",
+    "501 http://127.0.0.1:8099/api/v5/sessions/s_9efc624d/messages?after_seq=0&limit=200",
     "501 http://127.0.0.1:8099/api/v5/health",
-    "501 http://127.0.0.1:8099/api/v5/sessions/s_2bf03363/messages?after_seq=0&limit=200",
-    "501 http://127.0.0.1:8099/api/v5/health"
+    "501 http://127.0.0.1:8099/api/v5/health",
+    "501 http://127.0.0.1:8099/api/v5/sessions/s_9efc624d/messages?after_seq=0&limit=200"
   ],
   "netOkCount": 92,
   "screenshots": [

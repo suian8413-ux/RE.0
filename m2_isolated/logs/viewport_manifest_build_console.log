@@ -1,0 +1,43 @@
+{
+  "status": "success",
+  "objects": 4,
+  "qc_summary": {
+    "overall": "FAIL",
+    "types": {
+      "input": "PASS",
+      "result": "PASS",
+      "output": "FAIL",
+      "task": "PASS"
+    },
+    "check_counts": {
+      "input": {
+        "FAIL": 0,
+        "WARNING": 0,
+        "NOT_EVALUATED": 0,
+        "PASS": 4
+      },
+      "result": {
+        "FAIL": 0,
+        "WARNING": 0,
+        "NOT_EVALUATED": 0,
+        "PASS": 5
+      },
+      "output": {
+        "FAIL": 1,
+        "WARNING": 3,
+        "NOT_EVALUATED": 0,
+        "PASS": 2
+      },
+      "task": {
+        "FAIL": 0,
+        "WARNING": 0,
+        "NOT_EVALUATED": 0,
+        "PASS": 4
+      }
+    }
+  },
+  "diagnostics": [
+    "QC 结论如实保留：FAIL（不得改为 PASS；QC PASS 也不等于医学诊断正确）"
+  ]
+}
+[OK] 写出 D:\RE.0_imaging_migration\m2_isolated\assets\viewport_manifest.json (2001 bytes)
