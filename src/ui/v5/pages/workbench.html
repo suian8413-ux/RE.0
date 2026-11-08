@@ -125,6 +125,43 @@
 .teeth-legend { display: flex; gap: 10px; margin-top: 8px; font-size: 9px; color: var(--ink-3); flex-wrap: wrap; }
 .teeth-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
 
+/* ── VISUAL-001 V1：Liquid Glass 画布 + 玻璃主板 + 交互分层 ── */
+body{background:var(--bg-page)}
+.wb{margin:14px;height:calc(100vh - 28px);border-radius:26px;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.78);
+  background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.30));
+  backdrop-filter:blur(26px) saturate(1.4);
+  box-shadow:0 30px 80px rgba(31,64,55,.24),inset 0 1px 0 rgba(255,255,255,.9)}
+.wb-top{background:rgba(255,255,255,.55);border-bottom:1px solid rgba(255,255,255,.65)}
+.wb-tabs{background:var(--n-1);border-radius:12px;padding:4px}
+.wb-tab{border-radius:9px;padding:6px 18px}
+.wb-tab.active{background:var(--surface);box-shadow:var(--shadow-card);border-bottom-color:transparent;color:var(--teal-deep)}
+.wb-nav{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.7)}
+.nav-group{font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:1.1px;padding:10px 12px 3px;
+  text-transform:uppercase}
+.wb-nav-item:not(.active):hover{background:rgba(255,255,255,.62);color:var(--teal-deep)}
+.wb-nav-item{transition:background var(--dur),color var(--dur)}
+.wb-chat{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.7)}
+.wb-viewport{background:radial-gradient(115% 110% at 50% 0%,var(--vp3) 0%,var(--vp2) 58%,var(--vp1) 100%);
+  border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 44px rgba(6,32,28,.35)}
+.vp-toolbar{background:rgba(6,32,28,.62);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);
+  border-radius:14px;padding:5px}
+.vp-toolbar span{width:34px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:9px;
+  color:rgba(234,244,240,.72);font-size:14px}
+.vp-toolbar span:first-child{background:rgba(45,212,191,.26);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(94,234,212,.45)}
+.vp-tool{background:rgba(6,32,28,.6);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);color:rgba(234,244,240,.75)}
+.vp-corner{position:absolute;width:18px;height:18px;border:2px solid rgba(94,234,212,.42);z-index:3}
+.vp-corner.c1{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:6px 0 0 0}
+.vp-corner.c2{top:10px;right:10px;border-left:none;border-bottom:none;border-radius:0 6px 0 0}
+.vp-corner.c3{bottom:10px;left:10px;border-right:none;border-top:none;border-radius:0 0 0 6px}
+.vp-corner.c4{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 6px 0}
+.vp-meta{position:absolute;top:14px;left:38px;color:rgba(234,244,240,.82);font-size:11px;line-height:1.7;z-index:3}
+.vp-meta b{color:#fff;font-size:12.5px}
+.vp-status .v5-badge{background:rgba(6,32,28,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);
+  color:rgba(234,244,240,.85)}
+.vp-status .v5-badge.b-muted{color:rgba(234,244,240,.75)}
+.wb-bottom .wb-panel{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.7);backdrop-filter:blur(12px)}
+.vp-empty b{color:#fff;font-size:15px}
 /* 响应式（计划书 11.1：常见桌面窗口布局正常） */
 @media (max-width: 1180px) {
   .wb-thumbs { display: none; }
@@ -162,9 +199,12 @@
   <div class="wb-main">
     <!-- 左浮动菜单 -->
     <aside class="wb-nav">
+      <div class="nav-group">工作区</div>
       <span class="wb-nav-item active"><span class="ni">🗂</span>病例管理</span>
       <a class="wb-nav-item" href="/v5/pages/viewer.html"><span class="ni">🧊</span>三维分析</a>
+      <div class="nav-group">智能</div>
       <span class="wb-nav-item"><span class="ni">🤖</span>AI 助手</span>
+      <div class="nav-group">流程</div>
       <a class="wb-nav-item" href="/v5/pages/tasks.html"><span class="ni">📋</span>任务中心</a>
       <span class="wb-nav-item"><span class="ni">✅</span>QC 质控</span>
       <span class="wb-nav-item"><span class="ni">📤</span>导出管理</span>
@@ -195,6 +235,9 @@
             <span class="v5-devtag">开发状态 · Three.js 视口阶段 3 接入</span><br><br>
             当前阶段提供布局容器与交互框架；<br>真实病例模型加载、旋转缩放与牙位聚焦<br>将在阶段 3（医学工具与三维影像）接通。
           </div>
+          <div class="vp-corner c1"></div><div class="vp-corner c2"></div>
+          <div class="vp-corner c3"></div><div class="vp-corner c4"></div>
+          <div class="vp-meta"><b>未选择病例</b><br>上传 .obj / .stl / .ply 或从病例管理选择</div>
           <div class="vp-status"><span class="v5-badge b-muted">视口：待接入</span></div>
         </div>
       </div>
