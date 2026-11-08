@@ -90,8 +90,23 @@ def main() -> int:
     total_bytes = 0
     broken: list[str] = []
 
-    section("R1 每个已登记样本都能被视口取到清单")
+    section("R1 每个 V5 管线产物样本都能被视口取到清单")
+    skipped_v4: list[str] = []
+    v5_samples = []
     for rec in samples:
+        # V4 时代目录（如 output/00OMSZGW，仅作为 QC 单测的磁盘固件被
+        # reconcile 顺带登记）没有 V5 视口清单，端点 404 是正确行为——
+        # 不能为了凑数把它们算成 V5 视口失败。判断依据是文件本身，
+        # 不是 agent/ 目录（V4 目录里也有自己的 agent/ 子目录）。
+        if not (REPO / "output" / rec["sample_id"]
+                / "agent" / "viewport_manifest.json").is_file():
+            skipped_v4.append(rec["sample_id"])
+            continue
+        v5_samples.append(rec)
+    if skipped_v4:
+        log(f"  跳过 {len(skipped_v4)} 个 V4 时代目录（无 agent/viewport_manifest.json，"
+            f"本就不提供视口清单）：{', '.join(skipped_v4)}")
+    for rec in v5_samples:
         sid = rec["sample_id"]
         resp = c.get(f"/api/v5/samples/{sid}/viewport-manifest")
         if resp.status_code != 200:
@@ -115,12 +130,12 @@ def main() -> int:
                 f"url0={(objects[0]['url'] if objects else '')}")
         log(f"  {sid}  objects={len(objects)}  jaw={manifest.get('jaw')}"
             f"  qc={(manifest.get('qc_summary') or {}).get('overall')}")
-    eq(broken, [], f"R1 全部 {len(samples)} 个样本的清单形态正确（4 类断言）")
+    eq(broken, [], f"R1 全部 {len(v5_samples)} 个 V5 样本的清单形态正确（4 类断言）")
 
     section("R2 manifest 里每个 URL 都能取到真实字节")
     missing: list[str] = []
     mismatch: list[str] = []
-    for rec in samples:
+    for rec in v5_samples:
         sid = rec["sample_id"]
         body = c.get(f"/api/v5/samples/{sid}/viewport-manifest").get_json() or {}
         manifest = body.get("manifest") or {}

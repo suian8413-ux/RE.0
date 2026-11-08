@@ -1,7 +1,7 @@
 {
   "pass": 83,
   "fail": 0,
-  "elapsed": 4.7,
+  "elapsed": 3.4,
   "results": [
     {
       "name": "D1-1 登记件数 = 2×牙数+1（含 manifest）",
@@ -106,7 +106,7 @@
     {
       "name": "D2-9 三页并集 = 全量（无漏项）",
       "ok": true,
-      "detail": "实际={'aea602e3aeccbe8f', 'b68ca82393a7c53e', 'a4729fa2ad720032', 'e8d4b0c484fe5f35', 'b33492f48d316a83', '9eb13b5647b961b2', '186dccbac0de5b28'} 期望={'b68ca82393a7c53e', 'b33492f48d316a83', 'aea602e3aeccbe8f', 'a4729fa2ad720032', 'e8d4b0c484fe5f35', '9eb13b5647b961b2', '186dccbac0de5b28'}"
+      "detail": "实际={'b68ca82393a7c53e', 'a4729fa2ad720032', 'e8d4b0c484fe5f35', '9eb13b5647b961b2', 'b33492f48d316a83', '186dccbac0de5b28', 'aea602e3aeccbe8f'} 期望={'9eb13b5647b961b2', 'a4729fa2ad720032', 'b33492f48d316a83', '186dccbac0de5b28', 'b68ca82393a7c53e', 'e8d4b0c484fe5f35', 'aea602e3aeccbe8f'}"
     },
     {
       "name": "D2-10 越界 offset 仍返回真实 total",
@@ -256,7 +256,7 @@
     {
       "name": "D5-4 四类类型正确",
       "ok": true,
-      "detail": "实际={'task', 'input', 'output', 'result'} 期望={'task', 'input', 'output', 'result'}"
+      "detail": "实际={'result', 'input', 'task', 'output'} 期望={'input', 'task', 'output', 'result'}"
     },
     {
       "name": "D5-5 overall 过滤生效",
@@ -306,12 +306,12 @@
     {
       "name": "D6-5 objects 带后端给定的 url",
       "ok": true,
-      "detail": "['/m2-assets/s6_tooth_31.glb', '/m2-assets/s6_tooth_32.glb']"
+      "detail": "['/api/v5/artifacts/a69d1728f4d53186/file', '/api/v5/artifac"
     },
     {
       "name": "D6-6 不含绝对路径 / 盘符 / ..",
       "ok": true,
-      "detail": "['/m2-assets/s6_tooth_31.glb', '/m2-assets/s6_tooth_32.glb']"
+      "detail": "['/api/v5/artifacts/a69d1728f4d53186/file', '/api/v5/artifac"
     },
     {
       "name": "D6-7 dental_semantics 恒为 NOT_VERIFIED",
@@ -341,7 +341,7 @@
     {
       "name": "D6-12 错误信息指出具体问题",
       "ok": true,
-      "detail": "schema 不符：wrong/v9；object URL 不是 .glb：/etc/passwd"
+      "detail": "schema 不符：wrong/v9；object URL 既不是受控产物地址也不以 .glb 结尾：/etc/passwd"
     },
     {
       "name": "D7-1 registered → synced",

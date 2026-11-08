@@ -2,13 +2,13 @@
   "pass": 10,
   "fail": 0,
   "evidence": {
-    "sample_count": 5,
-    "objects_served": 70,
-    "bytes_served": 13891660
+    "sample_count": 7,
+    "objects_served": 84,
+    "bytes_served": 16669992
   },
   "results": [
     {
-      "name": "R1 全部 5 个样本的清单形态正确（4 类断言）",
+      "name": "R1 全部 6 个 V5 样本的清单形态正确（4 类断言）",
       "ok": true,
       "detail": "实际=[] 期望=[]"
     },
@@ -30,7 +30,7 @@
     {
       "name": "R5 URL 不含文件路径（只有 artifact_id）",
       "ok": true,
-      "detail": "/api/v5/artifacts/604a04deb9176b7a/file"
+      "detail": "/api/v5/artifacts/b862db04c2629e14/file"
     },
     {
       "name": "R6 GLB Content-Type 正确（浏览器可直接喂 GLTFLoader）",
@@ -55,7 +55,7 @@
     {
       "name": "R10 至少验证到一个真实可加载对象",
       "ok": true,
-      "detail": "70"
+      "detail": "84"
     }
   ]
 }
