@@ -219,9 +219,50 @@ class FileStore(_BaseStore):
 
 
 class TaskStore(_BaseStore):
-    """任务记录 + 事件流（为暂停/恢复/取消/SSE 预留字段）。"""
+    """任务记录 + 事件流（为暂停/恢复/取消/SSE 预留字段）。
+
+    事件监听器（RE0-CHARACTER-MIGRATION-001 M3 新增）：
+      - add_event 写库**成功后**通知已注册监听器（post-commit），把 task_events
+        行以 dict 形式交给下游（Character System 等旁路消费者）；
+      - 监听器是**旁路**：回调异常被吞掉、绝不外溢，通知失败不影响写库结果，
+        也不改变任何任务语义（顺序/成败判定/事实源地位均不变）；
+      - TaskStore 自身不知道任何监听方（Character 是谁与它无关）——
+        "Task System 通知 Character System，而不是被它控制"。
+    """
 
     TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
+
+    def __init__(self, root_dir: str | Path) -> None:
+        super().__init__(root_dir)
+        self._event_listeners: list[Any] = []
+        self._listener_lock = threading.Lock()
+
+    def add_event_listener(self, listener: Any) -> bool:
+        """注册事件监听器；同一监听器重复注册返回 False（幂等）。
+
+        判等用 ``==`` 而非 ``is``：绑定方法每次属性访问都会生成新对象，
+        ``is`` 会让 remove/listener 幂等判定永久失效（I-5 集成测试实测）。
+        """
+        with self._listener_lock:
+            if any(existing == listener for existing in self._event_listeners):
+                return False
+            self._event_listeners.append(listener)
+            return True
+
+    def remove_event_listener(self, listener: Any) -> None:
+        with self._listener_lock:
+            self._event_listeners = [
+                existing for existing in self._event_listeners
+                if existing != listener]
+
+    def _notify_listeners(self, record: dict[str, Any]) -> None:
+        with self._listener_lock:
+            listeners = list(self._event_listeners)
+        for listener in listeners:
+            try:
+                listener(record)
+            except Exception:
+                pass  # 旁路通知：监听器异常绝不外溢（含 KeyboardInterrupt 以外的一切）
 
     @staticmethod
     def _retry_write(action, attempts: int = 4) -> Any:
@@ -311,15 +352,28 @@ class TaskStore(_BaseStore):
     def add_event(self, task_id: str, event_type: str, *,
                   step_id: str = "", status: str = "",
                   detail: str = "") -> None:
+        stamp = now_text()  # 事件时间戳取首次尝试时刻（重试期间不漂移）
+
         def _do() -> None:
             with self._session() as connection:
                 connection.execute(
                     "INSERT INTO task_events (task_id, ts, event_type, step_id,"
                     " status, detail) VALUES (?,?,?,?,?,?)",
-                    (task_id, now_text(), event_type, step_id, status,
+                    (task_id, stamp, event_type, step_id, status,
                      str(detail)[:2000]))
 
         self._retry_write(_do)
+        # post-commit 旁路通知（M3）：只交白名单字段构成的行快照，事件ID 为
+        # 自增列（写入时未知），Character 协议的 dedup_key 对缺失 event_id
+        # 有哈希退化路径，行为已测（tests/test_character_integration.py）。
+        self._notify_listeners({
+            "task_id": task_id,
+            "ts": stamp,
+            "event_type": event_type,
+            "step_id": step_id,
+            "status": status,
+            "detail": str(detail)[:2000],
+        })
 
     def events(self, task_id: str, limit: int = 300) -> list[dict[str, Any]]:
         with self._session() as connection:

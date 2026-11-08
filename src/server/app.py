@@ -64,6 +64,9 @@ _v3_pipeline = None
 
 # V4.3.1：文件上下文 / 任务编排单例
 _context_lock = threading.Lock()
+
+# Character System 运行时（M3 可选增强；None = 未挂接/降级）
+_character_runtime = None
 _file_store = None
 _task_service = None
 
@@ -108,7 +111,29 @@ def _get_task_service():
                 toolbox = ProjectToolbox(root_dir=_PROJECT_ROOT)
                 _task_service = TaskService(
                     _PROJECT_ROOT, toolbox.registry)
+                _attach_character_runtime(_task_service)
     return _task_service
+
+
+def _attach_character_runtime(service) -> None:
+    """M3 接线：TaskStore 事件 → Character System（可选增强，失败静默降级）。
+
+    契约（RE0-CHARACTER-MIGRATION-001 M3 / character_adapter_contract.md）：
+    - **单向**：仅把 task_events 行通知 Character；Character 无任何回写路径，
+      不改变任务语义/顺序/成败判定（TaskStore 监听器为 post-commit 旁路）；
+    - **可选组件**：character 导入失败或挂接失败都不影响服务启动与任务执行
+      （try/except 全包，降级为无角色状态）；
+    - **全服务唯一引用点**：src/server 中只有本文件允许 import character
+      （C3 守卫按此契约演化，见 character_security_review.md §C3）；
+    - V5 蓝图与本服务共享同一 TaskService 单例（app.py:113 注释），故
+      V3/V4/V5 三代链路的事件全部经此单点进入 Character System。
+    """
+    global _character_runtime
+    try:
+        from src.character.integration import attach_character_runtime
+        _character_runtime = attach_character_runtime(service.tasks)
+    except Exception:
+        _character_runtime = None  # 可选组件不可用：静默降级，不记录敏感信息
 
 # V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变
 from src.server.v5_agent_api import register_v5_blueprint

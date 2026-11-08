@@ -1,0 +1,141 @@
+# -*- coding: utf-8 -*-
+"""Character System 与 RE.0 Task Event 的受控接入层（RE0-CHARACTER-MIGRATION-001 M3）。
+
+职责边界（character_adapter_contract.md / 任务书 §3.2）：
+  - 把 TaskStore 的 task_events 行转成 CharacterEvent 喂给 CharacterManager；
+  - **单向**：Task System 通知 Character System；Character 绝不写任务状态、
+    不调用工具、不做确认、不反向修改任何业务对象；
+  - **零业务侵入**：TaskStore 只提供通用监听器列表（不知道 Character 存在），
+    本模块由组合根（src/server/app.py::_get_task_service，全服务唯一引用点）挂接；
+  - **异常隔离**：本层任何异常都被吞掉并计数（runtime_counters），绝不外溢——
+    Character 崩溃不影响 Agent / 任务执行；
+  - **可选性**：character 包不可导入时，组合根静默降级，服务照常启动。
+
+依赖：仅标准库 + 本包（character_adapter_contract 的零外部依赖契约延续）。
+"""
+from __future__ import annotations
+
+import threading
+from typing import Any
+
+from .event_protocol import normalize
+from .manager import CharacterManager
+from .models import CharacterProfile, CharacterStatus
+
+__all__ = ["CharacterRuntime", "attach_character_runtime"]
+
+
+class CharacterRuntime:
+    """进程内 Character 子系统运行时：监听器 → Manager → Adapter 广播。
+
+    典型用法（组合根）::
+
+        runtime = attach_character_runtime(task_service.tasks)
+        ...
+        runtime.shutdown()
+    """
+
+    def __init__(self, manager: CharacterManager | None = None,
+                 adapters: list | tuple = ()) -> None:
+        self._manager = manager or CharacterManager()
+        self._adapters = list(adapters)
+        self._store: Any = None
+        self._attached = False
+        self._lock = threading.Lock()
+        self._counters = {"consumed": 0, "dropped": 0, "errors": 0}
+
+    # ── 生命周期 ────────────────────────────────────────────────
+    def attach(self, task_store: Any) -> None:
+        """挂接到 TaskStore（幂等：重复 attach 同一 store 不重复注册）。"""
+        if task_store is None:
+            return
+        with self._lock:
+            if self._attached and self._store is task_store:
+                return
+            self._store = task_store
+            self._attached = True
+        task_store.add_event_listener(self._on_event)
+
+    def detach(self) -> None:
+        """解除挂接（幂等）。"""
+        with self._lock:
+            store = self._store
+            self._store = None
+            self._attached = False
+        if store is not None:
+            store.remove_event_listener(self._on_event)
+
+    def shutdown(self) -> None:
+        """停止监听并逐个关闭 Adapter（幂等；**永不抛异常**）。"""
+        self.detach()
+        for adapter in self._adapters:
+            try:
+                adapter.shutdown()
+            except Exception:
+                pass  # Adapter 关闭失败不影响运行时回收
+
+    # ── 事件消费（TaskStore 监听器回调）──────────────────────────
+    def _on_event(self, record: dict) -> None:
+        """post-commit 事件回调。**永不抛异常**（TaskStore 监听器契约）。"""
+        try:
+            event = normalize(record)
+            if event is None:
+                with self._lock:
+                    self._counters["dropped"] += 1
+                return
+            self._manager.consume(event)   # Manager 自身承诺永不抛异常
+            with self._lock:
+                self._counters["consumed"] += 1
+            self._broadcast(self._manager.current())
+        except Exception:
+            with self._lock:
+                self._counters["errors"] += 1
+
+    def _broadcast(self, status: CharacterStatus) -> None:
+        """向全部 Adapter 广播状态。单个 Adapter 异常只计错误，不外溢。"""
+        for adapter in self._adapters:
+            try:
+                adapter.update_state(status)
+            except Exception:
+                with self._lock:
+                    self._counters["errors"] += 1
+
+    # ── 只读视图 ────────────────────────────────────────────────
+    @property
+    def manager(self) -> CharacterManager:
+        return self._manager
+
+    @property
+    def attached(self) -> bool:
+        return self._attached
+
+    def snapshot(self) -> dict:
+        """运行时快照 = Manager 快照 + 运行时计数（供日志/未来健康检查）。"""
+        with self._lock:
+            counters = dict(self._counters)
+        snap = self._manager.snapshot()
+        snap["runtime_counters"] = counters
+        snap["attached"] = self._attached
+        snap["adapters"] = len(self._adapters)
+        return snap
+
+
+def attach_character_runtime(task_store: Any, *,
+                             manager: CharacterManager | None = None,
+                             adapters: list | tuple = ()) -> CharacterRuntime:
+    """组合根入口：创建运行时 → 初始化 Adapter（失败者跳过）→ 挂接事件源。
+
+    Adapter 初始化异常不阻断挂接（该 Adapter 被跳过，其余照常）——
+    角色表现层永远不能成为任务事件的门槛。
+    """
+    runtime = CharacterRuntime(manager=manager, adapters=adapters)
+    healthy = []
+    for adapter in runtime._adapters:
+        try:
+            adapter.initialize(CharacterProfile())
+        except Exception:
+            continue  # 跳过不可用 Adapter
+        healthy.append(adapter)
+    runtime._adapters = healthy
+    runtime.attach(task_store)
+    return runtime

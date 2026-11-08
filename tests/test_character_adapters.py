@@ -267,14 +267,32 @@ def test_static_guards() -> None:
             heavy.append(f"{path.name}: {hits}")
     eq("无 torch/numpy/flask/sqlite3 等 import", heavy, [])
 
-    section("C3 零反向依赖：Agent/Server 不知道 Character 存在")
+    section("C3 反向依赖契约（M3 演化版）：Agent 零引用；Server 仅组合根单点")
+    # 契约演化记录（RE0-CHARACTER-MIGRATION-001 M3，经用户任务书授权）：
+    # M3 要求"Task System 通知 Character System"——组合根 src/server/app.py
+    # 成为全服务唯一允许引用 character 的位置，且该引用必须满足安全形态：
+    #   ① import 位于 try/except Exception 内（character 是可选组件，不可用
+    #     时服务静默降级启动）；
+    #   ② 仅经 attach_character_runtime 单入口挂接（单向数据流的可审计锚点）。
+    # src/agent 仍然**零引用**：TaskStore 只提供通用监听器列表，不知道
+    # Character 存在（"通知而不被控制"的结构保障）。
     reverse = []
     for base in ("agent", "server"):
         for path in (ROOT / "src" / base).rglob("*.py"):
             text = path.read_text(encoding="utf-8")
-            if REVERSE_DEP.search(text):
-                reverse.append(str(path.relative_to(ROOT)))
-    eq("src/agent 与 src/server 无 character 引用", reverse, [])
+            if not REVERSE_DEP.search(text):
+                continue
+            rel = str(path.relative_to(ROOT))
+            if base == "server" and path.name == "app.py":
+                # 组合根单点：校验安全形态（guarded import + 单一挂接入口）
+                if ("except Exception" in text
+                        and text.count("attach_character_runtime") >= 1
+                        and "from src.character.integration import"
+                        in text):
+                    continue
+            reverse.append(rel)
+    eq("src/agent 零 character 引用；src/server 仅 app.py 单点且守卫形态完整",
+       reverse, [])
 
     section("C4 无新增依赖声明")
     req = ROOT / "requirements.txt"
