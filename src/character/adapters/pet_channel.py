@@ -86,6 +86,7 @@ class _JsonlWriter:
         self._lock_file = None
         self._last_written_s = 0.0
         self._current_state = ""          # 供 keepalive 重申
+        self._current_tool = ""
         self._lock = threading.RLock()    # stop() 排空内再调 _append_sync → 需可重入
         self._on_error = on_error or (lambda: None)
         self.started = False
@@ -158,12 +159,17 @@ class _JsonlWriter:
             self._on_error("queue_full_dropped")
             return False
 
-    def set_current_state(self, state_word: str) -> None:
+    def set_current_state(self, state_word: str, tool: str = "") -> None:
         self._current_state = str(state_word or "")
+        self._current_tool = str(tool or "")
 
-    def format_line(self, state_word: str) -> str:
-        """官方协议行（唯一合法形态：ts/agent/state；无任何附加字段）。"""
-        return self._format(state_word)    # ── 内部 ────────────────────────────────────────────────────
+    def format_line(self, state_word: str, tool: str = "") -> str:
+        """官方协议行（白名单：ts/agent/state + working 时的 tool）。
+
+        tool 仅在 working 且状态机登记了工具名时出现（CHAR-AUTO-002 P3
+        tool 播报）；RE0_COMPANION_OMIT_TOOL=1 可关闭。除此之外无附加字段。
+        """
+        return self._format(state_word, tool=tool)    # ── 内部 ────────────────────────────────────────────────────
     def _run(self) -> None:
         last_keepalive_check = time.time()
         while not self._stop.is_set():
@@ -178,15 +184,19 @@ class _JsonlWriter:
                   and now - max(self._last_written_s, 0.0) >= self._keepalive_s
                   and now - last_keepalive_check >= 1.0):
                 # keepalive：状态无变化期间按周期重申（桌宠 backfill 恢复兜底）
-                self._append_sync(self._format(self._current_state))
+                self._append_sync(self._format(self._current_state,
+                                               tool=self._current_tool))
                 last_keepalive_check = now
             else:
                 last_keepalive_check = min(last_keepalive_check, now)
 
-    def _format(self, state_word: str) -> str:
-        return json.dumps({"ts": round(time.time(), 3), "agent": PET_AGENT_KEY,
-                           "state": state_word},
-                          ensure_ascii=False, separators=(",", ":"))
+    def _format(self, state_word: str, tool: str = "") -> str:
+        row = {"ts": round(time.time(), 3), "agent": PET_AGENT_KEY,
+               "state": state_word}
+        if (state_word == "working" and tool
+                and os.environ.get("RE0_COMPANION_OMIT_TOOL") != "1"):
+            row["tool"] = tool[:64]
+        return json.dumps(row, ensure_ascii=False, separators=(",", ":"))
 
     def _append_sync(self, line: str) -> None:
         with self._lock:      # 写线程与 stop() 排空共用同一把锁（防交错）
@@ -286,6 +296,7 @@ class CompanionPetAdapter(ICharacterAdapter):
                           or keepalive_s or KEEPALIVE_DEFAULT_S)
         self._errors: list[str] = []
         self._last_state_word = ""
+        self._last_tool = ""
         self._wrote_any = False
         self._writer: _JsonlWriter | None = None
         if not self._disabled:
@@ -309,11 +320,16 @@ class CompanionPetAdapter(ICharacterAdapter):
                 # OFFLINE 等无六态对应的状态：停止 keepalive 重申，不落常规行
                 self._writer.set_current_state("")
                 return
-            if word == self._last_state_word:
-                return    # 变化检测：连续相同状态不落盘（官方写方注意事项 #2）
-            self._writer.set_current_state(word)
-            if self._writer.enqueue(self._writer.format_line(word)):
+            # 变化检测（官方写方注意事项 #2）：连续相同 (state, tool) 不落盘；
+            # tool 变化单独成变（同一 working 状态内换工具也要播报，P3 tool 播报）
+            omit = os.environ.get("RE0_COMPANION_OMIT_TOOL") == "1"
+            tool_out = "" if omit else str(status.tool or "")
+            self._writer.set_current_state(word, tool=tool_out)
+            if word == self._last_state_word and tool_out == self._last_tool:
+                return
+            if self._writer.enqueue(self._writer.format_line(word, tool=tool_out)):
                 self._last_state_word = word
+                self._last_tool = tool_out
                 self._wrote_any = True
         except Exception:
             self._record_error("update_state_failed")
@@ -341,6 +357,7 @@ class CompanionPetAdapter(ICharacterAdapter):
             # 优雅退出：落一行 sleeping（OFFLINE 语义；state_mapping §4.6）
             final = self._writer._format("sleeping")
             self._last_state_word = ""
+            self._last_tool = ""
             self._wrote_any = False
         self._writer.stop(final_line=final)
         self._writer = None

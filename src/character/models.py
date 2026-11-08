@@ -111,3 +111,6 @@ class CharacterStatus:
     updated_at: str = ""
     last_event_id: str = ""
     is_degraded: bool = False
+    # 当前工作工具名（step_started 携带时登记；仅展示用途，非授权语义。
+    # CHAR-AUTO-002 P3 tool 播报：桌宠协议 working 行的 tool 字段来源）
+    tool: str = ""

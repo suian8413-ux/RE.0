@@ -172,6 +172,7 @@ class CharacterRuntime:
                 with self._lock:
                     self._counters["dropped"] += 1
                 return
+            self._extract_tool(event, record)
             self._manager.consume(event)   # Manager 自身承诺永不抛异常
             with self._lock:
                 self._counters["consumed"] += 1
@@ -179,6 +180,26 @@ class CharacterRuntime:
         except Exception:
             with self._lock:
                 self._counters["errors"] += 1
+
+    # tool 播报（CHAR-AUTO-002）：V5 的 step_started 把工具名放在 detail
+    # （agent_core._task_event_emitter：reason 为空时 detail=tool）。此处做
+    # 受限启发式提取——仅 step_started 且 detail 形如工具标识（小写字母开头，
+    # [a-z0-9_.] 组成，≤64 字符）才视为工具名；中文 reason 文本不会命中，
+    # 不存在把错误消息误当工具名的路径（误匹配后果仅限展示词，非授权语义）。
+    import re as _re
+    _TOOL_LIKE = _re.compile(r"^[a-z][a-z0-9_.]{0,63}$")
+
+    def _extract_tool(self, event, record: dict) -> None:
+        try:
+            if str(event.event_type or "") != "step_started":
+                return
+            if event.payload.get("tool"):
+                return
+            detail = str((event.payload or {}).get("detail") or "")
+            if detail and self._TOOL_LIKE.match(detail):
+                event.payload["tool"] = detail
+        except Exception:
+            pass
 
     def _broadcast(self, status: CharacterStatus) -> None:
         """向全部 Adapter 广播状态。单个 Adapter 异常只计错误，不外溢。"""

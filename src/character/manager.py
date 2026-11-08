@@ -80,6 +80,11 @@ class CharacterManager:
         #   - 集合的增删只由 _apply（状态落定后）与 _waiting_leave（权威离开判定）维护。
         self._waiting: set[str] = set()
 
+        # 当前工作工具名（CHAR-AUTO-002 P3 tool 播报）：step_started 事件携带
+        # tool 时登记，仅展示用途（桌宠 working 行 tool 字段来源），非授权语义；
+        # 状态离开执行/思考类时清空，防止旧工具名污染新任务。
+        self._tool: str = ""
+
         # 计数器：让"未知词有多少条"这类问题可被观测，而不是只能看日志。
         # protected（M2 新增）= 处于等待确认态时被粘性规则吸收的事件数
         #（含普通过程事件，以及权威离开但其他任务仍在等待的场景）。
@@ -99,6 +104,7 @@ class CharacterManager:
                 updated_at=self._updated_at,
                 last_event_id=self._last_event_id,
                 is_degraded=self._is_degraded,
+                tool=self._tool,
             )
 
     @property
@@ -260,6 +266,14 @@ class CharacterManager:
         status = str((event.payload or {}).get("status") or "")
         if status:
             self._task_status = status
+        # tool 播报（CHAR-AUTO-002）：step_started 携带结构化工具名时登记；
+        # 仅 EXECUTING 态保留（新任务 THINKING/终态/等待均清空，防旧工具名污染）。
+        tool = str((event.payload or {}).get("tool") or "")
+        if event_type := str(event.event_type or ""):
+            if event_type == "step_started" and tool:
+                self._tool = tool[:64]
+            elif next_state is not CharacterState.EXECUTING:
+                self._tool = ""
         self._last_event_id = key
         self._updated_at = _now_text()
         self._counters["consumed"] += 1
@@ -280,6 +294,7 @@ class CharacterManager:
         self._degrade_reason = f"{type(exc).__name__}: {exc}"[:200]
         self._state = CharacterState.WARNING
         self._waiting.clear()   # 降级后等待登记不可信，清空（与 offline 同口径，F2）
+        self._tool = ""
         self._updated_at = _now_text()
         self._counters["errors"] += 1
         return self.current()
@@ -312,6 +327,7 @@ class CharacterManager:
             self._is_degraded = True
             self._degrade_reason = (str(reason) or "offline")[:200]
             self._waiting.clear()   # 连接级失效：等待登记随之作废（重申事件会重新登记）
+            self._tool = ""
             self._updated_at = _now_text()
             return self.current()
 
@@ -326,6 +342,7 @@ class CharacterManager:
             self._degrade_reason = ""
             self._updated_at = _now_text()
             self._waiting.clear()
+            self._tool = ""
             self._seen.clear()
             for key in self._counters:
                 self._counters[key] = 0
