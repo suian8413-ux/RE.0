@@ -265,7 +265,7 @@ src/ui/v5/pages/workbench.html:191    （开发状态文字标注）
 | V5 前端真实浏览器表现 | M0 禁止启动服务 |
 | `planner_v5.py` 复杂意图覆盖度 | 固定模板，未见穷举测试 |
 | 上传 → 分割的真实端到端 | 需独立测试样本 + 隔离服务，M2 范围 |
-| 现有 45 份审计文档的运行时结论 | **`RUNTIME_CONFIRMED = 0`**（见 `m1_2_final_report.md §4.1`），全部为静态源码推导 |
+| 现有 47 份审计文档的运行时结论 | **`RUNTIME_CONFIRMED = 0`**（见 `m1_2_final_report.md §4.1`），全部为静态源码推导 |
 
 ---
 

@@ -96,8 +96,8 @@
 
 | 编号 | 风险 | 级别 | 证据 | 处置 |
 |---|---|---|---|---|
-| **M0-N01** | **阶段编号冲突**：已有 45 份文档用 `M0/M1/M1.1/M1.2/M2`（M2 = 安全修复+实施），本计划书用 `M0–M5`（M2 = 医学影像核心迁移） | **P1** | `_source_audit/migration_m1_2/m1_2_final_report.md` 状态「停止于用户授权门禁，未进入 M2」；`m2_authorization_request.md` 申请 `D:/RE.0_m2_impl` + `feature/v5-m2-medical` | 本轮已在 `migration_execution_plan.md` §1 建立**显式编号对齐表**；用户裁定采用新 worktree `D:/RE.0_imaging_migration` + `feature/v5-imaging-migration`，旧链路保持只读证据，不并行开工 | 已缓解 |
-| **M0-N02** | **已有 45 份文档 `RUNTIME_CONFIRMED = 0`** | **P1** | `m1_2_final_report.md §4.1`：`CODE_CONFIRMED` ≈186 项(91%)、`STATICALLY_INFERRED` ≈16(8%)、`RUNTIME_CONFIRMED` **0 项(0%)** | 所有结论标为静态审计；M2/M5 须在隔离环境重新取得运行时证据，不得把静态推导当验收结果 | 已登记 |
+| **M0-N01** | **阶段编号冲突**：已有 47 份文档用 `M0/M1/M1.1/M1.2/M2`（M2 = 安全修复+实施），本计划书用 `M0–M5`（M2 = 医学影像核心迁移） | **P1** | `_source_audit/migration_m1_2/m1_2_final_report.md` 状态「停止于用户授权门禁，未进入 M2」；`m2_authorization_request.md` 申请 `D:/RE.0_m2_impl` + `feature/v5-m2-medical` | 本轮已在 `migration_execution_plan.md` §1 建立**显式编号对齐表**；用户裁定采用新 worktree `D:/RE.0_imaging_migration` + `feature/v5-imaging-migration`，旧链路保持只读证据，不并行开工 | 已缓解 |
+| **M0-N02** | **已有 47 份文档 `RUNTIME_CONFIRMED = 0`** | **P1** | `m1_2_final_report.md §4.1`：`CODE_CONFIRMED` ≈186 项(91%)、`STATICALLY_INFERRED` ≈16(8%)、`RUNTIME_CONFIRMED` **0 项(0%)** | 所有结论标为静态审计；M2/M5 须在隔离环境重新取得运行时证据，不得把静态推导当验收结果 | 已登记 |
 | **M0-N03** | **44 项待裁定决策**未闭环 | **P1** | `m1_2_decision_register.md`：A 组 9 / B 组 30 / 暂缓 5；A-1 `tasks.jsonl` 停写、A-4 `S-P0-0` 纯重构、A-9 批量下载修复范围 | 归入 M1/M2 门禁；本轮不擅自裁定（涉及生产数据语义与保护范围） | OPEN |
 | **M0-N04** | **V4 路由数字 25 被四代文档沿用** | P2 | 本轮实测 24（`static_folder=None`）；M0 清单 R11/R25 重复 | 已在 M0-D01/M0-D04 纠正并声明「一律采用 24」 | **CLOSED** |
 | **M0-N05** | 用户现场文件保护 | P1 | `docs/notes/v43_flask.log`(M)、`.workbuddy/memory/*.md`、8 份 v431 日志、`docs/companion/`、`research/agent_upgrade_v5/` 约 30 个未跟踪目录；另有 **5 个已存在 worktree** | 已识别并原样保留；本轮未执行 `reset --hard` / `clean -fd` / 任何删除 | 已缓解 |
