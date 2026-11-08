@@ -63,6 +63,9 @@ export const api = {
   plan(planId) { return request('GET', `/api/v5/plans/${encodeURIComponent(planId)}`); },
   capabilities() { return request('GET', '/api/v5/capabilities'); },
   health() { return request('GET', '/api/v5/health'); },
+  // Character 工作台（CHAR-AUTO-002.1；只读快照 + 隔离测试）
+  character() { return request('GET', '/api/v5/character'); },
+  characterTest(payload) { return request('POST', '/api/v5/character/test', { body: payload }); },
   // 复用端点（零改动）
   tasks(status, limit = 20) { return request('GET', '/api/tasks', { params: status ? { status, limit } : { limit } }); },
   task(taskId) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}`); },

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RE.0 V5.0 · Character 工作台</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<style>
+  body { padding-top: var(--sp-4); }
+</style>
+</head>
+<body>
+<div class="cw">
+  <div class="cw-top">
+    <a class="v5-btn v5-btn-ghost" href="/v5/pages/workbench.html">← 工作台</a>
+    <h1>Character 工作台</h1>
+    <span class="sub">Agent 可视化控制与观察中心 · 状态权威：CharacterRuntime</span>
+    <span style="flex:1"></span>
+    <span id="cwConnBadge" class="v5-badge b-neutral">连接中…</span>
+  </div>
+
+  <div class="cw-tabs" id="cwTabs">
+    <button class="cw-tab active" data-tab="overview">总览</button>
+    <button class="cw-tab" data-tab="stage">角色展示</button>
+    <button class="cw-tab" data-tab="agents">Agent 监控</button>
+    <button class="cw-tab" data-tab="timeline">事件时间线</button>
+    <button class="cw-tab" data-tab="messages">消息中心</button>
+    <button class="cw-tab" data-tab="pet">桌宠联动</button>
+    <button class="cw-tab" data-tab="test">测试诊断</button>
+  </div>
+
+  <!-- 总览 -->
+  <div class="cw-panel active" data-panel="overview">
+    <div class="cw-grid3">
+      <div>
+        <div class="cw-card">
+          <h3>系统概览</h3>
+          <div class="kv" id="ovStats"></div>
+        </div>
+        <div class="cw-card">
+          <h3>Agent 列表</h3>
+          <div class="agent-list" id="ovAgents"></div>
+        </div>
+      </div>
+      <div>
+        <div class="cw-card">
+          <h3>角色状态 <span class="v5-badge b-neutral" id="ovRuntime">检查中…</span></h3>
+          <div class="char-stage" id="ovStage">
+            <div class="st-badges" id="ovBadges"></div>
+            <div class="glyph"><span id="ovGlyph">😊</span></div>
+            <div class="bubble" id="ovBubble">正在获取角色状态…</div>
+          </div>
+        </div>
+        <div class="cw-card">
+          <h3>最近活动</h3>
+          <div class="tl" id="ovRecent"></div>
+        </div>
+      </div>
+      <div>
+        <div class="cw-card">
+          <h3>当前执行</h3>
+          <div class="kv" id="ovNow"></div>
+        </div>
+        <div class="cw-card">
+          <h3>桌宠联动</h3>
+          <div class="kv" id="ovPet"></div>
+        </div>
+        <div class="cw-card">
+          <h3>运行诊断</h3>
+          <div class="diag" id="ovDiag"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 角色展示 -->
+  <div class="cw-panel" data-panel="stage">
+    <div class="cw-grid3">
+      <div class="cw-card">
+        <h3>角色</h3>
+        <div class="kv" id="stProfile"></div>
+        <p class="v5-empty" style="text-align:left">占位形象说明：正式立绘/动画素材尚未制作（P5 阶段），
+          当前以状态驱动的图形符号呈现，资源接口已预留。</p>
+      </div>
+      <div class="cw-card">
+        <h3>舞台</h3>
+        <div class="char-stage" id="stStage">
+          <div class="glyph"><span id="stGlyph">😊</span></div>
+          <div class="bubble" id="stBubble"></div>
+        </div>
+      </div>
+      <div class="cw-card">
+        <h3>实时信息</h3>
+        <div class="kv" id="stInfo"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent 监控 -->
+  <div class="cw-panel" data-panel="agents">
+    <div class="cw-card">
+      <h3>Agent 监控（状态权威：CharacterRuntime，单一聚合状态机）</h3>
+      <div class="agent-list" id="agList"></div>
+      <div class="kv" id="agDetail" style="margin-top: var(--sp-4)"></div>
+    </div>
+    <div class="cw-card">
+      <h3>工具监控（结构化 tool 字段）</h3>
+      <div class="tl" id="agTools"></div>
+    </div>
+  </div>
+
+  <!-- 事件时间线 -->
+  <div class="cw-panel" data-panel="timeline">
+    <div class="cw-card">
+      <h3>事件时间线 <span class="v5-card-sub" id="tlCount"></span></h3>
+      <div class="tl-filters" id="tlFilters"></div>
+      <div class="tl" id="tlList"></div>
+    </div>
+  </div>
+
+  <!-- 消息中心 -->
+  <div class="cw-panel" data-panel="messages">
+    <div class="cw-card">
+      <h3>消息中心（由真实事件映射；不包含调试日志）</h3>
+      <div class="tl" id="msgList"></div>
+    </div>
+  </div>
+
+  <!-- 桌宠联动 -->
+  <div class="cw-panel" data-panel="pet">
+    <div class="cw-grid3">
+      <div class="cw-card">
+        <h3>桌宠联动状态</h3>
+        <div class="kv" id="petHealth"></div>
+      </div>
+      <div class="cw-card">
+        <h3>联动说明</h3>
+        <div class="kv" style="font-size: var(--fs-xs); color: var(--ink-2)">
+          <div style="grid-column: 1 / -1; line-height: 1.8">
+            桌宠侧启用步骤：① 退出桌宠；② 在
+            <code>%APPDATA%\dsh-pet-standalone-webm-chat\config.json</code> 的
+            <code>agent_link.custom_agents</code> 加入 <code>{"key":"re0","name":"RE.0 工作站"}</code>；
+            ③ 启动桌宠并在右键「Agent 联动」勾选；④ 回到本页确认状态变为已连接。
+            通信为本地 JSONL 单向通道（RE.0 → 桌宠），桌宠无任何回写/授权能力。
+          </div>
+        </div>
+      </div>
+      <div class="cw-card">
+        <h3>最近通信事件（状态行语义）</h3>
+        <div class="tl" id="petEvents"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 测试诊断 -->
+  <div class="cw-panel" data-panel="test">
+    <div class="cw-card">
+      <h3>联动测试（隔离 Agent：test_character_agent · 不触碰真实任务）</h3>
+      <div class="test-grid">
+        <button class="v5-btn v5-btn-ghost" data-t="THINKING">测试 思考</button>
+        <button class="v5-btn v5-btn-ghost" data-t="EXECUTING">测试 执行</button>
+        <button class="v5-btn v5-btn-ghost" data-t="WAITING_CONFIRMATION">测试 等待确认</button>
+        <button class="v5-btn v5-btn-ghost" data-t="COMPLETED">测试 完成</button>
+        <button class="v5-btn v5-btn-ghost" data-t="IDLE">测试 空闲</button>
+        <button class="v5-btn v5-btn-ghost" data-t="WARNING">测试 中断/注意</button>
+        <button class="v5-btn v5-btn-ghost" data-t="ERROR">测试 异常</button>
+        <button class="v5-btn v5-btn-ghost" data-t="OFFLINE">测试 离线</button>
+        <button class="v5-btn v5-btn-danger" data-action="reset">重置测试 Agent</button>
+      </div>
+      <div style="margin: var(--sp-3) 0; display:flex; gap: 8px; align-items:center">
+        <input id="testTool" class="chat-input" style="max-width: 260px" placeholder="工具名（如 run_segmentation），配合「测试 执行」">
+      </div>
+      <div class="char-stage" id="tStage" style="min-height: 220px">
+        <div class="glyph"><span id="tGlyph">😊</span></div>
+        <div class="bubble" id="tBubble">测试 Agent 当前：空闲</div>
+      </div>
+    </div>
+    <div class="cw-card">
+      <h3>测试事件环</h3>
+      <div class="tl" id="tEvents"></div>
+    </div>
+    <div class="cw-card">
+      <h3>诊断</h3>
+      <div class="diag" id="tDiag"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/v5/js/character_page.js"></script>
+</body>
+</html>

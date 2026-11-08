@@ -210,6 +210,20 @@ class CharacterRuntime:
                 with self._lock:
                     self._counters["errors"] += 1
 
+    def adapter_reports(self) -> list[dict]:
+        """各 Adapter 健康报告（供前端工作台/诊断；只读，永不抛异常）。"""
+        out = []
+        for adapter in self._adapters:
+            entry = {"type": type(adapter).__name__}
+            health = getattr(adapter, "health", None)
+            try:
+                detail = health() if callable(health) else {"available": True}
+                entry.update(detail if isinstance(detail, dict) else {})
+            except Exception as exc:
+                entry["error"] = f"{type(exc).__name__}"
+            out.append(entry)
+        return out
+
     # ── 只读视图 ────────────────────────────────────────────────
     @property
     def manager(self) -> CharacterManager:

@@ -49,3 +49,20 @@ export const LEGACY_STATES = {
   pending: { label: '已创建', cls: 'b-neutral' },
   needs_input: { label: '等待补充', cls: 'b-warning' },
 };
+
+// ── Character 10 态（CHAR-AUTO-002.1；状态词来自 /api/v5/character 快照） ──
+export const CHARACTER_STATES = {
+  IDLE:                { label: '空闲',     cls: 'b-neutral',  dot: '#8aa39a', glyph: '😊', desc: '当前没有活动任务' },
+  LISTENING:           { label: '聆听',     cls: 'b-running',  dot: '#3b82f6', glyph: '👂', desc: '正在接收输入' },
+  THINKING:            { label: '思考中',   cls: 'b-running',  dot: '#3b82f6', glyph: '💭', desc: '正在理解与规划' },
+  PLANNING:            { label: '规划中',   cls: 'b-running',  dot: '#3b82f6', glyph: '🗺️', desc: '正在生成计划' },
+  EXECUTING:           { label: '执行中',   cls: 'b-running',  dot: '#14b8a6', glyph: '⚙️', desc: '正在调用工具执行' },
+  WAITING_CONFIRMATION:{ label: '等待确认', cls: 'b-warning',  dot: '#f59e0b', glyph: '✋', desc: '需要您到工作台确认' },
+  COMPLETED:           { label: '已完成',   cls: 'b-success',  dot: '#10b981', glyph: '🎉', desc: '本轮任务成功结束' },
+  WARNING:             { label: '注意',     cls: 'b-warning',  dot: '#f59e0b', glyph: '⚠️', desc: '取消/中断/恢复，需要关注' },
+  ERROR:               { label: '异常',     cls: 'b-danger',   dot: '#ef4444', glyph: '🛑', desc: '执行出现错误' },
+  OFFLINE:             { label: '离线',     cls: 'b-muted',    dot: '#8aa39a', glyph: '🌙', desc: 'Character 运行时不可用' },
+};
+export function characterState(name) {
+  return CHARACTER_STATES[name] || { label: name || '未知', cls: 'b-muted', dot: '#8aa39a', glyph: '❔', desc: '' };
+}

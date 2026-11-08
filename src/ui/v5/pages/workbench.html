@@ -169,7 +169,11 @@
       <span class="wb-nav-item"><span class="ni">✅</span>QC 质控</span>
       <span class="wb-nav-item"><span class="ni">📤</span>导出管理</span>
       <a class="wb-nav-item" href="/v5/pages/settings.html"><span class="ni">⚙️</span>系统设置</a>
-      <div class="wb-nav-foot">RE.0 v5.0<br>专业·智能·可信</div>
+      <a class="wb-nav-item" href="/v5/pages/character.html" style="text-decoration:none">
+      <span class="ni">🎭</span> Character 工作台</a>
+    <a class="wb-nav-item" href="/v5/pages/settings.html" style="text-decoration:none">
+      <span class="ni">⚙️</span> 设置</a>
+    <div class="wb-nav-foot">RE.0 v5.0<br>专业·智能·可信</div>
     </aside>
 
     <!-- 中央列：影像缩略 + 3D 视口 -->
@@ -514,5 +518,29 @@ renderTeeth();
 startPolling('health', checkHealth, 30000);
 window.__v5_debug = { store, api }; // 控制台检查辅助
 </script>
+
+<!-- ── 全局 Character 组件（CHAR-AUTO-002.1；状态源 /api/v5/character） ── -->
+<link rel="stylesheet" href="/v5/css/character.css">
+<div class="char-widget" id="charWidget" style="display:none">
+  <div class="char-widget-card">
+    <button class="char-widget-hide" id="cwHide">✕</button>
+    <div class="row"><span>状态</span><b id="gwState">—</b></div>
+    <div class="row"><span>当前任务</span><b id="gwTask">—</b></div>
+    <div class="row"><span>当前工具</span><b id="gwTool">—</b></div>
+    <div class="row"><span>任务状态</span><b id="gwTaskStatus">—</b></div>
+    <div class="row"><span>桌宠</span><b id="gwPet">—</b></div>
+    <div class="msg" id="gwMsg">正在获取角色状态…</div>
+    <a class="goto" href="/v5/pages/character.html">打开 Character 工作台 →</a>
+  </div>
+  <div class="char-widget-pill" id="cwPill">
+    <div class="char-glyph" id="gwGlyphWrap"><span class="glyph-anim" id="gwGlyph">😊</span><span class="dot" id="gwDot" style="background:#8aa39a"></span></div>
+    <div class="char-pill-text">
+      <span class="char-pill-state" id="gwState2">空闲</span>
+      <span class="char-pill-sub" id="gwSub">Agent 状态同步中…</span>
+    </div>
+  </div>
+</div>
+<script type="module" src="/v5/js/character_widget.js"></script>
+
 </body>
 </html>

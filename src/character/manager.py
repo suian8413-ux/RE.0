@@ -354,6 +354,7 @@ class CharacterManager:
         status = self.current()
         return {
             "state": status.state.value,
+            "tool": self._tool,
             "task_id": status.task_id,
             "task_status": status.task_status,
             "updated_at": status.updated_at,

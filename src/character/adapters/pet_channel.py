@@ -363,6 +363,19 @@ class CompanionPetAdapter(ICharacterAdapter):
         self._writer = None
 
     # ── 观测 ────────────────────────────────────────────────────
+    def health(self) -> dict:
+        """桌宠通道健康报告（工作台桌宠联动面板数据源；只读）。"""
+        started = self._writer is not None and self._writer.started
+        return {
+            "type": "pet_jsonl",
+            "enabled": not self._disabled,
+            "started": started,
+            "writer_lock": bool(self._writer and self._writer.lock_acquired),
+            "last_state_word": self._last_state_word,
+            "wrote_any": self._wrote_any,
+            "errors": list(self._errors),
+        }
+
     @property
     def last_state_word(self) -> str:
         return self._last_state_word

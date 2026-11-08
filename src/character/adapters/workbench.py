@@ -76,6 +76,9 @@ class WorkbenchCharacterAdapter(ICharacterAdapter):
         except Exception:
             pass
 
+    def health(self) -> dict:
+        return {"type": "workbench", "available": True}
+
     def interact(self) -> dict | None:
         """第一版不接收用户输入（前端直接走既有 API），恒返回 None。"""
         return None

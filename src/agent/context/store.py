@@ -384,6 +384,16 @@ class TaskStore(_BaseStore):
             "detail": str(detail)[:2000],
         })
 
+    def recent_events(self, limit: int = 80) -> list[dict[str, Any]]:
+        """跨任务最近事件（时间正序）。Character 工作台时间线数据源——
+        复用 task_events 事实源，不新建存储（CHAR-AUTO-002.1 §7.5 决策）。"""
+        with self._session() as connection:
+            rows = connection.execute(
+                "SELECT * FROM (SELECT * FROM task_events"
+                " ORDER BY event_id DESC LIMIT ?)"
+                " ORDER BY event_id ASC", (int(limit),)).fetchall()
+        return [dict(r) for r in rows]
+
     def events(self, task_id: str, limit: int = 300) -> list[dict[str, Any]]:
         with self._session() as connection:
             rows = connection.execute(
