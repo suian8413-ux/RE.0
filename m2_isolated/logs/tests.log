@@ -1,11 +1,11 @@
 === M2-B 隔离测试 D:\RE.0_v5_integration ===
-FAIL T1 隔离证明 :: 独立输出目录存在 断言失败
-FAIL T2 路径策略 :: 合法相对路径 断言失败
+PASS T1 隔离证明 :: isolated
+PASS T2 路径策略 :: path_escape_rejected
 PASS T3 输入解析契约 :: 5 positive/negative input cases
 PASS T4 FDI 映射 :: 14+14 映射 / 智齿拒绝
-FAIL T5 产物登记与双向一致性 :: [WinError 3] 系统找不到指定的路径。: 'D:\\RE.0_v5_integration\\m2_isolated\\output\\m2_synthetic_ok'
+PASS T5 产物登记与双向一致性 :: 9 artifacts + bidirectional consistency
 PASS T6 QC 适配 :: 4 QC types, overall=FAIL
-FAIL T7 viewport manifest 契约 :: [Errno 2] No such file or directory: 'D:\\RE.0_v5_integration\\m2_isolated\\output\\m2_synthetic_ok\\manifest.json'
-FAIL T8 适配层编排 :: 正常样本 status expected='success' actual='failed'
+PASS T7 viewport manifest 契约 :: viewport manifest v1 契约
+PASS T8 适配层编排 :: {"m2_synthetic_ok": "success", "m2_missing_glb": "failed", "m2_wisdom_present": "failed", "m2_no_manifest": "failed", "m2_failed_status": "failed"}
 
-RESULT pass=3 fail=5
+RESULT pass=8 fail=0

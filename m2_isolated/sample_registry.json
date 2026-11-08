@@ -128,8 +128,8 @@
       }
     }
   ],
-  "isolated_root": "D:\\RE.0_imaging_migration\\m2_isolated",
-  "isolated_output_root": "D:\\RE.0_imaging_migration\\m2_isolated\\output",
-  "qc_root_dir": "D:\\RE.0_imaging_migration\\m2_isolated",
-  "isolated_db": "D:\\RE.0_imaging_migration\\m2_isolated\\db\\m2_test.sqlite3"
+  "isolated_root": "D:\\RE.0_v5_integration\\m2_isolated",
+  "isolated_output_root": "D:\\RE.0_v5_integration\\m2_isolated\\output",
+  "qc_root_dir": "D:\\RE.0_v5_integration\\m2_isolated",
+  "isolated_db": "D:\\RE.0_v5_integration\\m2_isolated\\db\\m2_test.sqlite3"
 }
