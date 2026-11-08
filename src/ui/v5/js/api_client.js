@@ -41,9 +41,11 @@ function normalizeError(err) {
 
 // ── 会话与对话（api_contract_final §1） ──────────────────────────
 export const api = {
-  chat({ sessionId, message, clientMsgId, action, confirmStep, fileIds }) {
+  chat({ sessionId, message, clientMsgId, action, confirmStep, confirmationToken, fileIds }) {
+    // B005-R02：确认授权必须携带服务端签发的一次性凭据（随 waiting/plan
+    // 响应的 data.confirmation 下发）；客户端自报 step_id 不构成授权。
     return request('POST', '/api/v5/chat', {
-      body: { session_id: sessionId, message, client_msg_id: clientMsgId, action: action || null, confirm_step: confirmStep || null, file_ids: fileIds || [] },
+      body: { session_id: sessionId, message, client_msg_id: clientMsgId, action: action || null, confirm_step: confirmStep || null, confirmation_token: confirmationToken || null, file_ids: fileIds || [] },
       timeout: CHAT_TIMEOUT,
     });
   },

@@ -425,6 +425,10 @@ function clearAttachments() {
 function handleAgentReply(d) {
   if (!d.ok) { appendMsg('agent', d.error_message || '请求失败', 'error'); return; }
   appendMsg('agent', d.message?.text || '', d.type, d.plan);
+  // TRUTH-001 D-2：缓存服务端下发的确认凭据（多步计划会逐步下发：
+  // segment → collect，每步一个一次性票据）。
+  const conf = (d.data && d.data.confirmation) || null;
+  store.pendingConfirmToken = conf ? conf.confirmation_token : '';
   if (d.plan) {
     store.lastPlan = d.plan;
     store.lastTaskId = d.task_id || store.lastTaskId;
@@ -478,11 +482,21 @@ function renderPlan(plan, taskId, taskStatus) {
 }
 
 async function confirmStep(stepId) {
+  // V5-AGENT-EXEC-TRUTH-001 D-2：确认必须携带服务端签发的一次性凭据
+  // （随 waiting/plan 响应的 data.confirmation 下发）；点击即禁用，
+  // 防止重复点击消耗新票据后收到「凭据无效」噪音。
+  const token = store.pendingConfirmToken || '';
+  if (!token) {
+    toast('没有可用的确认凭据，请重新发起计划', true);
+    return;
+  }
+  document.querySelectorAll('.plan-confirm-row button').forEach(b => b.disabled = true);
   try {
-    const d = await api.chat({ sessionId: store.sessionId, message: `确认步骤 ${stepId}`, action: 'confirm', confirmStep: stepId, clientMsgId: newClientMsgId() });
+    const d = await api.chat({ sessionId: store.sessionId, message: `确认步骤 ${stepId}`, action: 'confirm', confirmStep: stepId, confirmationToken: token, clientMsgId: newClientMsgId() });
     handleAgentReply(d);
     if (d.task_id) pollTaskStatus(d.task_id);
   } catch (e) { toast(e.message, true); }
+    finally { store.pendingConfirmToken = ''; }
 }
 async function rejectPlan() {
   try {

@@ -1,0 +1,107 @@
+{
+  "url": "http://127.0.0.1:8123",
+  "steps": [
+    {
+      "path": "D:\\RE.0_imaging_migration\\data\\raw\\train\\lower\\00OMSZGW_lower.obj",
+      "size_mb": 19.7,
+      "sha_note": "真实医学影像训练样本（工程验证用途）",
+      "step": "输入文件"
+    },
+    {
+      "file_id": "file_a57c0086a15e4c28",
+      "session": "s_truth_5eca31a2",
+      "step": "上传"
+    },
+    {
+      "http": 200,
+      "type": "plan",
+      "task_id": "task_20261108_172554_d831b159",
+      "plan_status": "needs_confirmation",
+      "steps": [
+        [
+          "segment",
+          "run_segmentation",
+          "needs_confirmation"
+        ],
+        [
+          "collect",
+          "collect_imaging_result",
+          "needs_confirmation"
+        ],
+        [
+          "qc",
+          "run_quality_control",
+          "pending"
+        ]
+      ],
+      "step": "对话提交"
+    },
+    {
+      "source": "chat-response",
+      "has_token": true,
+      "status": "WAITING_CONFIRMATION",
+      "step": "确认凭据"
+    },
+    {
+      "round": 1,
+      "http": 200,
+      "type": "plan",
+      "step": "确认点击",
+      "text": "步骤 collect 需要您确认后执行：登记分割产物并生成三维结果 manifest（需确认）"
+    },
+    {
+      "next_step": "collect",
+      "step": "下一确认步骤"
+    },
+    {
+      "round": 2,
+      "http": 200,
+      "type": "task_result",
+      "step": "确认点击",
+      "text": "任务完成（计划 plan_20261108_172554_0e3c63 v1）：3/3 步成功。　颌位判断：下颌；登记产物 27 个（三维对象 13 个，QC {'overall'"
+    },
+    {
+      "status": "COMPLETED",
+      "wait_s": 0.0,
+      "progress": {
+        "done": 3,
+        "total": 3
+      },
+      "result_sample": "6c22bb9a_00OMSZGW_v431_20261108_172554",
+      "result_teeth": 13,
+      "jaw": "lower",
+      "step": "终态"
+    },
+    {
+      "http": 200,
+      "total": 27,
+      "count": 27,
+      "step": "产物登记"
+    },
+    {
+      "objects": 13,
+      "jaw": "lower",
+      "qc_overall": "WARNING",
+      "step": "视口清单"
+    },
+    {
+      "count": 4,
+      "types": [
+        "input",
+        "output",
+        "result",
+        "task"
+      ],
+      "step": "QC 报告"
+    },
+    {
+      "count": null,
+      "total": null,
+      "step": "任务↔产物关联"
+    },
+    {
+      "verdict": "SEGMENTATION_COMPLETED",
+      "step": "裁定"
+    }
+  ]
+}
