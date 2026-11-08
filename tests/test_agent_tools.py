@@ -161,9 +161,21 @@ def test_toolbox_read_tools_and_export():
         assert not result.ok
         assert result.error.code == "confirmation_required"
 
-        # 确认后可执行（打包内容校验保留）
+        # 走服务端票据流程后可执行（打包内容校验保留）
+        from src.agent.v5.authorization import get_authority
+        grant = get_authority().issue(
+            principal="test", conversation_id="test_conv",
+            plan_id="p_test", plan_version=1, step_id="s_export",
+            tool_id="export_report",
+            arguments={"sample_id": "01343APK_upper"},
+            task_id="")
         result = registry.call(
-            "export_report", {"sample_id": "01343APK_upper"}, confirm=True)
+            "export_report", {"sample_id": "01343APK_upper"},
+            confirmation_token=grant.token,
+            grant_context={"principal": "test",
+                           "conversation_id": "test_conv",
+                           "plan_id": "p_test", "plan_version": 1,
+                           "step_id": "s_export"})
         assert result.ok, result.error
         zip_path = Path(result.data["zip_path"])
         assert zip_path.is_file()
