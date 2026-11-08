@@ -19,11 +19,14 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+LOGS = ROOT / "m4a_isolated" / "logs"
+RESULTS: list[dict] = []
 _PASSED: list[str] = []
 
 
 def check(name: str, cond: bool, detail: str = "") -> None:
     _PASSED.append(name)
+    RESULTS.append({"name": name, "ok": bool(cond), "detail": detail})
     print(f"  [ok] {name}" if cond else f"  [FAIL] {name} {detail}")
     if not cond:
         raise AssertionError(f"{name} {detail}")
@@ -83,4 +86,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import json
+    try:
+        main()
+    finally:
+        LOGS.mkdir(exist_ok=True)
+        (LOGS / "d1.json").write_text(json.dumps(
+            {"pass": len(_PASSED), "results": RESULTS},
+            ensure_ascii=False, indent=2), encoding="utf-8")

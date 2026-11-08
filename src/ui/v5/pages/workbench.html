@@ -147,6 +147,13 @@
 .task-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 11px; }
 .task-kv .k { color: var(--ink-3); }
 .task-kv .v { color: var(--ink); font-weight: 600; }
+/* M4-E 启动恢复横幅：三类状态分流展示，绝不自动重跑 */
+#recoveryBanner { position: fixed; z-index: 997; top: 10px; left: 50%; transform: translateX(-50%); max-width: 860px; border-radius: 999px; padding: 6px 18px; font-size: 12px; line-height: 1.5; box-shadow: var(--shadow-card); }
+#recoveryBanner.rb-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+#recoveryBanner.rb-ok { background: #f0fdfa; border: 1px solid #99f6e4; color: #115e59; }
+#recoveryBanner.rb-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+#recoveryBanner a { color: inherit; font-weight: 700; }
+.rb-chip { display: inline-block; background: rgba(0,0,0,.06); border-radius: 999px; padding: 1px 10px; margin-right: 6px; font-weight: 700; }
 /* 牙位图谱：上颌 2 行 + 下颌 2 行，共 4 行，压缩行高以放进 148px 面板 */
 .teeth-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
 .tooth { height: 15px; border-radius: 4px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: 700; color: var(--ink-3); border: 1.5px solid transparent; }
@@ -299,7 +306,8 @@
   </footer>
 </div>
 
-<div class="v5-mock-banner">V5 工作站 · 上传→分割→三维查看→QC→产物下载→任务历史 全链路真实数据驱动（manifest 受控地址，前端不拼路径）· 启动恢复尚未迁移（M4-E，未冒充）</div>
+<div class="v5-mock-banner">V5 工作站 · 上传→分割→三维查看→QC→产物下载→任务历史 全链路真实数据驱动（manifest 受控地址，前端不拼路径）</div>
+<div id="recoveryBanner" hidden></div>
 
 <script type="module">
 import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
@@ -833,6 +841,63 @@ if (caseParam) {
     console.error('[viewport]', e);
   });
 }
+
+// ── M4-E 启动恢复：消费 /api/v5/startup 真实恢复报告 ──
+// 三类状态分流展示（待重新确认 / 执行中断 / 等待输入），
+// 只提示、不自动重跑——恢复动作由用户在任务历史页逐个决定。
+// 检查失败也如实显示：不因为「横幅难看」就假装检查通过。
+async function checkStartupRecovery() {
+  const box = $('recoveryBanner');
+  if (!box) return;
+  let d;
+  try {
+    const res = await fetch('/api/v5/startup', { cache: 'no-store' });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      box.className = 'rb-error';
+      box.hidden = false;
+      box.textContent = `启动检查失败（HTTP ${res.status}）${body && body.msg ? '：' + body.msg : ''}。服务可用性未知，产物与任务信息以任务历史页为准。`;
+      return;
+    }
+    d = await res.json();
+  } catch (e) {
+    box.className = 'rb-error';
+    box.hidden = false;
+    box.textContent = `启动检查请求失败（${e.message || e}）。未验证恢复状态，不做任何恢复假设。`;
+    return;
+  }
+  const s = (d && d.startup) || {};
+  const sum = s.summary || {};
+  const total = sum.total || 0;
+  if (!d.ok || !s.ok) {
+    box.className = 'rb-warn';
+    box.hidden = false;
+    box.innerHTML = `启动检查有警告：${(s.warnings || []).slice(0, 2).map(escHtml).join('；')}`
+      + `　<a href="/v5/pages/tasks.html">查看任务历史 →</a>`;
+    return;
+  }
+  if (total === 0) {
+    box.className = 'rb-ok';
+    box.hidden = false;
+    const rec = s.reconcile || {};
+    box.textContent = `启动检查通过：无待恢复任务。磁盘核对 ${rec.checked_samples ?? 0} 个样本（补登记 ${rec.added_samples ?? 0} 样本 / ${rec.added_artifacts ?? 0} 件产物）。`;
+    return;
+  }
+  const chips = [];
+  if (sum.needs_reconfirmation) chips.push(`<span class="rb-chip">待重新确认 ${sum.needs_reconfirmation}</span>`);
+  if (sum.interrupted) chips.push(`<span class="rb-chip">执行中断 ${sum.interrupted}</span>`);
+  if (sum.awaiting_input) chips.push(`<span class="rb-chip">等待输入 ${sum.awaiting_input}</span>`);
+  box.className = 'rb-warn';
+  box.hidden = false;
+  box.innerHTML = `上次会话有未完成任务：${chips.join('')}`
+    + `恢复需逐个确认，不会自动重跑。　<a href="/v5/pages/tasks.html">去任务历史处理 →</a>`;
+}
+
+function escHtml(s) {
+  const d = document.createElement('div'); d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+checkStartupRecovery();
 
 window.__v5_debug = {
   store, api, renderTeeth, toothCells, countByState, wbViewport,
