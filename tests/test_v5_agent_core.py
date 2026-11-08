@@ -70,6 +70,10 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
         query: str
         limit: int = 5
 
+    class _CollectArgs(BaseModel):
+        sample_id: str
+        input_path: str | None = None
+
     fail_tools = fail_tools or set()
     unavailable = unavailable or set()
 
@@ -80,6 +84,30 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
             "status": "success", "output_dir": args.output_dir,
             "teeth": [11, 21, 31], "tooth_count": 3}
         return dict(data)
+
+    def collect_handler(args):
+        """M3-C 分割链第二步：登记产物 + 生成视口 manifest。"""
+        if "collect_imaging_result" in fail_tools:
+            raise RuntimeError("模拟产物登记失败")
+        return {
+            "sample_id": args.sample_id,
+            "status": "success",
+            "sample_kind": "synthetic",
+            "jaw": "lower",
+            "mode": "auto",
+            "artifact_count": 3,
+            "artifacts": [
+                {"artifact_id": f"art{i}", "kind": "tooth_stl", "fdi_id": fdi,
+                 "format": "stl", "size_bytes": 128,
+                 "sha256": "0" * 64,
+                 "rel_path": f"output/{args.sample_id}/tooth_{fdi}.stl"}
+                for i, fdi in enumerate([11, 21, 31])
+            ],
+            "qc": {"overall": "PASS"},
+            "viewport_manifest": {"sample_id": args.sample_id,
+                                  "object_count": 3},
+            "warnings": [],
+        }
 
     def qc_handler(args):
         if "run_quality_control" in fail_tools:
@@ -102,6 +130,9 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
         "run_quality_control", "QC", PermissionLevel.READ, _SampleArgs,
         qc_handler))
     reg.register(ToolSpec(
+        "collect_imaging_result", "登记分割产物", PermissionLevel.SAFE_ACTION,
+        _CollectArgs, collect_handler, requires_confirmation=True))
+    reg.register(ToolSpec(
         "export_report", "导出", PermissionLevel.SAFE_ACTION, _SampleArgs,
         lambda a: {"zip_path": str(root / "output" / (a.sample_id + ".zip")),
                    "status": "success"}))
@@ -115,6 +146,23 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
         spec.status = ToolStatus.UNAVAILABLE
         spec.status_reason = "模拟环境不可用"
     return V5Agent(str(root), registry=reg)
+
+
+def _confirm_all(agent, ctx, out, max_rounds: int = 5):
+    """持服务端签发的票据逐次确认，直到计划不再等待确认。
+
+    M3-A 之后裸 step_id 不是授权：必须出示 handle() 返回的
+    confirmation_token，否则会被正确拒绝（authorization_denied）。
+    M3-C 起分割链是 segment → collect → qc，含两次独立确认。
+    """
+    for _ in range(max_rounds):
+        if out.get("type") != "waiting_confirmation":
+            return out
+        token = ((out.get("data") or {}).get("confirmation") or {}).get(
+            "confirmation_token")
+        assert token, f"等待确认但未签发票据：{out}"
+        out = agent.confirm_and_continue(ctx, confirmation_token=token)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -210,13 +258,14 @@ def test_multi_step_plan_with_confirmation():
         seg = next(s for s in plan["steps"]
                    if s["action"] == "run_segmentation")
         assert seg["status"] == "needs_confirmation"
-        # 11：用户确认后继续
-        out = agent.confirm_and_continue(ctx, seg["step_id"])
+        # 11：用户确认后继续（分割与产物登记各需一次确认，均需持票）
+        out = _confirm_all(agent, ctx, out)
         assert out["type"] == "task_result", out
         report = out["data"]["report"]
         assert report["status"] == "completed", report
         statuses = {s["step_id"]: s["status"] for s in report["steps"]}
         assert statuses["segment"] == "succeeded"
+        assert statuses["collect"] == "succeeded"
         assert statuses["qc"] == "succeeded"
 
 
@@ -249,9 +298,7 @@ def test_failure_replan_and_honest_reporting():
                                                 "teeth": [], "tooth_count": 0})
         ctx3 = WorkspaceContext("c3", td)
         out = agent3.handle(f"分割 {fake}", ctx3)
-        seg_step = next(s for s in out["data"]["plan"]["steps"]
-                        if s["action"] == "run_segmentation")
-        out = agent3.confirm_and_continue(ctx3, seg_step["step_id"])
+        out = _confirm_all(agent3, ctx3, out)
         assert out["data"]["report"]["status"] == "failed"
         assert "未检出牙齿" in out["text"]
 
@@ -292,9 +339,8 @@ def test_task_history_and_artifact_association():
         agent = _make_agent(_make_root(td))
         ctx = WorkspaceContext("c1", td)
         out = agent.handle(f"分割 {Path(td) / 'in.obj'}", ctx)
-        seg = next(s for s in out["data"]["plan"]["steps"]
-                   if s["action"] == "run_segmentation")
-        agent.confirm_and_continue(ctx, seg["step_id"])
+        out = _confirm_all(agent, ctx, out)
+        assert out["type"] == "task_result", out
         # 产物登记进上下文并与计划关联
         assert ctx.artifacts, "产物未登记"
         assert ctx.current_plan["plan_id"]

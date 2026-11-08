@@ -2,6 +2,9 @@
 
 事实源：V4 `src.agent.schemas.Manifest` + 磁盘真实文件。
 满足计划书 §3.4 原则 5/6：产物存在⇔有业务记录，记录⇔文件存在。
+
+M4-A1：表结构迁入 `src/agent/persistence/artifact_schema.py` 版本化迁移链；
+连接统一走 `persistence.connect`（补 WAL + busy_timeout），会话保证 close。
 """
 from __future__ import annotations
 
@@ -9,39 +12,19 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Iterator, Any, Iterable
+
+from src.agent.persistence import connect, migrate_artifacts
 
 from .contracts import Artifact, QCReportRecord
 from .paths import ensure_within, rel_to
 
 FDI_PATTERN = re.compile(r"^tooth_(\d+)\.(stl|glb)$", re.IGNORECASE)
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS artifacts (
-    artifact_id TEXT PRIMARY KEY,
-    sample_id   TEXT NOT NULL,
-    kind        TEXT NOT NULL,
-    rel_path    TEXT NOT NULL,
-    format      TEXT NOT NULL,
-    sha256      TEXT NOT NULL,
-    size_bytes  INTEGER NOT NULL,
-    fdi_id      INTEGER,
-    url_hint    TEXT NOT NULL DEFAULT '',
-    created_at  TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS qc_reports (
-    report_id  TEXT PRIMARY KEY,
-    sample_id  TEXT NOT NULL,
-    qc_type    TEXT NOT NULL,
-    overall    TEXT NOT NULL,
-    payload_json TEXT NOT NULL,
-    created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_artifacts_sample ON artifacts(sample_id);
-CREATE INDEX IF NOT EXISTS idx_qc_sample ON qc_reports(sample_id);
-"""
+# 表结构见 src/agent/persistence/artifact_schema.py（v1~v3）
 
 
 def _sha256(path: Path) -> str:
@@ -121,23 +104,39 @@ class ArtifactStore:
     def __init__(self, db_path: str | Path):
         self.db_path = Path(db_path).expanduser().resolve()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as conn:
-            conn.executescript(_SCHEMA)
+        # M4-A1：版本化迁移替代 CREATE TABLE IF NOT EXISTS；
+        # 派生库不备份（ADR-001：丢了可 reconcile 重建）
+        self.last_migration = migrate_artifacts(self.db_path)
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path))
-        conn.row_factory = sqlite3.Row
-        return conn
+        return connect(self.db_path)
+
+    @contextmanager
+    def _session(self) -> Iterator[sqlite3.Connection]:
+        """提交并**必然关闭**连接。
+
+        原来是 `with self._connect() as conn:`，而 sqlite3 的连接上下文管理器
+        只提交/回滚、不关闭，每个方法漏一个 fd。这里补上 finally: close()。
+        """
+        conn = self._connect()
+        try:
+            yield conn
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def clear(self) -> None:
         """清空登记表用于可重复测试；只删记录，不删文件（避免 Windows 文件锁/删除策略）。"""
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute("DELETE FROM artifacts")
             conn.execute("DELETE FROM qc_reports")
 
     def register(self, artifacts: Iterable[Artifact]) -> int:
         rows = [a for a in artifacts]
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.executemany(
                 """INSERT OR REPLACE INTO artifacts
                    (artifact_id, sample_id, kind, rel_path, format, sha256,
@@ -149,7 +148,7 @@ class ArtifactStore:
         return len(rows)
 
     def save_qc(self, record: QCReportRecord) -> None:
-        with self._connect() as conn:
+        with self._session() as conn:
             conn.execute(
                 """INSERT OR REPLACE INTO qc_reports
                    (report_id, sample_id, qc_type, overall, payload_json, created_at)
@@ -159,14 +158,14 @@ class ArtifactStore:
                  record.created_at))
 
     def qc_reports(self, sample_id: str) -> list[dict[str, Any]]:
-        with self._connect() as conn:
+        with self._session() as conn:
             rows = conn.execute(
                 "SELECT * FROM qc_reports WHERE sample_id=? ORDER BY qc_type",
                 (sample_id,)).fetchall()
         return [dict(r) for r in rows]
 
     def records(self, sample_id: str | None = None) -> list[dict[str, Any]]:
-        with self._connect() as conn:
+        with self._session() as conn:
             if sample_id:
                 rows = conn.execute("SELECT * FROM artifacts WHERE sample_id=?",
                                     (sample_id,)).fetchall()

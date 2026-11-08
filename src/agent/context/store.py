@@ -17,62 +17,16 @@ import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS files (
-    file_id TEXT PRIMARY KEY,
-    original_filename TEXT NOT NULL,
-    stored_filename TEXT NOT NULL,
-    actual_storage_path TEXT NOT NULL,
-    file_type TEXT NOT NULL,
-    file_size INTEGER NOT NULL,
-    sha256 TEXT NOT NULL,
-    upload_status TEXT NOT NULL,
-    validation_status TEXT NOT NULL,
-    validation_detail TEXT NOT NULL DEFAULT '',
-    conversation_id TEXT NOT NULL,
-    upload_timestamp TEXT NOT NULL,
-    available_actions TEXT NOT NULL DEFAULT '[]',
-    mesh_json TEXT NOT NULL DEFAULT '{}'
-);
-CREATE INDEX IF NOT EXISTS idx_files_conversation
-    ON files(conversation_id, upload_timestamp);
+from src.agent.persistence import connect, migrate_context, prune_backups
 
-CREATE TABLE IF NOT EXISTS conversations (
-    conversation_id TEXT PRIMARY KEY,
-    last_file_id TEXT,
-    updated_at TEXT NOT NULL
-);
+if TYPE_CHECKING:
+    from src.agent.persistence import MigrationReport
 
-CREATE TABLE IF NOT EXISTS tasks (
-    task_id TEXT PRIMARY KEY,
-    conversation_id TEXT NOT NULL DEFAULT '',
-    file_id TEXT NOT NULL DEFAULT '',
-    goal TEXT NOT NULL DEFAULT '',
-    kind TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL,
-    plan_version INTEGER NOT NULL DEFAULT 1,
-    plan_json TEXT NOT NULL DEFAULT '{}',
-    error TEXT NOT NULL DEFAULT '',
-    worker_id TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_tasks_conversation
-    ON tasks(conversation_id, created_at);
-
-CREATE TABLE IF NOT EXISTS task_events (
-    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    task_id TEXT NOT NULL,
-    ts TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    step_id TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT '',
-    detail TEXT NOT NULL DEFAULT ''
-);
-CREATE INDEX IF NOT EXISTS idx_events_task ON task_events(task_id, event_id);
-"""
+# 表结构已迁移到 src/agent/persistence/context_schema.py 的版本化迁移链
+# （M4-A1）。此处不再保留 _SCHEMA 常量：`CREATE TABLE IF NOT EXISTS` 对已存在
+# 的表不生效，新加列永远不会出现在旧库里，这正是 M4-A 要修的缺陷。
 
 
 def now_text() -> str:
@@ -84,15 +38,14 @@ class _BaseStore:
         self.root = Path(root_dir).resolve()
         self.db_path = self.root / "output" / "agent" / "agent_context.db"
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.backup_dir = self.db_path.parent / "backups"
         self._init_lock = threading.Lock()
+        self.last_migration: "MigrationReport | None" = None
         self._ensure_schema()
 
     def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(str(self.db_path), timeout=30)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA journal_mode=WAL")
-        connection.execute("PRAGMA busy_timeout=30000")
-        return connection
+        # busy_timeout / WAL / foreign_keys 统一由 persistence.connect 设置
+        return connect(self.db_path)
 
     @contextmanager
     def _session(self):
@@ -101,20 +54,22 @@ class _BaseStore:
         try:
             yield connection
             connection.commit()
+        except BaseException:
+            connection.rollback()
+            raise
         finally:
             connection.close()
 
     def _ensure_schema(self) -> None:
+        """版本化迁移（ADR-006/008），可反复调用。
+
+        旧库（user_version=0）按表结构探测真实版本，不会被误标成最新。
+        有数据的库在变更前自动 VACUUM INTO 备份。
+        """
         with self._init_lock:
-            with self._session() as connection:
-                connection.executescript(_SCHEMA)
-                # 兼容 V4.3.1 旧库：补充 worker_id 列（服务重启识别）
-                columns = {row["name"] for row in connection.execute(
-                    "PRAGMA table_info(tasks)").fetchall()}
-                if "worker_id" not in columns:
-                    connection.execute(
-                        "ALTER TABLE tasks ADD COLUMN worker_id TEXT"
-                        " NOT NULL DEFAULT ''")
+            self.last_migration = migrate_context(
+                self.db_path, backup_dir=self.backup_dir)
+            prune_backups(self.backup_dir)
 
 
 class FileStore(_BaseStore):
@@ -352,31 +307,11 @@ class TaskStore(_BaseStore):
 
 
 # ═══════════════════════════════════════════════════════════════
-# V5 Phase 3（A1）：会话消息持久化（A1U3_conversation_persistence_contract）
+# V5 Phase 3（A1）：会话消息持久化
 # 纪律：同一 agent_context.db 内新增表；不建独立对话数据库；
 #       Message 与 Task/Event 职责分离（工具事件不伪装消息）。
+# 表结构见 persistence/context_schema.py 的 v6 迁移。
 # ═══════════════════════════════════════════════════════════════
-
-_CHAT_SCHEMA = """
-CREATE TABLE IF NOT EXISTS chat_messages (
-    message_id      TEXT PRIMARY KEY,
-    client_msg_id   TEXT NOT NULL DEFAULT '',
-    conversation_id TEXT NOT NULL,
-    seq             INTEGER NOT NULL,
-    role            TEXT NOT NULL,
-    content         TEXT NOT NULL,
-    message_type    TEXT NOT NULL DEFAULT 'text',
-    task_id         TEXT NOT NULL DEFAULT '',
-    metadata_json   TEXT NOT NULL DEFAULT '{}',
-    created_at      TEXT NOT NULL
-);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_messages_seq
-    ON chat_messages(conversation_id, seq);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_messages_client
-    ON chat_messages(client_msg_id) WHERE client_msg_id != '';
-CREATE INDEX IF NOT EXISTS idx_chat_messages_conv
-    ON chat_messages(conversation_id, message_id);
-"""
 
 
 class ChatStore(_BaseStore):
@@ -398,12 +333,6 @@ class ChatStore(_BaseStore):
                 time.sleep(0.15 * (index + 1))
         assert last is not None
         raise last
-
-    def __init__(self, root_dir: str | Path) -> None:
-        super().__init__(root_dir)
-        with self._init_lock:
-            with self._session() as connection:
-                connection.executescript(_CHAT_SCHEMA)
 
     def add_message(self, *, conversation_id: str, role: str, content: str,
                     message_type: str = "text", task_id: str = "",

@@ -259,11 +259,24 @@ def execute_plan(plan: TaskPlan, registry: Any,
                  resume: bool = False,
                  on_event: Callable | None = None,
                  should_cancel: Callable[[], bool] | None = None,
-                 root_dir: str | Path | None = None) -> TaskPlan:
+                 root_dir: str | Path | None = None,
+                 grant_provider: Callable | None = None,
+                 grant_context: dict[str, Any] | None = None) -> TaskPlan:
     """逐步执行计划；失败即停并标记后续 skipped。
 
     resume=True：跳过已成功步骤，把 needs_confirmation 步骤重置为 pending，
     用于"用户确认后从原任务继续"，不重跑已完成的判颌/检查。
+
+    grant_provider（M4-A）：`(step, args) -> token | None`。M3-A 之后
+    `requires_confirmation` 的工具必须持服务端签发的票据，而 V4 旧入口
+    原本只有 `confirm=True` 布尔标记，会被统一门禁正确拒绝。这里提供票据
+    注入点：在**参数最终确定之后**调用（output_dir 可能被 unique_output_dir
+    改写），保证票据绑定的 arguments_digest 与实际执行一致。
+    默认 None 时行为与旧版完全一致。
+
+    注意：`grant_provider` 签发的票据必须来自 **ToolExecutor 实际使用的那个
+    账本**（默认 `authorization.get_authority()` 全局单例）。自己 new 一个
+    `GrantAuthority()` 会得到「签得出、验不到」的假授权。
     """
     plan.status = "running"
     if not plan.plan_version:
@@ -334,8 +347,22 @@ def execute_plan(plan: TaskPlan, registry: Any,
             if needs_confirm and not step_confirm \
                     and confirm_callback is not None:
                 step_confirm = bool(confirm_callback(step.action, args))
+            # M4-A：票据在参数最终确定后签发，保证摘要与真实执行一致
+            token = None
+            step_grant_ctx = None
+            if grant_provider is not None:
+                token = grant_provider(step, args)
+            if token or grant_context:
+                # 与 V5Executor 一致：计划/版本/步骤由执行方补齐，
+                # 调用方只需提供 principal / conversation_id / task_id
+                step_grant_ctx = dict(grant_context or {})
+                step_grant_ctx.setdefault("plan_id", plan.plan_id)
+                step_grant_ctx.setdefault("plan_version", plan.plan_version)
+                step_grant_ctx["step_id"] = step.step_id
             tool_result = registry.call(step.action, args,
-                                        confirm=step_confirm)
+                                        confirm=step_confirm,
+                                        confirmation_token=token,
+                                        grant_context=step_grant_ctx)
             if tool_result.ok:
                 step.status = "succeeded"
                 step.result = tool_result.data
