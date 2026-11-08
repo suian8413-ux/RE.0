@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import sys
+import json
 import tempfile
 import time
 from pathlib import Path
@@ -228,10 +229,82 @@ def ledger_pending_empty(agent: V5Agent) -> bool:
     return agent.confirmations.pending() == []
 
 
+# ── V 组：审查修复回归（plan_version 绑定 / 终态任务 / pending 脱敏）──
+def test_review_fixes() -> None:
+    ledger = ConfirmationLedger()
+    rec = ledger.issue("c1", "plan_1", 3, "s1")
+    eq("V1 plan_version 匹配可消费", ledger.consume(
+        rec.token, conversation_id="c1", plan_id="plan_1",
+        plan_version=3) is not None, True)
+    rec2 = ledger.issue("c1", "plan_1", 3, "s2")
+    eq("V2 plan_version 不匹配被拒（纵深防御；token 保持未消费）",
+       ledger.consume(rec2.token, conversation_id="c1", plan_id="plan_1",
+                      plan_version=4), None)
+    # 脱敏检查用独立账本（V2 的 token 保持待用属 fail-closed 合理语义）
+    ledger2 = ConfirmationLedger()
+    rec3 = ledger2.issue("c1", "plan_1", 3, "s3")
+    pend = ledger2.pending("c1")
+    eq("V3 pending 单条且 token 已脱敏", len(pend), 1)
+    eq("V4 脱敏格式不含完整 token", pend[0]["token_masked"], rec3.token[:6] + "…")
+    eq("V5 裸 token 不在快照中", rec3.token in json.dumps(pend), False)
+
+
+def test_terminal_task_blocks_confirm() -> None:
+    """审查 P2（取消传播）：任务已 CANCELLED 时凭据不放行。"""
+    with tempfile.TemporaryDirectory() as td:
+        agent, calls = _make_agent(td)
+
+        class _FakeStore:
+            TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
+
+            def __init__(self):
+                self.rows = {}
+
+            def get(self, task_id):
+                return self.rows.get(task_id) or {}
+
+            def set_status(self, task_id, status):
+                self.rows[task_id] = {"status": status}
+
+        class _FakeService:
+            def __init__(self, store):
+                self.tasks = store
+                self._n = 0
+
+            def create_task(self, plan, conversation_id=""):
+                self._n += 1
+                task_id = f"task_fake_{self._n}"
+                self.tasks.set_status(task_id, "CREATED")
+                return {"task_id": task_id}
+
+            def record_event(self, *a, **k):
+                pass
+
+        store = _FakeStore()
+        agent._service = _FakeService(store)
+        ctx = WorkspaceContext("conv_1", td)
+        fake = Path(td) / "in.obj"
+        fake.write_bytes(b"solid\nendsolid\n")
+        out = agent.handle(f"分割 {fake}", ctx)
+        assert out["type"] == "waiting_confirmation", out
+        conf = out["data"]["confirmation"]
+        task_id = str(ctx.current_task_id or "")
+        eq("T0 任务经 fake service 落库", bool(task_id), True)
+        store.set_status(task_id, "CANCELLED")   # 用户取消（任意路径）
+        calls.clear()
+        out = agent.confirm_and_continue(ctx, conf["token"])
+        eq("T1 终态任务确认被拒", out["type"], "confirmation_invalid")
+        eq("T2 零工具调用", calls, [])
+        # 拒绝发生在 consume 之前 → 凭据保持未消费（不做授权事件），由 TTL
+        # 自然过期；"未消费"即"未授权"的可审计证据
+        eq("T3 凭据保持未消费（未消费=未授权）", len(agent.confirmations.pending()), 1)
+
+
 def main() -> int:
     for name, fn in sorted(globals().items()):
         if name.startswith(("test_ledger", "test_attack", "test_one_confirm",
-                            "test_replan", "test_reject", "test_ledger_")):
+                            "test_replan", "test_reject", "test_review",
+                            "test_terminal")):
             try:
                 fn()
             except Exception as exc:

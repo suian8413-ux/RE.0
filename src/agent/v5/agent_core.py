@@ -193,9 +193,23 @@ class V5Agent:
         plan_dict = context.current_plan
         if not plan_dict:
             return self._answer("plan_rejected", "当前没有可确认的计划")
+        # 审查 P2（取消传播）：任务已终态（取消/失败/中断等）时凭据不得放行
+        task_id = str(context.current_task_id or "")
+        if self._service is not None and task_id:
+            try:
+                task = self._service.tasks.get(task_id) or {}
+                if str(task.get("status") or "") in getattr(
+                        self._service.tasks, "TERMINAL", set()):
+                    return self._answer(
+                        "confirmation_invalid",
+                        "任务已终止，确认凭据随之作废。",
+                        data={"plan": plan_dict})
+            except Exception:
+                pass    # 状态查询失败不阻断正常确认流（fail open 于查询、fail closed 于授权）
         record = self.confirmations.consume(
             token, conversation_id=context.conversation_id,
-            plan_id=str(plan_dict.get("plan_id") or ""))
+            plan_id=str(plan_dict.get("plan_id") or ""),
+            plan_version=int(plan_dict.get("plan_version") or 0))
         if record is None:
             # 伪造/重放/过期/跨计划/跨会话 → 拒绝放行，计划保持等待
             return self._answer(

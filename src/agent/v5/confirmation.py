@@ -52,9 +52,7 @@ class ConfirmationRecord:
 @dataclass
 class _Entry:
     record: ConfirmationRecord
-    # 单次消费标记独立于 record（record 是 frozen 快照，供返回/日志）
-    consumed: bool = False
-    executed: bool = False
+    consumed: bool = False   # 客户端确认消费（单次；审查 P2：executed 死标志已删）
 
 
 class ConfirmationLedger:
@@ -85,18 +83,20 @@ class ConfirmationLedger:
 
     # ── 消费（确认放行）─────────────────────────────────────────
     def consume(self, token: str, *, conversation_id: str = "",
-                plan_id: str = "") -> ConfirmationRecord | None:
+                plan_id: str = "", plan_version: int | None = None
+                ) -> ConfirmationRecord | None:
         """校验并消费凭据。任何不匹配/过期/已用/未知 → None（拒绝放行）。
 
-        消费成功后凭据进入 confirmed 状态；executor 在该步骤实际调用工具时
-        经 :meth:`authorize_step` 放行并立即清除——授权一次只对一个步骤的
-        一次工具调用有效。
+        绑定校验：conversation_id + plan_id（+ plan_version，调用方提供时）。
+        消费即单次：同 token 第二次必 None；executor 的放行由调用方持有
+        consume 返回的 record（含 step_id）构造 confirmed_steps 完成——
+        账本不再提供第二步查询（审查 P2：authorize_step 死代码已删）。
         """
         token = str(token or "")
         with self._lock:
             self._sweep(self._clock())
             entry = self._entries.get(token)
-            if entry is None or entry.consumed or entry.executed:
+            if entry is None or entry.consumed:
                 return None
             rec = entry.record
             if rec.expires_at <= self._clock():
@@ -106,23 +106,11 @@ class ConfirmationLedger:
                 return None    # 跨会话串用
             if plan_id and rec.plan_id != str(plan_id):
                 return None    # 跨计划串用（含 replan 后旧 token）
+            if (plan_version is not None
+                    and rec.plan_version != int(plan_version)):
+                return None    # 版本不匹配（纵深防御：防未来原地改版本路径）
             entry.consumed = True
             return rec
-
-    # ── executor 查询（逐步骤授权）─────────────────────────────
-    def authorize_step(self, plan_id: str, step_id: str) -> bool:
-        """executor 对需确认步骤调用工具前查询：放行并立即消费（单次）。"""
-        with self._lock:
-            for token, entry in self._entries.items():
-                if (not entry.consumed and not entry.executed
-                        and entry.record.plan_id == str(plan_id or "")
-                        and entry.record.step_id == str(step_id or "")):
-                    if entry.record.expires_at <= self._clock():
-                        self._entries.pop(token, None)
-                        return False
-                    entry.executed = True    # 授权即消费：一次一步
-                    return True
-            return False
 
     # ── 失效 ───────────────────────────────────────────────────
     def invalidate_plan(self, plan_id: str) -> int:
@@ -131,28 +119,32 @@ class ConfirmationLedger:
         removed = 0
         with self._lock:
             for token in [t for t, e in self._entries.items()
-                          if e.record.plan_id == plan_id and not e.executed]:
+                          if e.record.plan_id == plan_id]:
                 self._entries.pop(token, None)
                 removed += 1
         return removed
 
-    def invalidate_conversation(self, conversation_id: str) -> int:
-        with self._lock:
-            targets = [t for t, e in self._entries.items()
-                       if e.record.conversation_id == str(conversation_id or "")]
-            for token in targets:
-                self._entries.pop(token, None)
-        return len(targets)
-
     # ── 观测 ───────────────────────────────────────────────────
-    def pending(self, conversation_id: str = "") -> list[ConfirmationRecord]:
-        """当前未消费凭据快照（诊断用；永不抛异常）。"""
+    def pending(self, conversation_id: str = "") -> list[dict]:
+        """当前未消费凭据的**脱敏**快照（审查 P2：token 打码防泄漏）。"""
         with self._lock:
             self._sweep(self._clock())
-            return [e.record for e in self._entries.values()
-                    if not e.consumed and not e.executed
-                    and (not conversation_id
-                         or e.record.conversation_id == conversation_id)]
+            out = []
+            for e in self._entries.values():
+                if e.consumed:
+                    continue
+                if conversation_id and e.record.conversation_id != conversation_id:
+                    continue
+                rec = e.record
+                out.append({
+                    "token_masked": f"{rec.token[:6]}…",
+                    "conversation_id": rec.conversation_id,
+                    "plan_id": rec.plan_id,
+                    "plan_version": rec.plan_version,
+                    "step_id": rec.step_id,
+                    "expires_in_s": max(0, int(rec.expires_at - self._clock())),
+                })
+            return out
 
     def _sweep(self, now: float) -> None:
         expired = [t for t, e in self._entries.items()

@@ -56,10 +56,8 @@ class V5Executor:
         """执行计划。
 
         - needs_confirmation 步骤：不在 confirmed_steps 集合内则暂停等待
-          （2-G 用户控制权；B005-R02：集合由服务端 ConfirmationLedger 按步骤
-          粒度签发——一次确认只放行一个步骤，不再是"确认一个解锁全计划"）；
-        - confirmed_steps 内的步骤调用工具时逐次向账本查询放行
-          （authorize_step 即消费，授权一次只对一步的一次调用有效）；
+          （2-G 用户控制权；B005-R02：集合由调用方凭服务端 ConfirmationLedger
+          消费凭据后构造——一次确认只放行一个步骤，集合内授权即移除）；
         - 已 succeeded 步骤直接跳过（重规划后不重复成功步骤）；
         - 每步结果写入 context（2-B）并评估；
         - on_event：本次调用的局部事件回调（A1：按 task_id 转发落库），

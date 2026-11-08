@@ -76,6 +76,9 @@ def _map_answer(result: dict) -> tuple[str, dict | None]:
         "knowledge": "chat", "clarification": "clarify",
         "waiting_confirmation": "plan", "task_result": "task_result",
         "plan_rejected": "error",
+        # B005-R02：无效确认凭据必须以 error 型暴露（审查 P2）——
+        # 不得伪装成正常 chat 让监控/前端无法识别伪造/重放/过期
+        "confirmation_invalid": "error",
     }
     return mapping.get(rtype, "chat"), result
 
