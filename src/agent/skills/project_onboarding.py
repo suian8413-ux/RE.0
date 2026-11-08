@@ -32,7 +32,9 @@ class ProjectOnboardingSkill(Skill):
         root = str(ctx.root_dir)
         warnings: list[str] = []
 
-        files = list_files(pattern="*", root=root)
+        # limit 显式提高：默认 200 会被 docs/ 的文档增长吃满，
+        # 导致 src/ 从顶层概览中消失（结构性失真，融合回归 G-F01）
+        files = list_files(pattern="*", root=root, limit=5000)
         top: dict[str, int] = {}
         for f in files:
             part = f["path"].split("/")[0]

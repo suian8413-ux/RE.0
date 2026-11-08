@@ -130,6 +130,11 @@ def _map_answer(result: dict) -> tuple[str, dict | None]:
         "knowledge": "chat", "clarification": "clarify",
         "waiting_confirmation": "plan", "task_result": "task_result",
         "plan_rejected": "error",
+        # B005-R02（CORE-CONTRACT-FUSION-001 P4/P6）：授权拒绝必须以
+        # error 型暴露——不得伪装成正常 chat 让前端/监控无法识别
+        # 伪造/重放/过期/终态作废（main 侧 confirmation_invalid 映射
+        # 在融合树上由 GrantAuthority 的 authorization_denied 承接）。
+        "authorization_denied": "error",
     }
     return mapping.get(rtype, "chat"), result
 

@@ -386,6 +386,66 @@ def test_intent_classification_coverage():
 
 
 # ---------------------------------------------------------------------------
+# 审查 P2（取消传播，自 main 移植 · CORE-CONTRACT-FUSION-001 P6/P9）：
+# 终态任务凭据作废——任务已终态时确认票据不得放行
+# ---------------------------------------------------------------------------
+
+
+def test_terminal_task_blocks_confirm():
+    """任务已 CANCELLED 时票据不放行；票据保持未消费（未消费=未授权）。"""
+    with tempfile.TemporaryDirectory() as td:
+        agent = _make_agent(_make_root(td))
+
+        class _FakeStore:
+            TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
+
+            def __init__(self):
+                self.rows = {}
+
+            def get(self, task_id):
+                return self.rows.get(task_id) or {}
+
+            def set_status(self, task_id, status):
+                self.rows[task_id] = {"status": status}
+
+        class _FakeService:
+            def __init__(self, store):
+                self.tasks = store
+                self._n = 0
+
+            def create_task(self, plan, conversation_id="",
+                            sample_id=""):
+                self._n += 1
+                task_id = f"task_fake_{self._n}"
+                self.tasks.set_status(task_id, "CREATED")
+                return {"task_id": task_id}
+
+            def record_event(self, *a, **k):
+                pass
+
+        store = _FakeStore()
+        agent._service = _FakeService(store)
+        ctx = WorkspaceContext("conv_terminal", td)
+        fake = Path(td) / "in.obj"
+        fake.write_bytes(b"solid\nendsolid\n")
+        out = agent.handle(f"分割 {fake}", ctx)
+        assert out["type"] == "waiting_confirmation", out
+        token = ((out.get("data") or {}).get("confirmation") or {}).get(
+            "confirmation_token")
+        assert token, out
+        task_id = str(ctx.current_task_id or "")
+        assert task_id, "任务经 fake service 落库"
+        store.set_status(task_id, "CANCELLED")   # 用户取消（任意路径）
+        out2 = agent.confirm_and_continue(ctx, confirmation_token=token)
+        assert out2["type"] == "authorization_denied", out2
+        assert "已终止" in str(out2.get("text") or ""), out2
+        # 拒绝发生在消费之前 → 票据保持未消费（inspect 仍可查到），
+        # 由 TTL 自然过期；"未消费"即"未授权"的可审计证据
+        assert agent._authority.inspect(token) is not None, \
+            "终态拒绝后票据被消费/撤销=语义错误"
+
+
+# ---------------------------------------------------------------------------
 # 项目标准测试入口
 # ---------------------------------------------------------------------------
 

@@ -314,6 +314,23 @@ class V5Agent:
         from src.agent.planner import TaskPlan
         plan = TaskPlan.from_dict(current)
         task_id = context.current_task_id or ""
+        # 审查 P2（取消传播，自 main 移植 · CORE-CONTRACT-FUSION-001 P4/P8）：
+        # 任务已终态（取消/失败/中断/完成）时票据不得放行。检查在票据
+        # 消费（executor 工具门禁）之前完成——票据保持未消费
+        # （未消费=未授权）；重规划恢复流不受影响（重规划会把任务状态
+        # 置回 WAITING_FOR_CONFIRMATION 并重签新票）。
+        if self._service is not None and task_id:
+            try:
+                task = self._service.tasks.get(task_id) or {}
+                if str(task.get("status") or "") in getattr(
+                        self._service.tasks, "TERMINAL", set()):
+                    return self._answer(
+                        "authorization_denied",
+                        "任务已终止，确认票据随之作废，操作未执行；"
+                        "如需继续请重新发起或重规划任务。",
+                        data={"plan": current})
+            except Exception:
+                pass    # 状态查询失败不阻断正常确认流（查询 fail open，授权 fail closed）
         report = self.executor.execute(
             plan, context, on_event=self._task_event_emitter(task_id),
             step_grants=grants, grant_context=gctx)

@@ -44,3 +44,19 @@ a { color: var(--teal-deep); text-decoration: none; }
 
 /* Mock 横幅 */
 .v5-mock-banner { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 998; background: #fef3c7; color: #92400e; border: 1px dashed var(--st-warning); border-radius: 999px; padding: 4px 16px; font-size: 11px; font-weight: 600; }
+
+/* ── VISUAL-001 V1 批次：交互分层与精緻化（纯 CSS 增量） ── */
+.v5-btn{transition:filter var(--dur),transform var(--dur),box-shadow var(--dur)}
+.v5-btn-primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.v5-btn-primary:active{filter:brightness(.94);transform:translateY(0)}
+.v5-btn-ghost:hover{background:#fff;color:var(--teal-deep)}
+button:focus-visible,.v5-btn:focus-visible{outline:2px solid rgba(20,184,166,.55);outline-offset:2px}
+.v5-card,.v5-badge{transition:box-shadow var(--dur),transform var(--dur)}
+.v5-badge.b-success{background:linear-gradient(135deg,#34d399,#10b981)}
+.v5-badge.b-running{background:linear-gradient(135deg,#60a5fa,#3b82f6)}
+.v5-badge.b-warning{background:linear-gradient(135deg,#fbbf24,#f59e0b)}
+.v5-badge.b-danger{background:linear-gradient(135deg,#f87171,#ef4444)}
+@keyframes v5shimmer{to{background-position:200% 0}}
+.v5-skeleton{border-radius:8px;background:linear-gradient(90deg,var(--surface-3) 25%,#fff 50%,var(--surface-3) 75%);
+  background-size:200% 100%;animation:v5shimmer 1.4s infinite}
+a{transition:color var(--dur)}

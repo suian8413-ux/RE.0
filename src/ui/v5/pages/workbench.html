@@ -15,6 +15,7 @@
 <meta name="re0-viewport-manifest" content="">
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/character.css">
 <style>
 /* ── 布局骨架：顶部导航 / 左浮动菜单 / 主区三列 / 底部三面板 ── */
 .wb { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -164,6 +165,27 @@
 .teeth-legend { display: flex; gap: 10px; margin-top: 8px; font-size: 9px; color: var(--ink-3); flex-wrap: wrap; }
 .teeth-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
 
+/* ── VISUAL-001 V1：Liquid Glass 画布 + 玻璃主板 + 交互分层（自 main 融合）── */
+/* 融合裁定（CORE-CONTRACT-FUSION-001 P6）：Glass 仅作用于非视口 chrome；
+   视口（.wb-viewport/.vp-*）保持 imaging 真三维工作区自身样式不被覆盖。 */
+body{background:var(--bg-page)}
+.wb{margin:14px;height:calc(100vh - 28px);border-radius:26px;overflow:hidden;
+  border:1.5px solid rgba(255,255,255,.78);
+  background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.30));
+  backdrop-filter:blur(26px) saturate(1.4);
+  box-shadow:0 30px 80px rgba(31,64,55,.24),inset 0 1px 0 rgba(255,255,255,.9)}
+.wb-top{background:rgba(255,255,255,.55);border-bottom:1px solid rgba(255,255,255,.65)}
+.wb-tabs{background:var(--n-1);border-radius:12px;padding:4px}
+.wb-tab{border-radius:9px;padding:6px 18px}
+.wb-tab.active{background:var(--surface);box-shadow:var(--shadow-card);border-bottom-color:transparent;color:var(--teal-deep)}
+.wb-nav{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.7)}
+.nav-group{font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:1.1px;padding:10px 12px 3px;
+  text-transform:uppercase}
+.wb-nav-item:not(.active):hover{background:rgba(255,255,255,.62);color:var(--teal-deep)}
+.wb-nav-item{transition:background var(--dur),color var(--dur)}
+.wb-chat{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.7)}
+.wb-bottom .wb-panel{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.7);backdrop-filter:blur(12px)}
+
 /* 响应式（计划书 11.1：常见桌面窗口布局正常） */
 @media (max-width: 1180px) {
   .wb-thumbs { display: none; }
@@ -208,7 +230,9 @@
       <span class="wb-nav-item"><span class="ni">✅</span>QC 质控</span>
       <span class="wb-nav-item"><span class="ni">📤</span>导出管理</span>
       <a class="wb-nav-item" href="/v5/pages/settings.html"><span class="ni">⚙️</span>系统设置</a>
-      <div class="wb-nav-foot">RE.0 v5.0<br>专业·智能·可信</div>
+      <a class="wb-nav-item" href="/v5/pages/character.html" style="text-decoration:none">
+      <span class="ni">🎭</span> Character 工作台</a>
+    <div class="wb-nav-foot">RE.0 v5.0<br>专业·智能·可信</div>
     </aside>
 
     <!-- 中央列：影像缩略 + 3D 视口 -->
@@ -919,5 +943,26 @@ window.__v5_debug = {
   get currentSampleId() { return currentSampleId; },
 }; // 控制台与真实浏览器验收的检查辅助
 </script>
+
+<!-- ── 全局 Character 组件（CHAR-AUTO-002 融合） ── -->
+<div class="char-widget" id="charWidget" style="display:none">
+  <div class="char-widget-card">
+    <div class="row"><span>状态</span><b id="gwState">—</b></div>
+    <div class="row"><span>当前任务</span><b id="gwTask">—</b></div>
+    <div class="row"><span>当前工具</span><b id="gwTool">—</b></div>
+    <div class="row"><span>桌宠</span><b id="gwPet">—</b></div>
+    <div class="msg" id="gwMsg">正在获取角色状态…</div>
+    <a class="goto" href="/v5/pages/character.html">打开 Character 工作台 →</a>
+  </div>
+  <div class="char-widget-pill" id="cwPill">
+    <div class="char-glyph" id="gwGlyphWrap"><span class="glyph-anim" id="gwGlyph">😊</span><span class="dot" id="gwDot" style="background:#8aa39a"></span></div>
+    <div class="char-pill-text">
+      <span class="char-pill-state" id="gwState2">空闲</span>
+      <span class="char-pill-sub" id="gwSub">Agent 状态同步中…</span>
+    </div>
+  </div>
+</div>
+<script type="module" src="/v5/js/character_widget.js"></script>
+
 </body>
 </html>

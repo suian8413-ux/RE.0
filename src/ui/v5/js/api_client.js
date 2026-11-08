@@ -90,6 +90,8 @@ export const api = {
   },
 };
 
+  character() { return request('GET', '/api/v5/character'); },
+  characterTest(payload) { return request('POST', '/api/v5/character/test', { body: payload }); },
 export function newClientMsgId() {
   return 'cm_' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
 }

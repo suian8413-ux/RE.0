@@ -108,9 +108,122 @@ def _get_task_service():
                 # M3-B2：V5 唯一装配入口——V4 工具 + 医学影像工具
                 _task_service = TaskService(
                     _PROJECT_ROOT, build_v5_registry(_PROJECT_ROOT))
+                _attach_character_runtime(_task_service)
     return _task_service
 
 # V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变
+# ── Character System 接线（CHAR-AUTO-002 融合；可选组件，失败静默降级） ──
+_character_runtime = None
+_character_test_manager = None
+_character_test_lock = threading.RLock()
+_character_test_events: list = []
+_CharacterEvent = None
+_CharacterState = None
+
+
+def _attach_character_runtime(service) -> None:
+    global _character_runtime, _character_test_manager
+    global _CharacterEvent, _CharacterState
+    try:
+        from src.character.adapters.pet_channel import CompanionPetAdapter
+        from src.character.integration import attach_character_runtime
+        from src.character.manager import CharacterManager as _CM
+        from src.character.models import (
+            CharacterEvent as _CEv,
+            CharacterState as _CSt,
+            CharacterProfile as _CPf,
+        )
+        adapters = []
+        if os.environ.get("RE0_COMPANION_DISABLE") != "1":
+            adapters.append(CompanionPetAdapter())
+        _character_runtime = attach_character_runtime(service.tasks,
+                                                      adapters=adapters)
+        _character_test_manager = _CM(profile=_CPf(
+            character_id="test_character_agent", display_name="测试角色"))
+        _CharacterEvent, _CharacterState = _CEv, _CSt
+    except Exception:
+        _character_runtime = None
+        _character_test_manager = None
+
+
+@app.route("/api/v5/character", methods=["GET"])
+def api_v5_character():
+    data = {"ok": True,
+            "runtime_attached": False,
+            "snapshot": None, "adapters": [], "pet": None,
+            "events": [], "test": {"snapshot": None, "events": []}}
+    try:
+        # 先确保装配（懒加载单例），再取快照——首次调用自举
+        # （审查 W2 修复，融合时保持 main 的自举顺序）
+        svc = _get_task_service()
+        data["runtime_attached"] = _character_runtime is not None
+        if _character_runtime is not None:
+            data["snapshot"] = _character_runtime.snapshot()
+            data["adapters"] = _character_runtime.adapter_reports()
+            for a in data["adapters"]:
+                if a.get("type") == "pet_jsonl":
+                    data["pet"] = a
+        data["events"] = svc.tasks.recent_events(80)
+        if _character_test_manager is not None:
+            data["test"] = {"snapshot": _character_test_manager.snapshot(),
+                            "events": list(_character_test_events)[-30:]}
+    except Exception as exc:
+        data["ok"] = False
+        data["error"] = f"{type(exc).__name__}"
+    return jsonify(data)
+
+
+@app.route("/api/v5/character/test", methods=["POST"])
+def api_v5_character_test():
+    if _character_test_manager is None:
+        return jsonify({"ok": False, "error_code": "NOT_ATTACHED",
+                        "error_message": "Character 运行时未挂接"}), 503
+    data = request.get_json(silent=True) or {}
+    action = str(data.get("action") or "state")
+    tool = str(data.get("tool") or "").strip()[:64]
+    with _character_test_lock:
+        if action == "reset":
+            _character_test_manager.reset()
+            _character_test_events.clear()
+            return jsonify({"ok": True, "test": {
+                "snapshot": _character_test_manager.snapshot(), "events": []}})
+        if action == "offline":
+            _character_test_manager.offline("test panel")
+            _character_test_events.append({"ts": time.time(), "event_type": "offline",
+                                           "tool": "", "state": _character_test_manager.current().state.value})
+            return jsonify({"ok": True, "test": {
+                "snapshot": _character_test_manager.snapshot(),
+                "events": list(_character_test_events)[-30:]}})
+        target = str(data.get("target") or "").strip().upper()
+        if target not in _CHARACTER_TEST_TARGETS:
+            return jsonify({"ok": False, "error_code": "INVALID_TARGET",
+                            "error_message": f"未知目标状态 {target!r}"}), 400
+        applied = []
+        for event_type, payload in _CHARACTER_TEST_TARGETS[target]:
+            event = _CharacterEvent(event_type=event_type, timestamp="",
+                                    event_id=f"test_{uuid.uuid4().hex[:12]}",
+                                    task_id="test_character_agent", step_id="",
+                                    payload=dict(payload))
+            if target == "EXECUTING" and event_type == "step_started" and tool:
+                event.payload["tool"] = tool
+            _character_test_manager.consume(event)
+            applied.append(event_type)
+        _character_test_events.append({"ts": time.time(), "event_type": applied[-1],
+                                       "tool": tool, "state": _character_test_manager.current().state.value,
+                                       "target": target})
+        return jsonify({"ok": True, "test": {"snapshot": _character_test_manager.snapshot(),
+                                             "events": list(_character_test_events)[-30:]}})
+
+
+_CHARACTER_TEST_TARGETS = {
+    "THINKING": [("task_created", {})],
+    "EXECUTING": [("task_started", {"status": "RUNNING"}), ("step_started", {})],
+    "WAITING_CONFIRMATION": [("step_needs_confirmation", {})],
+    "ERROR": [("task_failed", {"status": "FAILED"})],
+    "IDLE": [("task_rejected", {})],
+    "WARNING": [("task_interrupted", {"status": "INTERRUPTED"})],
+    "COMPLETED": [("task_finished", {"status": "COMPLETED"})],
+}
 from src.server.v5_agent_api import register_v5_blueprint
 register_v5_blueprint(app, _get_task_service)
 

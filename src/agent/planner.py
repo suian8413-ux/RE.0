@@ -253,6 +253,28 @@ def _emit(callback: Callable | None, step: PlanStep,
         pass
 
 
+def _issue_cli_grant(plan: TaskPlan, step: PlanStep,
+                     args: dict) -> str | None:
+    """CLI 交互确认回调批准 → 服务端一次性票据（M6 CLI 适配）。
+
+    签发失败如实返回 None（门禁随后拒绝，fail closed）；票据由
+    GrantAuthority 全量审计。注意：本函数必须只被「人批准时刻」之后
+    的代码路径调用（execute_plan 的 confirm_callback 分支）——
+    任何未来的 HTTP 接线都应走确认端点签发，不得复用本函数。
+    """
+    try:
+        from src.agent.v5.authorization import get_authority
+        grant = get_authority().issue(
+            principal="cli", conversation_id="cli",
+            plan_id=str(plan.plan_id),
+            plan_version=int(getattr(plan, "plan_version", 0) or 0),
+            step_id=str(step.step_id), tool_id=str(step.action),
+            arguments=dict(args or {}), task_id="")
+        return grant.token
+    except Exception:  # noqa: BLE001 — 账本不可用时不伪造授权
+        return None
+
+
 def execute_plan(plan: TaskPlan, registry: Any,
                  confirm_callback: Callable | None = None,
                  confirm: bool = False,
@@ -352,10 +374,24 @@ def execute_plan(plan: TaskPlan, registry: Any,
             step_grant_ctx = None
             if grant_provider is not None:
                 token = grant_provider(step, args)
+            # M6 CLI 适配（CORE-CONTRACT-FUSION-001 P4/P6）：交互式确认
+            # 回调的批准是「人在场」时刻，等同 Web 确认按钮——就此按
+            # 最终参数签发绑定 (plan, version, step, args) 的一次性票据，
+            # 走与 Web 完全相同的门禁 consume（审计一致）。纯布尔
+            # confirm=True（无回调、无 grant_provider）依旧拿不到票据、
+            # 被门禁拒绝——confirm=True 不能绕过服务端授权。
+            cli_grant_issued = False
+            if token is None and step_confirm and needs_confirm \
+                    and confirm_callback is not None:
+                token = _issue_cli_grant(plan, step, args)
+                cli_grant_issued = token is not None
             if token or grant_context:
                 # 与 V5Executor 一致：计划/版本/步骤由执行方补齐，
                 # 调用方只需提供 principal / conversation_id / task_id
                 step_grant_ctx = dict(grant_context or {})
+                if cli_grant_issued:
+                    step_grant_ctx.setdefault("principal", "cli")
+                    step_grant_ctx.setdefault("conversation_id", "cli")
                 step_grant_ctx.setdefault("plan_id", plan.plan_id)
                 step_grant_ctx.setdefault("plan_version", plan.plan_version)
                 step_grant_ctx["step_id"] = step.step_id

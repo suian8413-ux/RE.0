@@ -210,6 +210,39 @@ class TaskStore(_BaseStore):
 
     TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
 
+    def __init__(self, root_dir: str | Path) -> None:
+        super().__init__(root_dir)
+        self._event_listeners: list[Any] = []
+        self._listener_lock = threading.Lock()
+
+    def add_event_listener(self, listener: Any) -> bool:
+        """注册事件监听器；同一监听器重复注册返回 False（幂等）。
+
+        判等用 == 而非 is：绑定方法每次属性访问都会生成新对象，
+        is 会让 remove/幂等判定永久失效。
+        """
+        with self._listener_lock:
+            if any(existing == listener for existing in self._event_listeners):
+                return False
+            self._event_listeners.append(listener)
+            return True
+
+    def remove_event_listener(self, listener: Any) -> None:
+        with self._listener_lock:
+            self._event_listeners = [
+                existing for existing in self._event_listeners
+                if existing != listener]
+
+    def _notify_listeners(self, record: dict[str, Any]) -> None:
+        with self._listener_lock:
+            listeners = list(self._event_listeners)
+        for listener in listeners:
+            try:
+                listener(record)
+            except Exception:
+                pass  # 旁路通知：监听器异常绝不外溢；禁止回调内同步写同库
+
+
     @staticmethod
     def _retry_write(action, attempts: int = 4) -> Any:
         """SQLite 瞬时 readonly/locked/busy 重试；每次重新开连接。"""
@@ -369,15 +402,40 @@ class TaskStore(_BaseStore):
     def add_event(self, task_id: str, event_type: str, *,
                   step_id: str = "", status: str = "",
                   detail: str = "") -> None:
+        stamp = now_text()  # 事件时间戳取首次尝试时刻（重试期间不漂移）
+        inserted: list[int] = []  # 成功写入行的自增 event_id
+
         def _do() -> None:
             with self._session() as connection:
-                connection.execute(
+                cursor = connection.execute(
                     "INSERT INTO task_events (task_id, ts, event_type, step_id,"
                     " status, detail) VALUES (?,?,?,?,?,?)",
-                    (task_id, now_text(), event_type, step_id, status,
+                    (task_id, stamp, event_type, step_id, status,
                      str(detail)[:2000]))
+                inserted.clear()
+                inserted.append(int(cursor.lastrowid or 0))
 
         self._retry_write(_do)
+        # post-commit 旁路通知（CHAR-AUTO-002 融合）：行快照携带真实自增
+        # event_id；监听器异常吞掉；通知失败不影响写库结果
+        self._notify_listeners({
+            "event_id": str(inserted[0]) if inserted else "",
+            "task_id": task_id,
+            "ts": stamp,
+            "event_type": event_type,
+            "step_id": step_id,
+            "status": status,
+            "detail": str(detail)[:2000],
+        })
+
+    def recent_events(self, limit: int = 80) -> list[dict[str, Any]]:
+        """跨任务最近事件（时间正序）。Character 工作台时间线数据源。"""
+        with self._session() as connection:
+            rows = connection.execute(
+                "SELECT * FROM (SELECT * FROM task_events"
+                " ORDER BY event_id DESC LIMIT ?)"
+                " ORDER BY event_id ASC", (int(limit),)).fetchall()
+        return [dict(r) for r in rows]
 
     def events(self, task_id: str, limit: int = 300) -> list[dict[str, Any]]:
         with self._session() as connection:
