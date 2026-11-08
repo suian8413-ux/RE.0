@@ -50,7 +50,7 @@
     {
       "name": "S-D1 文件级 symlink 创建失败（WinError 1314 无特权）→ BLOCKED 如实记录",
       "ok": true,
-      "detail": "[WinError 1314] 客户端没有所需的特权。: 'C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m5c_eyquchvp\\"
+      "detail": "[WinError 1314] 客户端没有所需的特权。: 'C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m5c_jhzdn3c4\\"
     },
     {
       "name": "S-D2 BLOCKED 不冒充 PASS（登记为环境限制）",

@@ -1,8 +1,8 @@
 {
   "scope": "m3c_isolated_only",
-  "isolated_root": "D:\\RE.0_imaging_migration\\m3c_isolated",
-  "isolated_output_root": "D:\\RE.0_imaging_migration\\m3c_isolated\\output",
-  "isolated_db": "D:\\RE.0_imaging_migration\\m3c_isolated\\db\\m3c_test.sqlite3",
+  "isolated_root": "D:\\RE.0_v5_integration\\m3c_isolated",
+  "isolated_output_root": "D:\\RE.0_v5_integration\\m3c_isolated\\output",
+  "isolated_db": "D:\\RE.0_v5_integration\\m3c_isolated\\db\\m3c_test.sqlite3",
   "sample_kind": "synthetic",
   "dental_semantics": "NOT_VERIFIED",
   "inputs": [
@@ -76,7 +76,7 @@
     "status": "success",
     "artifact_count": 5,
     "qc_overall": "FAIL",
-    "viewport_manifest": "D:\\RE.0_imaging_migration\\m3c_isolated\\output\\m3c_ok\\agent\\viewport_manifest.json",
+    "viewport_manifest": "D:\\RE.0_v5_integration\\m3c_isolated\\output\\m3c_ok\\agent\\viewport_manifest.json",
     "viewport_manifest_exists": true
   }
 }

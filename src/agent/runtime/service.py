@@ -258,9 +258,41 @@ class TaskService:
                 pass
 
         try:
+            # 融合统一授权（CORE-CONTRACT-FUSION-001 P4 §7.5）：confirm=True
+            # 只说明「任务已凭服务端票据授权」（_run_inner 入口守卫 + 一次性
+            # _authorized_tasks）；工具门禁仍只认绑定 (plan, version, step,
+            # args) 的一次性票据。恢复执行时就地为每个需确认步骤签发该票据
+            # （grant_provider 正是 M4-A 为此预留的接缝）——否则票据在服务层
+            # 消费后步骤仍被门禁拒绝，任务弹回 WAITING 形成无限确认循环
+            # （融合回归 G-P0-01 实证）。
+            from src.agent.v5.authorization import get_authority
+            task_grant_ctx = None
+            if confirm:
+                task_grant_ctx = {
+                    "principal": f"task:{task_id}",
+                    "conversation_id": f"task:{task_id}",
+                }
+
+                def _grant_provider(step, args):
+                    try:
+                        grant = get_authority().issue(
+                            principal=f"task:{task_id}",
+                            conversation_id=f"task:{task_id}",
+                            plan_id=str(plan.plan_id),
+                            plan_version=int(plan.plan_version or 0),
+                            step_id=str(step.step_id),
+                            tool_id=str(step.action),
+                            arguments=dict(args or {}), task_id=task_id)
+                        return grant.token
+                    except Exception:  # noqa: BLE001 — 账本不可用 fail closed
+                        return None
+            else:
+                _grant_provider = None
             plan = execute_plan(
                 plan, self.registry, confirm=confirm, resume=True,
                 on_event=_on_event,
+                grant_provider=_grant_provider,
+                grant_context=task_grant_ctx,
                 should_cancel=lambda: self.executor.should_cancel(task_id),
                 root_dir=self.root)
             status = _PLAN_TO_TASK.get(plan.status, "FAILED")

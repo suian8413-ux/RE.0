@@ -235,7 +235,7 @@
       "scene": "G1 任务历史真实可查",
       "input": "limit=50",
       "expect": "非空列表",
-      "actual": "HTTP 200 tasks=27",
+      "actual": "HTTP 200 tasks=42",
       "evidence": "live",
       "status": "PASS"
     },
@@ -243,7 +243,7 @@
       "scene": "G2 启动恢复报告",
       "input": "live",
       "expect": "ok=true + 分类计数",
-      "actual": "ok=True summary={'awaiting_input': 0, 'interrupted': 0, 'needs_reconfirmation': 20, 'total': 20}",
+      "actual": "ok=True summary={'awaiting_input': 0, 'interrupted': 0, 'needs_reconfirmation': 32, 'total': 32}",
       "evidence": "live",
       "status": "PASS"
     },

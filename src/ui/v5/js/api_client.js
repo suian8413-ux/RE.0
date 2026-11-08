@@ -68,6 +68,12 @@ export const api = {
   task(taskId) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}`); },
   taskEvents(taskId, limit = 300) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}/events`, { params: { limit } }); },
   cancelTask(taskId) { return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/cancel`); },
+  // 任务级确认（G-P5 恢复路径）：票据来自 GET /api/tasks/<id> 详情端点，
+  // 与 chat 步骤级票据是不同签发点，不可混用（TRUTH-001 §D-2）
+  confirmTask(taskId, token, sessionId = '') {
+    return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/confirm`,
+      { body: { confirmation_token: token, session_id: sessionId } });
+  },
   files() { return request('GET', '/api/files/list').catch(() => null); }, // 阶段3接入
 
   // ── 产物与视口（M4-B / M4-C；全部只读 GET） ──────────────────
@@ -88,10 +94,12 @@ export const api = {
   viewportManifest(sampleId) {
     return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/viewport-manifest`);
   },
-};
 
+  // ── Character（CHAR-AUTO-002/002.1 融合；main 增量，置于 api 对象内）──
   character() { return request('GET', '/api/v5/character'); },
   characterTest(payload) { return request('POST', '/api/v5/character/test', { body: payload }); },
+};
+
 export function newClientMsgId() {
   return 'cm_' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '_' + Math.random().toString(36).slice(2));
 }

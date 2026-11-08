@@ -95,6 +95,8 @@
 .msg.user { align-self: flex-end; background: linear-gradient(135deg, #ccfbf1, #cffafe); color: var(--teal-dark); border-bottom-right-radius: 4px; }
 .msg.agent { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 .msg.agent.err { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+/* D3 进度事件行（P5）：系统级步骤事件，视觉弱化不抢对话主体 */
+.msg.agent.ev { background: transparent; border: none; color: var(--ink-2); font-size: 12px; padding: 2px 12px; opacity: .85; }
 .msg .m-tag { display: block; font-size: 10px; color: var(--ink-3); margin-bottom: 3px; font-weight: 700; }
 /* Plan 卡片 */
 .plan-card { align-self: flex-start; width: 95%; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: var(--sp-3); font-size: var(--fs-xs); }
@@ -488,8 +490,12 @@ function renderPlan(plan, taskId, taskStatus) {
     f.className = 'fstep' + (s ? (s.status === 'succeeded' ? ' done' : s.status === 'running' ? ' cur' : '') : '');
     f.querySelector('.ft').textContent = s ? stepState(s.status) : (steps.length ? '—' : '待执行');
   });
-  // 确认门禁（WAITING_CONFIRMATION 才渲染；未实现能力不渲染）
-  const canConfirm = taskStatus === 'WAITING_CONFIRMATION';
+  // 确认门禁（等待确认才渲染；未实现能力不渲染）。
+  // B006-R01/G-P5-01：状态词双形并存——chat 响应为短形
+  // WAITING_CONFIRMATION，任务库为长形 WAITING_FOR_CONFIRMATION，
+  // 两者都必须放行，否则长形下确认行永远不渲染。
+  const canConfirm = taskStatus === 'WAITING_CONFIRMATION'
+    || taskStatus === 'WAITING_FOR_CONFIRMATION';
   const waitStep = steps.find(s => s.status === 'needs_confirmation');
   document.querySelectorAll('.plan-confirm-row').forEach(e => e.remove());
   if (canConfirm && waitStep) {
@@ -530,13 +536,101 @@ async function rejectPlan() {
     $('taskBadge').className = 'v5-badge b-muted'; $('taskBadge').textContent = '空闲';
   } catch (e) { toast(e.message, true); }
 }
+// ── D3 进度反馈（CORE-CONTRACT-FUSION-001 P5）──────────────────
+// 事件已实时落 task_events，这里随任务轮询增量拉取渲染，消除
+// step_started 后的长反馈空白。不伪造百分比：分割内部无真实进度源，
+// 只显示真实执行阶段、步骤进度与已耗时（非确定性等待）。
+const TASK_EVENT_STYLE = {
+  task_started: '▶ 任务开始执行',
+  task_confirmed: '🔓 确认通过，开始后台执行',
+  step_started: (ev) => `⏳ 开始：${ev.detail || ev.step_id || ''}`,
+  step_succeeded: (ev) => `✔ 完成：${ev.detail || ev.step_id || ''}`,
+  step_failed: (ev) => `✘ 失败：${ev.detail || ev.step_id || ''}`,
+  step_skipped: (ev) => `↷ 跳过：${ev.detail || ev.step_id || ''}`,
+  step_needs_confirmation: (ev) => `⏸ 等待确认：${ev.detail || ev.step_id || ''}`,
+  step_authorization_denied: (ev) => `⛔ 授权被拒（未执行）：${ev.detail || ev.step_id || ''}`,
+  task_finished: (ev) => `■ 任务结束：${ev.status || ''}`,
+  task_rejected: '✖ 计划已拒绝',
+  cancel_requested: '⏹ 收到取消请求，将在安全点停止',
+};
+function taskEventLine(ev) {
+  const t = TASK_EVENT_STYLE[ev.event_type];
+  if (!t) return '';
+  return typeof t === 'function' ? t(ev) : t;
+}
+function renderTaskEvents(taskId, events) {
+  if (!Array.isArray(events) || !events.length) return;
+  let seen = store.taskEventsSeen;
+  if (!seen || seen.taskId !== taskId) {
+    seen = store.taskEventsSeen = { taskId, ids: new Set() };
+  }
+  events.forEach(e => {
+    if (!e || seen.ids.has(e.event_id)) return;
+    seen.ids.add(e.event_id);
+    const line = taskEventLine(e);
+    if (line) {
+      const ts = String(e.ts || '').slice(11, 19);
+      appendMsg('agent', `[${ts}] ${line}`, 'ev');
+    }
+  });
+}
+function runningLabelSuffix(task, events) {
+  const p = task.progress || {};
+  let s = p.total ? ` · ${p.done || 0}/${p.total} 步` : '';
+  const started = (events || []).find(e => e.event_type === 'task_started');
+  if (started && started.ts) {
+    const t0 = Date.parse(String(started.ts).replace(' ', 'T'));
+    if (!isNaN(t0)) {
+      s += ` · 已耗时 ${Math.max(0, Math.round((Date.now() - t0) / 1000))}s`;
+    }
+  }
+  return s;
+}
+// 恢复场景（页面刷新/漏收响应）下任务仍 WAITING：用任务详情端点签发的
+// 任务级票据走 /api/tasks/<id>/confirm 恢复确认（与 chat 步骤级票据
+// 是不同签发点，不可混用——TRUTH-001 §D-2）。
+async function recoverConfirmTask(taskId) {
+  document.querySelectorAll('.plan-confirm-row button').forEach(b => b.disabled = true);
+  try {
+    await api.confirmTask(taskId, store.pendingTaskConfirmToken, store.sessionId);
+    store.pendingTaskConfirmToken = '';
+    appendMsg('agent', '已恢复确认，任务继续执行。');
+  } catch (e) { toast(e.message || '恢复确认失败', true); }
+  finally {
+    document.querySelectorAll('.plan-confirm-row').forEach(e => e.remove());
+  }
+}
 function pollTaskStatus(taskId) {
   startPolling('task:' + taskId, async () => {
-    const t = await api.task(taskId);
+    let t;
+    try { t = await api.task(taskId); } catch (e) { return; } // 断线：下一轮重试
     const task = t.task || t;
+    const events = task.events || [];
+    renderTaskEvents(taskId, events);
     const st = taskState(task.status);
     $('taskBadge').className = 'v5-badge ' + st.cls;
-    $('taskBadge').textContent = st.label;
+    $('taskBadge').textContent = task.status === 'RUNNING'
+      ? st.label + runningLabelSuffix(task, events) : st.label;
+    if (task.status === 'WAITING_FOR_CONFIRMATION'
+        && !document.querySelector('.plan-confirm-row')) {
+      // 多步确认的第二确认点 / 刷新恢复：任务详情响应自带服务端票据
+      renderPlan(task.plan, taskId, task.status);
+      const conf = task.confirmation || {};
+      if (conf.confirmation_token) {
+        store.pendingTaskConfirmToken = conf.confirmation_token;
+        const row = document.querySelector('.plan-confirm-row');
+        if (row) {
+          // 详情端点票据绑定任务（与 chat 步骤级票据不同签发点，
+          // 不可混用——TRUTH-001 §D-2）：确认改走任务级端点；
+          // 拒绝按钮保留（reject 不需要票据）。
+          const cbtn = row.querySelector('[data-step]');
+          if (cbtn) {
+            cbtn.textContent = '恢复确认并继续任务';
+            cbtn.onclick = () => recoverConfirmTask(taskId);
+          }
+        }
+      }
+    }
     if (['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'].includes(task.status)) {
       import('/v5/js/store.js').then(m => m.stopPolling('task:' + taskId));
       appendMsg('agent', `任务 ${taskId} 状态：${st.label}`);

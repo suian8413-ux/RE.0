@@ -1,7 +1,7 @@
 {
   "pass": 116,
   "fail": 0,
-  "elapsed": 7.3,
+  "elapsed": 1.9,
   "results": [
     {
       "name": "T1-1 空库起始版本为 0",
@@ -141,7 +141,7 @@
     {
       "name": "T3-14 迁移前生成了备份",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a1_agwi1ymw\\t3\\backups\\agent_context.v1.20261108-162540.bak"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a1_qr1nt4ee\\t3\\backups\\agent_context.v1.20261108-200804.bak"
     },
     {
       "name": "T3-15 老行在新列上可按默认值过滤到",

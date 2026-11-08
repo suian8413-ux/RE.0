@@ -1,16 +1,18 @@
 {
-  "passed": 8,
-  "failed": 0,
+  "passed": 3,
+  "failed": 5,
   "results": [
     {
       "name": "T1 隔离证明",
-      "ok": true,
-      "detail": "isolated"
+      "ok": false,
+      "detail": "独立输出目录存在 断言失败",
+      "trace": "Traceback (most recent call last):\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 38, in t\n    detail = fn()\n             ^^^^\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 66, in isolation\n    ok((ISO / \"output\" / \"m2_synthetic_ok\" / \"manifest.json\").is_file(),\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 53, in ok\n    assert cond, f\"{label} 断言失败\"\nAssertionError: 独立输出目录存在 断言失败\n"
     },
     {
       "name": "T2 路径策略",
-      "ok": true,
-      "detail": "path_escape_rejected"
+      "ok": false,
+      "detail": "合法相对路径 断言失败",
+      "trace": "Traceback (most recent call last):\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 38, in t\n    detail = fn()\n             ^^^^\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 75, in paths\n    ok(safe_join(root, \"output/m2_synthetic_ok/manifest.json\").is_file(), \"合法相对路径\")\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 53, in ok\n    assert cond, f\"{label} 断言失败\"\nAssertionError: 合法相对路径 断言失败\n"
     },
     {
       "name": "T3 输入解析契约",
@@ -24,8 +26,9 @@
     },
     {
       "name": "T5 产物登记与双向一致性",
-      "ok": true,
-      "detail": "9 artifacts + bidirectional consistency"
+      "ok": false,
+      "detail": "[WinError 3] 系统找不到指定的路径。: 'D:\\\\RE.0_v5_integration\\\\m2_isolated\\\\output\\\\m2_synthetic_ok'",
+      "trace": "Traceback (most recent call last):\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 38, in t\n    detail = fn()\n             ^^^^\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 136, in artifact_contracts\n    arts = artifacts.scan_sample(sample, ISO, default_url_builder)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\RE.0_v5_integration\\src\\imaging\\artifacts.py\", line 81, in scan_sample\n    for path in sorted(sample.iterdir()):\n                ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\岁安\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\pathlib.py\", line 931, in iterdir\n    for name in os.listdir(self):\n                ^^^^^^^^^^^^^^^^\nFileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\\\RE.0_v5_integration\\\\m2_isolated\\\\output\\\\m2_synthetic_ok'\n"
     },
     {
       "name": "T6 QC 适配",
@@ -34,13 +37,15 @@
     },
     {
       "name": "T7 viewport manifest 契约",
-      "ok": true,
-      "detail": "viewport manifest v1 契约"
+      "ok": false,
+      "detail": "[Errno 2] No such file or directory: 'D:\\\\RE.0_v5_integration\\\\m2_isolated\\\\output\\\\m2_synthetic_ok\\\\manifest.json'",
+      "trace": "Traceback (most recent call last):\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 38, in t\n    detail = fn()\n             ^^^^\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 189, in manifest_contracts\n    .read_text(encoding=\"utf-8\"))\n     ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\岁安\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\pathlib.py\", line 1058, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\岁安\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\pathlib.py\", line 1044, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\RE.0_v5_integration\\\\m2_isolated\\\\output\\\\m2_synthetic_ok\\\\manifest.json'\n"
     },
     {
       "name": "T8 适配层编排",
-      "ok": true,
-      "detail": "{\"m2_synthetic_ok\": \"success\", \"m2_missing_glb\": \"failed\", \"m2_wisdom_present\": \"failed\", \"m2_no_manifest\": \"failed\", \"m2_failed_status\": \"failed\"}"
+      "ok": false,
+      "detail": "正常样本 status expected='success' actual='failed'",
+      "trace": "Traceback (most recent call last):\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 38, in t\n    detail = fn()\n             ^^^^\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 232, in adapter_contracts\n    eq(normal.status, \"success\", \"正常样本 status\")\n  File \"D:\\RE.0_v5_integration\\m2_isolated\\tests\\run_all.py\", line 48, in eq\n    assert actual == expected, f\"{label} expected={expected!r} actual={actual!r}\"\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: 正常样本 status expected='success' actual='failed'\n"
     }
   ]
 }
