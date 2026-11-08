@@ -221,4 +221,14 @@ M2_PARTIAL_PASS（当前）
 
 ## 提交记录
 
-- 本阶段提交哈希将在本地 commit 建立后回填于此，并随最终汇报给出。
+| 提交 | 分支 | 内容 |
+|---|---|---|
+| `f61c422` | `feature/v5-imaging-migration` | M0 交付 |
+| `7ae4649` | 同上 | M0 计数纠正 |
+| `824e4e6` | 同上 | M1 交付（起始基线） |
+| **`680b618`** | 同上 | **M2 全部交付**：`src/imaging/**`、`m2_isolated/**`、M2-A/B/C 四份文档、`M2_MIGRATION_FINAL_REPORT.md`、M1 回归证据更新 |
+| `待回填（本报告回填提交）` | 同上 | 仅回填本报告的提交哈希 |
+
+- 全部为**本地提交**，未推送远程、未合并 `main`、未改动其他 feature 分支。
+- 提交后 `git status --porcelain` 为空（工作区干净）。
+- 主仓 `main` 的并行变化（`83c2897 → cdaf9ae`，Character System）**不属于本分支**，未纳入、未评价、未修改。
