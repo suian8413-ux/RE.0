@@ -31,7 +31,7 @@
     {
       "name": "specs() 冻结契约字段未变",
       "ok": true,
-      "detail": "{'requires_confirmation', 'arguments_schema', 'permission', 'description', 'tags', 'name'}"
+      "detail": "{'requires_confirmation', 'tags', 'arguments_schema', 'permission', 'name', 'description'}"
     },
     {
       "name": "specs() 覆盖全部 21 个工具",

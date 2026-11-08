@@ -210,15 +210,34 @@ class V5Executor:
             if data.get("status") != "success":
                 return {"ok": False,
                         "reason": f"分割未成功：{data.get('status')}"}
-            teeth = data.get("teeth") or data.get("tooth_count") or []
+            # 牙数有三种真实来源，必须都认：
+            #   teeth       部分后端直接给列表
+            #   tooth_count 统计字段
+            #   fdi_ids     SegmentationResult 的真实字段（只有它必然存在）
+            # 只认前两个会让**每一次真实分割**都被判成「未检出牙齿」——
+            # 产物已经落盘 14 颗，报告却说没牙。M2/M3 没暴露是因为它们
+            # 直接调 backend、绕过了本评估器；G3 真实链路一跑就撞上。
+            teeth = (data.get("teeth") or data.get("tooth_count")
+                     or data.get("fdi_ids") or [])
             count = len(teeth) if isinstance(teeth, list) else teeth
             if not count or int(count) <= 0:
                 return {"ok": False, "reason": "分割完成但未检出牙齿"}
             out_dir = data.get("output_dir")
             if out_dir:
                 artifacts.append(str(out_dir))
-            return {"ok": True, "summary": {"tooth_count": count,
-                                            "output_dir": out_dir},
+            summary = {"tooth_count": count, "output_dir": out_dir}
+            # 判颌结论要带出去：前端要显示「凭什么判成下颌、有多确信」。
+            # 之前只留 tooth_count，detected 在评估阶段就被丢掉，
+            # 上层只能靠已落盘的 manifest 反查。
+            detected = data.get("detected")
+            if isinstance(detected, dict) and detected:
+                summary["detected"] = detected
+                summary["jaw"] = detected.get("jaw")
+                summary["jaw_confidence"] = detected.get("jaw_confidence")
+                summary["low_confidence"] = detected.get("low_confidence")
+            if data.get("fdi_ids"):
+                summary["fdi_ids"] = list(data["fdi_ids"])
+            return {"ok": True, "summary": summary,
                     "artifacts": artifacts}
 
         if step.action == "run_quality_control":
@@ -266,11 +285,33 @@ class V5Executor:
                 return {"ok": False,
                         "reason": "后处理完成但没有登记到任何产物"}
             viewport = data.get("viewport_manifest") or {}
-            return {"ok": True,
-                    "summary": {"artifact_count": count,
-                                "object_count": viewport.get("object_count", 0),
-                                "qc": (data.get("qc") or {}).get("overall")},
-                    "artifacts": artifacts}
+            qc = data.get("qc") or {}
+            # 这一步的产出正是前端渲染三维视口的全部依据，summary 不能只留
+            # 一个 artifact_count：
+            #   sample_id   —— 前端拿 manifest / 产物列表的入口
+            #   qc.types    —— 四类 QC 的各自结论，只报 overall 会让「哪一类
+            #                  没过」无从判断
+            #   viewport    —— schema / 对象数 / 契约问题，缺了就等于让前端
+            #                  再去猜一次
+            # 全部取自工具真实返回值，缺字段就如实缺，不补默认值。
+            summary: dict[str, Any] = {
+                "sample_id": data.get("sample_id"),
+                "artifact_count": count,
+                "object_count": viewport.get("object_count", 0),
+                "qc": {"overall": qc.get("overall"),
+                       "types": dict(qc.get("types") or {})},
+                "viewport_manifest": {
+                    "schema": viewport.get("schema"),
+                    "object_count": viewport.get("object_count", 0),
+                    "validation_issues": list(
+                        viewport.get("validation_issues") or []),
+                    "manifest_rel_path": viewport.get("manifest_rel_path"),
+                },
+                "jaw": data.get("jaw"),
+                "mode": data.get("mode"),
+                "warnings": list(data.get("warnings") or []),
+            }
+            return {"ok": True, "summary": summary, "artifacts": artifacts}
 
         if step.action == "get_viewport_manifest":
             # 查询类：0 对象是**真实的空结果**，不是伪造成功，也不是任务失败

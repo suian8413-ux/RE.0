@@ -5,6 +5,9 @@ data/processed/
 data/*.log
 output/
 outputs/
+# 派生库（ADR-001：可由磁盘 reconcile 重建，且含本机绝对路径，不入库）
+artifacts/
+_exports/
 # models/ 只放行 finetuned 与 agent 下的 .pth（训练日志/断点临时文件仍忽略）
 models/*
 !models/finetuned/

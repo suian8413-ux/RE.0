@@ -470,6 +470,9 @@ class V5Agent:
         在库里永远没有样本线索，重启后无法判断它产出的东西该和谁对上。
         回写失败不影响主链路——样本索引本身可由 reconcile 从磁盘重建。
         """
+        # M4-B：先把「任务↔产物」的边补上。它独立于 sample 回写，
+        # 所以放在最前面，避免下面按 run_segmentation 命中后提前 return。
+        self._sync_task_artifacts(plan, task_id)
         for step in reversed(plan.steps):
             if step.action == "run_segmentation" and step.status == "succeeded":
                 result = step.result if isinstance(step.result, dict) else {}
@@ -484,6 +487,46 @@ class V5Agent:
                         except Exception:  # noqa: BLE001
                             pass
                 return
+
+    def _sync_task_artifacts(self, plan, task_id: str) -> None:
+        """把 collect 真实登记的产物关联到任务（M4-A2 的表终于有了写入路径）。
+
+        M4-A2 建了 `task_artifacts` 与 `link_artifacts()`，但**全项目零调用**，
+        于是「按 task_id 查产物」在真实链路上永远返回空——表是真的、边是假的。
+        单测造边、所以测不出来；G3 真跑一次才暴露：collect 登记 29 件产物，
+        任务侧 0 条边。
+
+        artifact_id 从**产物库按 sample_id 查真实登记行**，不从步骤 summary 拼：
+        summary 只是线索，登记表才是事实。
+        """
+        if not task_id or self._service is None:
+            return
+        collect = None
+        for step in plan.steps:
+            if (step.action == "collect_imaging_result"
+                    and step.status == "succeeded"):
+                collect = step
+        if collect is None:
+            return
+        result = collect.result if isinstance(collect.result, dict) else {}
+        sample_id = str(result.get("sample_id") or "")
+        if not sample_id:
+            return
+        store = getattr(self._service, "tasks", None)
+        if store is None:
+            return
+        try:
+            from src.imaging.artifacts import ArtifactStore
+            db = Path(self.root_dir) / "artifacts" / "artifact_registry.sqlite3"
+            rows = ArtifactStore(db).records(sample_id)
+            ids = [str(r.get("artifact_id")) for r in rows if r.get("artifact_id")]
+            if ids:
+                store.link_artifacts(task_id, sample_id, ids,
+                                     step_id=collect.step_id)
+        except Exception:  # noqa: BLE001
+            # 关联失败不阻断主链路：产物本身已登记，边可由 reconcile 重建。
+            # 这里刻意不重试——写库失败多半是锁竞争，重试只会拖长确认响应。
+            pass
 
     @staticmethod
     def _summarize(plan, report) -> str:
