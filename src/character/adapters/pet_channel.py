@@ -86,7 +86,7 @@ class _JsonlWriter:
         self._lock_file = None
         self._last_written_s = 0.0
         self._current_state = ""          # 供 keepalive 重申
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()    # stop() 排空内再调 _append_sync → 需可重入
         self._on_error = on_error or (lambda: None)
         self.started = False
         self.lock_acquired = False
@@ -111,14 +111,25 @@ class _JsonlWriter:
         return True
 
     def stop(self, final_line: str | None = None) -> None:
-        """停止写线程（≤2s）；final_line 为优雅退出行（如 sleeping）。"""
-        with self._lock:
+        """停止写线程（≤2s）；final_line 为优雅退出行（如 sleeping）。
+
+        顺序保证（全链路验收 L11b）：先排空已入队行，**再**写退出行——
+        否则 sleeping 会插在排队状态行之前，破坏"末行=退出态"语义。
+        """
+        self._stop.set()
+        with self._lock:      # 排空队列（同步写剩余行，保持时序）
+            while True:
+                try:
+                    line = self._queue.get_nowait()
+                except queue.Empty:
+                    break
+                if line:
+                    self._append_sync(line)
             if final_line:
                 try:
                     self._append_sync(final_line)
                 except Exception:
                     self._on_error("final_line_failed")
-            self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=WRITER_JOIN_TIMEOUT_S)
         with self._lock:
@@ -178,16 +189,17 @@ class _JsonlWriter:
                           ensure_ascii=False, separators=(",", ":"))
 
     def _append_sync(self, line: str) -> None:
-        try:
-            if self._handle is None:
-                return
-            self._handle.write(line + "\n")
-            self._handle.flush()
-            self._last_written_s = time.time()
-            if self._handle.tell() >= self._rotate_bytes:
-                self._rotate()
-        except Exception:
-            self._on_error("write_failed")
+        with self._lock:      # 写线程与 stop() 排空共用同一把锁（防交错）
+            try:
+                if self._handle is None:
+                    return
+                self._handle.write(line + "\n")
+                self._handle.flush()
+                self._last_written_s = time.time()
+                if self._handle.tell() >= self._rotate_bytes:
+                    self._rotate()
+            except Exception:
+                self._on_error("write_failed")
 
     def _rotate(self) -> None:
         try:
