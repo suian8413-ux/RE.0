@@ -1,10 +1,10 @@
 M4-A2 数据模型与索引关系验收
-临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a2_nf_3e_jd
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a2_ae2ppp0d
 
 --- U1 samples 建/查/改/删 ----------------------------------------
 PASS  U1-1 初始为空  [实际=0 期望=0]
 PASS  U1-2 写入一行  [实际=1 期望=1]
-PASS  U1-3 读回字段完整  [{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 3, 'source_path': 'inputs/a.stl', 'manifest_sha': 'mh1', 'created_at': '2026-11-08T05:49:24+00:00', 'updated_at': '2026-11-08T05:49:24+00:00'}]
+PASS  U1-3 读回字段完整  [{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 3, 'source_path': 'inputs/a.stl', 'manifest_sha': 'mh1', 'created_at': '2026-11-08T05:53:22+00:00', 'updated_at': '2026-11-08T05:53:22+00:00'}]
 PASS  U1-4 默认状态 registered  [实际='registered' 期望='registered']
 PASS  U1-5 不存在的样本返回 None  [实际=None 期望=None]
 PASS  U1-6 空 sample_id 返回 None  [实际=None 期望=None]
@@ -16,8 +16,8 @@ PASS  U1-11 删除后为空  [实际=0 期望=0]
 
 --- U2 upsert 语义 ----------------------------------------------
 PASS  U2-1 upsert 不产生重复行  [实际=1 期望=1]
-PASS  U2-2 created_at 保持不变  [实际='2026-11-08T05:49:24+00:00' 期望='2026-11-08T05:49:24+00:00']
-PASS  U2-3 updated_at 已刷新  [2026-11-08T05:49:25+00:00 vs 2026-11-08T05:49:24+00:00]
+PASS  U2-2 created_at 保持不变  [实际='2026-11-08T05:53:22+00:00' 期望='2026-11-08T05:53:22+00:00']
+PASS  U2-3 updated_at 已刷新  [2026-11-08T05:53:23+00:00 vs 2026-11-08T05:53:22+00:00]
 PASS  U2-4 字段被更新  [实际='upper' 期望='upper']
 PASS  U2-5 数值字段被更新  [实际=5 期望=5]
 PASS  U2-6 manifest 哈希被更新  [实际='new' 期望='new']
@@ -39,7 +39,7 @@ PASS  U4-2 改状态时拒绝非法值  [非法样本状态 'bogus']
 PASS  U4-3 三种合法状态齐备  [['failed', 'incomplete', 'registered']]
 
 --- U5 从 manifest 构建样本 ----------------------------------------
-PASS  U5-1 解析成功  [SampleRecord(sample_id='sample_ok', sample_kind='synthetic', jaw='upper', mode='cut', status='registered', tooth_count=3, source_path='inputs/a.stl', manifest_sha='aba859a6b60ffdb999051becac54860f984216e3a1764972d8cabbea77a21976', created_at='2026-11-08T05:49:30+00:00', updated_at='2026-11-08T05:49:30+00:00')]
+PASS  U5-1 解析成功  [SampleRecord(sample_id='sample_ok', sample_kind='synthetic', jaw='upper', mode='cut', status='registered', tooth_count=3, source_path='inputs/a.stl', manifest_sha='4576384fe8298e68729e475ce08a16d507a188a134dfd1517a11fc68fe60e7ff', created_at='2026-11-08T05:53:28+00:00', updated_at='2026-11-08T05:53:28+00:00')]
 PASS  U5-2 sample_id  [实际='sample_ok' 期望='sample_ok']
 PASS  U5-3 jaw  [实际='upper' 期望='upper']
 PASS  U5-4 mode  [实际='cut' 期望='cut']
@@ -47,7 +47,7 @@ PASS  U5-5 牙数取自 teeth 长度  [实际=3 期望=3]
 PASS  U5-6 sample_kind 由参数指定  [实际='synthetic' 期望='synthetic']
 PASS  U5-7 成功 manifest → registered  [实际='registered' 期望='registered']
 PASS  U5-8 输入转成项目根相对路径  [实际='inputs/a.stl' 期望='inputs/a.stl']
-PASS  U5-9 manifest 哈希已计算  [aba859a6b60ffdb999051becac54860f984216e3a1764972d8cabbea77a21976]
+PASS  U5-9 manifest 哈希已计算  [4576384fe8298e68729e475ce08a16d507a188a134dfd1517a11fc68fe60e7ff]
 
 --- U6 manifest 缺失 / 损坏 / 声明失败 --------------------------------
 PASS  U6-1 目录不存在返回 None  [实际=None 期望=None]
@@ -71,7 +71,7 @@ PASS  U8-8 追加新产物  [实际=1 期望=1]
 PASS  U8-9 总数为三  [实际=3 期望=3]
 PASS  U8-10 空列表无动作  [实际=0 期望=0]
 PASS  U8-11 按样本查任务去重  [实际=2 期望=2]
-PASS  U8-12 两个任务都在  [实际={'t2', 't1'} 期望={'t2', 't1'}]
+PASS  U8-12 两个任务都在  [实际={'t1', 't2'} 期望={'t1', 't2'}]
 PASS  U8-13 每个任务的产物数量正确  [实际=3 期望=3]
 
 --- U9 关联到不存在的任务 ----------------------------------------------
@@ -101,4 +101,4 @@ PASS  U13-6 重新登记两条  [实际=2 期望=2]
 PASS  U13-7 按样本批量删除  [实际=2 期望=2]
 PASS  U13-8 批量删除后为空  [实际=0 期望=0]
 
-=== 合计 PASS=74 FAIL=0 用时 6.7s ===
+=== 合计 PASS=74 FAIL=0 用时 6.6s ===

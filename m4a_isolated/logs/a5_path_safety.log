@@ -1,25 +1,25 @@
 M4-A5 路径安全验收（R-M3B-09）
-临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a5_hqj65ex9
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a5_5jep9dr6
 仓库根：D:\RE.0_imaging_migration
 
 --- P1 允许根白名单 -------------------------------------------------
-PASS  P1-1 根内输入通过  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p1/inputs/ok.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p1/inputs/ok.stl')]
+PASS  P1-1 根内输入通过  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p1/inputs/ok.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p1/inputs/ok.stl')]
 PASS  P1-2 识别为二进制 STL  [实际='stl-binary' 期望='stl-binary']
 PASS  P1-3 根外输入被拒  [实际='input_outside_root' 期望='input_outside_root']
-PASS  P1-4 错误里列出允许根  [['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_hqj65ex9\\p1']]
+PASS  P1-4 错误里列出允许根  [['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_5jep9dr6\\p1']]
 PASS  P1-5 allows 判定根内  [实际=True 期望=True]
 PASS  P1-6 allows 判定根外  [实际=False 期望=False]
 PASS  P1-7 额外根被接受
-PASS  P1-8 RE0_INPUT_ROOTS 扩展根生效  [['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_hqj65ex9\\p1', 'C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_hqj65ex9\\p1_extra']]
+PASS  P1-8 RE0_INPUT_ROOTS 扩展根生效  [['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_5jep9dr6\\p1', 'C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_5jep9dr6\\p1_extra']]
 PASS  P1-9 RE0_ALLOW_OUTSIDE_INPUT 只影响显式读取方  [{'roots': [], 'unrestricted': True, 'reject_dotdot': False, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 't:env-allowed'}]
-PASS  P1-10 Agent 策略不受环境开关影响  [{'roots': ['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_hqj65ex9\\p1'], 'unrestricted': False, 'reject_dotdot': True, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 'agent'}]
+PASS  P1-10 Agent 策略不受环境开关影响  [{'roots': ['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_5jep9dr6\\p1'], 'unrestricted': False, 'reject_dotdot': True, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 'agent'}]
 
 --- P2 规范化（realpath / 大小写 / 相对路径） -----------------------------
-PASS  P2-1 折叠 . 段  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl')]
-PASS  P2-2 折叠重复分隔符  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl')]
-PASS  P2-3 相对路径按 base 解析  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl')]
-PASS  P2-4 大小写不敏感仍然通过  [C:\USERS\岁安\APPDATA\LOCAL\TEMP\M4A_A5_HQJ65EX9\P2\INPUTS\A.STL]
-PASS  P2-5 normalize_root 幂等  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2')]
+PASS  P2-1 折叠 . 段  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2/inputs/a.stl')]
+PASS  P2-2 折叠重复分隔符  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2/inputs/a.stl')]
+PASS  P2-3 相对路径按 base 解析  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2/inputs/a.stl')]
+PASS  P2-4 大小写不敏感仍然通过  [C:\USERS\岁安\APPDATA\LOCAL\TEMP\M4A_A5_5JEP9DR6\P2\INPUTS\A.STL]
+PASS  P2-5 normalize_root 幂等  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_5jep9dr6/p2')]
 
 --- P3 防上跳路径（..） ----------------------------------------------
 PASS  P3-1 ../ 逃逸被拒  [实际='input_path_escape' 期望='input_path_escape']
@@ -31,7 +31,7 @@ PASS  P3-5 目标文件确实存在（不是因为不存在才拒）  [实际=Tr
 --- P4 防符号链接逃逸 ------------------------------------------------
 SKIP  文件级符号链接不可用（1314）；该用例需在可创建 symlink 的环境复验
 PASS  P4-3 目录链接逃逸被拒  [实际='input_symlink_escape' 期望='input_symlink_escape']
-PASS  P4-4 报出中间段的链接组件  [C:\Users\岁安\AppData\Local\Temp\m4a_a5_hqj65ex9\p4\dirlink]
+PASS  P4-4 报出中间段的链接组件  [C:\Users\岁安\AppData\Local\Temp\m4a_a5_5jep9dr6\p4\dirlink]
 SKIP  根内符号链接放行（环境不支持 symlink）
 PASS  P4-6 链接与 .. 组合仍被拒  [实际='input_path_escape' 期望='input_path_escape']
 
@@ -68,16 +68,16 @@ PASS  P7-4 三个工具的错误码完全一致  [{'check_mesh': 'input_outside_
 PASS  P7-5 check_mesh 正常输入不被误拦  [None]
 
 --- P8 不破坏合法输入与合法工作流 ------------------------------------------
-PASS  P8-1 中文与空格路径可用  [C:\Users\岁安\AppData\Local\Temp\m4a_a5_hqj65ex9\p8\病例 数据\上颌 001.stl]
+PASS  P8-1 中文与空格路径可用  [C:\Users\岁安\AppData\Local\Temp\m4a_a5_5jep9dr6\p8\病例 数据\上颌 001.stl]
 PASS  P8-2 相对路径可用
-PASS  P8-3 大文件校验不读全量  [1000084 字节，7.2ms]
+PASS  P8-3 大文件校验不读全量  [1000084 字节，6.9ms]
 PASS  P8-4 CLI 显式放行可读根外
 PASS  P8-5 CLI 放行路径但仍校验内容  [实际='input_type_mismatch' 期望='input_type_mismatch']
 
 --- P9 结构化错误 --------------------------------------------------
 PASS  P9-1 含机器可读 code  [input_outside_root]
 PASS  P9-2 含人类可读 message  [输入路径不在允许的根目录内]
-PASS  P9-3 含可诊断 detail  [{"input": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_hqj65ex9\\p9_outside\\x.stl", "resolved": "C:]
+PASS  P9-3 含可诊断 detail  [{"input": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_5jep9dr6\\p9_outside\\x.stl", "resolved": "C:]
 PASS  P9-4 可 JSON 序列化
 PASS  P9-5 是 ValueError 子类（兼容旧 catch）  [ValueError]
 PASS  P9-6 空路径有独立错误码  [实际='input_path_empty' 期望='input_path_empty']
@@ -101,7 +101,7 @@ PASS  P11-6 保持 ValueError/FileNotFoundError 语义  [ValueError]
 PASS  P11-7 run_input_qc 默认受限  [实际='FAIL' 期望='FAIL']
 PASS  P11-8 分类器默认受限  [实际='input_outside_root' 期望='input_outside_root']
 
-=== 合计 PASS=75 FAIL=0 SKIP=2 用时 5.6s ===
+=== 合计 PASS=75 FAIL=0 SKIP=2 用时 4.7s ===
 未验证项（环境不支持，必须换环境复验）：
   SKIP  P4-1 文件级符号链接逃逸  SKIP: 环境不支持创建符号链接
   SKIP  P4-5 根内符号链接放行  SKIP: 环境不支持创建符号链接

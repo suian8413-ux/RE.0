@@ -1,5 +1,5 @@
 M4-A1 迁移框架与统一连接策略验收
-临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a1_sgi_voj9
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a1_rojcdbpl
 
 --- T1 新库全量建表 -------------------------------------------------
 PASS  T1-1 空库起始版本为 0  [实际=0 期望=0]
@@ -33,7 +33,7 @@ PASS  T3-10 报告标记数据完整  [实际=True 期望=True]
 PASS  T3-11 新列已加到老库  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
 PASS  T3-12 老数据内容未被改写  [实际='目标0' 期望='目标0']
 PASS  T3-13 新列取默认值  [实际='' 期望='']
-PASS  T3-14 迁移前生成了备份  [C:\Users\岁安\AppData\Local\Temp\m4a_a1_sgi_voj9\t3\backups\agent_context.v1.20261108-134921.bak]
+PASS  T3-14 迁移前生成了备份  [C:\Users\岁安\AppData\Local\Temp\m4a_a1_rojcdbpl\t3\backups\agent_context.v1.20261108-135318.bak]
 PASS  T3-15 老行在新列上可按默认值过滤到  [实际=2 期望=2]
 
 --- T4 备份是有效的迁移前快照 --------------------------------------------
@@ -113,4 +113,4 @@ PASS  T17-3 迁移后行数记录正确  [实际=3 期望=3]
 PASS  T17-4 数据完整性标记  [实际=True 期望=True]
 PASS  T17-5 summary 可读  [[agent_context] v1 → v6，执行 5 条：v2:tasks.worker_id, v3:tasks.sample_id, v4:tasks.issuer_instance_id, v5:task_artifacts, v6:chat_messages]
 
-=== 合计 PASS=78 FAIL=0 用时 2.9s ===
+=== 合计 PASS=78 FAIL=0 用时 3.0s ===

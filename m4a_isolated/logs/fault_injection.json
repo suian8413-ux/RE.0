@@ -1,0 +1,392 @@
+{
+  "pass": 77,
+  "fail": 0,
+  "elapsed": 3.5,
+  "results": [
+    {
+      "name": "F1-1 子进程确实崩溃退出（exit 9）",
+      "ok": true,
+      "detail": "实际=9 期望=9"
+    },
+    {
+      "name": "F1-2 viewport manifest 已落盘",
+      "ok": true,
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_fault_0a40lv5w\\f1\\output\\s1\\agent\\viewport_manifest.json"
+    },
+    {
+      "name": "F1-3 崩溃点之后库里零产物",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F1-4 库里零样本",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F1-5 重启后产物被补登记",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "name": "F1-6 样本被补登记",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "F1-7 补齐后状态为 registered",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "F1-8 启动报告记录了这次修复",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "name": "F1-9 没有遗留错误告警",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "F2-1 子进程崩溃退出",
+      "ok": true,
+      "detail": "实际=9 期望=9"
+    },
+    {
+      "name": "F2-2 崩溃时只登记了一部分",
+      "ok": true,
+      "detail": "已登记 1 件（完整应为 9 件）"
+    },
+    {
+      "name": "F2-3 样本尚未登记",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F2-4 重启后补齐全部产物",
+      "ok": true,
+      "detail": "实际=9 期望=9"
+    },
+    {
+      "name": "F2-5 样本登记完成",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "F2-6 样本状态为 registered",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "F2-7 没有重复登记",
+      "ok": true,
+      "detail": "9"
+    },
+    {
+      "name": "F2-8 报告如实说明补登记数量",
+      "ok": true,
+      "detail": "补 8 件"
+    },
+    {
+      "name": "F3-1 索引为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F3-2 依磁盘补出 5 件（2 牙 stl+glb + manifest）",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "F3-3 补出样本",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "F3-4 报告 added_artifacts=5",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "F3-5 缺 viewport manifest 时状态不冒充完整",
+      "ok": true,
+      "detail": "registered"
+    },
+    {
+      "name": "F4-1 初始登记 5 件（含 manifest）",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "F4-2 缺失文件的索引被清除",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "F4-3 报告清除 1 件",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "F4-4 样本标记 incomplete（不冒充完整）",
+      "ok": true,
+      "detail": "实际='incomplete' 期望='incomplete'"
+    },
+    {
+      "name": "F4-5 incomplete 列表含该样本",
+      "ok": true,
+      "detail": "['s4']"
+    },
+    {
+      "name": "F5-1 新库整链失败必须抛 MigrationError",
+      "ok": true,
+      "detail": "[v7 probe_boom] 迁移执行失败，整条链已回滚：注入的迁移失败"
+    },
+    {
+      "name": "F5-2 新库 user_version 保持 0",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F5-3 新库没有留下半套表",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "F5-4 失败之后的迁移未执行",
+      "ok": true,
+      "detail": "['boom']"
+    },
+    {
+      "name": "F5-5 老库基线版本为 6",
+      "ok": true,
+      "detail": "实际=6 期望=6"
+    },
+    {
+      "name": "F5-6 老库有 1 条业务数据",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "F5-7 老库升级失败必须抛 MigrationError",
+      "ok": true,
+      "detail": "[v7 probe_boom] 迁移执行失败，整条链已回滚：注入的迁移失败"
+    },
+    {
+      "name": "F5-8 老库 user_version 未被推进",
+      "ok": true,
+      "detail": "实际=6 期望=6"
+    },
+    {
+      "name": "F5-9 失败那步建的表被回滚",
+      "ok": true,
+      "detail": "['chat_messages', 'conversations', 'files', 'sqlite_sequence', 'task_artifacts', 'task_events', 'tasks']"
+    },
+    {
+      "name": "F5-10 老数据一条不少",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "F5-11 老数据内容未变",
+      "ok": true,
+      "detail": "实际='t_keep' 期望='t_keep'"
+    },
+    {
+      "name": "F5-12 失败不影响后续正常写入",
+      "ok": true,
+      "detail": "回滚后仍可 create/query"
+    },
+    {
+      "name": "F5-13 备份目录已保留升级前快照",
+      "ok": true,
+      "detail": "[WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_fault_0a40lv5w/f5/backups/inject-old.v6.20261108-135344.bak')]"
+    },
+    {
+      "name": "F6-1 并发写无异常",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "F6-2 两个样本都登记成功",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "F6-3 14 件产物一件不丢（3 牙 7 件 × 2，均含 manifest）",
+      "ok": true,
+      "detail": "实际=14 期望=14"
+    },
+    {
+      "name": "F6-4 产物库处于 WAL 模式",
+      "ok": true,
+      "detail": "实际='wal' 期望='wal'"
+    },
+    {
+      "name": "F6-5 并发后不再需要修复",
+      "ok": true,
+      "detail": "{'scope': '*', 'dry_run': False, 'checked_samples': 2, 'added_samples': 0, 'removed_samples': 0, 'added_artifacts': 0, '"
+    },
+    {
+      "name": "F7-1 三个遗留文件都被发现",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "F7-2 报告给出相对路径",
+      "ok": true,
+      "detail": "['output\\\\s7\\\\tooth_31.stl.tmp', 'output\\\\s7\\\\partial.part', 'output\\\\agent\\\\write.partial']"
+    },
+    {
+      "name": "F7-3 有对应告警",
+      "ok": true,
+      "detail": "[\"发现 3 个上次运行遗留的临时文件（未自动删除）：['output\\\\\\\\s7\\\\\\\\tooth_31.stl.tmp', 'output\\\\\\\\s7\\\\\\\\partial.part', 'output\\\\\\\\agent\\\\\\\\write.partial']\"]"
+    },
+    {
+      "name": "F7-4 启动检查没有删除它们",
+      "ok": true,
+      "detail": "被删了就是错的"
+    },
+    {
+      "name": "F7-5 临时文件未被当作产物登记",
+      "ok": true,
+      "detail": "['1af261afacab86d1', '3e8b373473c84db1', '40f9719453bf80e8', '827b2477c2d36151', 'fbb3299913d27a8a']"
+    },
+    {
+      "name": "F7-6 遗留文件不阻断启动",
+      "ok": true,
+      "detail": "[\"发现 3 个上次运行遗留的临时文件（未自动删除）：['output\\\\\\\\s7\\\\\\\\tooth_31.stl.tmp', 'output\\\\\\\\s7\\\\\\\\partial.part', 'output\\\\\\\\agent\\\\\\\\write.partial']\"]"
+    },
+    {
+      "name": "F8-1 重启前票据可用",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "F8-2 重启后旧票被拒",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "F8-3 实例归属判定为「不是我的票」",
+      "ok": true,
+      "detail": "实际=False 期望=False"
+    },
+    {
+      "name": "F8-4 能指出原签发实例",
+      "ok": true,
+      "detail": "实际='inst_old' 期望='inst_old'"
+    },
+    {
+      "name": "F8-5 重新签票后任务可继续",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F8-6 任务被标记为需重新确认",
+      "ok": true,
+      "detail": "实际='resume_confirm' 期望='resume_confirm'"
+    },
+    {
+      "name": "F8-7 且被标记为由其他实例签发",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "F9-1 worker2 拒绝 worker1 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "F9-2 worker1 拒绝 worker2 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "F9-3 原实例票据未被跨实例消费掉",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F9-4 各自账本只认自己的票",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F9-5 审计记录 instance_mismatch",
+      "ok": true,
+      "detail": "['instance_mismatch issuer=w2 self=w3']"
+    },
+    {
+      "name": "F10-1 首轮登记 12 件（3 牙 7 件 + 2 牙 5 件，均含 manifest）",
+      "ok": true,
+      "detail": "实际=12 期望=12"
+    },
+    {
+      "name": "F10-2 首轮登记 2 个样本",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "F10-3 第 2 轮产物数不变",
+      "ok": true,
+      "detail": "实际=12 期望=12"
+    },
+    {
+      "name": "F10-3 第 2 轮样本数不变",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "F10-3 第 2 轮零新增",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F10-4 第 3 轮产物数不变",
+      "ok": true,
+      "detail": "实际=12 期望=12"
+    },
+    {
+      "name": "F10-4 第 3 轮样本数不变",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "F10-4 第 3 轮零新增",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F10-5 第 4 轮产物数不变",
+      "ok": true,
+      "detail": "实际=12 期望=12"
+    },
+    {
+      "name": "F10-5 第 4 轮样本数不变",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "F10-5 第 4 轮零新增",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "F10-6 启动恢复后产物数仍为 12",
+      "ok": true,
+      "detail": "实际=12 期望=12"
+    },
+    {
+      "name": "F10-7 样本数仍为 2",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "F10-8 产物 ID 无重复",
+      "ok": true,
+      "detail": "实际=12 期望=12"
+    }
+  ]
+}

@@ -73,6 +73,7 @@ class StartupReport:
     reconcile: dict[str, Any] = field(default_factory=dict)
     tasks: list[TaskRecovery] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    leftovers: list[str] = field(default_factory=list)
     ok: bool = True
 
     # ---- 分类视图（前端/CLI 直接用）----
@@ -102,6 +103,7 @@ class StartupReport:
                 "total": len(self.tasks),
             },
             "warnings": list(self.warnings),
+            "leftovers": list(self.leftovers),
             "ok": self.ok,
         }
 
@@ -247,6 +249,13 @@ def recover_on_startup(root: str | Path, *,
                 report.tasks.append(recovery)
 
     # 4) 汇总告警
+    leftovers = _scan_leftovers(base)
+    report.leftovers = leftovers
+    if leftovers:
+        report.warnings.append(
+            f"发现 {len(leftovers)} 个上次运行遗留的临时文件（未自动删除）："
+            f"{leftovers[:5]}")
+
     missing = [t.task_id for t in report.tasks
                if t.sample_exists is False]
     if missing:
@@ -259,6 +268,27 @@ def recover_on_startup(root: str | Path, *,
             f"{stale_tasks[:5]}")
 
     return report
+
+
+def _scan_leftovers(base: Path, *, limit: int = 200) -> list[str]:
+    """扫描上次进程留下的临时/半成品文件（M4-A4 场景 7）。
+
+    **只报告，不删除**：这些文件可能是唯一能说明「上次死在哪一步」的证据，
+    也可能正被另一个仍在运行的进程使用。清理是运维动作，不是启动自检该做的。
+    """
+    patterns = ("*.tmp", "*.part", "*.partial", "*.crdownload", "~$*")
+    found: list[str] = []
+    for sub in ("output", "artifacts"):
+        root = base / sub
+        if not root.is_dir():
+            continue
+        for pattern in patterns:
+            for path in root.rglob(pattern):
+                if len(found) >= limit:
+                    return found
+                if path.is_file():
+                    found.append(str(path.relative_to(base)))
+    return found
 
 
 def _current_instance() -> str:

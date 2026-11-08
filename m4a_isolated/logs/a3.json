@@ -1,7 +1,7 @@
 {
   "pass": 73,
   "fail": 0,
-  "elapsed": 2.4,
+  "elapsed": 2.0,
   "results": [
     {
       "name": "R1-1 计算成功",
@@ -21,7 +21,7 @@
     {
       "name": "R1-4 未生成 viewport manifest",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_ws4a6b0j\\r1\\output\\s1\\agent\\viewport_manifest.json"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_ykg9wqqk\\r1\\output\\s1\\agent\\viewport_manifest.json"
     },
     {
       "name": "R1-5 样本目录无新增文件",
@@ -66,7 +66,7 @@
     {
       "name": "R2-4 文件确实落盘",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_ws4a6b0j\\r2\\output\\s1\\agent\\viewport_manifest.json"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a3_ykg9wqqk\\r2\\output\\s1\\agent\\viewport_manifest.json"
     },
     {
       "name": "R3-1 处理成功",
@@ -81,7 +81,7 @@
     {
       "name": "R3-3 samples 表有记录",
       "ok": true,
-      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': '1b870383b54687ec06e54ba0a45536c905e7e0da6b5f1f648d0235e604ad19fa', 'created_at': '2026-11-08T05:49:32+00:00', 'updated_at': '2026-11-08T05:49:32+00:00'}"
+      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': 'c93a86572beb0d730e40e25c62b42525a5b96c3e710a325d88826200e644df67', 'created_at': '2026-11-08T05:53:29+00:00', 'updated_at': '2026-11-08T05:53:29+00:00'}"
     },
     {
       "name": "R3-4 状态为 registered",
@@ -186,7 +186,7 @@
     {
       "name": "R5-6 记录内容完全不变",
       "ok": true,
-      "detail": "实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'dd3b06388b9f5c745e5cd88a67c9c1fcffa0c73b1557ac3d0e0b37930aac47e2', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'dd3b06388b9f5c745e5cd88a67c9c1fcffa0c73b1557ac3d0e0b37930aac47e2', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]"
+      "detail": "实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'fe3bee94472657507d145984898fd3a8aefc7ccae9e1ca3ca11919296cdad021', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'fe3bee94472657507d145984898fd3a8aefc7ccae9e1ca3ca11919296cdad021', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]"
     },
     {
       "name": "R6-1 初始为完整",

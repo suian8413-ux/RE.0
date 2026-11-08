@@ -1,20 +1,20 @@
 M4-A4 启动恢复与实例标识验收
-临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a4_15m0osr6
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a4_4083nhzv
 
 --- V1 票据格式与实例解析 ----------------------------------------------
 PASS  V1-1 账本实例标识可注入  [实际='instAAA' 期望='instAAA']
-PASS  V1-2 票据以实例标识为前缀  [instAAA.u-AtzIA5n-]
+PASS  V1-2 票据以实例标识为前缀  [instAAA.fd8ppsqrc6]
 PASS  V1-3 票据恰好两段  [实际=2 期望=2]
 PASS  V1-4 密钥部分仍有足够熵  [43]
 PASS  V1-5 instance_of 解析  [实际='instAAA' 期望='instAAA']
-PASS  V1-6 本实例接受自己的票  [instAAA.u-AtzIA5n-]
+PASS  V1-6 本实例接受自己的票  [instAAA.fd8ppsqrc6]
 PASS  V1-7 无分隔符串不误判为跨实例  [交给后续「票据不存在」校验]
 PASS  V1-8 无点号解析为 None  [实际=None 期望=None]
 PASS  V1-9 空密钥解析为 None  [实际=None 期望=None]
 PASS  V1-10 空串解析为 None  [实际=None 期望=None]
-PASS  V1-11 别家实例拒绝该票  [instAAA.u-AtzIA5n-]
+PASS  V1-11 别家实例拒绝该票  [instAAA.fd8ppsqrc6]
 PASS  V1-12 审计前缀不超过 6 位  [instAA]
-PASS  V1-13 审计不含完整票据  [{'at': 1794116974.6877975, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}]
+PASS  V1-13 审计不含完整票据  [{'at': 1794117211.8345788, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}]
 PASS  V1-14 审计前缀不含密钥全文  [instAA]
 PASS  V1-15 实例标识单独成列  [instAAA]
 PASS  V1-16 短伪造票据未被完整记录  [['forged']]
@@ -59,7 +59,7 @@ PASS  V6-1 环境变量生效  [实际='worker-01' 期望='worker-01']
 PASS  V6-2 非法字符被净化  [abcde]
 PASS  V6-3 净化后非空  [abcde]
 PASS  V6-4 超长被截断到 16  [xxxxxxxxxxxxxxxx]
-PASS  V6-5 全非法时退回随机 ID  [ife5b4b08]
+PASS  V6-5 全非法时退回随机 ID  [ieeca3c37]
 
 --- V7 issuer_instance_id 落库与可读 -------------------------------
 PASS  V7-1 签发实例已落库  [实际='instXYZ' 期望='instXYZ']
@@ -71,7 +71,7 @@ PASS  V7-6 error 列为空串  [实际='' 期望='']
 PASS  V7-7 worker_id 未错位  [实际='w_test' 期望='w_test']
 PASS  V7-8 plan_version 未错位  [实际=1 期望=1]
 PASS  V7-9 plan 快照可解析  [<class 'dict'>]
-PASS  V7-10 时间戳已写入  [2026-11-08 13:49:34]
+PASS  V7-10 时间戳已写入  [2026-11-08 13:53:32]
 PASS  V7-11 样本 ID 已落库  [实际='s_001' 期望='s_001']
 PASS  V7-12 tasks 含 A4 新列  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
 
@@ -121,7 +121,7 @@ PASS  V10-7 reconcile 报告了 incomplete  [['s_partial']]
 
 --- V11 启动恢复只读：不改任务事实 -----------------------------------------
 PASS  V11-1 状态未被改写  [实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION']
-PASS  V11-2 更新时间未被触碰  [实际='2026-11-08 13:49:37' 期望='2026-11-08 13:49:37']
+PASS  V11-2 更新时间未被触碰  [实际='2026-11-08 13:53:34' 期望='2026-11-08 13:53:34']
 PASS  V11-3 未产生新事件  [实际=1 期望=1]
 PASS  V11-4 签发实例未被改写  [实际='iRo' 期望='iRo']
 
@@ -163,12 +163,12 @@ PASS  V16-4 报告不冒充正常  [["1 个任务引用的样本在派生库中�
 --- V17 /api/v5/startup 端点可达且结构正确 -----------------------------
 PASS  V17-1 端点返回 200  [实际=200 期望=200]
 PASS  V17-2 响应 ok  [{'ok': True, 'startup': {'databases': {'agent_context': {'detected': 6, 'exists']
-PASS  V17-3 含实例标识  [i14a7fb77]
+PASS  V17-3 含实例标识  [i2c707d37]
 PASS  V17-4 含两个库版本  [['agent_context', 'artifact_registry']]
 PASS  V17-5 报告了待确认任务  [['t_ep']]
-PASS  V17-6 提供可读 summary  [[启动检查 i14a7fb77] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）]
+PASS  V17-6 提供可读 summary  [[启动检查 i2c707d37] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）]
 PASS  V17-7 结果被缓存复用
 PASS  V17-8 recheck 仍返回 200  [实际=200 期望=200]
 PASS  V17-9 跳过开关生效时明确报 500  [实际=500 期望=500]
 
-=== 合计 PASS=136 FAIL=0 用时 5.4s ===
+=== 合计 PASS=136 FAIL=0 用时 4.6s ===
