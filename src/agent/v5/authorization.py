@@ -283,6 +283,33 @@ class GrantAuthority:
                       f"plan={plan_id} step={step_id} tool={tool_id}")
             return g
 
+    def find_live(self, *, principal: str, conversation_id: str,
+                  plan_id: str, plan_version: int, step_id: str,
+                  tool_id: str, task_id: str = "") -> "ConfirmationGrant | None":
+        """按完整绑定查找未消费的存活票据（幂等签发用，服务端专用）。
+
+        轮询场景（G-P8-02）：任务详情端点每 2s 被拉一次，若每次都
+        issue，重签压制会撤销上一张票——用户手里的恢复票据永远活不过
+        一个轮询周期，点击确认必然 403。按完整绑定幂等返回同一张
+        存活票；找不到才由调用方重新签发。不改变单次消费语义。
+        """
+        now = self._clock()
+        with self._lock:
+            self._sweep(now)
+            for entry in self._entries.values():
+                g = entry.grant
+                if (not entry.consumed and not entry.revoked
+                        and g.expires_at > now
+                        and g.principal == principal
+                        and g.conversation_id == conversation_id
+                        and g.plan_id == plan_id
+                        and g.plan_version == int(plan_version or 0)
+                        and g.step_id == step_id
+                        and g.tool_id == tool_id
+                        and g.task_id == str(task_id or "")):
+                    return g
+        return None
+
     def inspect(self, token: str) -> dict[str, Any] | None:
         """只读查询票据的绑定信息（不消费、不改状态、不写审计）。
 

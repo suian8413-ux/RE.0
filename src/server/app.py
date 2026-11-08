@@ -640,14 +640,29 @@ def api_task_detail(task_id: str):
         return jsonify({"code": 1, "msg": "任务不存在"}), 404
     # M3-A：等待确认时由服务端签发票据（不可预测、绑定任务、一次性）。
     # 客户端只能原样出示，不能自行构造。
+    # G-P8-01：无会话标识（如匿名轮询）时如实降级——不签发票据也不 500，
+    # 轮询仍能拿到状态/事件；恢复确认需要票据时由带 session_id 的
+    # 详情请求签发（GrantError fail closed 保持不变）。
     if payload.get("status") == "WAITING_FOR_CONFIRMATION":
         from src.agent.v5.authorization import get_authority, session_principal
         sid = str(request.args.get("session_id") or "")
-        binding = _task_grant_binding(task_id, payload)
-        grant = get_authority().issue(
-            principal=session_principal(sid), conversation_id=sid,
-            arguments={}, **binding)
-        payload["confirmation"] = grant.public_view()
+        if sid:
+            try:
+                binding = _task_grant_binding(task_id, payload)
+                auth = get_authority()
+                # G-P8-02：幂等签发——轮询每 2s 拉一次详情，若每次都 issue，
+                # 重签压制会撤销上一张票，恢复票据永远活不过一个轮询周期。
+                # 先按完整绑定找存活票；没有才重新签发（单次消费语义不变）。
+                grant = auth.find_live(
+                    principal=session_principal(sid), conversation_id=sid,
+                    **binding) or auth.issue(
+                    principal=session_principal(sid), conversation_id=sid,
+                    arguments={}, **binding)
+                payload["confirmation"] = grant.public_view()
+            except Exception:
+                payload["confirmation"] = None
+        else:
+            payload["confirmation"] = None
     return jsonify({"code": 0, **payload})
 
 

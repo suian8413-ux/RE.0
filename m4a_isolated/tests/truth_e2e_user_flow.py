@@ -19,7 +19,10 @@ from urllib import request as urlreq
 from urllib.error import HTTPError
 
 REPO = Path(__file__).resolve().parents[2]
-BASE = "http://127.0.0.1:8123"
+# 融合回归（G-P8）：端口可经环境变量覆盖——多会话并存时 8123 常被
+# 其他实例占用；本脚本只要求「BASE 指向被测树自己的活服务」。
+import os  # noqa: E402
+BASE = os.environ.get("RE0_E2E_BASE", "http://127.0.0.1:8123")
 # 绕过系统代理：本机回环地址不走 HTTP(S)_PROXY
 _opener = urlreq.build_opener(urlreq.ProxyHandler({}))
 urlreq.install_opener(_opener)
@@ -165,8 +168,11 @@ def main() -> int:
     code, d4 = get_json(f"/api/v5/samples/{sid}/qc")
     log("QC 报告", count=d4.get("count"),
         types=sorted({r.get("qc_type") for r in d4.get("reports") or []}))
-    code, d5 = get_json(f"/api/tasks/{task_id}/artifacts")
-    log("任务↔产物关联", count=d5.get("count"), total=d5.get("total"))
+    # G-P6：任务↔产物关联的真实路径在 v5 蓝图（/api/v5/tasks/<id>/artifacts），
+    # task_artifacts 边表由 collect 步骤写入
+    code, d5 = get_json(f"/api/v5/tasks/{task_id}/artifacts")
+    log("任务↔产物关联", count=d5.get("count"), total=d5.get("total"),
+        http=code)
 
     ok = (st == "COMPLETED" and len(arts) > 0
           and len(vm.get("objects") or []) > 0)

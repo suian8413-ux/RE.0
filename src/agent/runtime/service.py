@@ -308,6 +308,11 @@ class TaskService:
                         if not check["ok"])
             self.tasks.update(task_id, status=status,
                               plan=plan.to_dict(), error=error)
+            # G-P8-03：任务级确认路径同样要把 collect 登记的产物关联到
+            # 任务——chat 路径由 V5Agent._sync_task_artifacts 承担，本路径
+            # 直接走 execute_plan，此前零关联（tasks.html 显示「0 件」，
+            # 按任务下载入口随之失效）。边表是事实登记，不改变产物本身。
+            self._link_plan_artifacts(task_id, plan)
             try:
                 save_plan(plan, self.root)
             except OSError:
@@ -324,6 +329,34 @@ class TaskService:
                                  detail=str(exc))
 
     # ── 查询 ────────────────────────────────────────────
+
+    def _link_plan_artifacts(self, task_id: str, plan) -> None:
+        """把 collect 真实登记的产物关联到任务（G-P8-03）。
+
+        artifact_id 从产物库按 sample_id 查真实登记行（与
+        V5Agent._sync_task_artifacts 同一事实源），不从步骤 summary 拼。
+        关联失败不阻断主链路：产物已登记，边可由 reconcile 重建。
+        """
+        collect = next((s for s in plan.steps
+                        if getattr(s, "action", "") == "collect_imaging_result"
+                        and getattr(s, "status", "") == "succeeded"), None)
+        if collect is None or not task_id:
+            return
+        result = collect.result if isinstance(collect.result, dict) else {}
+        sample_id = str(result.get("sample_id") or "")
+        if not sample_id:
+            return
+        try:
+            from src.imaging.artifacts import ArtifactStore
+            db = Path(self.root) / "artifacts" / "artifact_registry.sqlite3"
+            rows = ArtifactStore(db).records(sample_id)
+            ids = [str(r.get("artifact_id")) for r in rows
+                   if r.get("artifact_id")]
+            if ids:
+                self.tasks.link_artifacts(task_id, sample_id, ids,
+                                          step_id=collect.step_id)
+        except Exception:  # noqa: BLE001 — 边缺失不回滚任务状态
+            pass
 
     def payload(self, task_id: str) -> dict[str, Any]:
         task = self._require(task_id)

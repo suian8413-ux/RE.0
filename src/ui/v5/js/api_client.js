@@ -2,7 +2,10 @@
 // 所有页面经此访问后端，禁止自行 fetch/拼 URL。
 
 const DEFAULT_TIMEOUT = 15000;
-const CHAT_TIMEOUT = 30000;
+// 与工具执行预算对齐（RE0_SEG_TIMEOUT 默认 900s）：确认请求在服务端
+// 同步执行整段计划（M1-R-29 三层超时收敛），前端不得早于工具预算中止——
+// 否则缓存未命中的真实推理（60~100s）必被客户端单方面掐断。
+const CHAT_TIMEOUT = 900000;
 
 async function request(method, path, opts = {}) {
   const { body, params, timeout = DEFAULT_TIMEOUT, signal } = opts;
@@ -65,7 +68,12 @@ export const api = {
   health() { return request('GET', '/api/v5/health'); },
   // 复用端点（零改动）
   tasks(status, limit = 20) { return request('GET', '/api/tasks', { params: status ? { status, limit } : { limit } }); },
-  task(taskId) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}`); },
+  task(taskId, sessionId = '') {
+    // G-P8-01：轮询携带 session_id——WAITING 态详情端点需会话标识才签发
+    // 恢复票据（无标识时服务端如实降级，不再 500）
+    return request('GET', `/api/tasks/${encodeURIComponent(taskId)}`,
+      sessionId ? { params: { session_id: sessionId } } : undefined);
+  },
   taskEvents(taskId, limit = 300) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}/events`, { params: { limit } }); },
   cancelTask(taskId) { return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/cancel`); },
   // 任务级确认（G-P5 恢复路径）：票据来自 GET /api/tasks/<id> 详情端点，

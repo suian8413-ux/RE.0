@@ -337,7 +337,7 @@ body{background:var(--bg-page)}
 
 <script type="module">
 import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
-import { store, subscribe, toast, startPolling } from '/v5/js/store.js';
+import { store, subscribe, toast, startPolling, stopPolling } from '/v5/js/store.js';
 import { taskState, stepState, FEATURE_FLAGS } from '/v5/js/states.js';
 import { toothCells, countByState } from '/v5/js/teeth_map.js';
 import { createViewport } from '/v5/js/viewport_core.js';
@@ -521,6 +521,10 @@ async function confirmStep(stepId) {
     return;
   }
   document.querySelectorAll('.plan-confirm-row button').forEach(b => b.disabled = true);
+  // G-P8：确认请求在服务端同步执行整段计划（缓存未命中的真实推理可达
+  // 分钟级）——立即开启事件轮询，让 D3 进度反馈在等待期间就生效，
+  // 不再出现 step_started 后的长反馈空白。
+  if (store.lastTaskId) pollTaskStatus(store.lastTaskId);
   try {
     const d = await api.chat({ sessionId: store.sessionId, message: `确认步骤 ${stepId}`, action: 'confirm', confirmStep: stepId, confirmationToken: token, clientMsgId: newClientMsgId() });
     handleAgentReply(d);
@@ -601,16 +605,39 @@ async function recoverConfirmTask(taskId) {
   }
 }
 function pollTaskStatus(taskId) {
+  // G-P8-04：单轮询器纪律——启动恢复轮询（recoveryTaskId）只是入口，
+  // 用户开始跟进新任务时立即停掉它，避免两个轮询器争抢确认行/事件区。
+  if (store.recoveryTaskId && store.recoveryTaskId !== taskId) {
+    stopPolling('task:' + store.recoveryTaskId);
+    store.recoveryTaskId = null;
+  }
   startPolling('task:' + taskId, async () => {
     let t;
-    try { t = await api.task(taskId); } catch (e) { return; } // 断线：下一轮重试
+    // 轮询必须携带 session_id：WAITING 态详情端点凭会话签发恢复票据
+    try { t = await api.task(taskId, store.sessionId); } catch (e) { return; } // 断线：下一轮重试
     const task = t.task || t;
     const events = task.events || [];
     renderTaskEvents(taskId, events);
     const st = taskState(task.status);
     $('taskBadge').className = 'v5-badge ' + st.cls;
-    $('taskBadge').textContent = task.status === 'RUNNING'
-      ? st.label + runningLabelSuffix(task, events) : st.label;
+    // G-P8：确认请求同步执行期间任务行状态仍停留在 WAITING——从事件流
+    // 推断真实执行阶段（step_started 未闭合 = 执行中），徽标不再卡死
+    const openStep = (() => {
+      let open = null;
+      for (const e of events) {
+        if (e.event_type === 'step_started') open = e.step_id;
+        else if (e.event_type === 'step_succeeded'
+                 || e.event_type === 'step_failed'
+                 || e.event_type === 'step_authorization_denied') open = null;
+      }
+      return open;
+    })();
+    const executing = openStep !== null;
+    $('taskBadge').textContent = (task.status === 'RUNNING' || executing)
+      ? '运行中' + runningLabelSuffix(task, events) : st.label;
+    if (task.status === 'RUNNING' || executing) {
+      $('taskBadge').className = 'v5-badge b-running';
+    }
     if (task.status === 'WAITING_FOR_CONFIRMATION'
         && !document.querySelector('.plan-confirm-row')) {
       // 多步确认的第二确认点 / 刷新恢复：任务详情响应自带服务端票据
@@ -1023,6 +1050,16 @@ async function checkStartupRecovery() {
   box.hidden = false;
   box.innerHTML = `上次会话有未完成任务：${chips.join('')}`
     + `恢复需逐个确认，不会自动重跑。　<a href="/v5/pages/tasks.html">去任务历史处理 →</a>`;
+  // G-P5 刷新恢复闭环：对最近一个待确认任务开启轮询——轮询会经任务详情
+  // 端点取得恢复票据并渲染「恢复确认并继续任务」按钮。轮询只是恢复入口，
+  // 执行仍需用户点击确认（与「只提示、不自动重跑」原则一致）。
+  const waiting = (s.tasks || [])
+    .filter(t => t && t.status === 'WAITING_FOR_CONFIRMATION' && t.task_id)
+    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  if (waiting.length) {
+    store.recoveryTaskId = waiting[0].task_id;
+    pollTaskStatus(waiting[0].task_id);
+  }
 }
 
 function escHtml(s) {

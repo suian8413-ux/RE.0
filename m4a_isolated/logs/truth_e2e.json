@@ -1,21 +1,21 @@
 {
-  "url": "http://127.0.0.1:8123",
+  "url": "http://127.0.0.1:8133",
   "steps": [
     {
-      "path": "D:\\RE.0_imaging_migration\\data\\raw\\train\\lower\\00OMSZGW_lower.obj",
+      "path": "D:\\RE.0_v5_integration\\data\\raw\\train\\lower\\00OMSZGW_lower.obj",
       "size_mb": 19.7,
       "sha_note": "真实医学影像训练样本（工程验证用途）",
       "step": "输入文件"
     },
     {
-      "file_id": "file_a57c0086a15e4c28",
-      "session": "s_truth_5eca31a2",
+      "file_id": "file_768edb531ad44181",
+      "session": "s_truth_02988366",
       "step": "上传"
     },
     {
       "http": 200,
       "type": "plan",
-      "task_id": "task_20261108_172554_d831b159",
+      "task_id": "task_20261108_212154_6c443017",
       "plan_status": "needs_confirmation",
       "steps": [
         [
@@ -58,7 +58,7 @@
       "http": 200,
       "type": "task_result",
       "step": "确认点击",
-      "text": "任务完成（计划 plan_20261108_172554_0e3c63 v1）：3/3 步成功。　颌位判断：下颌；登记产物 27 个（三维对象 13 个，QC {'overall'"
+      "text": "任务完成（计划 plan_20261108_212154_cfb7fd v1）：3/3 步成功。　颌位判断：下颌；登记产物 27 个（三维对象 13 个，QC {'overall'"
     },
     {
       "status": "COMPLETED",
@@ -67,7 +67,7 @@
         "done": 3,
         "total": 3
       },
-      "result_sample": "6c22bb9a_00OMSZGW_v431_20261108_172554",
+      "result_sample": "4e1c0d80_00OMSZGW_v431_20261108_212154",
       "result_teeth": 13,
       "jaw": "lower",
       "step": "终态"
@@ -95,8 +95,9 @@
       "step": "QC 报告"
     },
     {
-      "count": null,
-      "total": null,
+      "count": 27,
+      "total": 27,
+      "http": 200,
       "step": "任务↔产物关联"
     },
     {
