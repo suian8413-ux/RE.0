@@ -507,21 +507,51 @@ def agent_v3_chat():
         return jsonify({"code": 1, "msg": f"V3 管道失败: {exc}"}), 500
 
 
+def _task_grant_binding(task_id: str, payload: dict) -> dict:
+    """M3-A：构造与 TaskService.confirm() 消费端一致的服务端票据绑定。"""
+    plan = payload.get("plan") or {}
+    return {
+        "plan_id": str(plan.get("plan_id") or task_id),
+        "plan_version": plan.get("plan_version") or payload.get("plan_version") or 0,
+        "step_id": str(plan.get("pending_step_id") or task_id),
+        "tool_id": str(plan.get("kind") or "task"),
+        "task_id": task_id,
+    }
+
+
 @app.route("/api/tasks/<task_id>")
 def api_task_detail(task_id: str):
     try:
         payload = _get_task_service().payload(task_id)
     except KeyError:
         return jsonify({"code": 1, "msg": "任务不存在"}), 404
+    # M3-A：等待确认时由服务端签发票据（不可预测、绑定任务、一次性）。
+    # 客户端只能原样出示，不能自行构造。
+    if payload.get("status") == "WAITING_FOR_CONFIRMATION":
+        from src.agent.v5.authorization import get_authority, session_principal
+        sid = str(request.args.get("session_id") or "")
+        binding = _task_grant_binding(task_id, payload)
+        grant = get_authority().issue(
+            principal=session_principal(sid), conversation_id=sid,
+            arguments={}, **binding)
+        payload["confirmation"] = grant.public_view()
     return jsonify({"code": 0, **payload})
 
 
 @app.route("/api/tasks/<task_id>/confirm", methods=["POST"])
 def api_task_confirm(task_id: str):
+    data = request.get_json(silent=True) or {}
+    token = str(data.get("confirmation_token")
+                or request.form.get("confirmation_token") or "") or None
+    sid = str(data.get("session_id")
+              or request.form.get("session_id") or "")
     try:
-        payload = _get_task_service().confirm(task_id)
+        payload = _get_task_service().confirm(
+            task_id, grant_token=token, session_id=sid)
     except KeyError:
         return jsonify({"code": 1, "msg": "任务不存在"}), 404
+    except PermissionError as exc:
+        return jsonify({"code": 1, "msg": str(exc)}), 403
     except ValueError as exc:
         return jsonify({"code": 1, "msg": str(exc)}), 409
     return jsonify({"code": 0, **payload})
@@ -1250,62 +1280,59 @@ def _get_desktop_path():
         return os.path.join(os.path.expanduser("~"), "桌面")
 
 
+def _get_artifact_store():
+    """M3-A：受控产物登记库（独立业务库，不是生产 agent_context.db）。
+
+    M4 将把它整合进 V5 正式存储层；在此之前下载只认已登记的产物。
+    """
+    from src.imaging.artifacts import ArtifactStore
+    db = os.path.join(_PROJECT_ROOT, "artifacts", "artifact_registry.sqlite3")
+    os.makedirs(os.path.dirname(db), exist_ok=True)
+    return ArtifactStore(db)
+
+
 @app.route("/api/download-to-desktop", methods=["POST"])
 def download_to_desktop():
-    """将单颗牙齿 STL 保存到桌面。
+    """M3-A 安全下载（P0-08）：只认服务端登记的 artifact_id。
 
-    请求: form-data
-        - sample_name: 样本名
-        - tooth_name: 牙齿文件名（如 tooth_31.stl）
+    不再接受客户端 sample_name / tooth_name，不再写服务器桌面，
+    路径由服务端解析并做根约束与 SHA-256 校验。
     """
-    sample_name = request.form.get("sample_name", "")
-    tooth_name = request.form.get("tooth_name", "")
-
-    if not sample_name or not tooth_name:
-        return jsonify({"code": 1, "msg": "缺少参数"}), 400
-
-    src_path = os.path.join(OUTPUT_DIR, sample_name, tooth_name)
-    if not os.path.exists(src_path):
-        return jsonify({"code": 1, "msg": f"文件不存在: {tooth_name}"}), 404
-
-    desktop = _get_desktop_path()
-    dest_dir = os.path.join(desktop, "牙齿分割结果", sample_name)
-    os.makedirs(dest_dir, exist_ok=True)
-    dest_path = os.path.join(dest_dir, tooth_name)
-
-    shutil.copy2(src_path, dest_path)
-    return jsonify({"code": 0, "msg": f"已保存到桌面: 牙齿分割结果/{sample_name}/{tooth_name}"})
+    data = request.get_json(silent=True) or {}
+    aid = str(data.get("artifact_id")
+              or request.form.get("artifact_id") or "")
+    from src.imaging.security.artifact_access import (
+        ArtifactAccessError, resolve_artifact)
+    try:
+        path = resolve_artifact(aid, store=_get_artifact_store(),
+                                root=_PROJECT_ROOT)
+    except ArtifactAccessError as exc:
+        return jsonify({"code": 1, "msg": str(exc)}), 403
+    return send_file(str(path), as_attachment=True,
+                     download_name=path.name)
 
 
 @app.route("/api/download-all-to-desktop", methods=["POST"])
 def download_all_to_desktop():
-    """将某个样本的所有 STL 保存到桌面。
+    """M3-A 安全批量导出（P0-01）：只认已登记的 artifact_id 列表，内存 zip。
 
-    请求: form-data
-        - sample_name: 样本名
+    不枚举客户端给定目录、不创建客户端指定目标目录、不写服务器桌面。
     """
-    sample_name = request.form.get("sample_name", "")
-    if not sample_name:
-        return jsonify({"code": 1, "msg": "缺少 sample_name"}), 400
-
-    sample_dir = os.path.join(OUTPUT_DIR, sample_name)
-    if not os.path.isdir(sample_dir):
-        return jsonify({"code": 1, "msg": f"样本不存在: {sample_name}"}), 404
-
-    desktop = _get_desktop_path()
-    dest_dir = os.path.join(desktop, "牙齿分割结果", sample_name)
-    os.makedirs(dest_dir, exist_ok=True)
-
-    count = 0
-    for fname in os.listdir(sample_dir):
-        if fname.endswith(".stl"):
-            shutil.copy2(os.path.join(sample_dir, fname), os.path.join(dest_dir, fname))
-            count += 1
-
-    return jsonify({
-        "code": 0,
-        "msg": f"已保存 {count} 个文件到桌面: 牙齿分割结果/{sample_name}/",
-    })
+    data = request.get_json(silent=True) or {}
+    ids = data.get("artifact_ids") or []
+    if not isinstance(ids, list) or not ids:
+        return jsonify({"code": 1, "msg": "缺少 artifact_ids"}), 400
+    from src.imaging.security.artifact_access import (
+        ArtifactAccessError, build_artifact_zip)
+    try:
+        buf, _names = build_artifact_zip(
+            [str(x) for x in ids], store=_get_artifact_store(),
+            root=_PROJECT_ROOT)
+    except ArtifactAccessError as exc:
+        return jsonify({"code": 1, "msg": str(exc)}), 403
+    return send_file(buf, as_attachment=True,
+                     download_name="re0_artifacts.zip",
+                     mimetype="application/zip")
 
 
 # ══════════════════════════════════════════════════════════

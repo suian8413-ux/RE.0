@@ -146,16 +146,24 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
         context = _get_context(session_id)
         action = data.get("action")
+        # M3-A：客户端声明的 step_id 仅用于兼容提示，不再是授权凭据。
         confirm_step = str(data.get("confirm_step") or data.get("step_id")
                            or "") or None
+        # 服务端签发的票据由客户端原样出示；裸 confirm=True / 客户端 token 无效。
+        confirmation_token = str(data.get("confirmation_token") or "") or None
         try:
             if action == "confirm":
                 result = _get_agent().confirm_and_continue(
-                    context, step_id=confirm_step or "")
+                    context, step_id=confirm_step or "",
+                    confirmation_token=confirmation_token,
+                    session_id=session_id)
             elif action == "replan":
                 result = _get_agent().replan_and_execute(
-                    context, new_goal=message)
+                    context, new_goal=message, session_id=session_id)
             elif action == "reject":
+                from src.agent.v5.authorization import get_authority
+                plan = context.current_plan or {}
+                get_authority().revoke_plan(str(plan.get("plan_id") or ""))
                 if context.current_task_id:
                     _get_task_service().record_event(
                         context.current_task_id, "task_rejected",
@@ -174,7 +182,10 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                                 "plan": None, "task_id": None,
                                 "task_status": None, "error": None})
             else:
-                result = _get_agent().handle(message, context)
+                result = _get_agent().handle(
+                    message, context,
+                    confirmation_token=confirmation_token,
+                    session_id=session_id)
         except Exception as exc:  # noqa: BLE001 — 错误协议统一出口
             return _err("INTERNAL_ERROR",
                         "服务内部错误，请稍后重试", 500,

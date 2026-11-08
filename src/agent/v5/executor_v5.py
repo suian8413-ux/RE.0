@@ -50,12 +50,17 @@ class V5Executor:
 
     def execute(self, plan, context, confirm_step: str | None = None,
                 should_cancel: Callable[[], bool] | None = None,
-                on_event: Callable[[dict[str, Any]], None] | None = None
+                on_event: Callable[[dict[str, Any]], None] | None = None,
+                step_grants: dict[str, str] | None = None,
+                grant_context: dict[str, Any] | None = None
                 ) -> ExecutionReport:
         """执行计划。
 
-        - needs_confirmation 步骤：未经 confirm_step 指名确认则暂停等待
-          （2-G 用户控制权）；
+        M3-A：`confirm_step` 只用于兼容「暂停位置」语义，**不再构成授权**。
+        需要确认的步骤必须持有服务端签发的 `step_grants[step_id]` 票据；
+        票据由统一 ToolExecutor 在执行时校验并一次性消费。
+
+        - needs_confirmation 步骤：无有效票据则暂停等待（2-G 用户控制权）；
         - 已 succeeded 步骤直接跳过（重规划后不重复成功步骤）；
         - 每步结果写入 context（2-B）并评估；
         - on_event：本次调用的局部事件回调（A1：按 task_id 转发落库），
@@ -76,7 +81,10 @@ class V5Executor:
                 report.steps.append({"step_id": step.step_id,
                                      "status": "succeeded", "skipped_exec": True})
                 continue
-            if step.status == "needs_confirmation" and confirm_step != step.step_id:
+            grants = step_grants or {}
+            has_grant = step.step_id in grants
+            if step.status == "needs_confirmation" and not has_grant \
+                    and confirm_step != step.step_id:
                 report.status = "waiting_confirmation"
                 report.needs_confirm_step = step.step_id
                 emit({"type": "step_needs_confirmation",
@@ -103,10 +111,19 @@ class V5Executor:
             emit({"type": "step_started", "step": step.step_id,
                             "tool": step.action})
             started = time.perf_counter()
+            # M3-A：不再硬编码 confirm=True。票据由服务端签发，
+            # 统一 ToolExecutor 校验并一次性消费；无票据的工具调用会被拒绝。
+            token = grants.get(step.step_id)
+            # 绑定「实际执行」的计划/版本/步骤，防止重规划后复用旧票据
+            ctx = dict(grant_context or {})
+            ctx["plan_id"] = plan.plan_id
+            ctx["plan_version"] = plan.plan_version
+            ctx["step_id"] = step.step_id
             result = self._unified.call(ToolCallRequest(
                 tool_id=step.action, arguments=dict(step.args),
                 task_id=plan.plan_id, caller="v5_executor",
-                confirm=True))  # 确认门禁已在计划层满足（confirm_step 指名）
+                confirm=False, confirmation_token=token,
+                grant_context=ctx))
             duration_ms = (time.perf_counter() - started) * 1000.0
 
             verdict = self._evaluate(step, result)

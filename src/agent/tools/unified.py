@@ -102,7 +102,8 @@ class UnifiedToolService:
         out = self._executor.execute_v5(ToolCallRequest(
             tool_id=target, arguments=arguments, task_id=request.task_id,
             caller=request.caller, confirm=request.confirm,
-            confirmation_token=request.confirmation_token))
+            confirmation_token=request.confirmation_token,
+            grant_context=request.grant_context))
         out.tool_id = tool_id  # 对调用方保持 V5 别名标识
         return out
 

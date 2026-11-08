@@ -41,6 +41,9 @@ class TaskService:
         self.executor = executor or TaskExecutor(max_workers=1)
         # 单进程部署：worker_id 用于识别"上一个进程遗留的 RUNNING 任务"
         self.worker_id = f"worker_{uuid.uuid4().hex[:12]}"
+        # M3-A：只有经服务端票据授权的 task_id 才允许以 confirm=True 执行。
+        # 关闭 `start(confirm=True)` HTTP 直驱与内部函数旁路（P0-02）。
+        self._authorized_tasks: set[str] = set()
         self._recover_stale()
 
     def _recover_stale(self, minutes: int = 30) -> None:
@@ -144,26 +147,43 @@ class TaskService:
             file_id=file_id, goal=plan.goal, kind=plan.kind,
             status="CREATED", plan=plan.to_dict(),
             plan_version=plan.plan_version, worker_id=self.worker_id)
+        # M3-A：客户端/CLI 提供的 confirm 布尔一律忽略（P0-02）。
+        # 创建阶段永远同步执行到第一个 SAFE_ACTION 后等待确认，
+        # 后台续跑只能由 confirm() 校验服务端票据后触发。
         if confirm:
-            self.tasks.update(task_id, status="RUNNING")
-            self.tasks.add_event(task_id, "task_confirmed",
-                                 detail="创建时已确认，进入后台执行")
-            self.executor.submit(
-                task_id, lambda: self._run(task_id, confirm=True))
-        else:
-            # 同步执行到第一个 SAFE_ACTION（判颌/检查很快），随后等待确认。
-            self._run(task_id, confirm=False)
+            self.tasks.add_event(
+                task_id, "untrusted_confirm_ignored",
+                detail="客户端 confirm 布尔不构成授权，已忽略")
+        self._run(task_id, confirm=False)
         return self.payload(task_id)
 
-    def confirm(self, task_id: str) -> dict[str, Any]:
+    def confirm(self, task_id: str, grant_token: str | None = None,
+                session_id: str = "") -> dict[str, Any]:
+        """确认续跑：必须出示服务端签发并绑定的票据（P0-07）。"""
         task = self._require(task_id)
         if task["status"] != "WAITING_FOR_CONFIRMATION":
             raise ValueError(
                 f"任务当前状态为 {task['status']}，不能确认执行")
+        if not grant_token:
+            raise PermissionError("确认需要服务端签发的票据；裸 task_id 不构成授权")
+        from src.agent.v5.authorization import get_authority, session_principal
+        plan = task.get("plan") or {}
+        grant = get_authority().consume(
+            grant_token,
+            principal=session_principal(session_id),
+            conversation_id=session_id,
+            plan_id=str(plan.get("plan_id") or task_id),
+            plan_version=plan.get("plan_version") or task.get("plan_version") or 0,
+            step_id=str(plan.get("pending_step_id") or task_id),
+            tool_id=str(plan.get("kind") or "task"),
+            arguments={}, task_id=task_id)
+        if grant is None:
+            raise PermissionError("确认票据无效、过期、已使用或与任务绑定不匹配")
+        self._authorized_tasks.add(task_id)
         self.executor.clear_cancel(task_id)
         self.tasks.update(task_id, status="RUNNING")
         self.tasks.add_event(task_id, "task_confirmed",
-                             detail="用户按 task_id 确认执行")
+                             detail="服务端票据校验通过，进入后台执行")
         self.executor.submit(
             task_id, lambda: self._run(task_id, confirm=True))
         return self.payload(task_id)
@@ -197,8 +217,16 @@ class TaskService:
                     task_id, "task_failed", status="FAILED", detail=str(exc))
             except Exception:  # noqa: BLE001 — 落库失败只能打印，避免掩盖原异常
                 traceback.print_exc()
+        finally:
+            # 授权标记一次性消费，防止同一任务被重复以 confirm=True 拉起
+            self._authorized_tasks.discard(task_id)
 
     def _run_inner(self, task_id: str, confirm: bool) -> None:
+        # M3-A：V4 execute_plan(confirm=True) 是历史执行路径，不经 ToolExecutor。
+        # 在此设统一守卫，关闭「内部函数旁路」与「HTTP 直驱」。
+        if confirm and task_id not in self._authorized_tasks:
+            raise PermissionError(
+                f"任务 {task_id} 的 confirm=True 执行未经服务端票据授权，已拒绝")
         task = self.tasks.get(task_id)
         if not task:
             return

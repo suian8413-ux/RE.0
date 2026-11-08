@@ -35,16 +35,21 @@ class ToolExecutor:
     """统一执行内核。持有工具查找函数，避免依赖具体注册表实现。"""
 
     def __init__(self, lookup: Callable[[str], Any],
-                 audit_logger: AuditLogger | None = None) -> None:
+                 audit_logger: AuditLogger | None = None,
+                 authority: Any | None = None) -> None:
         self._lookup = lookup
         self._audit = audit_logger
+        # M3-A：统一执行入口持有服务端授权账本；裸 confirm=True 不再放行高风险工具。
+        self._authority = authority
 
     # ------------------------------------------------------------------
     # 内核：执行并产出既有 ToolResult envelope（语义与 V4 完全一致）
     # ------------------------------------------------------------------
 
     def execute(self, name: str, arguments: dict[str, Any] | None = None,
-                confirm: bool = False) -> ToolResult:
+                confirm: bool = False,
+                confirmation_token: str | None = None,
+                grant_context: dict[str, Any] | None = None) -> ToolResult:
         arguments = dict(arguments or {})
         audit_id = new_audit_id()
         started = time.perf_counter()
@@ -95,10 +100,35 @@ class ToolExecutor:
             return finish(False, error=ToolError(
                 code="invalid_arguments", message=str(exc)))
 
-        if spec.requires_confirmation and not confirm:
-            return finish(False, error=ToolError(
-                code="confirmation_required",
-                message=f"工具 {name} 需要确认；请设置 confirm=True"))
+        # ── M3-A 统一授权门禁 ──────────────────────────────────────
+        # 高风险工具（requires_confirmation）只接受服务端签发并一次性消费的票据。
+        # 裸 confirm=True、客户端 step_id、客户端 token 都不是授权。
+        if spec.requires_confirmation:
+            if not confirmation_token:
+                return finish(False, error=ToolError(
+                    code="confirmation_required",
+                    message=(f"工具 {name} 需要服务端签发的确认票据；"
+                             "裸 confirm 标记不构成授权")))
+            authority = self._authority
+            if authority is None:
+                from src.agent.v5.authorization import get_authority
+                authority = get_authority()
+            ctx = grant_context or {}
+            grant = authority.consume(
+                confirmation_token,
+                principal=str(ctx.get("principal") or ""),
+                conversation_id=str(ctx.get("conversation_id") or ""),
+                plan_id=str(ctx.get("plan_id") or ""),
+                plan_version=ctx.get("plan_version") or 0,
+                step_id=str(ctx.get("step_id") or ""),
+                tool_id=name, arguments=arguments,
+                task_id=ctx.get("task_id"),
+            )
+            if grant is None:
+                return finish(False, error=ToolError(
+                    code="authorization_denied",
+                    message=(f"工具 {name} 的确认票据无效、已过期、已使用、"
+                             "已撤销或与绑定上下文不匹配")))
 
         try:
             if spec.timeout_s:
@@ -138,8 +168,11 @@ class ToolExecutor:
                         and getattr(spec, "status", None) is not None
                         else None)
         started = time.perf_counter()
-        result = self.execute(request.tool_id, request.arguments,
-                              confirm=request.confirm)
+        result = self.execute(
+            request.tool_id, request.arguments,
+            confirm=request.confirm,
+            confirmation_token=request.confirmation_token,
+            grant_context=request.grant_context)
         duration_ms = (time.perf_counter() - started) * 1000.0
         out = ToolCallResult.from_tool_result(
             result, task_id=request.task_id, caller=request.caller,

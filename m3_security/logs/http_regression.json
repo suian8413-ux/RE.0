@@ -1,0 +1,26 @@
+{
+  "passed": 4,
+  "failed": 0,
+  "results": [
+    {
+      "name": "H1 下载路由攻击回归（P0-01/08）",
+      "ok": true,
+      "detail": "attack payloads rejected; registered artifact downloadable"
+    },
+    {
+      "name": "H2 任务确认路由强制票据（P0-07）",
+      "ok": true,
+      "detail": "confirm requires server grant"
+    },
+    {
+      "name": "H3 V5 原有对话能力回归",
+      "ok": true,
+      "detail": "identity/chitchat/capability intact"
+    },
+    {
+      "name": "H4 模块导入回归",
+      "ok": true,
+      "detail": "all M3 modules import cleanly"
+    }
+  ]
+}

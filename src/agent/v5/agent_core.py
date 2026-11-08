@@ -25,6 +25,7 @@ from src.agent.v5.intent import (
     classify,
 )
 from src.agent.v5.planner_v5 import PlanningError, V5Planner
+from src.agent.v5.authorization import get_authority, session_principal
 
 
 class V5Agent:
@@ -43,6 +44,8 @@ class V5Agent:
         self._on_event = on_event or (lambda event: None)
         # A1：统一任务落库入口（TaskService），None 时保持原内存行为（测试兼容）
         self._service = task_service
+        # M3-A：统一服务端确认授权账本（票据签发/消费/撤销）
+        self._authority = get_authority()
 
     @staticmethod
     def _default_registry(root_dir: str) -> ToolRegistry:
@@ -53,10 +56,37 @@ class V5Agent:
     # 主入口：返回结构化响应（不直接面向 HTTP，供上层适配）
     # ------------------------------------------------------------------
 
+    def _prepare_grants(self, context: WorkspaceContext,
+                        token: str | None, session_id: str
+                        ) -> tuple[dict[str, str], dict[str, Any] | None]:
+        """把服务端签发的票据绑定到「当前等待确认的唯一步骤」。
+
+        无法确定唯一步骤时返回空授权，工具层将拒绝执行（不猜测、不放行）。
+        """
+        if not token:
+            return {}, None
+        cur = context.current_plan or {}
+        waiting = [s for s in (cur.get("steps") or [])
+                   if s.get("status") == "needs_confirmation"]
+        if len(waiting) != 1:
+            return {}, None
+        step = waiting[0]
+        return ({str(step["step_id"]): token}, {
+            "principal": session_principal(session_id),
+            "conversation_id": session_id,
+            "task_id": context.current_task_id or "",
+        })
+
     def handle(self, text: str, context: WorkspaceContext,
                confirm_step: str | None = None,
-               should_cancel: Callable[[], bool] | None = None
+               should_cancel: Callable[[], bool] | None = None,
+               confirmation_token: str | None = None,
+               session_id: str = ""
                ) -> dict[str, Any]:
+        # M3-A：票据只能由服务端签发；这里只把「已签发 token」交给 Executor，
+        # 客户端提供的裸 confirm_step 不再是授权。
+        grants, gctx = self._prepare_grants(context, confirmation_token,
+                                            session_id)
         context.last_instruction = text
         intent = classify(text, self.root_dir,
                           context_files=context.files)
@@ -93,16 +123,31 @@ class V5Agent:
             report = self.executor.execute(
                 plan, context, confirm_step=confirm_step,
                 should_cancel=should_cancel,
-                on_event=self._task_event_emitter(task_id))
+                on_event=self._task_event_emitter(task_id),
+                step_grants=grants, grant_context=gctx)
             self._sync_plan(plan, report)
             context.current_plan = plan.to_dict()  # 执行后状态回写上下文
             self._persist_task_state(task_id, plan)
             if report.status == "waiting_confirmation":
+                # M3-A：等待确认时由**服务端**签发一次性票据；
+                # 客户端只能原样出示，不能自行构造或猜测 step_id。
+                step = next((s for s in plan.steps
+                             if s.step_id == report.needs_confirm_step), None)
+                grant = self._authority.issue(
+                    principal=session_principal(session_id),
+                    conversation_id=session_id,
+                    plan_id=plan.plan_id,
+                    plan_version=plan.plan_version,
+                    step_id=report.needs_confirm_step or "",
+                    tool_id=step.action if step else "",
+                    arguments=dict(step.args) if step else {},
+                    task_id=task_id)
                 return self._answer(
                     "waiting_confirmation",
                     f"步骤 {report.needs_confirm_step} 需要您确认后执行："
                     f"{self._describe_step(plan, report.needs_confirm_step)}",
-                    data={"plan": plan.to_dict(), "report": report.to_dict()})
+                    data={"plan": plan.to_dict(), "report": report.to_dict(),
+                          "confirmation": grant.public_view()})
             return self._answer(
                 "task_result",
                 self._summarize(plan, report),
@@ -121,10 +166,18 @@ class V5Agent:
     def replan_and_execute(self, context: WorkspaceContext,
                            new_goal: str | None = None,
                            drop_steps: list[str] | None = None,
-                           confirm_step: str | None = None) -> dict[str, Any]:
+                           confirm_step: str | None = None,
+                           confirmation_token: str | None = None,
+                           session_id: str = "") -> dict[str, Any]:
         current = context.current_plan
         if not current:
             return self._answer("plan_rejected", "当前没有可调整的计划")
+        # M3-A：真正的重规划（改目标/删步骤）使旧计划票据全部失效，
+        # 防止旧票据在新计划上重放。
+        if new_goal or drop_steps:
+            self._authority.revoke_plan(str(current.get("plan_id") or ""))
+        grants, gctx = self._prepare_grants(context, confirmation_token,
+                                            session_id)
         from src.agent.planner import TaskPlan
         prev = TaskPlan.from_dict(current)
         plan = self.planner.replan(prev, new_goal=new_goal,
@@ -133,7 +186,8 @@ class V5Agent:
         task_id = self._ensure_task(plan, context, reason="plan_revised")
         report = self.executor.execute(
             plan, context, confirm_step=confirm_step,
-            on_event=self._task_event_emitter(task_id))
+            on_event=self._task_event_emitter(task_id),
+            step_grants=grants, grant_context=gctx)
         self._sync_plan(plan, report)
         context.current_plan = plan.to_dict()  # 执行后状态回写上下文
         self._persist_task_state(task_id, plan)
@@ -144,11 +198,44 @@ class V5Agent:
                   "replanned": True})
 
     def confirm_and_continue(self, context: WorkspaceContext,
-                             step_id: str) -> dict[str, Any]:
-        """用户确认后继续执行等待中的计划。"""
-        return self.replan_and_execute(context, new_goal=None,
-                                       drop_steps=None,
-                                       confirm_step=step_id)
+                             step_id: str = "",
+                             confirmation_token: str | None = None,
+                             session_id: str = "") -> dict[str, Any]:
+        """用户确认后继续执行等待中的计划。
+
+        M3-A：必须出示服务端签发的票据；裸 step_id / 客户端布尔标记都不是授权。
+        不经过 replan，保证票据绑定的 plan_id / plan_version 不被改变。
+        """
+        if not confirmation_token:
+            return self._answer(
+                "authorization_denied",
+                "该操作需要服务端签发的确认票据；请重新发起确认流程")
+        current = context.current_plan
+        if not current:
+            return self._answer("plan_rejected", "当前没有等待确认的计划")
+        grants, gctx = self._prepare_grants(context, confirmation_token,
+                                            session_id)
+        if not grants:
+            return self._answer(
+                "authorization_denied",
+                "未找到唯一的等待确认步骤，票据绑定不明确，已拒绝执行")
+        if step_id and step_id not in grants:
+            return self._answer(
+                "authorization_denied",
+                "客户端声明的 step_id 与票据绑定不一致，已拒绝执行")
+        from src.agent.planner import TaskPlan
+        plan = TaskPlan.from_dict(current)
+        task_id = context.current_task_id or ""
+        report = self.executor.execute(
+            plan, context, on_event=self._task_event_emitter(task_id),
+            step_grants=grants, grant_context=gctx)
+        self._sync_plan(plan, report)
+        context.current_plan = plan.to_dict()
+        self._persist_task_state(task_id, plan)
+        return self._answer(
+            "task_result", self._summarize(plan, report),
+            data={"plan": plan.to_dict(), "report": report.to_dict(),
+                  "confirmed": True})
 
     # ------------------------------------------------------------------
 
