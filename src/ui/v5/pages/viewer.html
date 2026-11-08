@@ -1,11 +1,196 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>三维工作区 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css">
-<style>body{padding:32px;}.page{max-width:960px;margin:0 auto;}.back{font-size:13px;color:var(--ink-2);}
-.view{margin-top:16px;border-radius:14px;background:linear-gradient(150deg,#0f3d33,#1e4a34);min-height:380px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:14px;text-align:center;line-height:1.8;}</style></head>
-<body><div class="page">
-<a class="back" href="/v5/pages/workbench.html">← 返回工作台</a>
-<h2 style="margin:10px 0 4px;">三维影像工作区</h2>
-<p style="color:var(--ink-2);font-size:13px;">真实模型加载 / 旋转缩放平移 / 牙位选择与单牙聚焦</p>
-<div class="view"><div><b style="color:#fff;font-size:16px;">视口容器已就绪</b><br><span class="v5-devtag" style="margin-top:8px;">开发状态 · Three.js 视口方案 B（viewport_core.js）阶段 3 接入</span><br>数据协议：/output/&lt;path&gt;（后端产物引用，前端不拼路径）</div></div>
-</div></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>三维影像工作区 · RE.0 V5.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<!-- 后端注入点：也可由 ?manifest=<完整URL> 或 window.RE0_VIEWPORT_MANIFEST 提供。前端不拼路径。 -->
+<meta name="re0-viewport-manifest" content="">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/v5/vendor/three/three.module.js",
+    "three/addons/": "/v5/vendor/three/addons/"
+  }
+}
+</script>
+<style>
+  body { margin: 0; background: var(--surface-2, #f6f8f9); color: var(--ink); }
+  .vw { display: grid; grid-template-columns: minmax(0,1fr) 268px; gap: 12px; padding: 12px; height: 100vh; box-sizing: border-box; }
+  .vw-main { display: flex; flex-direction: column; min-width: 0; gap: 10px; }
+  .vw-head { display: flex; align-items: center; gap: 12px; }
+  .vw-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .vw-head .sub { color: var(--ink-2); font-size: 12px; }
+  .vw-head a { margin-left: auto; font-size: 12px; color: var(--teal-deep, #0f766e); text-decoration: none; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toolbar button { font: 600 12px/1 inherit; padding: 7px 11px; border-radius: 7px; border: 1px solid var(--line, #d8e2e5); background: #fff; color: var(--ink); cursor: pointer; }
+  .toolbar button:hover { border-color: var(--teal, #14b8a6); color: var(--teal-deep, #0f766e); }
+  .toolbar button[data-active="true"] { background: #ccfbf1; border-color: var(--teal, #14b8a6); }
+  #viewportContainer { position: relative; flex: 1; min-height: 320px; border-radius: 12px; overflow: hidden; background: #0f3d33; box-shadow: 0 2px 12px rgba(15,61,51,.18); }
+  #viewportContainer canvas { display: block; width: 100%; height: 100%; }
+  .vp-hint { position: absolute; left: 12px; bottom: 10px; font-size: 11px; color: rgba(255,255,255,.72); pointer-events: none; }
+  .statusbar { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); padding: 7px 10px; background: #fff; border: 1px solid var(--line, #d8e2e5); border-radius: 8px; }
+  .statusbar b { color: var(--ink); }
+  .errbox { display: none; padding: 9px 11px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 12px; max-height: 120px; overflow: auto; white-space: pre-wrap; }
+  .errbox.show { display: block; }
+  .side { background: #fff; border: 1px solid var(--line, #d8e2e5); border-radius: 10px; padding: 12px; overflow: auto; }
+  .side h3 { margin: 0 0 4px; font-size: 13px; font-weight: 800; }
+  .side .note { font-size: 11px; color: var(--ink-3); margin-bottom: 10px; line-height: 1.5; }
+  .obj { display: flex; align-items: center; gap: 6px; padding: 7px 6px; border-bottom: 1px solid var(--line, #e7eef0); font-size: 12px; }
+  .obj:last-child { border-bottom: 0; }
+  .obj .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .obj .nm:hover { color: var(--teal-deep, #0f766e); text-decoration: underline; }
+  .obj.sel { background: #f0fdfa; border-radius: 6px; }
+  .obj .st { font-size: 10px; padding: 2px 5px; border-radius: 4px; background: #eef2f3; color: var(--ink-2); }
+  .obj .st.loaded { background: #ccfbf1; color: #0f766e; }
+  .obj .st.error { background: #fee2e2; color: #991b1b; }
+  .obj button { font-size: 11px; padding: 2px 6px; border: 1px solid var(--line, #d8e2e5); background: #fff; border-radius: 5px; cursor: pointer; }
+  .obj input[type=checkbox] { accent-color: var(--teal, #14b8a6); }
+  .shot { margin-top: 10px; font-size: 11px; color: var(--ink-3); }
+  .shot img { width: 100%; border-radius: 6px; border: 1px solid var(--line, #e7eef0); margin-top: 6px; display: none; }
+  @media (max-width: 860px) { .vw { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) auto; } .side { max-height: 200px; } }
+</style>
+</head>
+<body>
+<div class="vw">
+  <div class="vw-main">
+    <div class="vw-head">
+      <h2>三维影像工作区</h2>
+      <span class="sub">真实模型加载 · 旋转缩放平移 · 多对象选择 · 对象聚焦</span>
+      <a href="/v5/pages/workbench.html">← 返回工作台</a>
+    </div>
+    <div class="toolbar">
+      <button id="btnLoad" type="button">重新加载</button>
+      <button id="btnReset" type="button">重置视角</button>
+      <button id="btnWire" type="button" data-active="false">线框</button>
+      <button id="btnSpin" type="button" data-active="false">自动旋转</button>
+      <button id="btnShot" type="button">截图</button>
+      <button id="btnShowAll" type="button">全部显示</button>
+      <button id="btnFail" type="button">注入失败 URL</button>
+    </div>
+    <div id="viewportContainer"><div class="vp-hint" id="vpHint">左键旋转 · 滚轮缩放 · 右键平移</div></div>
+    <div class="errbox" id="errBox"></div>
+    <div class="statusbar" id="statusBar">
+      <span>状态 <b id="stPhase">idle</b></span>
+      <span>对象 <b id="stObjects">0</b></span>
+      <span>已加载 <b id="stLoaded">0</b></span>
+      <span>失败 <b id="stFailed">0</b></span>
+      <span>渲染三角形 <b id="stTris">0</b></span>
+      <span>选中 <b id="stSelected">—</b></span>
+    </div>
+  </div>
+  <aside class="side">
+    <h3>场景对象</h3>
+    <div class="note">对象 URL 由后端 manifest 提供，前端不拼路径。状态来自真实加载结果，失败不会被记为成功。</div>
+    <div id="objectList"></div>
+    <div class="shot" id="shotInfo">截图：未生成</div>
+    <img id="shotImg" alt="视口截图预览" hidden>
+  </aside>
+</div>
+
+<script type="module">
+import { createViewport } from '/v5/js/viewport_core.js';
+
+const $ = id => document.getElementById(id);
+const errBox = $('errBox');
+const errors = [];
+
+const viewport = createViewport({
+  container: $('viewportContainer'),
+  onState: renderState,
+  onError: ({ id, url, error }) => {
+    errors.push(`[${id}] ${url} → ${error}`);
+    errBox.textContent = errors.join('\n');
+    errBox.classList.add('show');
+  },
+});
+
+function manifestUrl() {
+  const fromQuery = new URLSearchParams(location.search).get('manifest');
+  const fromGlobal = window.RE0_VIEWPORT_MANIFEST;
+  const fromMeta = document.querySelector('meta[name="re0-viewport-manifest"]')?.content;
+  return fromQuery || fromGlobal || fromMeta || null;
+}
+
+async function load(specsOrNull = null) {
+  errors.length = 0;
+  errBox.classList.remove('show');
+  const url = manifestUrl();
+  try {
+    if (specsOrNull) {
+      await viewport.loadObjects(specsOrNull);
+    } else if (!url) {
+      // 产品入口尚未接业务数据时：保持真实空视口，明确说明，不加载、不伪造成功。
+      errors.push('尚未接入影像数据来源：需由后端注入 window.RE0_VIEWPORT_MANIFEST 或 meta[name=re0-viewport-manifest]。当前为真实空视口，未加载任何模型。');
+      errBox.textContent = errors.join('\n');
+      errBox.classList.add('show');
+      return;
+    } else {
+      await viewport.loadManifest(url);
+    }
+  } catch (e) {
+    errors.push(`加载失败：${e.message || e}`);
+    errBox.textContent = errors.join('\n');
+    errBox.classList.add('show');
+  }
+}
+
+function renderState(s) {
+  $('stPhase').textContent = s.phase;
+  $('stObjects').textContent = s.total;
+  $('stLoaded').textContent = s.loaded;
+  $('stFailed').textContent = s.failed;
+  $('stTris').textContent = s.trianglesRendered;
+  $('stSelected').textContent = s.selectedId || '—';
+  $('btnWire').dataset.active = String(s.wireframe);
+  $('btnSpin').dataset.active = String(s.autoRotate);
+
+  const list = $('objectList');
+  list.innerHTML = '';
+  s.objects.forEach(o => {
+    const row = document.createElement('div');
+    row.className = 'obj' + (o.id === s.selectedId ? ' sel' : '');
+    row.dataset.id = o.id;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = o.visible; cb.title = '显示/隐藏';
+    cb.onchange = () => viewport.setObjectVisible(o.id, cb.checked);
+    const nm = document.createElement('span');
+    nm.className = 'nm'; nm.textContent = o.name; nm.title = '选择对象';
+    nm.onclick = () => viewport.selectObject(o.id);
+    const st = document.createElement('span');
+    st.className = 'st ' + o.state; st.textContent = o.state === 'loaded' ? `${o.triangles} 面` : o.state;
+    const focus = document.createElement('button');
+    focus.textContent = '聚焦'; focus.onclick = () => viewport.focusObject(o.id);
+    row.append(cb, nm, st, focus);
+    list.appendChild(row);
+  });
+}
+
+$('btnLoad').onclick = () => load();
+$('btnReset').onclick = () => viewport.resetView();
+$('btnWire').onclick = () => viewport.setWireframe(!viewport.getState().wireframe);
+$('btnSpin').onclick = () => viewport.setAutoRotate(!viewport.getState().autoRotate);
+$('btnShowAll').onclick = () => viewport.getObjectList().forEach(o => viewport.setObjectVisible(o.id, true));
+$('btnShot').onclick = () => {
+  const data = viewport.screenshot();
+  $('shotImg').src = data;
+  $('shotImg').hidden = false;
+  $('shotImg').style.display = 'block';
+  $('shotInfo').textContent = `截图：PNG ${data.length} 字符（${new Date().toLocaleTimeString()}）`;
+};
+$('btnFail').onclick = () => load([
+  { id: 'good-01', name: 'Flamingo', url: '/test-assets/Flamingo.glb', format: 'glb', color: '#14b8a6' },
+  { id: 'bad-01', name: '不存在的文件', url: '/test-assets/DOES_NOT_EXIST.glb', format: 'glb', color: '#ef4444' },
+]);
+
+// 暴露给真实浏览器验收（只读状态 + 可控 API），不是伪造成功标记。
+window.__re0Viewport = viewport;
+window.__re0State = () => viewport.getState();
+window.__re0Load = load;
+
+load().then(() => { window.__re0ViewportReady = true; });
+</script>
+</body>
+</html>

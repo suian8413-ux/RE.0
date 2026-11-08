@@ -1,0 +1,258 @@
+{
+  "phase": "all",
+  "startedAt": "2026-11-08T02:51:27.447Z",
+  "finishedAt": "2026-11-08T02:51:44.384Z",
+  "url": "http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json",
+  "pass": 46,
+  "fail": 0,
+  "results": [
+    {
+      "name": "L1 视口初始化完成",
+      "ok": true,
+      "detail": "phase=ready"
+    },
+    {
+      "name": "L2 canvas 真实存在且有尺寸",
+      "ok": true,
+      "detail": "954x619"
+    },
+    {
+      "name": "L3 manifest 5 个对象全部加载成功",
+      "ok": true,
+      "detail": "loaded=5 failed=0"
+    },
+    {
+      "name": "L4 每个对象有真实几何三角形",
+      "ok": true,
+      "detail": "glb-01:19482,glb-02:17684,glb-03:1024,stl-01:1280,obj-01:1536"
+    },
+    {
+      "name": "L4b 3 个公开骨骼动画 GLB 也能被 GLTFLoader 真实解析",
+      "ok": true,
+      "detail": "Flamingo:542,Horse:984,Parrot:626"
+    },
+    {
+      "name": "L5 WebGL 真实渲染出三角形",
+      "ok": true,
+      "detail": "triangles=41006"
+    },
+    {
+      "name": "L6 canvas 像素非纯背景（真实渲染可见）",
+      "ok": true,
+      "detail": "nonBg=20349/590526"
+    },
+    {
+      "name": "L6b 每个对象投影到屏幕且面积足够（不是\"存在但看不见\"）",
+      "ok": true,
+      "detail": "glb-01:58x97=5631 glb-02:104x91=9420 glb-03:49x53=2589 stl-01:107x101=10722 obj-01:102x95=9639"
+    },
+    {
+      "name": "L7 状态栏与真实状态一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L8 页面无静态占位文案",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L9 牙位图谱未伪造（viewer 页无牙位模块，不产生假数据）",
+      "ok": true,
+      "detail": "viewer 页不含牙位图谱；workbench 页另测"
+    },
+    {
+      "name": "L10 加载失败时整体不报 ready",
+      "ok": true,
+      "detail": "phase=partial failed=1"
+    },
+    {
+      "name": "L11 失败原因可见于错误区",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L12 刷新后重新真实加载且状态一致",
+      "ok": true,
+      "detail": "phase=ready loaded=5"
+    },
+    {
+      "name": "I1 真实拖拽使相机旋转",
+      "ok": true,
+      "detail": "delta=38.5911"
+    },
+    {
+      "name": "I2 真实滚轮使相机距离变化",
+      "ok": true,
+      "detail": "dist 19.32 -> 11.66"
+    },
+    {
+      "name": "I3 真实右键拖拽使 controls.target 平移",
+      "ok": true,
+      "detail": "delta=6.6870"
+    },
+    {
+      "name": "I4 重置视角改变相机回到拟合位置",
+      "ok": true,
+      "detail": "z=19.24"
+    },
+    {
+      "name": "I5 场景含 5 个独立对象",
+      "ok": true,
+      "detail": "glb-01,glb-02,glb-03,stl-01,obj-01"
+    },
+    {
+      "name": "I6 对象选择产生真实选中态与材质反馈",
+      "ok": true,
+      "detail": "selected=glb-01 emissive=ffffff"
+    },
+    {
+      "name": "I6b 对象列表 DOM 反馈选中",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "I7 隐藏对象后渲染三角形数下降",
+      "ok": true,
+      "detail": "41006 -> 21524"
+    },
+    {
+      "name": "I8 线框开关真实作用于材质",
+      "ok": true,
+      "detail": "{\"flag\":true,\"mat\":true}"
+    },
+    {
+      "name": "I9 自动旋转使相机随时间变化",
+      "ok": true,
+      "detail": "delta=2.2258"
+    },
+    {
+      "name": "I10 截图返回真实 PNG dataURL",
+      "ok": true,
+      "detail": "len=70958"
+    },
+    {
+      "name": "I11 聚焦对象改变 controls.target",
+      "ok": true,
+      "detail": "delta=0.4909"
+    },
+    {
+      "name": "I12 dispose 释放 renderer 并移除 canvas",
+      "ok": true,
+      "detail": "{\"canvasGone\":true,\"state\":true} beforeTris=19988"
+    },
+    {
+      "name": "W1 未配置数据源时视口为真实空态、不伪造成功",
+      "ok": true,
+      "detail": "phase=idle loaded=0"
+    },
+    {
+      "name": "W2 无病例数据时牙位图谱 0 个「已检出」",
+      "ok": true,
+      "detail": "hasRealData=false detected=0 empty=14"
+    },
+    {
+      "name": "W3 空态文案明确而非\"待接入\"占位",
+      "ok": true,
+      "detail": "视口：空态"
+    },
+    {
+      "name": "W4 工作台视口真实加载 5 个对象",
+      "ok": true,
+      "detail": "loaded=5 tris=41006"
+    },
+    {
+      "name": "W5 canvas 位于中央视口容器内",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "W6 视口加载不伪造牙位检出（fdi 为空）",
+      "ok": true,
+      "detail": "detected=0"
+    },
+    {
+      "name": "W7 工具栏 8 个按钮全部真实绑定",
+      "ok": true,
+      "detail": "wbVpReset:true,wbVpWire:true,wbVpSpin:true,wbVpShot:true,wbVpFit:true,wbVpShowAll:true,wbVpSelect:true,wbVpFocus:true"
+    },
+    {
+      "name": "W8 页面不再有静态占位（SVG 立方体 / 待接入 / 阶段 3 接入）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "W9 缩略图 3 处显示明确空态文字",
+      "ok": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "W13 原有 V5 调试/会话模块完整加载",
+      "ok": true,
+      "detail": "debugOk=true"
+    },
+    {
+      "name": "W14 原有对话发送与输入绑定未被破坏",
+      "ok": true,
+      "detail": "chatBound=true inputBound=true"
+    },
+    {
+      "name": "W15 业务 API 不可用时如实降级，不显示「系统正常」",
+      "ok": true,
+      "detail": "sysText=服务不可达"
+    },
+    {
+      "name": "W10 工作台线框按钮真实作用于材质",
+      "ok": true,
+      "detail": "{\"flag\":true,\"mat\":true}"
+    },
+    {
+      "name": "W11 工作台选择按钮产生真实选中态",
+      "ok": true,
+      "detail": "selected=glb-01"
+    },
+    {
+      "name": "W12 工作台视口真实鼠标拖拽可旋转",
+      "ok": true,
+      "detail": "delta=13.2624"
+    },
+    {
+      "name": "N1 页面无 JS 异常",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "N2 three.js 本地模块均由 127.0.0.1 提供",
+      "ok": true,
+      "detail": "30 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/GLTFLoader.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js"
+    },
+    {
+      "name": "N3 无外网 CDN 请求",
+      "ok": true,
+      "detail": "offline"
+    },
+    {
+      "name": "N4 除故意注入的失败 URL 外无网络失败",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "consoleErrors": [],
+  "netFailures": [
+    "404 http://127.0.0.1:8099/test-assets/DOES_NOT_EXIST.glb"
+  ],
+  "expectedApiStubs": [
+    "501 http://127.0.0.1:8099/api/v5/sessions/s_2bf03363/messages?after_seq=0&limit=200",
+    "501 http://127.0.0.1:8099/api/v5/health",
+    "501 http://127.0.0.1:8099/api/v5/sessions/s_2bf03363/messages?after_seq=0&limit=200",
+    "501 http://127.0.0.1:8099/api/v5/health"
+  ],
+  "netOkCount": 92,
+  "screenshots": [
+    "m1_interaction_final.png",
+    "m1_interaction_wireframe.png",
+    "m1_load_partial_failure.png",
+    "m1_load_ready.png",
+    "m1_workbench_viewport.png"
+  ]
+}

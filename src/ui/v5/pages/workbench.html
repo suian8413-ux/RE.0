@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RE.0 V5.0 · 智能工作台</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/v5/vendor/three/three.module.js",
+    "three/addons/": "/v5/vendor/three/addons/"
+  }
+}
+</script>
+<meta name="re0-viewport-manifest" content="">
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <style>
@@ -43,15 +52,18 @@
 .thumb-view { flex: 1; border-radius: var(--r-sm); background: linear-gradient(150deg, var(--viewport-bg-1), var(--viewport-bg-2)); position: relative; min-height: 52px; }
 .thumb-label { font-size: 10px; color: var(--ink-2); padding: 5px 2px 1px; font-weight: 600; }
 /* 3D 主视口 */
-.wb-viewport { flex: 1; border-radius: var(--r-lg); background: linear-gradient(150deg, var(--viewport-bg-1) 0%, var(--viewport-bg-2) 100%); position: relative; overflow: hidden; box-shadow: var(--shadow-card); display: flex; align-items: center; justify-content: center; }
-.vp-toolbar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 14px; display: flex; gap: 12px; font-size: 14px; color: var(--ink-2); }
-.vp-tools-r { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; }
-.vp-tool { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--teal-deep); }
-.vp-cube { position: absolute; left: 12px; bottom: 12px; width: 42px; height: 42px; }
-.vp-status { position: absolute; bottom: 12px; right: 12px; display: flex; gap: 8px; align-items: center; }
+.wb-viewport { flex: 1; border-radius: var(--r-lg); background: #0f3d33; position: relative; overflow: hidden; box-shadow: var(--shadow-card); display: block; min-height: 260px; }
+.wb-viewport canvas { display: block; width: 100%; height: 100%; }
+.vp-toolbar { position: absolute; z-index: 3; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.92); border-radius: 999px; padding: 5px 10px; display: flex; gap: 4px; }
+.vp-tools-r { position: absolute; z-index: 3; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,.92); border-radius: 10px; padding: 5px; }
+.vp-toolbar button, .vp-tools-r button { border: 0; background: transparent; color: var(--ink-2); font-size: 14px; cursor: pointer; border-radius: 6px; padding: 4px 7px; }
+.vp-toolbar button:hover, .vp-tools-r button:hover { background: #ccfbf1; color: var(--teal-deep); }
+.vp-toolbar button[data-active="true"] { background: #ccfbf1; color: var(--teal-deep); }
+.vp-status { position: absolute; z-index: 3; bottom: 12px; right: 12px; display: flex; gap: 8px; align-items: center; }
 .vp-status .v5-badge { background: rgba(255,255,255,.15); backdrop-filter: blur(4px); }
-.vp-empty { color: rgba(255,255,255,.75); text-align: center; font-size: var(--fs-sm); max-width: 320px; line-height: 1.7; }
+.vp-empty { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%,-50%); color: rgba(255,255,255,.8); text-align: center; font-size: var(--fs-sm); max-width: 320px; line-height: 1.7; pointer-events: none; }
 .vp-empty b { color: #fff; font-size: var(--fs-md); display: block; margin-bottom: 6px; }
+.thumb-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: rgba(255,255,255,.65); }
 
 /* AI 助手列 */
 .wb-chat { width: 320px; flex-shrink: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; position: relative; }
@@ -121,6 +133,7 @@
 .tooth { aspect-ratio: 1; border-radius: 5px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: var(--ink-3); border: 1.5px solid transparent; }
 .tooth.t-detected { background: #ccfbf1; color: var(--teal-dark); }
 .tooth.t-undetected { background: #fef3c7; color: #92400e; }
+.tooth.t-empty { background: var(--surface); border-color: var(--line); color: var(--ink-3); }
 .tooth.t-unsupported { background: transparent; border: 1.5px dashed var(--st-unsupported); color: var(--st-unsupported); }
 .teeth-legend { display: flex; gap: 10px; margin-top: 8px; font-size: 9px; color: var(--ink-3); flex-wrap: wrap; }
 .teeth-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
@@ -176,22 +189,28 @@
     <section class="wb-center">
       <div class="wb-viewport-row">
         <div class="wb-thumbs">
-          <div class="thumb-card"><div class="thumb-view"></div><div class="thumb-label">输入模型</div></div>
-          <div class="thumb-card"><div class="thumb-view"></div><div class="thumb-label">分割结果</div></div>
-          <div class="thumb-card"><div class="thumb-view"></div><div class="thumb-label">QC 概览</div></div>
+          <div class="thumb-card"><div class="thumb-view"><span class="thumb-empty">未加载</span></div><div class="thumb-label">输入模型</div></div>
+          <div class="thumb-card"><div class="thumb-view"><span class="thumb-empty">未生成</span></div><div class="thumb-label">分割结果</div></div>
+          <div class="thumb-card"><div class="thumb-view"><span class="thumb-empty">未检查</span></div><div class="thumb-label">QC 概览</div></div>
         </div>
         <div class="wb-viewport" id="viewport">
-          <div class="vp-toolbar"><span>🖐</span><span>⟳</span><span>🔍</span><span>📏</span><span>💡</span><span>⬇</span></div>
+          <div class="vp-toolbar">
+            <button id="wbVpReset" type="button" title="重置视角">⟳</button>
+            <button id="wbVpWire" type="button" title="线框" data-active="false">▦</button>
+            <button id="wbVpSpin" type="button" title="自动旋转" data-active="false">↻</button>
+            <button id="wbVpShot" type="button" title="截图">⬇</button>
+            <button id="wbVpFit" type="button" title="适应视图">⤢</button>
+          </div>
           <div class="vp-tools-r">
-            <div class="vp-tool">👁</div><div class="vp-tool">🦷</div><div class="vp-tool">🎯</div><div class="vp-tool">▦</div><div class="vp-tool">⤢</div>
+            <button id="wbVpShowAll" type="button" title="全部显示">👁</button>
+            <button id="wbVpSelect" type="button" title="选择下一个对象">🦷</button>
+            <button id="wbVpFocus" type="button" title="聚焦选中对象">🎯</button>
           </div>
-          <svg class="vp-cube" viewBox="0 0 42 42"><polygon points="21,4 38,13 21,22 4,13" fill="#0d9488" opacity=".85"/><polygon points="4,13 21,22 21,40 4,31" fill="#14b8a6" opacity=".65"/><polygon points="38,13 38,31 21,40 21,22" fill="#06b6d4" opacity=".7"/><text x="21" y="17" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">A</text></svg>
           <div class="vp-empty" id="vpEmpty">
-            <b>三维视口容器已就绪</b>
-            <span class="v5-devtag">开发状态 · Three.js 视口阶段 3 接入</span><br><br>
-            当前阶段提供布局容器与交互框架；<br>真实病例模型加载、旋转缩放与牙位聚焦<br>将在阶段 3（医学工具与三维影像）接通。
+            <b>等待影像数据</b>
+            三维视口已就绪（WebGL）。<br>由后端提供影像对象清单后加载；<br>未加载时不显示任何模型，也不伪造牙位状态。
           </div>
-          <div class="vp-status"><span class="v5-badge b-muted">视口：待接入</span></div>
+          <div class="vp-status"><span class="v5-badge b-muted" id="vpStatus">视口：空态</span></div>
         </div>
       </div>
     </section>
@@ -244,7 +263,7 @@
       </div>
     </div>
     <div class="wb-panel wb-teethmap">
-      <div class="panel-title">牙位图谱 <span class="v5-devtag">设计语义 · 阶段 3 接真实 QC</span></div>
+      <div class="panel-title">牙位图谱 <span class="v5-devtag">无病例数据时为空态 · 阶段 3 接真实产物</span></div>
       <div class="teeth-row" id="teethRow"></div>
       <div class="teeth-legend">
         <span><i style="background:#ccfbf1"></i>已分割</span>
@@ -255,12 +274,14 @@
   </footer>
 </div>
 
-<div class="v5-mock-banner">V5 工作站 · 阶段 1 首屏 · 3D 视口与工具执行为开发状态（未冒充真实能力）</div>
+<div class="v5-mock-banner">V5 工作站 · 三维视口已接入真实模型加载与交互 · 工具执行、产物与 QC 联动待后续阶段接入（未冒充）</div>
 
 <script type="module">
 import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
 import { store, subscribe, toast, startPolling } from '/v5/js/store.js';
 import { taskState, stepState, FEATURE_FLAGS } from '/v5/js/states.js';
+import { toothCells, countByState } from '/v5/js/teeth_map.js';
+import { createViewport } from '/v5/js/viewport_core.js';
 
 const $ = id => document.getElementById(id);
 const chatBody = $('chatBody'), input = $('chatInput'), sendBtn = $('chatSend');
@@ -452,21 +473,30 @@ function pollTaskStatus(taskId) {
   }, 2000);
 }
 
-// 牙位图谱（示意网格：FDI 11-17/21-27 上颌；31-37/41-47 下颌；38/48 虚线不支持）
-function renderTeeth() {
-  const up = [11,12,13,14,15,16,17,'',21,22,23,24,25,26,27,''];
+// 牙位图谱（FDI 11-17/21-27 上颌；31-37/41-47 下颌）
+// M1 修复：无真实产物数据时一律渲染空态，绝不出现「已检出」。
+// detectedFdi 只能来自后端真实产物清单；M1 恒传 null。
+function renderTeeth(detectedFdi = null) {
   const row = $('teethRow');
+  if (!row) return null;
+  const cells = toothCells(detectedFdi);
   row.innerHTML = '';
-  up.forEach(t => {
+  cells.forEach(c => {
     const d = document.createElement('div');
-    if (t === '') { d.className = 'tooth'; d.style.visibility = 'hidden'; }
-    else if ([18,28,38,48].includes(t)) d.className = 'tooth t-unsupported';
-    else d.className = 'tooth t-detected';
-    d.textContent = t || '';
-    d.title = t ? `FDI ${t}` : '';
+    d.className = c.state === 'hidden' ? 'tooth' : `tooth t-${c.state}`;
+    if (c.state === 'hidden') { d.style.visibility = 'hidden'; d.setAttribute('aria-hidden', 'true'); }
+    d.textContent = c.label;
+    d.title = c.title;
+    d.dataset.fdi = c.fdi === '' ? '' : String(c.fdi);
+    d.dataset.state = c.state;
     row.appendChild(d);
   });
+  row.dataset.hasRealData = detectedFdi === null ? 'false' : 'true';
+  return countByState(cells);
 }
+
+// 供 M2 接入真实单牙产物时调用；M1 不调用，避免伪造。
+window.__v5_setTeethFromArtifacts = fdiList => renderTeeth(fdiList);
 
 // 事件绑定
 sendBtn.onclick = sendMessage;
@@ -496,7 +526,60 @@ restoreSession();
 checkHealth();
 renderTeeth();
 startPolling('health', checkHealth, 30000);
-window.__v5_debug = { store, api }; // 控制台检查辅助
+
+// ── 三维视口（M1 真实 WebGL，复用 viewport_core.js） ──
+// 对象 URL 一律由后端 manifest 提供；未配置时保持空态，不加载、不伪造。
+const vpSource = new URLSearchParams(location.search).get('manifest')
+  || window.RE0_VIEWPORT_MANIFEST
+  || document.querySelector('meta[name="re0-viewport-manifest"]')?.content
+  || null;
+
+const wbViewport = createViewport({
+  container: $('viewport'),
+  onState: s => {
+    const badge = $('vpStatus');
+    const phaseLabel = { idle: '空态', loading: '加载中', ready: '就绪', partial: '部分加载', error: '加载失败' };
+    badge.textContent = s.phase === 'ready'
+      ? `视口：${s.loaded} 个对象`
+      : `视口：${phaseLabel[s.phase] || s.phase}`;
+    badge.className = 'v5-badge ' + (s.phase === 'ready' ? 'b-success' : s.failed ? 'b-warning' : 'b-muted');
+    $('vpEmpty').style.display = s.loaded > 0 ? 'none' : '';
+    $('wbVpWire').dataset.active = String(s.wireframe);
+    $('wbVpSpin').dataset.active = String(s.autoRotate);
+    // 牙位图谱不随视口加载变化：只有真实单牙产物（含 fdi）才允许标 detected。
+  },
+});
+
+$('wbVpReset').onclick = () => wbViewport.resetView();
+$('wbVpFit').onclick = () => wbViewport.resetView();
+$('wbVpWire').onclick = () => wbViewport.setWireframe(!wbViewport.getState().wireframe);
+$('wbVpSpin').onclick = () => wbViewport.setAutoRotate(!wbViewport.getState().autoRotate);
+$('wbVpShot').onclick = () => {
+  const a = document.createElement('a');
+  a.href = wbViewport.screenshot(); a.download = 're0_viewport.png'; a.click();
+};
+$('wbVpShowAll').onclick = () => wbViewport.getObjectList().forEach(o => wbViewport.setObjectVisible(o.id, true));
+$('wbVpSelect').onclick = () => {
+  const list = wbViewport.getObjectList();
+  if (!list.length) return;
+  const cur = wbViewport.getState().selectedId;
+  const i = list.findIndex(o => o.id === cur);
+  wbViewport.selectObject(list[(i + 1) % list.length].id);
+};
+$('wbVpFocus').onclick = () => {
+  const id = wbViewport.getState().selectedId;
+  if (id) wbViewport.focusObject(id);
+};
+window.__v5Viewport = wbViewport;
+
+if (vpSource) {
+  wbViewport.loadManifest(vpSource).catch(e => {
+    $('vpStatus').textContent = '视口：加载失败';
+    console.error('[viewport]', e);
+  });
+}
+
+window.__v5_debug = { store, api, renderTeeth, toothCells, countByState, wbViewport }; // 控制台检查辅助
 </script>
 </body>
 </html>

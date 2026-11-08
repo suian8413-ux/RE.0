@@ -1,0 +1,16 @@
+PASS T1 空态不产生任何 detected
+PASS T2 空态为 14 个 empty + 2 个 hidden
+PASS T3 未传参数（页面默认调用）同样为空态
+PASS T4 真实数据只把命中的 FDI 标 detected
+PASS T5 Set 输入等价
+PASS T6 空数组表示「有病例但零产物」，不是空态
+PASS T7 医学规则优先：不支持编号不得被标为检出
+PASS T8 每个格子都有明确 state 与 title（空态可解释）
+PASS T9 HTML 中不再存在无条件 t-detected 赋值
+PASS T10 HTML 默认调用空态 renderTeeth()
+PASS T11 HTML 引入纯函数模块而非内联硬编码
+PASS T12 网格结构与 V4 一致的 16 格
+
+FACT 旧版 16 格网格中智齿位数量 = 0（即旧代码 [18,28,38,48] 分支为死代码，实际 14 格全部 t-detected）
+
+RESULT pass=12 fail=0
