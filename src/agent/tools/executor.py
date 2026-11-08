@@ -31,9 +31,53 @@ from src.agent.tools.protocol import (
 )
 
 
+_JSON_TYPE_CHECKS: dict[str, tuple[type, ...]] = {
+    "object": (dict,),
+    "array": (list, tuple),
+    "string": (str,),
+    "integer": (int,),
+    "number": (int, float),
+    "boolean": (bool,),
+    "null": (type(None),),
+}
+
+
+def _check_json_schema(value: Any, schema: dict[str, Any], path: str) -> list[str]:
+    """JSON Schema 子集校验（type / required / properties / items）。
+
+    M3-B1：只做结构性校验，不实现完整 JSON Schema 规范。
+    目的是让「工具声称的输出」与「实际返回」可机器核对，
+    避免把契约不符的结果当成功返回。
+    """
+    problems: list[str] = []
+    if not isinstance(schema, dict):
+        return problems
+    declared = schema.get("type")
+    if declared:
+        types = declared if isinstance(declared, list) else [declared]
+        allowed: list[type] = []
+        for name in types:
+            allowed.extend(_JSON_TYPE_CHECKS.get(str(name), ()))
+        if allowed and not isinstance(value, tuple(allowed)):
+            problems.append(f"{path}: 期望 {declared}，实际 {type(value).__name__}")
+            return problems
+    if isinstance(value, dict):
+        for key in schema.get("required") or []:
+            if key not in value:
+                problems.append(f"{path}.{key}: 缺少必填字段")
+        for key, sub in (schema.get("properties") or {}).items():
+            if key in value:
+                problems.extend(
+                    _check_json_schema(value[key], sub, f"{path}.{key}"))
+    if isinstance(value, (list, tuple)) and isinstance(schema.get("items"), dict):
+        for index, item in enumerate(value):
+            problems.extend(
+                _check_json_schema(item, schema["items"], f"{path}[{index}]"))
+    return problems
+
+
 class ToolExecutor:
     """统一执行内核。持有工具查找函数，避免依赖具体注册表实现。"""
-
     def __init__(self, lookup: Callable[[str], Any],
                  audit_logger: AuditLogger | None = None,
                  authority: Any | None = None) -> None:
@@ -152,6 +196,16 @@ class ToolExecutor:
             return finish(False, error=ToolError(
                 code="tool_error",
                 message=f"{type(exc).__name__}: {exc}"))
+        # M3-B1：声明了 output_schema 的工具，返回前做结构校验。
+        # 契约不符即判失败——不允许把不符契约的数据当作成功结果。
+        output_schema = getattr(spec, "output_schema", None)
+        if output_schema:
+            violations = _check_json_schema(data, output_schema, "$")
+            if violations:
+                return finish(False, error=ToolError(
+                    code="output_contract_violation",
+                    message=(f"工具 {name} 的输出不符合声明的 output_schema："
+                             + "；".join(violations[:5]))))
         return finish(True, data=data)
 
     # ------------------------------------------------------------------

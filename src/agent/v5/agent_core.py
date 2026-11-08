@@ -49,8 +49,8 @@ class V5Agent:
 
     @staticmethod
     def _default_registry(root_dir: str) -> ToolRegistry:
-        from src.agent.tools.project_tools import ProjectToolbox
-        return ProjectToolbox(root_dir=root_dir).registry
+        from src.agent.tools.v5_registry import build_v5_registry
+        return build_v5_registry(root_dir)
 
     # ------------------------------------------------------------------
     # 主入口：返回结构化响应（不直接面向 HTTP，供上层适配）

@@ -104,10 +104,10 @@ def _get_task_service():
         with _context_lock:
             if _task_service is None:
                 from src.agent.runtime.service import TaskService
-                from src.agent.tools.project_tools import ProjectToolbox
-                toolbox = ProjectToolbox(root_dir=_PROJECT_ROOT)
+                from src.agent.tools.v5_registry import build_v5_registry
+                # M3-B2：V5 唯一装配入口——V4 工具 + 医学影像工具
                 _task_service = TaskService(
-                    _PROJECT_ROOT, toolbox.registry)
+                    _PROJECT_ROOT, build_v5_registry(_PROJECT_ROOT))
     return _task_service
 
 # V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变

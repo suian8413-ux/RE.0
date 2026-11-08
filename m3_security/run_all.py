@@ -370,8 +370,27 @@ def alternative_bypasses():
 
     src_exec = (REPO / "src" / "agent" / "tools" / "registry.py").read_text(
         encoding="utf-8")
-    ok("self._executor.execute(name, arguments, confirm=confirm)" in src_exec,
-       "facade 确实委托统一执行内核")
+    normalized = " ".join(src_exec.split())
+    ok("self._executor.execute( name, arguments, confirm=confirm,"
+       in normalized
+       or "self._executor.execute( name, arguments, confirm=confirm )"
+       in normalized,
+       "facade 源码确实委托统一执行内核（空白归一）")
+    # 行为级验证（强于字符串匹配）：facade 必须真的落到 _executor.execute
+    calls: list[tuple] = []
+    original = reg._executor.execute
+
+    def _spy(*args, **kwargs):
+        calls.append((args, kwargs))
+        return original(*args, **kwargs)
+
+    reg._executor.execute = _spy  # type: ignore[method-assign]
+    try:
+        reg.call("m3_danger_facade", {"value": "spy"}, confirm=False)
+    finally:
+        reg._executor.execute = original  # type: ignore[method-assign]
+    ok(len(calls) == 1 and calls[0][0][0] == "m3_danger_facade",
+       "facade 行为级委托 _executor.execute")
     return "registry.call / router / skills share the single gate"
 
 

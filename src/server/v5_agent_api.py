@@ -29,10 +29,11 @@ def _get_task_service():
         return provider()
     # 兜底：独立装配（测试场景）；正常部署经 app.py 注入共享实例
     from src.agent.runtime.service import TaskService
-    from src.agent.tools.project_tools import ProjectToolbox
+    from src.agent.tools.v5_registry import build_v5_registry
     root = os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))))
-    return TaskService(root, ProjectToolbox(root_dir=root).registry)
+    # M3-B2：与 app.py 使用同一装配入口，保证兜底路径也带医学影像工具
+    return TaskService(root, build_v5_registry(root))
 
 
 def _get_chats():
