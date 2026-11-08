@@ -14,6 +14,7 @@ from src.agent.tools.protocol import ToolCallRequest, ToolCallResult
 from src.agent.tools.registry import ToolRegistry
 from src.agent.tools.unified import UnifiedToolService
 from src.agent.v5.capability_resolver import CapabilityResolver
+from src.agent.v5.confirmation import ConfirmationLedger
 from src.agent.v5.context import WorkspaceContext
 from src.agent.v5.executor_v5 import V5Executor
 from src.agent.v5.intent import (
@@ -43,6 +44,8 @@ class V5Agent:
         self._on_event = on_event or (lambda event: None)
         # A1：统一任务落库入口（TaskService），None 时保持原内存行为（测试兼容）
         self._service = task_service
+        # B005-R02：服务端确认授权账本——确认授权的唯一权威来源
+        self.confirmations = ConfirmationLedger()
 
     @staticmethod
     def _default_registry(root_dir: str) -> ToolRegistry:
@@ -54,9 +57,14 @@ class V5Agent:
     # ------------------------------------------------------------------
 
     def handle(self, text: str, context: WorkspaceContext,
-               confirm_step: str | None = None,
                should_cancel: Callable[[], bool] | None = None
                ) -> dict[str, Any]:
+        """对话主入口。
+
+        B005-R02：移除 confirm_step 参数——确认授权一律经 ConfirmationLedger
+        签发的一次性凭据（confirm_and_continue），首条消息携带的任何"确认"
+        声明不再具有授权效力。
+        """
         context.last_instruction = text
         intent = classify(text, self.root_dir,
                           context_files=context.files)
@@ -91,7 +99,7 @@ class V5Agent:
                     s.status != "needs_confirmation" for s in plan.steps):
                 plan.status = "running"
             report = self.executor.execute(
-                plan, context, confirm_step=confirm_step,
+                plan, context, confirmed_steps=None,   # B005-R02：首跑无预授权
                 should_cancel=should_cancel,
                 on_event=self._task_event_emitter(task_id))
             self._sync_plan(plan, report)
@@ -102,7 +110,8 @@ class V5Agent:
                     "waiting_confirmation",
                     f"步骤 {report.needs_confirm_step} 需要您确认后执行："
                     f"{self._describe_step(plan, report.needs_confirm_step)}",
-                    data={"plan": plan.to_dict(), "report": report.to_dict()})
+                    data={"plan": plan.to_dict(), "report": report.to_dict(),
+                          **self._issue_confirmation(context, plan, report)})
             return self._answer(
                 "task_result",
                 self._summarize(plan, report),
@@ -115,28 +124,59 @@ class V5Agent:
         return self._clarify(context, intent, question)
 
     # ------------------------------------------------------------------
+    # B005-R02：服务端确认凭据签发
+    # ------------------------------------------------------------------
+
+    def _issue_confirmation(self, context: WorkspaceContext, plan,
+                            report) -> dict[str, Any]:
+        """待确认暂停时签发一次性服务端凭据（挂入响应 data.confirmation）。"""
+        record = self.confirmations.issue(
+            conversation_id=context.conversation_id,
+            plan_id=str(plan.plan_id or ""),
+            plan_version=int(plan.plan_version or 0),
+            step_id=str(report.needs_confirm_step or ""))
+        return {"confirmation": {
+            "token": record.token,
+            "plan_id": record.plan_id,
+            "plan_version": record.plan_version,
+            "step_id": record.step_id,
+            "expires_in_s": int(record.expires_at - record.issued_at)}}
+
+    # ------------------------------------------------------------------
     # 重规划入口（2-F）：用户改目标 / 失败后调整
     # ------------------------------------------------------------------
 
     def replan_and_execute(self, context: WorkspaceContext,
                            new_goal: str | None = None,
-                           drop_steps: list[str] | None = None,
-                           confirm_step: str | None = None) -> dict[str, Any]:
+                           drop_steps: list[str] | None = None) -> dict[str, Any]:
         current = context.current_plan
         if not current:
             return self._answer("plan_rejected", "当前没有可调整的计划")
         from src.agent.planner import TaskPlan
         prev = TaskPlan.from_dict(current)
+        # B005-R02：旧计划的待确认凭据全部作废——replan 生成新 plan_id，
+        # 旧 token 即便未过期也无法匹配新计划（双保险：显式失效）
+        self.confirmations.invalidate_plan(str(prev.plan_id or ""))
         plan = self.planner.replan(prev, new_goal=new_goal,
                                    drop_steps=drop_steps, context=context)
         context.set_plan(plan.to_dict())
         task_id = self._ensure_task(plan, context, reason="plan_revised")
         report = self.executor.execute(
-            plan, context, confirm_step=confirm_step,
+            plan, context, confirmed_steps=None,   # 重规划后确认需重新授权
             on_event=self._task_event_emitter(task_id))
         self._sync_plan(plan, report)
         context.current_plan = plan.to_dict()  # 执行后状态回写上下文
         self._persist_task_state(task_id, plan)
+        if report.status == "waiting_confirmation":
+            # B005-R02：重规划后的暂停与首跑暂停同构——返回 waiting_confirmation
+            # 类型并下发新凭据（否则前端拿不到 token，确认按钮无法授权）
+            return self._answer(
+                "waiting_confirmation",
+                f"重规划完成。步骤 {report.needs_confirm_step} 需要您确认后执行："
+                f"{self._describe_step(plan, report.needs_confirm_step)}",
+                data={"plan": plan.to_dict(), "report": report.to_dict(),
+                      "replanned": True,
+                      **self._issue_confirmation(context, plan, report)})
         return self._answer(
             "task_result",
             self._summarize(plan, report),
@@ -144,11 +184,47 @@ class V5Agent:
                   "replanned": True})
 
     def confirm_and_continue(self, context: WorkspaceContext,
-                             step_id: str) -> dict[str, Any]:
-        """用户确认后继续执行等待中的计划。"""
-        return self.replan_and_execute(context, new_goal=None,
-                                       drop_steps=None,
-                                       confirm_step=step_id)
+                             token: str) -> dict[str, Any]:
+        """用户确认后继续执行等待中的计划（B005-R02：凭据授权）。
+
+        token 必须是本账本为当前计划的待确认步骤签发的未消费凭据；
+        step_id 由账本记录反查——客户端自报的 step_id 不再是授权依据。
+        """
+        plan_dict = context.current_plan
+        if not plan_dict:
+            return self._answer("plan_rejected", "当前没有可确认的计划")
+        record = self.confirmations.consume(
+            token, conversation_id=context.conversation_id,
+            plan_id=str(plan_dict.get("plan_id") or ""))
+        if record is None:
+            # 伪造/重放/过期/跨计划/跨会话 → 拒绝放行，计划保持等待
+            return self._answer(
+                "confirmation_invalid",
+                "确认凭据无效或已过期。请重新确认（页面将获取新的确认凭据）。",
+                data={"plan": plan_dict})
+        from src.agent.planner import TaskPlan
+        plan = TaskPlan.from_dict(plan_dict)
+        task_id = str(context.current_task_id or "")
+        report = self.executor.execute(
+            plan, context, confirmed_steps={record.step_id},
+            on_event=self._task_event_emitter(task_id))
+        self._sync_plan(plan, report)
+        context.current_plan = plan.to_dict()
+        self._persist_task_state(task_id, plan)
+        extra = (self._issue_confirmation(context, plan, report)
+                 if report.status == "waiting_confirmation" else {})
+        if report.status == "waiting_confirmation":
+            return self._answer(
+                "waiting_confirmation",
+                f"步骤 {report.needs_confirm_step} 需要您确认后执行："
+                f"{self._describe_step(plan, report.needs_confirm_step)}",
+                data={"plan": plan.to_dict(), "report": report.to_dict(),
+                      **extra})
+        return self._answer(
+            "task_result",
+            self._summarize(plan, report),
+            data={"plan": plan.to_dict(), "report": report.to_dict(),
+                  "confirmed": record.step_id, **extra})
 
     # ------------------------------------------------------------------
 

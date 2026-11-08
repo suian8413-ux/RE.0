@@ -146,12 +146,13 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
         context = _get_context(session_id)
         action = data.get("action")
-        confirm_step = str(data.get("confirm_step") or data.get("step_id")
-                           or "") or None
+        # B005-R02：确认授权凭据（服务端签发的一次性 token）；客户端自报的
+        # confirm_step/step_id 不再构成授权依据
+        confirmation_token = str(data.get("confirmation_token") or "") or None
         try:
             if action == "confirm":
                 result = _get_agent().confirm_and_continue(
-                    context, step_id=confirm_step or "")
+                    context, token=confirmation_token or "")
             elif action == "replan":
                 result = _get_agent().replan_and_execute(
                     context, new_goal=message)
@@ -160,6 +161,11 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                     _get_task_service().record_event(
                         context.current_task_id, "task_rejected",
                         detail="用户拒绝计划")
+                # 拒绝即作废该计划全部待确认凭据（B005-R02：拒绝不可被误解释为授权）
+                _agent = _get_agent()
+                plan_id = str((context.current_plan or {}).get("plan_id") or "")
+                if plan_id:
+                    _agent.confirmations.invalidate_plan(plan_id)
                 context.current_task_id = ""
                 context.current_plan = None
                 reply_text = "已拒绝该计划。您可以修改目标后重新提出。"

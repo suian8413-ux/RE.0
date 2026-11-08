@@ -368,8 +368,12 @@ function clearAttachments() {
   pendingFiles = [];
 }
 
+let pendingConfirmation = null;   // B005-R02：服务端下发的待确认凭据
+
 function handleAgentReply(d) {
   if (!d.ok) { appendMsg('agent', d.error_message || '请求失败', 'error'); return; }
+  pendingConfirmation = (d.type === 'waiting_confirmation' && d.data?.confirmation)
+    ? d.data.confirmation : null;
   appendMsg('agent', d.message?.text || '', d.type, d.plan);
   if (d.plan) {
     store.lastPlan = d.plan;
@@ -406,15 +410,17 @@ function renderPlan(plan, taskId, taskStatus) {
     f.className = 'fstep' + (s ? (s.status === 'succeeded' ? ' done' : s.status === 'running' ? ' cur' : '') : '');
     f.querySelector('.ft').textContent = s ? stepState(s.status) : (steps.length ? '—' : '待执行');
   });
-  // 确认门禁（WAITING_CONFIRMATION 才渲染；未实现能力不渲染）
+  // 确认门禁（WAITING_CONFIRMATION 才渲染；B005-R02：必须持有服务端凭据）
   const canConfirm = taskStatus === 'WAITING_CONFIRMATION';
   const waitStep = steps.find(s => s.status === 'needs_confirmation');
+  const hasCredential = !!(pendingConfirmation && waitStep
+    && pendingConfirmation.step_id === waitStep.step_id);
   document.querySelectorAll('.plan-confirm-row').forEach(e => e.remove());
   if (canConfirm && waitStep) {
     const row = document.createElement('div');
     row.className = 'plan-confirm-row';
     row.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
-    row.innerHTML = `<button class="v5-btn v5-btn-primary" data-step="${waitStep.step_id}" style="flex:1">✓ 确认执行 ${waitStep.step_id}</button>
+    row.innerHTML = `<button class="v5-btn v5-btn-primary" data-step="${waitStep.step_id}" style="flex:1"${hasCredential ? '' : ' disabled title="等待确认凭据下发"'}>✓ 确认执行 ${waitStep.step_id}</button>
                      <button class="v5-btn v5-btn-danger" data-act="reject">✕ 拒绝</button>`;
     row.querySelector('[data-step]').onclick = e => confirmStep(e.target.dataset.step);
     row.querySelector('[data-act="reject"]').onclick = () => rejectPlan();
@@ -425,7 +431,13 @@ function renderPlan(plan, taskId, taskStatus) {
 
 async function confirmStep(stepId) {
   try {
-    const d = await api.chat({ sessionId: store.sessionId, message: `确认步骤 ${stepId}`, action: 'confirm', confirmStep: stepId, clientMsgId: newClientMsgId() });
+    // B005-R02：确认必须携带服务端签发的一次性凭据（waiting_confirmation
+    // 响应 data.confirmation 中下发）；无凭据时按钮已被渲染层禁用
+    const token = (pendingConfirmation && pendingConfirmation.step_id === stepId)
+      ? pendingConfirmation.token : '';
+    if (!token) { toast('确认凭据缺失，请等待新凭据下发后重试', true); return; }
+    const d = await api.chat({ sessionId: store.sessionId, message: `确认步骤 ${stepId}`, action: 'confirm', confirmationToken: token, clientMsgId: newClientMsgId() });
+    pendingConfirmation = null;
     handleAgentReply(d);
     if (d.task_id) pollTaskStatus(d.task_id);
   } catch (e) { toast(e.message, true); }

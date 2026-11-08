@@ -48,19 +48,24 @@ class V5Executor:
 
     # ------------------------------------------------------------------
 
-    def execute(self, plan, context, confirm_step: str | None = None,
+    def execute(self, plan, context,
+                confirmed_steps: "set[str] | None" = None,
                 should_cancel: Callable[[], bool] | None = None,
                 on_event: Callable[[dict[str, Any]], None] | None = None
                 ) -> ExecutionReport:
         """执行计划。
 
-        - needs_confirmation 步骤：未经 confirm_step 指名确认则暂停等待
-          （2-G 用户控制权）；
+        - needs_confirmation 步骤：不在 confirmed_steps 集合内则暂停等待
+          （2-G 用户控制权；B005-R02：集合由服务端 ConfirmationLedger 按步骤
+          粒度签发——一次确认只放行一个步骤，不再是"确认一个解锁全计划"）；
+        - confirmed_steps 内的步骤调用工具时逐次向账本查询放行
+          （authorize_step 即消费，授权一次只对一步的一次调用有效）；
         - 已 succeeded 步骤直接跳过（重规划后不重复成功步骤）；
         - 每步结果写入 context（2-B）并评估；
         - on_event：本次调用的局部事件回调（A1：按 task_id 转发落库），
           未提供时回退实例级回调。
         """
+        confirmed = set(confirmed_steps or ())
         emit = on_event or self._on_event
         report = ExecutionReport(plan_id=plan.plan_id,
                                  plan_version=plan.plan_version,
@@ -76,7 +81,7 @@ class V5Executor:
                 report.steps.append({"step_id": step.step_id,
                                      "status": "succeeded", "skipped_exec": True})
                 continue
-            if step.status == "needs_confirmation" and confirm_step != step.step_id:
+            if step.status == "needs_confirmation" and step.step_id not in confirmed:
                 report.status = "waiting_confirmation"
                 report.needs_confirm_step = step.step_id
                 emit({"type": "step_needs_confirmation",
@@ -103,10 +108,15 @@ class V5Executor:
             emit({"type": "step_started", "step": step.step_id,
                             "tool": step.action})
             started = time.perf_counter()
+            # B005-R02：确认授权逐步骤判定——仅确认集合内的步骤以 confirm=True
+            # 调用；授权即从集合移除（单次），未确认步骤 confirm=False，
+            # ToolExecutor 的门禁（confirmation_required）兜底拦截。
+            step_confirmed = step.step_id in confirmed
+            confirmed.discard(step.step_id)
             result = self._unified.call(ToolCallRequest(
                 tool_id=step.action, arguments=dict(step.args),
                 task_id=plan.plan_id, caller="v5_executor",
-                confirm=True))  # 确认门禁已在计划层满足（confirm_step 指名）
+                confirm=step_confirmed))
             duration_ms = (time.perf_counter() - started) * 1000.0
 
             verdict = self._evaluate(step, result)
