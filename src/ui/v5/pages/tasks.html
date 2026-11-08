@@ -1,12 +1,197 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>任务中心 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css">
-<style>body{padding:32px;}.page{max-width:960px;margin:0 auto;}.back{font-size:13px;color:var(--ink-2);}
-.list{margin-top:16px;background:var(--surface);border-radius:14px;box-shadow:var(--shadow-card);padding:20px;min-height:220px;}</style></head>
+<title>任务历史 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css">
+<style>
+body { padding: 28px; }
+.page { max-width: 1080px; margin: 0 auto; }
+.back { font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.back:hover { color: #0d9488; }
+.head-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; }
+.head-row h2 { margin: 0; }
+.sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 14px; }
+.tlist { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+.trow { display: grid; grid-template-columns: minmax(180px,1.4fr) 110px minmax(140px,1fr) 150px 90px; gap: 8px; align-items: center;
+        padding: 10px 16px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+.trow:last-child { border-bottom: 0; }
+.trow:hover { background: #f0fdfa; }
+.trow.sel { background: #ccfbf1; }
+.trow .tid { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trow .goal { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trow .ts { color: var(--ink-3); font-size: 12px; }
+.trow .open { font-size: 12px; text-decoration: none; color: #0d9488; font-weight: 700; }
+.detail { margin-top: 14px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-card); padding: 18px 20px; }
+.detail h3 { margin: 0 0 8px; font-size: 15px; }
+.kv { display: grid; grid-template-columns: 110px 1fr; gap: 3px 10px; font-size: 13px; margin-bottom: 10px; }
+.kv .k { color: var(--ink-3); }
+.steps { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 5px 10px; border-radius: 8px; background: var(--surface-2); }
+.step .st { font-weight: 800; font-size: 11px; }
+.st-ok { color: #0d9488; } .st-fail { color: #dc2626; } .st-run { color: #2563eb; } .st-wait { color: #d97706; } .st-idle { color: var(--ink-3); }
+.evt { font-size: 12px; color: var(--ink-2); padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.evt:last-child { border-bottom: 0; }
+.evt .et { color: var(--ink-3); margin-right: 8px; font-size: 11px; }
+.art-count { font-size: 13px; color: var(--ink-2); }
+.art-count a { color: #0d9488; text-decoration: none; font-weight: 700; }
+[hidden] { display: none !important; }
+</style></head>
 <body><div class="page">
 <a class="back" href="/v5/pages/workbench.html">← 返回工作台</a>
-<h2 style="margin:10px 0 4px;">任务中心</h2>
-<p style="color:var(--ink-2);font-size:13px;">Task / Plan / Step / 事件时间线</p>
-<div class="list">
-<div class="v5-empty">阶段 2 接入：任务列表与详情将来自真实后端 <code style="font-size:11px;">/api/tasks</code>（当前端点已存在，前端整合于阶段 2）。<br><br><span class="v5-devtag">开发状态 · 阶段 2 交付</span></div>
-</div></div></body></html>
+<div class="head-row">
+  <h2>任务历史</h2>
+  <button class="v5-btn v5-btn-ghost" id="refresh">↻ 刷新</button>
+</div>
+<p class="sub">数据来自真实任务库（agent_context.db / task_artifacts）。点击行查看计划步骤、产物与事件时间线。</p>
+
+<div class="tlist" id="tlist"><div class="v5-empty">加载中…</div></div>
+
+<div class="detail" id="detail" hidden>
+  <h3 id="dTitle"></h3>
+  <div class="kv" id="dKv"></div>
+  <div class="steps" id="dSteps"></div>
+  <div class="art-count" id="dArt"></div>
+  <h3 style="margin-top:14px;">事件时间线</h3>
+  <div id="dEvents"></div>
+</div>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+
+const ST_CLS = {
+  succeeded: 'b-success', COMPLETED: 'b-success',
+  failed: 'b-danger', FAILED: 'b-danger',
+  cancelled: 'b-neutral', CANCELLED: 'b-neutral',
+  interrupted: 'b-review', INTERRUPTED: 'b-review',
+  needs_review: 'b-warning', WAITING_FOR_CONFIRMATION: 'b-warning',
+  needs_input: 'b-warning', WAITING_FOR_INPUT: 'b-warning',
+  running: 'b-running', RUNNING: 'b-running',
+  pending: 'b-muted', CREATED: 'b-muted',
+};
+const STEP_CLS = {
+  succeeded: ['st-ok', '✓'], failed: ['st-fail', '✗'],
+  running: ['st-run', '▶'], needs_confirmation: ['st-wait', '⏸'],
+  waiting_confirmation: ['st-wait', '⏸'], pending: ['st-idle', '·'],
+  skipped: ['st-idle', '—'],
+};
+const JAW_TEXT = { lower: '下颌', upper: '上颌' };
+
+function badge(status) {
+  const s = String(status || '');
+  return `<span class="v5-badge ${ST_CLS[s] || 'b-muted'}">${s}</span>`;
+}
+function esc(s) {
+  const d = document.createElement('div'); d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+
+async function loadList() {
+  const box = $('tlist');
+  box.innerHTML = '<div class="v5-empty">加载中…</div>';
+  let data;
+  try {
+    const res = await fetch('/api/tasks?limit=50', { cache: 'no-store' });
+    data = await res.json();
+  } catch (e) {
+    box.innerHTML = `<div class="v5-empty">加载失败：${esc(e.message || e)}</div>`;
+    return;
+  }
+  const tasks = data.tasks || [];
+  if (!tasks.length) {
+    box.innerHTML = '<div class="v5-empty">暂无任务记录。在工作台发起分割后，这里会出现真实任务。</div>';
+    return;
+  }
+  box.innerHTML = '';
+  tasks.forEach((t) => {
+    const row = document.createElement('div');
+    row.className = 'trow';
+    row.dataset.id = t.task_id;
+    const sid = (t.sample_ids && t.sample_ids[0]) || '';
+    row.innerHTML = `
+      <span class="tid" title="${esc(t.task_id)}">${esc(t.task_id)}</span>
+      ${badge(t.status)}
+      <span class="goal" title="${esc(t.goal)}">${esc(t.task_type || '')} · ${esc(t.goal || '')}</span>
+      <span class="ts">${esc(t.created_at || '')}</span>
+      ${sid ? `<a class="open" href="/v5/pages/workbench.html?case=${encodeURIComponent(sid)}" onclick="event.stopPropagation()">打开病例 →</a>` : '<span></span>'}`;
+    row.onclick = () => showDetail(t.task_id, row);
+    box.appendChild(row);
+  });
+}
+
+async function showDetail(taskId, row) {
+  document.querySelectorAll('.trow.sel').forEach(e => e.classList.remove('sel'));
+  if (row) row.classList.add('sel');
+  const d = $('detail');
+  d.hidden = false;
+  $('dTitle').textContent = `任务 ${taskId} · 加载中…`;
+  $('dKv').innerHTML = ''; $('dSteps').innerHTML = '';
+  $('dArt').textContent = ''; $('dEvents').innerHTML = '';
+
+  let p;
+  try {
+    const res = await fetch(`/api/tasks/${encodeURIComponent(taskId)}`, { cache: 'no-store' });
+    p = await res.json();
+  } catch (e) {
+    $('dTitle').textContent = `任务 ${taskId} · 加载失败`;
+    return;
+  }
+  const result = p.result || {};
+  const steps = (p.plan && p.plan.steps) || [];
+
+  $('dTitle').textContent = `任务 ${taskId}`;
+  const kv = [
+    ['状态', badge(p.status)],
+    ['目标', esc(p.goal || '—')],
+    ['类型', esc(p.kind || '—')],
+    ['创建时间', esc(p.created_at || '—')],
+    ['更新时间', esc(p.updated_at || '—')],
+    ['样本', result.sample_id
+      ? `<a href="/v5/pages/workbench.html?case=${encodeURIComponent(result.sample_id)}" target="_blank">${esc(result.sample_id)}</a>`
+      : '—'],
+    ['错误', p.error ? `<span style="color:#dc2626">${esc(p.error)}</span>` : '—'],
+  ];
+  if (result.jaw) kv.push(['判颌', `${JAW_TEXT[result.jaw] || result.jaw}${result.low_confidence ? '（低置信度，如实保留）' : ''}`]);
+  if (result.mode) kv.push(['分割模式', esc(result.mode)]);
+  if (result.qc && result.qc.overall) kv.push(['QC', esc(result.qc.overall)]);
+  if (p.verification) {
+    kv.push(['产物核验', esc(p.verification.summary || JSON.stringify(p.verification))]);
+  }
+  $('dKv').innerHTML = kv.map(([k, v]) => `<span class="k">${k}</span><span>${v}</span>`).join('');
+
+  const sb = $('dSteps');
+  if (!steps.length) { sb.innerHTML = '<div class="v5-empty">无计划步骤</div>'; }
+  steps.forEach((s) => {
+    const [cls, mark] = STEP_CLS[s.status] || STEP_CLS.pending;
+    const el = document.createElement('div');
+    el.className = 'step';
+    el.innerHTML = `<span class="st ${cls}">${mark}</span><b>${esc(s.step_id)}</b><span>${esc(s.action)}</span>`
+      + `<span style="color:var(--ink-3)">${esc(s.status || '')}</span>`;
+    el.title = JSON.stringify(s.result || s.args || {}, null, 1);
+    sb.appendChild(el);
+  });
+
+  // 产物数量走真实关联表（M4-A2 task_artifacts / M4-B 端点）
+  const art = $('dArt');
+  try {
+    const res = await fetch(`/api/v5/tasks/${encodeURIComponent(taskId)}/artifacts`, { cache: 'no-store' });
+    const a = await res.json();
+    if (a.ok) {
+      const unreg = (a.unregistered_artifact_ids || []).length;
+      art.innerHTML = `登记产物：<b>${a.total}</b> 件（本任务关联 ${a.count} 件）`
+        + (unreg ? `　<span style="color:#d97706">另有 ${unreg} 件未登记</span>` : '');
+    } else { art.textContent = '产物查询不可用'; }
+  } catch { art.textContent = '产物查询失败'; }
+
+  const ev = $('dEvents');
+  const events = p.events || [];
+  if (!events.length) { ev.innerHTML = '<div class="v5-empty">无事件记录</div>'; }
+  events.forEach((e) => {
+    const el = document.createElement('div');
+    el.className = 'evt';
+    el.innerHTML = `<span class="et">${esc(e.created_at || '')}</span><b>${esc(e.event_type)}</b> ${esc(e.detail || '')}`;
+    ev.appendChild(el);
+  });
+}
+
+$('refresh').onclick = loadList;
+loadList();
+</script></body></html>

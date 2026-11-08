@@ -80,6 +80,8 @@
 .vp-obj .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .7; flex-shrink: 0; }
 .vp-obj .lbl { flex: 1; text-align: left; }
 .vp-obj .eye { border: 0; background: transparent; font-size: 10px; cursor: pointer; padding: 0; color: inherit; }
+.vp-obj .dl { font-size: 10px; text-decoration: none; color: var(--ink-3); padding: 0 1px; }
+.vp-obj .dl:hover { color: #0d9488; }
 .vp-obj.err { color: var(--st-danger); }
 
 /* AI 助手列 */
@@ -297,7 +299,7 @@
   </footer>
 </div>
 
-<div class="v5-mock-banner">V5 工作站 · 三维视口、牙位图谱与 QC 徽标由真实产物驱动（manifest 受控地址，前端不拼路径）· 任务历史页与启动恢复尚未迁移（M4-D / M4-E，未冒充）</div>
+<div class="v5-mock-banner">V5 工作站 · 上传→分割→三维查看→QC→产物下载→任务历史 全链路真实数据驱动（manifest 受控地址，前端不拼路径）· 启动恢复尚未迁移（M4-E，未冒充）</div>
 
 <script type="module">
 import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
@@ -639,7 +641,8 @@ function renderObjectList() {
       ? `FDI ${o.fdi ?? '—'} 加载失败`
       : `FDI ${o.fdi ?? '—'} · ${o.triangles || 0} 三角面`;
     row.innerHTML = `<span class="dot"></span><span class="lbl">FDI ${o.fdi ?? '—'}</span>`
-      + `<button class="eye" type="button" title="${o.visible === false ? '显示' : '隐藏'}">${o.visible === false ? '🚫' : '👁'}</button>`;
+      + `<button class="eye" type="button" title="${o.visible === false ? '显示' : '隐藏'}">${o.visible === false ? '🚫' : '👁'}</button>`
+      + (o.url ? `<a class="dl" href="${encodeURI(o.url)}" download="tooth_${o.fdi ?? o.id}.glb" title="下载单牙 GLB">⬇</a>` : '');
     row.onclick = () => {
       wbViewport.selectObject(o.id);
       wbViewport.focusObject(o.id);
@@ -651,6 +654,8 @@ function renderObjectList() {
       wbViewport.setObjectVisible(o.id, !(cur && cur.visible));
       renderObjectList();
     };
+    const dl = row.querySelector('.dl');
+    if (dl) dl.onclick = (ev) => ev.stopPropagation();
     box.appendChild(row);
   });
   syncObjectSelection();

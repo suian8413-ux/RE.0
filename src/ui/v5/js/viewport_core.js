@@ -392,6 +392,9 @@ export function createViewport({ container, onState = () => {}, onError = () => 
     return [...objects.values()].map(o => ({
       id: o.id, name: o.name, state: o.state, visible: o.visible,
       triangles: o.triangles, format: o.format, fdi: o.fdi,
+      // M4-D：url 是后端 manifest 签发的受控端点（/api/v5/artifacts/<aid>/file），
+      // 原样透传给 UI 作下载地址；前端不拼路径。
+      url: o.url || '',
     }));
   }
 
