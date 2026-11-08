@@ -1,0 +1,6 @@
+  PASS  test_high_confidence_uses_predicted_jaw_and_writes_detected
+  PASS  test_low_confidence_raises_without_segmentation
+  PASS  test_missing_classifier_raises_auto_not_implemented
+  PASS  test_explicit_jaw_does_not_write_detected
+
+4/4 passed

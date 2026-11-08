@@ -1,11 +1,11 @@
 M4-A3 reconcile 与写序列验收
-临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a3_7l9uo9ej
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a3_ws4a6b0j
 
 --- R1 prepare_sample 只读 --------------------------------------
 PASS  R1-1 计算成功  [实际='success' 期望='success']
 PASS  R1-2 未写入 samples 表  [实际=0 期望=0]
 PASS  R1-3 未写入 artifacts 表  [实际=0 期望=0]
-PASS  R1-4 未生成 viewport manifest  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_7l9uo9ej\r1\output\s1\agent\viewport_manifest.json]
+PASS  R1-4 未生成 viewport manifest  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_ws4a6b0j\r1\output\s1\agent\viewport_manifest.json]
 PASS  R1-5 样本目录无新增文件  [实际=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl'] 期望=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']]
 PASS  R1-6 计算结果里已带 viewport manifest  [re0.viewport.manifest/v1]
 PASS  R1-7 已扫描到真实产物  [5 个]
@@ -16,12 +16,12 @@ PASS  R1-9 重复执行状态一致  [实际='success' 期望='success']
 PASS  R2-1 落库操作确实发生过  [2]
 PASS  R2-2 每一次写库时 viewport manifest 都已存在  [[{'op': 'register', 'manifest_exists': True}, {'op': 'upsert_sample', 'manifest_exists': True}]]
 PASS  R2-3 写库顺序为 产物 → 样本  [['register', 'upsert_sample']]
-PASS  R2-4 文件确实落盘  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_7l9uo9ej\r2\output\s1\agent\viewport_manifest.json]
+PASS  R2-4 文件确实落盘  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_ws4a6b0j\r2\output\s1\agent\viewport_manifest.json]
 
 --- R3 process_sample 端到端 -------------------------------------
 PASS  R3-1 处理成功  [实际='success' 期望='success']
 PASS  R3-2 viewport manifest 已落盘  [agent/viewport_manifest.json]
-PASS  R3-3 samples 表有记录  [{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': 'b1cd3cef2b76b6995246daa644df7ffbb85a0ee2e2f4966ec86735a52891a73a', 'created_at': '2026-11-08T05:34:32+00:00', 'updated_at': '2026-11-08T05:34:32+00:00'}]
+PASS  R3-3 samples 表有记录  [{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': '1b870383b54687ec06e54ba0a45536c905e7e0da6b5f1f648d0235e604ad19fa', 'created_at': '2026-11-08T05:49:32+00:00', 'updated_at': '2026-11-08T05:49:32+00:00'}]
 PASS  R3-4 状态为 registered  [实际='registered' 期望='registered']
 PASS  R3-5 牙数正确  [实际=2 期望=2]
 PASS  R3-6 颌位正确  [实际='lower' 期望='lower']
@@ -46,7 +46,7 @@ PASS  R5-2 无新增  [实际=0 期望=0]
 PASS  R5-3 无删除  [实际=0 期望=0]
 PASS  R5-4 无更新  [实际=0 期望=0]
 PASS  R5-5 第三次仍零变更  [[reconcile *] 无需修复（检查 1 个样本）]
-PASS  R5-6 记录内容完全不变  [实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'd38ab94353400938f36c2ba9bffb177e5d03b7c5e4cecf351959e27eaebc9a5a', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'd38ab94353400938f36c2ba9bffb177e5d03b7c5e4cecf351959e27eaebc9a5a', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]]
+PASS  R5-6 记录内容完全不变  [实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'dd3b06388b9f5c745e5cd88a67c9c1fcffa0c73b1557ac3d0e0b37930aac47e2', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', 'dd3b06388b9f5c745e5cd88a67c9c1fcffa0c73b1557ac3d0e0b37930aac47e2', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]]
 
 --- R6 缺文件 → 清除孤儿 + 标 incomplete ------------------------------
 PASS  R6-1 初始为完整  [实际='registered' 期望='registered']
@@ -100,4 +100,4 @@ PASS  R13-2 脏记录被清除  [实际=1 期望=1]
 PASS  R13-3 恢复到与磁盘一致  [实际=5 期望=5]
 PASS  R13-4 幽灵记录已不存在  [['9596491b6dabd886', 'c224963b0d33a978', 'cf942b17497bbeda', 'd73517ae09782ff6', 'dda0dc8aad601467']]
 
-=== 合计 PASS=73 FAIL=0 用时 4.0s ===
+=== 合计 PASS=73 FAIL=0 用时 2.4s ===

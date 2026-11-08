@@ -1,0 +1,397 @@
+{
+  "pass": 75,
+  "fail": 0,
+  "skip": 2,
+  "skipped": [
+    "P4-1 文件级符号链接逃逸",
+    "P4-5 根内符号链接放行"
+  ],
+  "elapsed": 5.6,
+  "results": [
+    {
+      "name": "P1-1 根内输入通过",
+      "ok": true,
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p1/inputs/ok.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p1/inputs/ok.stl')"
+    },
+    {
+      "name": "P1-2 识别为二进制 STL",
+      "ok": true,
+      "detail": "实际='stl-binary' 期望='stl-binary'"
+    },
+    {
+      "name": "P1-3 根外输入被拒",
+      "ok": true,
+      "detail": "实际='input_outside_root' 期望='input_outside_root'"
+    },
+    {
+      "name": "P1-4 错误里列出允许根",
+      "ok": true,
+      "detail": "['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_hqj65ex9\\\\p1']"
+    },
+    {
+      "name": "P1-5 allows 判定根内",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "P1-6 allows 判定根外",
+      "ok": true,
+      "detail": "实际=False 期望=False"
+    },
+    {
+      "name": "P1-7 额外根被接受",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1-8 RE0_INPUT_ROOTS 扩展根生效",
+      "ok": true,
+      "detail": "['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_hqj65ex9\\\\p1', 'C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_hqj65ex9\\\\p1_extra']"
+    },
+    {
+      "name": "P1-9 RE0_ALLOW_OUTSIDE_INPUT 只影响显式读取方",
+      "ok": true,
+      "detail": "{'roots': [], 'unrestricted': True, 'reject_dotdot': False, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 't:env-allowed'}"
+    },
+    {
+      "name": "P1-10 Agent 策略不受环境开关影响",
+      "ok": true,
+      "detail": "{'roots': ['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_hqj65ex9\\\\p1'], 'unrestricted': False, 'reject_dotdot': True, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 'agent'}"
+    },
+    {
+      "name": "P2-1 折叠 . 段",
+      "ok": true,
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl')"
+    },
+    {
+      "name": "P2-2 折叠重复分隔符",
+      "ok": true,
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl')"
+    },
+    {
+      "name": "P2-3 相对路径按 base 解析",
+      "ok": true,
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2/inputs/a.stl')"
+    },
+    {
+      "name": "P2-4 大小写不敏感仍然通过",
+      "ok": true,
+      "detail": "C:\\USERS\\岁安\\APPDATA\\LOCAL\\TEMP\\M4A_A5_HQJ65EX9\\P2\\INPUTS\\A.STL"
+    },
+    {
+      "name": "P2-5 normalize_root 幂等",
+      "ok": true,
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_hqj65ex9/p2')"
+    },
+    {
+      "name": "P3-1 ../ 逃逸被拒",
+      "ok": true,
+      "detail": "实际='input_path_escape' 期望='input_path_escape'"
+    },
+    {
+      "name": "P3-2 根内 .. 同样被拒（更严的策略）",
+      "ok": true,
+      "detail": "实际='input_path_escape' 期望='input_path_escape'"
+    },
+    {
+      "name": "P3-3 CLI 放行 ..",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3-4 相对路径逃逸被拒",
+      "ok": true,
+      "detail": "实际='input_path_escape' 期望='input_path_escape'"
+    },
+    {
+      "name": "P3-5 目标文件确实存在（不是因为不存在才拒）",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "P4-1 文件级符号链接逃逸",
+      "ok": null,
+      "detail": "SKIP: 环境不支持创建符号链接"
+    },
+    {
+      "name": "P4-3 目录链接逃逸被拒",
+      "ok": true,
+      "detail": "实际='input_symlink_escape' 期望='input_symlink_escape'"
+    },
+    {
+      "name": "P4-4 报出中间段的链接组件",
+      "ok": true,
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_hqj65ex9\\p4\\dirlink"
+    },
+    {
+      "name": "P4-5 根内符号链接放行",
+      "ok": null,
+      "detail": "SKIP: 环境不支持创建符号链接"
+    },
+    {
+      "name": "P4-6 链接与 .. 组合仍被拒",
+      "ok": true,
+      "detail": "实际='input_path_escape' 期望='input_path_escape'"
+    },
+    {
+      "name": "P5-1 二进制 STL",
+      "ok": true,
+      "detail": "实际='stl-binary' 期望='stl-binary'"
+    },
+    {
+      "name": "P5-2 ASCII STL",
+      "ok": true,
+      "detail": "实际='stl-ascii' 期望='stl-ascii'"
+    },
+    {
+      "name": "P5-3 OBJ",
+      "ok": true,
+      "detail": "实际='obj' 期望='obj'"
+    },
+    {
+      "name": "P5-4 PLY",
+      "ok": true,
+      "detail": "实际='ply' 期望='ply'"
+    },
+    {
+      "name": "P5-5 PE 改名 .stl 被拒",
+      "ok": true,
+      "detail": "实际='input_type_mismatch' 期望='input_type_mismatch'"
+    },
+    {
+      "name": "P5-6 文本改名 .stl 被拒",
+      "ok": true,
+      "detail": "实际='input_type_mismatch' 期望='input_type_mismatch'"
+    },
+    {
+      "name": "P5-7 内容与扩展名不符被拒",
+      "ok": true,
+      "detail": "实际='input_type_mismatch' 期望='input_type_mismatch'"
+    },
+    {
+      "name": "P5-8 无面片的 OBJ 被拒",
+      "ok": true,
+      "detail": "实际='input_type_mismatch' 期望='input_type_mismatch'"
+    },
+    {
+      "name": "P5-9 空文件被拒",
+      "ok": true,
+      "detail": "实际='input_empty' 期望='input_empty'"
+    },
+    {
+      "name": "P5-10 目录被拒",
+      "ok": true,
+      "detail": "实际='input_not_regular_file' 期望='input_not_regular_file'"
+    },
+    {
+      "name": "P5-11 允许的扩展名集合",
+      "ok": true,
+      "detail": "实际=['.obj', '.ply', '.stl'] 期望=['.obj', '.ply', '.stl']"
+    },
+    {
+      "name": "P5-12 .off 被拒",
+      "ok": true,
+      "detail": "实际='invalid_input_format' 期望='invalid_input_format'"
+    },
+    {
+      "name": "P5-13 detect ply",
+      "ok": true,
+      "detail": "实际='ply' 期望='ply'"
+    },
+    {
+      "name": "P5-14 detect 空内容",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "P6-1 正常文件可读",
+      "ok": true,
+      "detail": "16"
+    },
+    {
+      "name": "P6-2 open_input 返回校验结果",
+      "ok": true,
+      "detail": "实际='stl-binary' 期望='stl-binary'"
+    },
+    {
+      "name": "P6-3 文件被替换后拒绝读取",
+      "ok": true,
+      "detail": "实际='input_changed_during_check' 期望='input_changed_during_check'"
+    },
+    {
+      "name": "P6-4 重新校验后恢复正常",
+      "ok": true,
+      "detail": "184"
+    },
+    {
+      "name": "P7 check_mesh 拒绝根外输入",
+      "ok": true,
+      "detail": "input_outside_root"
+    },
+    {
+      "name": "P7 check_mesh 错误码统一",
+      "ok": true,
+      "detail": "实际='input_outside_root' 期望='input_outside_root'"
+    },
+    {
+      "name": "P7 detect_jaw 拒绝根外输入",
+      "ok": true,
+      "detail": "input_outside_root"
+    },
+    {
+      "name": "P7 detect_jaw 错误码统一",
+      "ok": true,
+      "detail": "实际='input_outside_root' 期望='input_outside_root'"
+    },
+    {
+      "name": "P7 run_segmentation 拒绝根外输入",
+      "ok": true,
+      "detail": "input_outside_root"
+    },
+    {
+      "name": "P7 run_segmentation 错误码统一",
+      "ok": true,
+      "detail": "实际='input_outside_root' 期望='input_outside_root'"
+    },
+    {
+      "name": "P7-4 三个工具的错误码完全一致",
+      "ok": true,
+      "detail": "{'check_mesh': 'input_outside_root', 'detect_jaw': 'input_outside_root', 'run_segmentation': 'input_outside_root'}"
+    },
+    {
+      "name": "P7-5 check_mesh 正常输入不被误拦",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "P8-1 中文与空格路径可用",
+      "ok": true,
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_hqj65ex9\\p8\\病例 数据\\上颌 001.stl"
+    },
+    {
+      "name": "P8-2 相对路径可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P8-3 大文件校验不读全量",
+      "ok": true,
+      "detail": "1000084 字节，7.2ms"
+    },
+    {
+      "name": "P8-4 CLI 显式放行可读根外",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P8-5 CLI 放行路径但仍校验内容",
+      "ok": true,
+      "detail": "实际='input_type_mismatch' 期望='input_type_mismatch'"
+    },
+    {
+      "name": "P9-1 含机器可读 code",
+      "ok": true,
+      "detail": "input_outside_root"
+    },
+    {
+      "name": "P9-2 含人类可读 message",
+      "ok": true,
+      "detail": "输入路径不在允许的根目录内"
+    },
+    {
+      "name": "P9-3 含可诊断 detail",
+      "ok": true,
+      "detail": "{\"input\": \"C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_hqj65ex9\\\\p9_outside\\\\x.stl\", \"resolved\": \"C:"
+    },
+    {
+      "name": "P9-4 可 JSON 序列化",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P9-5 是 ValueError 子类（兼容旧 catch）",
+      "ok": true,
+      "detail": "ValueError"
+    },
+    {
+      "name": "P9-6 空路径有独立错误码",
+      "ok": true,
+      "detail": "实际='input_path_empty' 期望='input_path_empty'"
+    },
+    {
+      "name": "P9-7 空字节有独立错误码",
+      "ok": true,
+      "detail": "实际='input_path_invalid' 期望='input_path_invalid'"
+    },
+    {
+      "name": "P9-8 不存在有独立错误码",
+      "ok": true,
+      "detail": "实际='input_not_found' 期望='input_not_found'"
+    },
+    {
+      "name": "P10-1 每个错误码都有用例",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "P10-2 覆盖 run_input_qc",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P10-2 覆盖 detect_jaw",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P10-2 覆盖 run_segmentation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P10-2 覆盖 check_mesh",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P11-1 run_input_qc 边界拦截",
+      "ok": true,
+      "detail": "实际='FAIL' 期望='FAIL'"
+    },
+    {
+      "name": "P11-2 没有发生解析尝试",
+      "ok": true,
+      "detail": "['path_guard']"
+    },
+    {
+      "name": "P11-3 结论为 FAIL",
+      "ok": true,
+      "detail": "实际='FAIL' 期望='FAIL'"
+    },
+    {
+      "name": "P11-4 分类器边界拦截",
+      "ok": true,
+      "detail": "实际='input_outside_root' 期望='input_outside_root'"
+    },
+    {
+      "name": "P11-5 分割后端边界拦截",
+      "ok": true,
+      "detail": "ValueError: input_outside_root: 输入路径不在允许的根目录内"
+    },
+    {
+      "name": "P11-6 保持 ValueError/FileNotFoundError 语义",
+      "ok": true,
+      "detail": "ValueError"
+    },
+    {
+      "name": "P11-7 run_input_qc 默认受限",
+      "ok": true,
+      "detail": "实际='FAIL' 期望='FAIL'"
+    },
+    {
+      "name": "P11-8 分类器默认受限",
+      "ok": true,
+      "detail": "实际='input_outside_root' 期望='input_outside_root'"
+    }
+  ]
+}

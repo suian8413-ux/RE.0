@@ -1,0 +1,13 @@
+V5 Phase 2 Agent 核心测试：10 项
+  PASS  test_chitchat_and_identity
+  PASS  test_clarification_and_no_fabrication
+  PASS  test_failure_replan_and_honest_reporting
+  PASS  test_goal_change_preserves_succeeded_steps
+  PASS  test_intent_classification_coverage
+  PASS  test_knowledge_and_capability_query
+  PASS  test_multi_step_plan_with_confirmation
+  PASS  test_single_tool_task_qc
+  PASS  test_task_history_and_artifact_association
+  PASS  test_upload_file_context_recognition
+
+10/10 passed
