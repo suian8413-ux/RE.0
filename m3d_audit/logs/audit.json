@@ -5,12 +5,12 @@
     {
       "name": "R1-1 同一会话主体派生稳定",
       "ok": true,
-      "detail": "'d502013cfd0d46181eec9376'"
+      "detail": "'0fe67f1c52588f7b15fb8e5e'"
     },
     {
       "name": "R1-2 不同会话主体不同",
       "ok": true,
-      "detail": "d502013c vs a0bce1e5"
+      "detail": "0fe67f1c vs 810a9252"
     },
     {
       "name": "R1-3 主体为 24 位摘要（不泄露 session 原文）",
@@ -150,7 +150,7 @@
     {
       "name": "R4-6 重复请求确认会签发新票",
       "ok": true,
-      "detail": "i1aa25fa vs i1aa25fa"
+      "detail": "i34ce3b0 vs i34ce3b0"
     },
     {
       "name": "R4-7 旧票（被新签发取代）不可执行",

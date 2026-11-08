@@ -238,6 +238,48 @@ class ArtifactStore:
                 rows = conn.execute("SELECT * FROM artifacts").fetchall()
         return [dict(r) for r in rows]
 
+    def query_artifacts(self, *, sample_id: str | None = None,
+                        kind: str | None = None,
+                        fdi_id: int | None = None,
+                        limit: int = 200,
+                        offset: int = 0) -> tuple[list[dict[str, Any]], int]:
+        """分页 + 过滤查询，返回 ``(rows, total)``。
+
+        为什么另开一个方法而不是让调用方切 ``records()``：
+        ``records()`` 是全量拉取再内存过滤，单样本（2×牙数+1 件）尚可，
+        但「查全部样本」会拉全表。分页必须在 SQL 里做，才能用上
+        v3 的 ``idx_artifacts_kind`` / ``idx_artifacts_fdi``。
+
+        ``total`` 是**过滤后的总数**（不是本页条数），供前端算页数；
+        少了它就永远不知道有没有第二页。
+        """
+        where: list[str] = []
+        params: list[Any] = []
+        if sample_id:
+            where.append("sample_id=?")
+            params.append(sample_id)
+        if kind:
+            where.append("kind=?")
+            params.append(kind)
+        if fdi_id is not None:
+            where.append("fdi_id=?")
+            params.append(int(fdi_id))
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+
+        # 排序必须稳定，否则翻页会重复/漏项：
+        # 先按样本，再按类型，再按牙位（无牙位的 manifest/qc 排最后），
+        # 最后用 artifact_id 兜底——它是主键，保证全序。
+        order = (" ORDER BY sample_id, kind,"
+                 " COALESCE(fdi_id, 1000000), artifact_id")
+        with self._session() as conn:
+            total = int(conn.execute(
+                f"SELECT COUNT(*) FROM artifacts{clause}",
+                params).fetchone()[0])
+            rows = conn.execute(
+                f"SELECT * FROM artifacts{clause}{order} LIMIT ? OFFSET ?",
+                (*params, int(limit), int(offset))).fetchall()
+        return [dict(r) for r in rows], total
+
     # ── 样本索引（ADR-002 / ADR-003）────────────────────────────────
     # 注意用 ON CONFLICT DO UPDATE 而非 INSERT OR REPLACE：
     # 后者语义是 DELETE + INSERT，一旦将来加外键会触发级联删除（R-M4A-02）。

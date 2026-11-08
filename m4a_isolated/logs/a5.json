@@ -6,12 +6,12 @@
     "P4-1 文件级符号链接逃逸",
     "P4-5 根内符号链接放行"
   ],
-  "elapsed": 9.9,
+  "elapsed": 9.5,
   "results": [
     {
       "name": "P1-1 根内输入通过",
       "ok": true,
-      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p1/inputs/ok.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p1/inputs/ok.stl')"
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p1/inputs/ok.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p1/inputs/ok.stl')"
     },
     {
       "name": "P1-2 识别为二进制 STL",
@@ -26,7 +26,7 @@
     {
       "name": "P1-4 错误里列出允许根",
       "ok": true,
-      "detail": "['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_ipocp8bt\\\\p1']"
+      "detail": "['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_eqwi5qai\\\\p1']"
     },
     {
       "name": "P1-5 allows 判定根内",
@@ -46,7 +46,7 @@
     {
       "name": "P1-8 RE0_INPUT_ROOTS 扩展根生效",
       "ok": true,
-      "detail": "['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_ipocp8bt\\\\p1', 'C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_ipocp8bt\\\\p1_extra']"
+      "detail": "['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_eqwi5qai\\\\p1', 'C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_eqwi5qai\\\\p1_extra']"
     },
     {
       "name": "P1-9 RE0_ALLOW_OUTSIDE_INPUT 只影响显式读取方",
@@ -56,32 +56,32 @@
     {
       "name": "P1-10 Agent 策略不受环境开关影响",
       "ok": true,
-      "detail": "{'roots': ['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_ipocp8bt\\\\p1'], 'unrestricted': False, 'reject_dotdot': True, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 'agent'}"
+      "detail": "{'roots': ['C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_eqwi5qai\\\\p1'], 'unrestricted': False, 'reject_dotdot': True, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 'agent'}"
     },
     {
       "name": "P2-1 折叠 . 段",
       "ok": true,
-      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2/inputs/a.stl')"
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2/inputs/a.stl')"
     },
     {
       "name": "P2-2 折叠重复分隔符",
       "ok": true,
-      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2/inputs/a.stl')"
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2/inputs/a.stl')"
     },
     {
       "name": "P2-3 相对路径按 base 解析",
       "ok": true,
-      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2/inputs/a.stl')"
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2/inputs/a.stl')"
     },
     {
       "name": "P2-4 大小写不敏感仍然通过",
       "ok": true,
-      "detail": "C:\\USERS\\岁安\\APPDATA\\LOCAL\\TEMP\\M4A_A5_IPOCP8BT\\P2\\INPUTS\\A.STL"
+      "detail": "C:\\USERS\\岁安\\APPDATA\\LOCAL\\TEMP\\M4A_A5_EQWI5QAI\\P2\\INPUTS\\A.STL"
     },
     {
       "name": "P2-5 normalize_root 幂等",
       "ok": true,
-      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_ipocp8bt/p2')"
+      "detail": "实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_eqwi5qai/p2')"
     },
     {
       "name": "P3-1 ../ 逃逸被拒",
@@ -121,7 +121,7 @@
     {
       "name": "P4-4 报出中间段的链接组件",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_ipocp8bt\\p4\\dirlink"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_eqwi5qai\\p4\\dirlink"
     },
     {
       "name": "P4-5 根内符号链接放行",
@@ -266,7 +266,7 @@
     {
       "name": "P8-1 中文与空格路径可用",
       "ok": true,
-      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_ipocp8bt\\p8\\病例 数据\\上颌 001.stl"
+      "detail": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_eqwi5qai\\p8\\病例 数据\\上颌 001.stl"
     },
     {
       "name": "P8-2 相对路径可用",
@@ -276,7 +276,7 @@
     {
       "name": "P8-3 大文件校验不读全量",
       "ok": true,
-      "detail": "1000084 字节，7.9ms"
+      "detail": "1000084 字节，7.3ms"
     },
     {
       "name": "P8-4 CLI 显式放行可读根外",
@@ -301,7 +301,7 @@
     {
       "name": "P9-3 含可诊断 detail",
       "ok": true,
-      "detail": "{\"input\": \"C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_ipocp8bt\\\\p9_outside\\\\x.stl\", \"resolved\": \"C:"
+      "detail": "{\"input\": \"C:\\\\Users\\\\岁安\\\\AppData\\\\Local\\\\Temp\\\\m4a_a5_eqwi5qai\\\\p9_outside\\\\x.stl\", \"resolved\": \"C:"
     },
     {
       "name": "P9-4 可 JSON 序列化",

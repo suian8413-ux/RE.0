@@ -78,7 +78,12 @@ class ListArtifactsArgs(BaseModel):
     sample_id: str | None = Field(default=None, description="按样本过滤；缺省查全部")
     kind: str | None = Field(default=None,
                              description="按产物类型过滤：tooth_stl / tooth_glb / manifest / qc")
+    fdi_id: int | None = Field(
+        default=None, ge=11, le=48,
+        description="按牙位（FDI）过滤；仅在 sample_id 下有意义")
     limit: int = Field(default=200, ge=1, le=1000)
+    offset: int = Field(default=0, ge=0,
+                        description="跳过前 N 条；配合 total 实现翻页")
 
 
 class GetArtifactArgs(BaseModel):
@@ -151,6 +156,9 @@ _LIST_OUTPUT = {
     "properties": {
         "count": {"type": "integer"},
         "total": {"type": "integer"},
+        "limit": {"type": "integer"},
+        "offset": {"type": "integer"},
+        "has_more": {"type": "boolean"},
         "artifacts": {"type": "array"},
     },
 }
@@ -344,15 +352,24 @@ class ImagingToolbox:
 
     def _list_artifacts(self, args: ListArtifactsArgs) -> dict[str, Any]:
         sample_id = self._sample_id(args.sample_id) if args.sample_id else None
-        rows = self.store.records(sample_id)
-        if args.kind:
-            rows = [r for r in rows if str(r.get("kind")) == args.kind]
-        rows.sort(key=lambda r: (str(r.get("sample_id")), str(r.get("kind")),
-                                 r.get("fdi_id") or 0))
+        if args.fdi_id is not None:
+            # 参数层的 ge/le 只是粗筛；智齿与非法牙位由契约层拒绝，
+            # 免得「18 号牙查到空」被误读成「这颗牙没分割」。
+            from src.imaging.fdi import FDIError, validate_fdi
+            try:
+                validate_fdi(int(args.fdi_id))
+            except FDIError as exc:
+                raise ToolExecutionError("invalid_fdi", str(exc)) from exc
+        rows, total = self.store.query_artifacts(
+            sample_id=sample_id, kind=args.kind, fdi_id=args.fdi_id,
+            limit=args.limit, offset=args.offset)
         return {
-            "count": min(len(rows), args.limit),
-            "total": len(rows),
-            "artifacts": rows[:args.limit],
+            "count": len(rows),
+            "total": total,
+            "limit": args.limit,
+            "offset": args.offset,
+            "has_more": args.offset + len(rows) < total,
+            "artifacts": rows,
         }
 
     def _get_artifact(self, args: GetArtifactArgs) -> dict[str, Any]:

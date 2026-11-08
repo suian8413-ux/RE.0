@@ -402,4 +402,11 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
         return send_from_directory(_UI_V5_DIR, filename)
 
     app.register_blueprint(bp)
+
+    # ── M4-B：产物查询蓝图（独立模块，只读）──────────────────────
+    # 与 Agent 工具层共用同一套业务规则；不新建数据模型。
+    from src.server.v5_artifacts_api import register_v5_artifacts_blueprint
+    register_v5_artifacts_blueprint(
+        app, root_dir=root,
+        task_service_provider=task_service_provider)
     return bp
