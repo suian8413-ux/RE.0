@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "D:\RE.0_imaging_migration\src\agent\runtime\service.py", line 209, in _run
+    self._run_inner(task_id, confirm)
+  File "D:\RE.0_imaging_migration\src\agent\runtime\service.py", line 228, in _run_inner
+    raise PermissionError(
+PermissionError: 任务 task_20261108_124835_c11a1b4f 的 confirm=True 执行未经服务端票据授权，已拒绝
+=== M3-A 八项 P0 隔离安全测试 D:\RE.0_imaging_migration ===
+PASS T1 票据生命周期（P0-05） :: issue/consume/replay/expire/revoke/tamper/audit
+PASS T2 统一执行门禁（P0-04/05/06） :: unified gate + read-only regression
+PASS T3 下载接口安全（P0-01/08） :: artifact_id only + root/hash/traversal checks
+PASS T4 任务直驱与内部旁路（P0-02/07） :: no HTTP direct-drive / no internal bypass
+PASS T5 自然语言授权（P0-03） :: natural language is not authorization
+PASS T6 静态回归检查 :: static checks for P0-01/03/04/06/08
+PASS T7 替代执行旁路审查 :: registry.call / router / skills share the single gate
+
+RESULT pass=7 fail=0

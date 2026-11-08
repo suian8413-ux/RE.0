@@ -364,7 +364,12 @@ class ImagingToolbox:
         try:
             path = safe_join(self.root, rel)
         except IsolationError as exc:
-            raise ToolExecutionError("path_escape", str(exc)) from exc
+            # rel 来自产物库记录，不是用户输入：这里越界说明「数据被污染」，
+            # 报 path_escape 会误导成用户传了恶意路径。
+            raise ToolExecutionError(
+                "artifact_record_invalid",
+                f"artifact {args.artifact_id} 的登记路径非法（数据不一致）：{rel}"
+            ) from exc
         if not path.is_file():
             # 记录指向不存在的文件 = 数据不一致，不能当成功返回
             raise ToolExecutionError(
@@ -456,7 +461,10 @@ class ImagingToolbox:
                 path = safe_join(self.root, rel)
                 ensure_within(self.root, path)
             except IsolationError as exc:
-                raise ToolExecutionError("path_escape", str(exc)) from exc
+                raise ToolExecutionError(
+                    "artifact_record_invalid",
+                    f"artifact {artifact_id} 的登记路径非法（数据不一致）：{rel}"
+                ) from exc
             if not path.is_file():
                 raise ToolExecutionError(
                     "artifact_file_missing",

@@ -35,7 +35,7 @@
     {
       "name": "S1-7 回复中说明真实结果",
       "ok": true,
-      "detail": "任务完成（计划 plan_20261108_124002_ec527e v1）：1/1 步成功。　输入校验通过（.stl，6144 顶点 / 2048 面）。"
+      "detail": "任务完成（计划 plan_20261108_124701_33f197 v1）：1/1 步成功。　输入校验通过（.stl，6144 顶点 / 2048 面）。"
     },
     {
       "name": "S2-1 颌位判断任务完成",
@@ -60,7 +60,7 @@
     {
       "name": "S2-5 摘要中给出中文结论",
       "ok": true,
-      "detail": "任务完成（计划 plan_20261108_124003_d6000c v1）：1/1 步成功。　颌位判断：下颌（置信度 0.99）。"
+      "detail": "任务完成（计划 plan_20261108_124703_bcfe74 v1）：1/1 步成功。　颌位判断：下颌（置信度 0.99）。"
     },
     {
       "name": "S2-6 「属于...还是...」同样识别为颌位判断",
@@ -120,7 +120,7 @@
     {
       "name": "S3-11 未确认就没有产物落盘",
       "ok": true,
-      "detail": "D:\\RE.0_imaging_migration\\m3c_isolated\\output\\synthetic_arch_v431_20261108_124012"
+      "detail": "D:\\RE.0_imaging_migration\\m3c_isolated\\output\\synthetic_arch_v431_20261108_124711"
     },
     {
       "name": "S3b-1 分割链包含两个待确认步骤",
@@ -140,7 +140,7 @@
     {
       "name": "S3b-4 推进时给出该步骤的新票据",
       "ok": true,
-      "detail": "Hyh0C2dbaz"
+      "detail": "47pbIWFIt9"
     },
     {
       "name": "S3b-5 segment 仍未执行（后置票不能替代前置确认）",
@@ -220,7 +220,7 @@
     {
       "name": "S6-2 拿到服务端票据",
       "ok": true,
-      "detail": "FHx3C1ailz..."
+      "detail": "SqJOHtYPP8..."
     },
     {
       "name": "S6-3 导出声明为 SAFE_ACTION",
@@ -245,7 +245,7 @@
     {
       "name": "S6-7 zip 真实落盘",
       "ok": true,
-      "detail": "D:\\RE.0_imaging_migration\\m3c_isolated\\output\\_exports\\artifacts_20261108_124012.zip"
+      "detail": "D:\\RE.0_imaging_migration\\m3c_isolated\\output\\_exports\\artifacts_20261108_124711.zip"
     },
     {
       "name": "S6-8 zip 非空",
@@ -265,7 +265,7 @@
     {
       "name": "S6-11 回复说明导出位置",
       "ok": true,
-      "detail": "任务完成（计划 plan_20261108_124012_96ed18 v1）：1/1 步成功。　导出 5 个产物到 output/_exports/artif"
+      "detail": "任务完成（计划 plan_20261108_124711_a18cd4 v1）：1/1 步成功。　导出 5 个产物到 output/_exports/artif"
     },
     {
       "name": "S7-1 进入等待确认",
@@ -315,7 +315,7 @@
     {
       "name": "S7-8 计划未因攻击请求丢失",
       "ok": true,
-      "detail": "plan_20261108_124012_b51f51"
+      "detail": "plan_20261108_124711_1871b0"
     },
     {
       "name": "S8-1 首次计划待确认",
@@ -345,7 +345,7 @@
     {
       "name": "S8-6 重规划后重新签发票据",
       "ok": true,
-      "detail": "3L-r5t8sIf"
+      "detail": "7cGKxOzk72"
     },
     {
       "name": "S8-7 旧票据在新计划上被拒绝",
@@ -370,7 +370,7 @@
     {
       "name": "S9-3 取消后没有产物落盘",
       "ok": true,
-      "detail": "D:\\RE.0_imaging_migration\\m3c_isolated\\output\\synthetic_arch_v431_20261108_124012"
+      "detail": "D:\\RE.0_imaging_migration\\m3c_isolated\\output\\synthetic_arch_v431_20261108_124711"
     },
     {
       "name": "S9-4 取消如实反馈",

@@ -1,4 +1,4 @@
-=== M2 E2E start 2026-11-08T04:41:22.736Z ===
+=== M2 E2E start 2026-11-08T04:48:23.546Z ===
 URL http://127.0.0.1:8100/v5/pages/viewer.html?manifest=/m2-assets/viewport_manifest.json
 [server] [M2-TEST] UI_V5  = D:\RE.0_imaging_migration\src\ui\v5
 [M2-TEST] ASSETS = D:\RE.0_imaging_migration\m2_isolated\assets
@@ -8,54 +8,55 @@ URL http://127.0.0.1:8100/v5/pages/viewer.html?manifest=/m2-assets/viewport_mani
 [server-err] WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
  * Running on http://127.0.0.1:8100
 Press CTRL+C to quit
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET / HTTP/1.1" 200 -
-[chrome] DevTools listening on ws://127.0.0.1:9334/devtools/browser/7ec68365-a8f2-4440-b8c1-74dd615676c2
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /m2-assets/viewport_manifest.json HTTP/1.1" 200 -
+[server-err] 
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET / HTTP/1.1" 200 -
+[chrome] DevTools listening on ws://127.0.0.1:9334/devtools/browser/ebb95d59-1bb5-4ba3-a849-c92f1adda382
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /m2-assets/viewport_manifest.json HTTP/1.1" 200 -
 PASS C1 manifest schema 为 M1 契约 :: re0.viewport.manifest/v1
 PASS C2 4 个单牙对象且 FDI 正确 :: [31,32,41,42]
 PASS C3 合成样本与 NOT_VERIFIED 如实标注 :: synthetic/NOT_VERIFIED
 PASS C4 QC FAIL 原样保留未降级 :: {"input":"PASS","result":"PASS","output":"FAIL","task":"PASS"}
 PASS C5 warnings 含 no_annotation 与 synthetic_sample :: ["no_annotation","synthetic_sample"]
 PASS C6 URL 均由后端给定且不含绝对路径 :: /m2-assets/m2_synthetic_ok_tooth_31.glb,/m2-assets/m2_synthetic_ok_tooth_32.glb,/m2-assets/m2_synthetic_ok_tooth_41.glb,/m2-assets/m2_synthetic_ok_tooth_42.glb
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/pages/viewer.html?manifest=/m2-assets/viewport_manifest.json HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/css/tokens.css HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/css/components.css HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:23] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:24] "GET /m2-assets/viewport_manifest.json HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:24] "GET /favicon.ico HTTP/1.1" 204 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:24] "GET /m2-assets/m2_synthetic_ok_tooth_31.glb HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:24] "GET /m2-assets/m2_synthetic_ok_tooth_32.glb HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:24] "GET /m2-assets/m2_synthetic_ok_tooth_41.glb HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:24] "GET /m2-assets/m2_synthetic_ok_tooth_42.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/pages/viewer.html?manifest=/m2-assets/viewport_manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/css/tokens.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/css/components.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:24] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:25] "GET /m2-assets/viewport_manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:25] "GET /favicon.ico HTTP/1.1" 204 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:25] "GET /m2-assets/m2_synthetic_ok_tooth_31.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:25] "GET /m2-assets/m2_synthetic_ok_tooth_32.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:25] "GET /m2-assets/m2_synthetic_ok_tooth_42.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:25] "GET /m2-assets/m2_synthetic_ok_tooth_41.glb HTTP/1.1" 200 -
 PASS V1 M1 视口真实加载 M2 产物 :: phase=ready loaded=4
 PASS V2 WebGL 真实渲染出三角形 :: triangles=1280
 PASS V3 4 个单牙对象投影可见 :: tooth-31:17404,tooth-32:14789,tooth-41:14789,tooth-42:17404
-PASS V4 真实鼠标拖拽可旋转 :: delta=21.0511
+PASS V4 真实鼠标拖拽可旋转 :: delta=20.9163
 PASS V5 单牙显隐真实影响渲染 :: 1280 -> 960
 [screenshot] m2_viewport.png
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/pages/viewer.html?manifest=/m2-assets/viewport_manifest.json HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/css/tokens.css HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/css/components.css HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/pages/viewer.html?manifest=/m2-assets/viewport_manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/css/tokens.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/css/components.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "
 [server-err] GET /favicon.ico HTTP/1.1" 204 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /m2-assets/viewport_manifest.json HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /m2-assets/m2_synthetic_ok_tooth_31.glb HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /m2-assets/m2_synthetic_ok_tooth_32.glb HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /m2-assets/m2_synthetic_ok_tooth_41.glb HTTP/1.1" 200 -
-[server-err] 127.0.0.1 - - [08/Nov/2026 12:41:25] "GET /m2-assets/m2_synthetic_ok_tooth_42.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /m2-assets/viewport_manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /m2-assets/m2_synthetic_ok_tooth_31.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /m2-assets/m2_synthetic_ok_tooth_32.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /m2-assets/m2_synthetic_ok_tooth_41.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 12:48:26] "GET /m2-assets/m2_synthetic_ok_tooth_42.glb HTTP/1.1" 200 -
 PASS V6 刷新后重新真实加载且状态一致 :: phase=ready loaded=4
 PASS N1 页面无 JS 异常 :: none
 PASS N2 无外网 CDN 请求 :: offline

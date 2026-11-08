@@ -119,7 +119,9 @@ def consume(auth, token, **over):
 def grants():
     auth = GrantAuthority()
     a = issue(auth)
-    b = issue(auth)
+    # M3-D（R-4）：同一确认点重复签发会让旧票失效（防一次动作执行两次），
+    # 因此这里用**另一个确认点**取第二张票来验证不可预测性。
+    b = issue(auth, step_id="step-2")
     ok(a.token != b.token and len(a.token) >= 32, "票据不可预测")
     eq(a.arguments_digest, arguments_digest({"value": "default"}), "参数摘要")
     ok(consume(auth, a.token) is not None, "正常消费")

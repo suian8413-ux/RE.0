@@ -162,9 +162,27 @@ class GrantAuthority:
         )
         with self._lock:
             self._sweep(now)
+            # M3-D（R-4）：同一确认点只允许一张有效票据。
+            # 重新签发即让该确认点的旧票失效，否则用户误点两次确认
+            # （或前端重发请求）拿到两张票，就能把同一个高风险动作
+            # 执行两次——run_segmentation 会跑两遍 900s 分割，
+            # export_artifacts 会落两个 zip。
+            superseded = 0
+            for old_token, old_entry in list(self._entries.items()):
+                if (old_entry.consumed or old_entry.revoked
+                        or old_entry.grant.plan_id != plan_id
+                        or old_entry.grant.plan_version != grant.plan_version
+                        or old_entry.grant.step_id != step_id):
+                    continue
+                old_entry.revoked = True
+                superseded += 1
+                self._log("revoke", old_token,
+                          f"superseded_by_reissue step={step_id}")
             self._entries[token] = _Entry(grant=grant)
             self._log("issue", token,
-                      f"plan={plan_id} v{grant.plan_version} step={step_id} tool={tool_id}")
+                      f"plan={plan_id} v{grant.plan_version} step={step_id} "
+                      f"tool={tool_id}"
+                      + (f" superseded={superseded}" if superseded else ""))
         return grant
 
     def consume(self, token: str, *, principal: str, conversation_id: str,
