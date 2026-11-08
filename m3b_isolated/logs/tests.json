@@ -31,7 +31,7 @@
     {
       "name": "specs() 冻结契约字段未变",
       "ok": true,
-      "detail": "{'tags', 'description', 'requires_confirmation', 'permission', 'arguments_schema', 'name'}"
+      "detail": "{'tags', 'permission', 'requires_confirmation', 'description', 'name', 'arguments_schema'}"
     },
     {
       "name": "specs() 覆盖全部 21 个工具",
@@ -246,7 +246,7 @@
     {
       "name": "QC 报告可查询",
       "ok": true,
-      "detail": "count=8"
+      "detail": "count=4"
     },
     {
       "name": "QC 结论非空且为四态",

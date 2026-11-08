@@ -19,12 +19,17 @@ from typing import Iterator, Any, Iterable
 
 from src.agent.persistence import connect, migrate_artifacts
 
-from .contracts import Artifact, QCReportRecord
+from .contracts import SAMPLE_STATUS, Artifact, QCReportRecord, SampleRecord
 from .paths import ensure_within, rel_to
 
 FDI_PATTERN = re.compile(r"^tooth_(\d+)\.(stl|glb)$", re.IGNORECASE)
 
 # 表结构见 src/agent/persistence/artifact_schema.py（v1~v3）
+
+
+def _now_iso() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def _sha256(path: Path) -> str:
@@ -95,6 +100,66 @@ def _make_artifact(base: Path, sample_id: str, kind: str, fdi: int | None,
         sample_id=sample_id, kind=kind, rel_path=rel, format=fmt,
         sha256=_sha256(path), size_bytes=path.stat().st_size,
         fdi_id=fdi, url_hint=url,
+    )
+
+
+def sample_from_manifest(sample_dir: str | Path, root: str | Path,
+                         *, sample_kind: str = "uploaded",
+                         status: str = "registered"
+                         ) -> SampleRecord | None:
+    """从 `output/<sample_id>/manifest.json` 构建样本记录。
+
+    这是 samples 表能被重建的依据（ADR-002）：manifest 是事实源，
+    库里只是它的索引。manifest 缺失或不可解析时返回 None，不猜测。
+
+    注意：这里**不判断产物是否完整**——完整性由 `reconcile()` 判定后
+    把 status 改成 incomplete。此处只反映 manifest 自报的状态。
+    """
+    base = Path(root)
+    sample = Path(sample_dir)
+    if not sample.is_absolute():
+        sample = base / sample
+    manifest = sample / "manifest.json"
+    if not manifest.is_file():
+        return None
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+
+    sample_id = str(payload.get("sample_id") or sample.name)
+    teeth = payload.get("teeth") or []
+    fdi_ids = payload.get("fdi_ids") or []
+    tooth_count = len(teeth) if isinstance(teeth, list) else 0
+    if not tooth_count and isinstance(fdi_ids, list):
+        tooth_count = len(fdi_ids)
+
+    declared = str(payload.get("status") or "").lower()
+    final_status = status if declared in ("success", "completed", "ok") \
+        else "failed"
+
+    source = ""
+    raw_input = payload.get("input")
+    if isinstance(raw_input, dict):
+        path = str(raw_input.get("path") or "")
+        if path:
+            try:
+                # 只记录项目根内的相对路径；根外路径不落库（避免泄露绝对路径）
+                source = rel_to(base, Path(path))
+            except Exception:  # noqa: BLE001 — 根外路径不算错误，只是个事实
+                source = ""
+
+    return SampleRecord(
+        sample_id=sample_id,
+        sample_kind=sample_kind,
+        jaw=str(payload.get("jaw") or "unknown"),
+        mode=str(payload.get("mode") or ""),
+        status=final_status,
+        tooth_count=int(tooth_count),
+        source_path=source,
+        manifest_sha=_sha256(manifest),
     )
 
 
@@ -172,6 +237,105 @@ class ArtifactStore:
             else:
                 rows = conn.execute("SELECT * FROM artifacts").fetchall()
         return [dict(r) for r in rows]
+
+    # ── 样本索引（ADR-002 / ADR-003）────────────────────────────────
+    # 注意用 ON CONFLICT DO UPDATE 而非 INSERT OR REPLACE：
+    # 后者语义是 DELETE + INSERT，一旦将来加外键会触发级联删除（R-M4A-02）。
+
+    def upsert_sample(self, record: SampleRecord) -> None:
+        with self._session() as conn:
+            conn.execute(
+                """INSERT INTO samples (sample_id, sample_kind, jaw, mode,
+                       status, tooth_count, source_path, manifest_sha,
+                       created_at, updated_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?)
+                   ON CONFLICT(sample_id) DO UPDATE SET
+                       sample_kind=excluded.sample_kind,
+                       jaw=excluded.jaw,
+                       mode=excluded.mode,
+                       status=excluded.status,
+                       tooth_count=excluded.tooth_count,
+                       source_path=excluded.source_path,
+                       manifest_sha=excluded.manifest_sha,
+                       updated_at=excluded.updated_at""",
+                (record.sample_id, record.sample_kind, record.jaw, record.mode,
+                 record.status, int(record.tooth_count), record.source_path,
+                 record.manifest_sha, record.created_at, record.updated_at))
+
+    def get_sample(self, sample_id: str) -> dict[str, Any] | None:
+        if not sample_id:
+            return None
+        with self._session() as conn:
+            row = conn.execute(
+                "SELECT * FROM samples WHERE sample_id=?", (sample_id,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def list_samples(self, *, status: str | None = None, limit: int = 50,
+                     offset: int = 0) -> list[dict[str, Any]]:
+        """分页列出样本。排序稳定（updated_at DESC, sample_id ASC）。
+
+        M4-B 的病例列表直接用它，不必扫目录读 JSON。
+        """
+        query = "SELECT * FROM samples"
+        params: list[Any] = []
+        if status:
+            query += " WHERE status=?"
+            params.append(status)
+        query += " ORDER BY updated_at DESC, sample_id ASC LIMIT ? OFFSET ?"
+        params.extend([int(limit), int(offset)])
+        with self._session() as conn:
+            rows = conn.execute(query, tuple(params)).fetchall()
+        return [dict(r) for r in rows]
+
+    def count_samples(self, status: str | None = None) -> int:
+        query = "SELECT COUNT(*) FROM samples"
+        params: list[Any] = []
+        if status:
+            query += " WHERE status=?"
+            params.append(status)
+        with self._session() as conn:
+            row = conn.execute(query, tuple(params)).fetchone()
+        return int(row[0]) if row else 0
+
+    def set_sample_status(self, sample_id: str, status: str) -> int:
+        """只改状态，不动其他字段（reconcile 判定 incomplete 时用）。"""
+        if status not in SAMPLE_STATUS:
+            raise ValueError(f"非法样本状态 {status!r}")
+        with self._session() as conn:
+            cur = conn.execute(
+                "UPDATE samples SET status=?, updated_at=? WHERE sample_id=?",
+                (status, _now_iso(), sample_id))
+        return int(cur.rowcount)
+
+    def delete_sample(self, sample_id: str) -> int:
+        with self._session() as conn:
+            cur = conn.execute("DELETE FROM samples WHERE sample_id=?",
+                               (sample_id,))
+        return int(cur.rowcount)
+
+    # ── 产物维护（reconcile 用）─────────────────────────────────────
+
+    def delete_artifact(self, artifact_id: str) -> int:
+        with self._session() as conn:
+            cur = conn.execute("DELETE FROM artifacts WHERE artifact_id=?",
+                               (artifact_id,))
+        return int(cur.rowcount)
+
+    def delete_artifacts_of_sample(self, sample_id: str) -> int:
+        with self._session() as conn:
+            cur = conn.execute("DELETE FROM artifacts WHERE sample_id=?",
+                               (sample_id,))
+        return int(cur.rowcount)
+
+    def refresh_artifact(self, artifact_id: str, *, sha256: str,
+                         size_bytes: int) -> int:
+        """文件被重新生成后同步哈希与大小（内容变了但路径没变）。"""
+        with self._session() as conn:
+            cur = conn.execute(
+                "UPDATE artifacts SET sha256=?, size_bytes=? WHERE artifact_id=?",
+                (sha256, int(size_bytes), artifact_id))
+        return int(cur.rowcount)
 
     def verify_consistency(self, root: str | Path,
                            sample_id: str | None = None) -> ConsistencyReport:

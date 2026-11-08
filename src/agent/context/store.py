@@ -198,7 +198,7 @@ class TaskStore(_BaseStore):
     def create(self, *, task_id: str, conversation_id: str, file_id: str,
                goal: str, kind: str, status: str,
                plan: dict[str, Any], plan_version: int = 1,
-               worker_id: str = "") -> dict[str, Any]:
+               worker_id: str = "", sample_id: str = "") -> dict[str, Any]:
         stamp = now_text()
 
         def _do_insert() -> None:
@@ -206,12 +206,12 @@ class TaskStore(_BaseStore):
                 connection.execute(
                     "INSERT INTO tasks (task_id, conversation_id, file_id,"
                     " goal, kind, status, plan_version, plan_json, error,"
-                    " worker_id, created_at, updated_at)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    " worker_id, sample_id, created_at, updated_at)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (task_id, conversation_id, file_id, goal, kind, status,
                      int(plan_version),
                      json.dumps(plan, ensure_ascii=False, default=str),
-                     "", worker_id, stamp, stamp))
+                     "", worker_id, sample_id, stamp, stamp))
 
         self._retry_write(_do_insert)
         self.add_event(task_id, "task_created", status=status, detail=goal)
@@ -220,7 +220,8 @@ class TaskStore(_BaseStore):
     def update(self, task_id: str, *, status: str | None = None,
                plan: dict[str, Any] | None = None,
                error: str | None = None,
-               plan_version: int | None = None) -> None:
+               plan_version: int | None = None,
+               sample_id: str | None = None) -> None:
         fields: list[str] = []
         values: list[Any] = []
         if status is not None:
@@ -235,6 +236,9 @@ class TaskStore(_BaseStore):
         if plan_version is not None:
             fields.append("plan_version=?")
             values.append(int(plan_version))
+        if sample_id is not None:
+            fields.append("sample_id=?")
+            values.append(sample_id)
         fields.append("updated_at=?")
         values.append(now_text())
         values.append(task_id)
@@ -246,6 +250,63 @@ class TaskStore(_BaseStore):
                     tuple(values))
 
         self._retry_write(_do)
+
+    # ── 任务 ↔ 产物显式关联（M4-A2）─────────────────────────────────
+    # artifact_id 是**跨库逻辑引用**：产物库可整体重建，因此不能设外键。
+    # task_id 是同库引用，设了外键并级联删除。
+
+    def link_artifacts(self, task_id: str, sample_id: str,
+                       artifact_ids: list[str],
+                       step_id: str = "") -> int:
+        """幂等登记：重复关联不报错、不产生重复行。"""
+        rows = [(task_id, str(aid), sample_id, step_id, now_text())
+                for aid in artifact_ids if aid]
+        if not rows:
+            return 0
+
+        def _do() -> int:
+            with self._session() as connection:
+                exists = connection.execute(
+                    "SELECT 1 FROM tasks WHERE task_id=?", (task_id,)).fetchone()
+                if not exists:
+                    # 显式报错：外键会抛 "FOREIGN KEY constraint failed"，
+                    # 对调用方而言信息量不足，无法判断是哪个前提没满足
+                    raise LookupError(f"任务 {task_id} 不存在，无法关联产物")
+                before = connection.execute(
+                    "SELECT COUNT(*) FROM task_artifacts WHERE task_id=?",
+                    (task_id,)).fetchone()[0]
+                connection.executemany(
+                    "INSERT OR IGNORE INTO task_artifacts"
+                    " (task_id, artifact_id, sample_id, step_id, created_at)"
+                    " VALUES (?,?,?,?,?)", rows)
+                after = connection.execute(
+                    "SELECT COUNT(*) FROM task_artifacts WHERE task_id=?",
+                    (task_id,)).fetchone()[0]
+                return int(after) - int(before)
+
+        return self._retry_write(_do)
+
+    def artifacts_of_task(self, task_id: str) -> list[dict[str, Any]]:
+        with self._session() as connection:
+            rows = connection.execute(
+                "SELECT * FROM task_artifacts WHERE task_id=?"
+                " ORDER BY created_at, artifact_id", (task_id,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def tasks_of_sample(self, sample_id: str,
+                        limit: int = 50) -> list[dict[str, Any]]:
+        """某个样本由哪些任务产出（M4-B 详情页用）。
+
+        按 task_id 去重：一个任务可能关联同一批里的多个产物。
+        """
+        with self._session() as connection:
+            rows = connection.execute(
+                "SELECT task_id, MIN(created_at) AS created_at,"
+                " COUNT(*) AS artifact_count"
+                " FROM task_artifacts WHERE sample_id=?"
+                " GROUP BY task_id ORDER BY created_at DESC LIMIT ?",
+                (sample_id, int(limit))).fetchall()
+        return [dict(row) for row in rows]
 
     def get(self, task_id: str) -> dict[str, Any] | None:
         if not task_id:

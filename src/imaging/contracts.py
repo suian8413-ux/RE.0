@@ -45,6 +45,39 @@ class QCReportRecord:
         return asdict(self)
 
 
+# 样本状态（ADR-003：查询方必须能看到索引同步状态）
+#   registered  —— 磁盘文件与索引一致
+#   incomplete  —— 有 manifest 但产物不全 / 索引未完成，**不得当作完整样本**
+#   failed      —— manifest 声明失败
+SAMPLE_STATUS = frozenset({"registered", "incomplete", "failed"})
+
+
+@dataclass
+class SampleRecord:
+    """样本实体（ADR-002：派生数据，可由 manifest + 磁盘文件重建）。
+
+    放在派生库而非事实库：丢了可以 reconcile 重扫，不影响用户上传记录与任务。
+    """
+    sample_id: str
+    sample_kind: str = "uploaded"     # synthetic / uploaded / real
+    jaw: str = "unknown"              # lower / upper / unknown
+    mode: str = ""                    # cut / no_cut
+    status: str = "registered"
+    tooth_count: int = 0
+    source_path: str = ""             # 原始输入，相对项目根
+    manifest_sha: str = ""            # manifest.json 的 SHA-256，用于检测变更
+    created_at: str = field(default_factory=_now)
+    updated_at: str = field(default_factory=_now)
+
+    def __post_init__(self) -> None:
+        if self.status not in SAMPLE_STATUS:
+            raise ValueError(
+                f"非法样本状态 {self.status!r}，允许值：{sorted(SAMPLE_STATUS)}")
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
 @dataclass
 class ImagingResult:
     sample_id: str
