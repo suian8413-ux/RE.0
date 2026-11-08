@@ -20,6 +20,23 @@ _UI_V5_DIR = os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "ui", "v5")
 
 _MAX_MESSAGE_LEN = 4000
+_MAX_UPLOAD_BYTES = 512 * 1024 * 1024  # M5-A：上传大小上限 512MB
+
+
+def validate_upload_size(size: int) -> str | None:
+    """上传入口守卫：空文件与超上限返回拒绝原因，合法返回 None。
+
+    M5-A 发现 V5 上传此前只查扩展名（弱于 V4：V4 有空文件拒绝+
+    网格校验），本函数补齐大小维度；内容级网格校验仍按设计在
+    分割/检查工具执行时进行。独立成纯函数以便单测（蓝图是绑定
+    真实根目录的模块单例，不适合直接做隔离测试）。
+    """
+    if size <= 0:
+        return "上传文件为空"
+    if size > _MAX_UPLOAD_BYTES:
+        return (f"文件超过大小上限 "
+                f"({_MAX_UPLOAD_BYTES // 1024 // 1024}MB)")
+    return None
 
 _v5_state: dict = {}  # 单例容器：agent / chats / contexts / provider
 
@@ -298,7 +315,17 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                            else "_" for ch in base) or f"upload{ext}"
             stored_path = os.path.join(upload_dir,
                                        f"{uuid.uuid4().hex[:8]}_{safe}")
+            # M5-A 入口校验（对齐 V4 upload.py 的行为，不弱于旧系统）：
+            # 空文件直接拒绝；超大文件占盘且不可能通过后续网格校验，
+            # 在入口就拦下。内容级网格校验仍在分割/检查工具执行时进行
+            # （validation_status=not_validated 如实标注）。
             item.save(stored_path)
+            fsize = os.path.getsize(stored_path)
+            guard_error = validate_upload_size(fsize)
+            if guard_error:
+                os.remove(stored_path)
+                errors.append({"filename": original, "error": guard_error})
+                continue
             record = files_store.add(
                 original_filename=original,
                 stored_filename=os.path.basename(stored_path),

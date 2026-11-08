@@ -1,0 +1,36 @@
+{
+  "pass": 6,
+  "fail": 0,
+  "results": [
+    {
+      "name": "G1 常量存在且为 512MB",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G2 空文件拒绝",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G3 负数/异常尺寸拒绝",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G4 正常尺寸放行",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G5 超上限拒绝（上限可调，拒绝原因含 MB 数）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G6 恢复原常量",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

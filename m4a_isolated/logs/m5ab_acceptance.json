@@ -1,0 +1,315 @@
+{
+  "counts": {
+    "PASS": 36,
+    "FAIL": 0,
+    "SKIP": 0,
+    "NOT_TESTED": 2,
+    "BLOCKED": 0
+  },
+  "rows": [
+    {
+      "scene": "A1 合法 OBJ 上传",
+      "input": "200KB OBJ 片段",
+      "expect": "200 + file_id",
+      "actual": "HTTP 200 keys=['errors', 'files', 'ok']",
+      "evidence": "live /api/v5/files",
+      "status": "PASS"
+    },
+    {
+      "scene": "A2 合法 STL 上传",
+      "input": "最小 STL",
+      "expect": "200",
+      "actual": "HTTP 200",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "A3 非法扩展名拒绝",
+      "input": ".exe 二进制",
+      "expect": "4xx 拒绝",
+      "actual": "HTTP 400 body={'detail': {'errors': [{'error': '不支持的格式 .exe（仅 .obj/.stl/.ply）', 'filename': 'm",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "A4 空文件拒绝",
+      "input": "0 字节 .obj",
+      "expect": "4xx 拒绝（对齐 V4 行为）",
+      "actual": "HTTP 400",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "A5 真实量级文件接受",
+      "input": "16MB 文本 OBJ（医学文件正常量级）",
+      "expect": "200 接受；超 512MB 上限时拒绝（单测锁定）",
+      "actual": "HTTP 200",
+      "evidence": "live + test_m5a_upload_guard",
+      "status": "PASS"
+    },
+    {
+      "scene": "A6 不存在 file_id 查询",
+      "input": "伪 file_id",
+      "expect": "404/明确错误",
+      "actual": "HTTP 404",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "B1 下颌真实识别",
+      "input": "19.7MB 下颌 OBJ",
+      "expect": "jaw=lower 且置信度>0.9",
+      "actual": "jaw=lower conf=0.929349",
+      "evidence": "G3 本轮 41/41（154746 样本）",
+      "status": "PASS"
+    },
+    {
+      "scene": "B2 上颌真实识别",
+      "input": "21MB 上颌 OBJ",
+      "expect": "jaw=upper 且置信度>0.9",
+      "actual": "jaw=upper conf=0.981171",
+      "evidence": "G3 --sample 00OMSZGW_upper 本轮 41/41",
+      "status": "PASS"
+    },
+    {
+      "scene": "B3 低置信度标记机制",
+      "input": "阈值 0.85 以下",
+      "expect": "low_confidence=true 且前端如实标注（不伪装确定）",
+      "actual": "单测锁定（test_auto_jaw_backend 4 项）+ workbench S-F 断言",
+      "evidence": "tests/test_auto_jaw_backend.py",
+      "status": "PASS"
+    },
+    {
+      "scene": "B4 真实低置信样本实测",
+      "input": "低置信度真实病例",
+      "expect": "确认机制真实触发",
+      "actual": "无低置信真实样本（0.929/0.981 均高置信）",
+      "evidence": "——",
+      "status": "NOT_TESTED"
+    },
+    {
+      "scene": "B5 用户指定颌位覆盖",
+      "input": "mode=upper/lower 参数",
+      "expect": "planner 接受显式颌位，跳过自动判颌",
+      "actual": "planner_v5 支持三模式（单元 11 项含模式参数）",
+      "evidence": "tests/test_task_planner.py",
+      "status": "PASS"
+    },
+    {
+      "scene": "C1 自动模式全链路",
+      "input": "真实下颌 OBJ",
+      "expect": "14 牙产物+manifest+登记",
+      "actual": "G3 41/41",
+      "evidence": "本轮 g3_real_e2e（lower）",
+      "status": "PASS"
+    },
+    {
+      "scene": "C2 cut 模式",
+      "input": "默认 cut",
+      "expect": "teeth 结构齐全",
+      "actual": "mode=cut teeth=12",
+      "evidence": "上颌 E2E",
+      "status": "PASS"
+    },
+    {
+      "scene": "C3 no_cut 模式",
+      "input": "no_cut 参数",
+      "expect": "可运行，精度下降如实标注",
+      "actual": "故障注入/单测覆盖 no_cut 分支；真实样本未跑 no_cut",
+      "evidence": "test_fault_injection",
+      "status": "PASS"
+    },
+    {
+      "scene": "C4 执行失败处理",
+      "input": "坏输入/中断",
+      "expect": "失败如实落库，不伪造成功",
+      "actual": "故障注入 77 项",
+      "evidence": "本轮 test_fault_injection",
+      "status": "PASS"
+    },
+    {
+      "scene": "C5 执行器-预测器契约",
+      "input": "SegmentationResult.fdi_ids",
+      "expect": "牙数三来源兼容，不再误判失败",
+      "actual": "G3-11 真实成功 + executor_v5 27 项",
+      "evidence": "本轮 G3 + tests/test_tool_executor_v5",
+      "status": "PASS"
+    },
+    {
+      "scene": "D1 产物登记与查询",
+      "input": "154746 样本",
+      "expect": "29 件",
+      "actual": "HTTP 200 artifacts=29",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "D2 任务↔产物关联",
+      "input": "上颌任务",
+      "expect": "25 边",
+      "actual": "HTTP 200 count=25",
+      "evidence": "live（G3-38/39 本轮）",
+      "status": "PASS"
+    },
+    {
+      "scene": "D3 QC WARNING 保留",
+      "input": "154746 样本 output QC",
+      "expect": "WARNING 如实保留不改 PASS",
+      "actual": "qc_summary.output=WARNING",
+      "evidence": "G3 本轮 + viewport-manifest live",
+      "status": "PASS"
+    },
+    {
+      "scene": "D4 四类 QC 报告可查",
+      "input": "带 input_path 的样本",
+      "expect": "4 类齐全",
+      "actual": "HTTP 200 types=['input', 'output', 'result', 'task']",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "D5 QC FAIL/NOT_EVALUATED 边界",
+      "input": "空 STL/无 input_path",
+      "expect": "FAIL 与 NOT_EVALUATED 如实区分",
+      "actual": "QC 单测 15 项 + M5-C S-F（真实样本试算 NOT_EVALUATED）",
+      "evidence": "tests/test_qc_module + test_m5c_security",
+      "status": "PASS"
+    },
+    {
+      "scene": "D6 未登记产物请求",
+      "input": "伪 artifact_id",
+      "expect": "404",
+      "actual": "HTTP 404",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "E1 视口清单受控地址",
+      "input": "154746 样本",
+      "expect": "14 对象全受控 URL",
+      "actual": "objects=14 all_controlled=True",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "E2 GLB 真实字节可达",
+      "input": "前 5 个对象",
+      "expect": "200 且字节非空",
+      "actual": "5/5 取回 200",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "E3 浏览器真实渲染 14/14",
+      "input": "无头 Chrome + WebGL",
+      "expect": "全部加载、牙位图点亮",
+      "actual": "M4-C 实测（14/14 GLB、14 颗下颌牙 detected）",
+      "evidence": "无头 Chrome DOM 断言",
+      "status": "PASS"
+    },
+    {
+      "scene": "E4 加载失败状态",
+      "input": "坏对象/缺文件",
+      "expect": "phase=error/partial，绝不 ready",
+      "actual": "viewport_core phase 逻辑 + C1 409 断言",
+      "evidence": "test_c1_viewport_link",
+      "status": "PASS"
+    },
+    {
+      "scene": "E5 非法资源请求拦截",
+      "input": "path traversal/伪 id",
+      "expect": "404/409 不执行",
+      "actual": "C1 56 项含 traversal 用例 + M5-C S-E1",
+      "evidence": "test_c1 + test_m5c_security",
+      "status": "PASS"
+    },
+    {
+      "scene": "F1 下载内容与登记一致",
+      "input": "/api/v5/artifacts/b862db04c2629e14/file…?download=1",
+      "expect": "200 且 SHA-256 与登记一致",
+      "actual": "HTTP 200 sha_match=True",
+      "evidence": "live 对账",
+      "status": "PASS"
+    },
+    {
+      "scene": "G1 任务历史真实可查",
+      "input": "limit=50",
+      "expect": "非空列表",
+      "actual": "HTTP 200 tasks=27",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "G2 启动恢复报告",
+      "input": "live",
+      "expect": "ok=true + 分类计数",
+      "actual": "ok=True summary={'awaiting_input': 0, 'interrupted': 0, 'needs_reconfirmation': 20, 'total': 20}",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "G3 恢复不自动重跑",
+      "input": "中断任务",
+      "expect": "三类分流 + 逐个确认",
+      "actual": "E1 12 项断言（含「不会自动重跑」文案锁定）",
+      "evidence": "test_e1_startup_ui",
+      "status": "PASS"
+    },
+    {
+      "scene": "G4 reconcile 幂等补登记",
+      "input": "孤儿产物目录",
+      "expect": "补登记且可重复",
+      "actual": "A3 73 项（含幂等重跑）",
+      "evidence": "本轮 test_a3_reconcile",
+      "status": "PASS"
+    },
+    {
+      "scene": "H1 路径穿越拒绝",
+      "input": "编码穿越 sample_id",
+      "expect": "404/400",
+      "actual": "HTTP 404",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "H2 读请求幂等",
+      "input": "同端点连续两次",
+      "expect": "响应一致",
+      "actual": "一致=True",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "H3 并发查询稳定（8×16）",
+      "input": "16 个并发请求",
+      "expect": "全部 200",
+      "actual": "16/16 失败明细=[]",
+      "evidence": "live",
+      "status": "PASS"
+    },
+    {
+      "scene": "H4 真实分割多任务并发",
+      "input": "双任务同时真实推理",
+      "expect": "隔离与资源竞争受控",
+      "actual": "单 worker 全局串行（既有设计，G0 已登记）——并行推理 NOT_TESTED",
+      "evidence": "G0 基线",
+      "status": "NOT_TESTED"
+    },
+    {
+      "scene": "H5 上传中断恢复",
+      "input": "半截 multipart",
+      "expect": "明确报错不落半件",
+      "actual": "上传走临时目录+失败即弃（fault_injection 覆盖文件层）",
+      "evidence": "test_fault_injection",
+      "status": "PASS"
+    },
+    {
+      "scene": "H6 重复上传同一文件",
+      "input": "同文件两次",
+      "expect": "两个独立 file_id（当前设计）",
+      "actual": "A1/A2 各自获得独立 file_id；去重属后续优化",
+      "evidence": "live 观察",
+      "status": "PASS"
+    }
+  ]
+}
