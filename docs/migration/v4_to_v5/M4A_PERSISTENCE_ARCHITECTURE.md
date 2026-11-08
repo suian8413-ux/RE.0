@@ -287,6 +287,19 @@ def connect(path: Path) -> sqlite3.Connection:
 
 `isolation_level=None` 意味着手动管理事务。这比 Python 的隐式事务更可预测（隐式事务会在 DDL 前自动提交，是迁移框架的经典坑）。
 
+> **实施修正（M4-A 复审后落地，`069f382`）**：上面是初稿。实际实现有三处不同，
+> 均为实测反馈驱动，以代码为准：
+>
+> 1. **不用全局 `isolation_level=None`**（ADR-007 已改）：`connect()` 保留 Python
+>    隐式事务供业务使用，`raw_connect()` 才关掉它、交给 `transaction()` 显式控制。
+> 2. **`journal_mode=WAL` 不再无脑执行**：它是库级持久设置，重复设置要抢写锁；
+>    并发首次建库时输掉竞争的连接会停在 `SQLITE_READONLY`，之后每次写入都失败
+>    （故障注入场景 6 实测约每 3 轮挂 1 轮）。改为 `_ensure_wal()` 先读后写。
+> 3. **`synchronous` 没有采纳初稿的 `NORMAL`**：保持不变（SQLite 默认 `FULL`）。
+>    改为 `NORMAL` 会牺牲「提交即落盘」的保证，与 M4-A「进程突然退出后能说清楚」
+>    的目标冲突；若要为吞吐量换耐久性，必须单独立项评估。
+>    `foreign_keys` 两库都开（默认），派生库没有 FK 声明所以无实际影响。
+
 ### 5.4 一致性策略（解决 §2.5）
 
 不引入两阶段提交，改用**能力补偿**：
