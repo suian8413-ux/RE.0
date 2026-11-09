@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QC 质控 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+</head>
+<body class="app-bg">
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>QC 质控</h1>
+          <div class="sub">程序化质检四态：PASS / WARNING / FAIL / NOT_EVALUATED。PASS ≠ 医学正确，视觉判断需独立流程</div>
+        </div>
+        <div class="actions">
+          <select class="select" id="sampleSelect" style="height:34px;min-width:300px" aria-label="选择病例">
+            <option value="">正在读取病例…</option>
+          </select>
+          <button class="btn btn-sm" id="refreshBtn">重新质检</button>
+        </div>
+      </div>
+
+      <div id="qcContent">
+        <div class="panel"><div class="empty-inline">正在读取病例与质检报告…</div></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+import { mountShell } from '/v5/js/shell.js';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, errorMessage, emptyState } from '/v5/js/ui.js';
+import { getQc, getManifest, getMetrics, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
+import { archHTML } from '/v5/js/fdi.js';
+
+mountShell({ active: 'qc', title: 'QC 质控', parent: '质量与交付' });
+
+const $ = id => document.getElementById(id);
+let currentName = '';
+let cache = null;
+
+const TYPE_LABEL = { input: '输入检查', result: '分割结果', output: '产物输出', task: '任务记录' };
+const TYPE_ICON = { input: 'file', result: 'tooth', output: 'artifacts', task: 'tasks' };
+
+function bigClass(overall) {
+  return overall === 'PASS' ? 'pass' : overall === 'WARNING' ? 'warn' : overall === 'FAIL' ? 'fail' : 'na';
+}
+
+function render({ name, manifest, metrics, qc }) {
+  const reports = qc.reports || [];
+  const pass = reports.filter(r => r.overall === 'PASS').length;
+  const fdi = manifest?.fdi_ids || [];
+  $('qcContent').innerHTML = `
+    <div class="panel" style="margin-bottom:14px">
+      <div class="qc-hero">
+        <div class="big ${bigClass(qc.overall)}">${esc(qc.overall)}</div>
+        <div style="flex:1;min-width:0">
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <b class="mono">${esc(name)}</b>
+            <span class="badge b-neutral">${esc(jawLabel(manifest?.jaw))}</span>
+            <span class="badge b-muted">${esc(modeLabel(manifest?.mode))}</span>
+            <span class="badge b-neutral">${reports.length} 类检查 · ${pass} 类 PASS</span>
+          </div>
+          <div class="small muted" style="margin-top:6px">${esc(qc.note || '')}</div>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <a class="btn btn-sm" href="/v5/pages/cases.html?sample=${encodeURIComponent(name)}">病例详情</a>
+          <a class="btn btn-sm btn-primary" href="/v5/pages/viewer.html?sample=${encodeURIComponent(name)}">三维工作站</a>
+        </div>
+      </div>
+      <div class="panel-body" style="padding-top:0">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <span class="section-title" style="margin:0;flex:1">牙位检出与网格状态</span>
+          <span class="small muted">manifest.fdi_ids + metrics.summary</span>
+        </div>
+        ${archHTML({ detected: fdi, metricsSummary: metrics?.summary || null })}
+        <div class="arch-legend">
+          <span><i style="background:var(--st-success-bg);border:1px solid #bfe8da"></i>已检出</span>
+          <span><i style="background:var(--st-warning-bg);border:1px solid #efdfb9"></i>网格警告（孤岛/额外边界）</span>
+          <span><i style="background:var(--st-danger-bg);border:1px solid #f3d2d0"></i>非流形</span>
+          <span><i style="border:1px dashed var(--line-strong)"></i>未检出</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        ${reports.map(r => `
+          <div class="qc-report">
+            <div class="qc-report-head">
+              <span>${icon(TYPE_ICON[r.qc_type] || 'qc', '', 14)}</span>
+              <b style="font-size:var(--fs-sm)">${esc(TYPE_LABEL[r.qc_type] || r.qc_type)}</b>
+              <span class="tail" style="margin-left:auto">${qcBadge(r.overall)}</span>
+            </div>
+            ${(r.checks || []).map(c => `
+              <div class="qc-check">
+                <span class="nm">${esc(c.name)}</span>
+                <span class="dt">${esc(c.detail || '—')}${c.evidence ? `<div class="small muted mono" style="margin-top:2px">${esc(c.evidence)}</div>` : ''}</span>
+                <span>${qcBadge(c.status)}</span>
+              </div>`).join('')}
+            <div class="small muted" style="padding:7px 12px;background:var(--surface-2)">生成时间：${esc(fmtDate(r.created_at))}</div>
+          </div>`).join('')}
+      </div>
+      <div>
+        <div class="panel">
+          <div class="panel-head"><h3>manifest 摘要</h3><span class="tail">${manifest ? '<span class="badge b-success">已登记</span>' : '<span class="badge b-muted">缺失</span>'}</span></div>
+          <div class="panel-body">
+            ${manifest ? `<div class="kv">
+              <span class="k">sample_id</span><span class="v mono">${esc(manifest.sample_id || name)}</span>
+              <span class="k">status</span><span class="v">${esc(manifest.status || '—')}</span>
+              <span class="k">jaw</span><span class="v">${esc(jawLabel(manifest.jaw))}${manifest.detected?.jaw_confidence != null ? ` · ${(manifest.detected.jaw_confidence * 100).toFixed(1)}%` : ''}</span>
+              <span class="k">jaw_source</span><span class="v mono">${esc(manifest.detected?.jaw_source || '—')}</span>
+              <span class="k">mode</span><span class="v">${esc(modeLabel(manifest.mode))} · ${esc(manifest.detected?.mode_source || '—')}</span>
+              <span class="k">FDI</span><span class="v mono">${esc((manifest.fdi_ids || []).join(', ') || '—')}</span>
+              <span class="k">re0_git</span><span class="v mono">${esc(manifest.re0_git || '—')}</span>
+              <span class="k">warnings</span><span class="v">${esc((manifest.warnings || []).join('；') || '无')}</span>
+            </div>` : '<div class="empty-inline">该样本没有 manifest.json（可能是旧版样本）</div>'}
+          </div>
+        </div>
+        <div class="panel" style="margin-top:14px">
+          <div class="panel-head"><h3>网格指标摘要</h3><span class="sub">agent/metrics.json</span></div>
+          <div class="panel-body">
+            ${metrics?.summary ? `<div class="kv">
+              <span class="k">牙数</span><span class="v">${esc(metrics.summary.tooth_count ?? '—')}</span>
+              <span class="k">含孤岛</span><span class="v mono">${esc((metrics.summary.teeth_with_islands || []).join(', ') || '无')}</span>
+              <span class="k">额外边界</span><span class="v mono">${esc((metrics.summary.teeth_with_extra_loops || []).join(', ') || '无')}</span>
+              <span class="k">非流形</span><span class="v mono">${esc((metrics.summary.teeth_with_non_manifold || []).join(', ') || '无')}</span>
+            </div>` : '<div class="empty-inline">该样本没有 metrics.json</div>'}
+          </div>
+        </div>
+        <div class="notice warn" style="margin-top:14px">
+          <span class="i">!</span>
+          <span>边界环开放是牙颈部切割口的正常现象；孤岛/非流形才是需要复核的网格问题。程序质检不替代医学判断。</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function load(name, { force = false } = {}) {
+  if (!name) return;
+  currentName = name;
+  $('qcContent').innerHTML = '<div class="panel"><div style="padding:24px" class="skeleton-stack"><div class="skeleton" style="height:40px"></div><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:120px"></div></div></div>';
+  try {
+    const [manifest, metrics, qc] = await Promise.all([
+      getManifest(name),
+      getMetrics(name).catch(() => null),
+      getQc(name, { force }),
+    ]);
+    cache = { name, manifest, metrics, qc };
+    render(cache);
+  } catch (e) {
+    $('qcContent').innerHTML = `<div class="panel">${emptyState({ title: '质检读取失败', desc: errorMessage(e), iconName: 'alert' })}</div>`;
+    toast(errorMessage(e), 'error');
+  }
+}
+
+(async () => {
+  try {
+    const d = await api.samples();
+    const rows = (d.samples || []).slice(0, 120)
+      .sort((a, b) => caseTimestamp(b.name) - caseTimestamp(a.name));
+    $('sampleSelect').innerHTML = rows.map(r => `<option value="${esc(r.name)}">${esc(r.name)} · ${r.tooth_count} 颗</option>`).join('') || '<option value="">暂无病例</option>';
+    const urlSample = new URLSearchParams(location.search).get('sample');
+    const initial = (urlSample && rows.find(r => r.name === urlSample)) || pickPreferred(rows);
+    if (initial) { $('sampleSelect').value = initial.name; load(initial.name); }
+  } catch (e) {
+    $('sampleSelect').innerHTML = '<option value="">病例目录不可用</option>';
+    toast(errorMessage(e), 'error');
+  }
+})();
+$('sampleSelect').addEventListener('change', e => {
+  if (!e.target.value) return;
+  history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
+  load(e.target.value);
+});
+$('refreshBtn').onclick = () => { if (currentName) load(currentName, { force: true }); };
+window.__re0_qc = { get cache() { return cache; } };
+</script>
+</body>
+</html>

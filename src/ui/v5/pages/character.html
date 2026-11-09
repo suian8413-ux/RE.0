@@ -6,15 +6,22 @@
 <title>RE.0 V5.0 · Character 工作台</title>
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
 <link rel="stylesheet" href="/v5/css/character.css">
 <style>
-  body { padding-top: var(--sp-4); }
+  .cw { max-width: none; padding: 0 0 40px; }
+  .cw-top { margin-bottom: 14px; }
+  .cw-top h1 { font-size: var(--fs-lg); font-weight: 680; letter-spacing: -.01em; }
 </style>
 </head>
-<body>
+<body class="app-bg">
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page" style="max-width:none;padding-top:18px">
 <div class="cw">
   <div class="cw-top">
-    <a class="v5-btn v5-btn-ghost" href="/v5/pages/workbench.html">← 工作台</a>
     <h1>Character 工作台</h1>
     <span class="sub">Agent 可视化控制与观察中心 · 状态权威：CharacterRuntime</span>
     <span style="flex:1"></span>
@@ -187,7 +194,14 @@
     </div>
   </div>
 </div>
+</main>
+  </div>
+</div>
 
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+mountShell({ active: 'character', title: 'Character', parent: '系统', showWidget: false });
+</script>
 <script type="module" src="/v5/js/character_page.js"></script>
 </body>
 </html>

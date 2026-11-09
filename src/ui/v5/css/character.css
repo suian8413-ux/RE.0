@@ -1,9 +1,10 @@
 /* RE.0 V5 Character 工作台 + 全局组件（CHAR-AUTO-002.1）
    视觉体系复用 tokens.css（薄荷绿-青医疗科技）；克制动效。 */
 
-/* ── 全局角色组件（主工作台浮动，左下角，避开 3D 视口与右栏操作） ── */
-.char-widget { position: fixed; left: 16px; bottom: 16px; z-index: 990;
+/* ── 全局角色组件（主工作台浮动，左下角，避开导航与 3D 视口） ── */
+.char-widget { position: fixed; left: calc(var(--rail-w) + 16px); bottom: 16px; z-index: 990;
   font-family: var(--font); }
+@media (max-width: 900px) { .char-widget { left: 80px; bottom: 12px; } }
 .char-widget-pill { display: flex; align-items: center; gap: 8px;
   background: rgba(255,255,255,.94); border: 1px solid var(--line);
   border-radius: 999px; padding: 6px 12px 6px 6px; cursor: pointer;

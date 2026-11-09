@@ -1,11 +1,420 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>三维工作区 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css">
-<style>body{padding:32px;}.page{max-width:960px;margin:0 auto;}.back{font-size:13px;color:var(--ink-2);}
-.view{margin-top:16px;border-radius:14px;background:linear-gradient(150deg,#0f3d33,#1e4a34);min-height:380px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:14px;text-align:center;line-height:1.8;}</style></head>
-<body><div class="page">
-<a class="back" href="/v5/pages/workbench.html">← 返回工作台</a>
-<h2 style="margin:10px 0 4px;">三维影像工作区</h2>
-<p style="color:var(--ink-2);font-size:13px;">真实模型加载 / 旋转缩放平移 / 牙位选择与单牙聚焦</p>
-<div class="view"><div><b style="color:#fff;font-size:16px;">视口容器已就绪</b><br><span class="v5-devtag" style="margin-top:8px;">开发状态 · Three.js 视口方案 B（viewport_core.js）阶段 3 接入</span><br>数据协议：/output/&lt;path&gt;（后端产物引用，前端不拼路径）</div></div>
-</div></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三维工作站 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+</head>
+<body class="app-bg">
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <div class="viewer-page">
+      <div class="viewer-head">
+        <div>
+          <h1>三维工作站</h1>
+          <div class="sub" id="viewerSub">真实 STL 逐牙模型 · 点击牙位聚焦 · manifest / QC / 产物同屏</div>
+        </div>
+        <div class="actions">
+          <select class="select" id="sampleSelect" style="height:34px;min-width:300px" aria-label="选择病例">
+            <option value="">正在读取病例…</option>
+          </select>
+          <button class="btn btn-sm" id="reloadBtn">重新加载</button>
+          <a class="btn btn-sm" id="caseLink" href="/v5/pages/cases.html">病例详情</a>
+          <a class="btn btn-sm btn-primary" href="/v5/pages/segment.html">新建分割</a>
+        </div>
+      </div>
+
+      <div class="viewer-grid">
+        <div class="viewer-col viewer-left">
+          <section class="panel">
+            <div class="panel-head"><h3>病例信息</h3><span class="tail" id="jawBadge"></span></div>
+            <div class="panel-body" id="caseInfo">
+              <div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:70%"></div><div class="skeleton" style="height:14px"></div></div>
+            </div>
+          </section>
+          <section class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
+            <div class="panel-head"><h3>牙位</h3><span class="sub" id="toothCount"></span><span class="tail"><span class="badge b-muted" id="visibleCount">—</span></span></div>
+            <div class="panel-body flush" style="flex:1;min-height:0;overflow:auto">
+              <div class="tooth-list" id="toothList"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="viewer-col" style="min-width:0">
+          <div class="viewer-stage-wrap">
+            <div class="vp-stage" id="stage">
+              <div class="vp-toolbar" role="toolbar" aria-label="视口工具">
+                <button class="img-btn" data-tool="fit" title="适配视图">适配</button>
+                <button class="img-btn" data-tool="reset" title="重置视角">重置</button>
+                <button class="img-btn" data-tool="wire" title="线框模式">线框</button>
+                <button class="img-btn" data-tool="isolate" title="隔离选中牙位">隔离</button>
+                <button class="img-btn" data-tool="all" title="显示全部">全部</button>
+                <button class="img-btn" data-tool="shot" title="截图">截图</button>
+              </div>
+              <div class="vp-meta" id="vpMeta"><b>未选择病例</b>选择病例后加载真实 STL 产物</div>
+              <div class="vp-status" id="vpStatus"><span class="badge b-muted">视口待载入</span></div>
+              <div class="vp-corner c1"></div><div class="vp-corner c2"></div>
+              <div class="vp-corner c3"></div><div class="vp-corner c4"></div>
+              <div class="vp-empty" id="vpEmpty">
+                <span class="icon-ring" id="vpEmptyIcon"></span>
+                <b>等待载入病例</b><span>真实逐牙 STL · 旋转 / 缩放 / 平移 / 单选隔离</span>
+              </div>
+              <div class="vp-loader" id="vpLoader" hidden>
+                <div class="progress bar"><i id="loaderBar" style="width:0%"></i></div>
+                <span id="loaderText">正在加载模型…</span>
+              </div>
+            </div>
+          </div>
+          <div class="viewer-bottom panel" style="display:flex;flex-direction:column">
+            <div class="panel-head"><h3>报告视图</h3><span class="sub">agent/renders/overview</span><span class="tail small muted">点击放大</span></div>
+            <div class="panel-body" style="flex:1;overflow:auto">
+              <div class="report-strip" id="reportStrip" style="grid-template-columns:repeat(4,1fr)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="viewer-col viewer-right">
+          <section class="panel">
+            <div class="panel-head"><h3>质检结论</h3><span class="tail" id="qcBadge"></span></div>
+            <div class="panel-body" id="qcBody"><div class="empty-inline">选择病例后读取 /api/qc</div></div>
+            <div class="panel-foot"><a class="btn btn-sm btn-block" id="qcLink" href="/v5/pages/qc.html">查看完整 QC 报告</a></div>
+          </section>
+          <section class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
+            <div class="panel-head"><h3>产物</h3><span class="sub" id="artifactCount"></span><span class="tail"><a class="small" id="artifactLink" href="/v5/pages/artifacts.html">全部</a></span></div>
+            <div class="panel-body flush" style="flex:1;min-height:0;overflow:auto">
+              <div id="artifactList"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+import { mountShell } from '/v5/js/shell.js';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, errorMessage, emptyState } from '/v5/js/ui.js';
+import { getManifest, getQc, getMetrics, enrichSample, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
+import { archHTML, fdiName } from '/v5/js/fdi.js';
+import { ToothViewport, supportsWebGL, toothColorCss } from '/v5/js/viewport.js';
+
+mountShell({ active: 'viewer', title: '三维工作站', parent: '临床工作' });
+document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
+
+const $ = id => document.getElementById(id);
+let viewport = null;
+let sample = null;
+let manifest = null;
+let metrics = null;
+let qc = null;
+let teeth = [];
+let hidden = new Set();
+let selectedFdi = null;
+let isolating = false;
+let loadToken = 0;
+
+function initViewport() {
+  if (viewport) return viewport;
+  if (!supportsWebGL()) {
+    $('vpEmpty').innerHTML = '<b>浏览器不支持 WebGL</b><span>当前环境无法渲染三维模型。</span>';
+    return null;
+  }
+  viewport = new ToothViewport($('stage'), {
+    onSelect: fdi => {
+      selectedFdi = fdi;
+      renderToothList();
+      updateMeta();
+    },
+    onProgress: ({ loaded, total }) => {
+      $('vpLoader').hidden = false;
+      $('loaderBar').style.width = `${Math.round(loaded / total * 100)}%`;
+      $('loaderText').textContent = `加载牙位模型 ${loaded}/${total}…`;
+    },
+    onError: ({ fdi }) => toast(`牙位 ${fdi} 加载失败`, 'error'),
+  });
+  return viewport;
+}
+
+function updateMeta() {
+  if (!sample) {
+    $('vpMeta').innerHTML = '<b>未选择病例</b>选择病例后加载真实 STL 产物';
+    return;
+  }
+  $('vpMeta').innerHTML = `<b>${esc(sample.name)}</b>${esc(jawLabel(sample.jaw))} · ${esc(modeLabel(sample.mode))} · ${teeth.length} 颗${selectedFdi ? ` · 选中 ${selectedFdi} ${esc(fdiName(selectedFdi))}` : ''}`;
+}
+
+async function loadSample(name) {
+  if (!name) return;
+  const token = ++loadToken;
+  $('vpLoader').hidden = false;
+  $('loaderBar').style.width = '0%';
+  $('loaderText').textContent = '读取 manifest 与产物…';
+  $('vpEmpty').hidden = true;
+  hidden = new Set();
+  selectedFdi = null;
+  isolating = false;
+  $('vpStatus').innerHTML = '<span class="badge b-running"><span class="dot"></span>加载中</span>';
+  $('caseInfo').innerHTML = '<div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:70%"></div><div class="skeleton" style="height:14px"></div></div>';
+  $('toothList').innerHTML = '';
+  $('qcBody').innerHTML = '<div class="empty-inline">读取质检…</div>';
+  $('artifactList').innerHTML = '<div class="empty-inline">读取产物…</div>';
+
+  try {
+    const [m, t, mt] = await Promise.all([
+      getManifest(name),
+      api.teeth(name),
+      getMetrics(name).catch(() => null),
+    ]);
+    if (token !== loadToken) return;
+    manifest = m;
+    metrics = mt;
+    teeth = (t.teeth || []).map(x => ({
+      fdi: Number((String(x.name).match(/(\d+)/) || [])[1] || 0),
+      name: x.name,
+      glb: x.glb_url,
+    })).filter(x => x.fdi).sort((a, b) => a.fdi - b.fdi);
+    sample = {
+      name,
+      jaw: m?.jaw || null,
+      mode: m?.mode || null,
+      status: m?.status || null,
+      fdi_ids: m?.fdi_ids || teeth.map(x => x.fdi),
+      tooth_count: teeth.length,
+      warnings: m?.warnings || [],
+      detected: m?.detected || null,
+      input_path: m?.input?.path || '',
+      model_path: m?.model?.path || '',
+      re0_git: m?.re0_git || '',
+    };
+    $('sampleSelect').value = name;
+    $('caseLink').href = `/v5/pages/cases.html?sample=${encodeURIComponent(name)}`;
+    $('qcLink').href = `/v5/pages/qc.html?sample=${encodeURIComponent(name)}`;
+    $('artifactLink').href = `/v5/pages/artifacts.html?sample=${encodeURIComponent(name)}`;
+    $('viewerSub').textContent = `${name} · ${jawLabel(sample.jaw)} · ${modeLabel(sample.mode)} · ${teeth.length} 颗牙`;
+    renderCaseInfo();
+    renderToothList();
+    renderArtifacts();
+    renderReports();
+    updateMeta();
+
+    const vp = initViewport();
+    if (!vp) { $('vpLoader').hidden = true; return; }
+    const count = await vp.loadSample(name, t.teeth || []);
+    if (token !== loadToken) return;
+    $('vpLoader').hidden = true;
+    $('vpEmpty').hidden = true;
+    $('vpStatus').innerHTML = `<span class="badge b-success"><span class="dot"></span>STL ${count} 颗</span>
+      <span class="badge b-muted">${esc(jawLabel(sample.jaw))}</span>
+      <span class="badge b-muted">${esc(modeLabel(sample.mode))}</span>`;
+    loadQc(name, token);
+  } catch (e) {
+    if (token !== loadToken) return;
+    $('vpLoader').hidden = true;
+    $('vpEmpty').hidden = false;
+    $('vpEmpty').innerHTML = `<b>加载失败</b><span>${esc(errorMessage(e))}</span>`;
+    $('vpStatus').innerHTML = '<span class="badge b-danger">加载失败</span>';
+    toast(errorMessage(e), 'error');
+  }
+}
+
+async function loadQc(name, token) {
+  try {
+    const data = await getQc(name);
+    if (token !== loadToken) return;
+    qc = data;
+    $('qcBadge').innerHTML = qcBadge(data.overall);
+    $('qcBody').innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div>${qcBadge(data.overall)}</div>
+        <span class="small muted">${(data.reports || []).length} 类检查</span>
+      </div>
+      ${(data.reports || []).map(r => {
+        const pass = (r.checks || []).filter(c => c.status === 'PASS').length;
+        return `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
+          <span class="small">${esc(r.qc_type === 'result' ? '分割结果' : r.qc_type === 'output' ? '产物输出' : r.qc_type === 'task' ? '任务记录' : r.qc_type)}</span>
+          <span class="row" style="gap:6px">${qcBadge(r.overall)}<span class="small muted">${pass}/${(r.checks || []).length}</span></span>
+        </div>`;
+      }).join('')}
+      <div class="notice" style="margin-top:10px">${icon('info', '', 13)}<span>${esc(data.note || '程序质检 PASS ≠ 医学正确')}</span></div>`;
+    if (sample) renderToothList();
+  } catch (e) {
+    $('qcBadge').innerHTML = '<span class="badge b-muted">不可用</span>';
+    $('qcBody').innerHTML = `<div class="empty-inline">QC 不可用：${esc(errorMessage(e))}</div>`;
+  }
+}
+
+function renderCaseInfo() {
+  $('jawBadge').innerHTML = sample.jaw ? `<span class="badge b-neutral">${esc(jawLabel(sample.jaw))}</span>` : '';
+  $('toothCount').textContent = `${teeth.length} 颗`;
+  $('caseInfo').innerHTML = `<div class="kv">
+    <span class="k">样本</span><span class="v mono">${esc(sample.name)}</span>
+    <span class="k">模式</span><span class="v">${esc(modeLabel(sample.mode))}</span>
+    <span class="k">manifest</span><span class="v">${esc(sample.status || '未登记')}</span>
+    <span class="k">判颌</span><span class="v">${sample.detected ? `${esc(sample.detected.jaw_source || '—')}${sample.detected.jaw_confidence != null ? ` · ${(sample.detected.jaw_confidence * 100).toFixed(1)}%` : ''}` : '—'}</span>
+    <span class="k">输入</span><span class="v mono" title="${esc(sample.input_path)}">${esc(sample.input_path ? sample.input_path.split(/[\\\\/]/).pop() : '—')}</span>
+    <span class="k">模型</span><span class="v mono" title="${esc(sample.model_path)}">${esc(sample.model_path ? sample.model_path.split(/[\\\\/]/).pop() : '—')}</span>
+  </div>
+  <div class="divider"></div>
+  ${archHTML({ detected: sample.fdi_ids, metricsSummary: metrics?.summary || null })}
+  <div class="arch-legend">
+    <span><i style="background:var(--st-success-bg);border:1px solid #bfe8da"></i>已检出</span>
+    <span><i style="background:var(--st-warning-bg);border:1px solid #efdfb9"></i>网格警告</span>
+    <span><i style="background:var(--st-danger-bg);border:1px solid #f3d2d0"></i>非流形</span>
+  </div>`;
+}
+
+function renderToothList() {
+  if (!teeth.length) {
+    $('toothList').innerHTML = '<div class="empty-inline">该病例没有逐牙产物</div>';
+    $('visibleCount').textContent = '0/0';
+    return;
+  }
+  const total = teeth.length;
+  $('visibleCount').textContent = `${teeth.length - hidden.size}/${total}`;
+  $('toothList').innerHTML = teeth.map((t, i) => {
+    const isHidden = hidden.has(t.fdi);
+    return `<div class="tooth-row ${selectedFdi === t.fdi ? 'selected' : ''}" data-fdi="${t.fdi}">
+      <span class="tooth-swatch" style="background:${toothColorCss(i, total)}"></span>
+      <span class="fdi">${t.fdi}</span>
+      <span class="nm">${esc(fdiName(t.fdi))}</span>
+      <button data-eye title="${isHidden ? '显示' : '隐藏'}">${icon(isHidden ? 'eyeOff' : 'eye', '', 13)}</button>
+      <button data-iso title="隔离">${icon('fit', '', 12)}</button>
+    </div>`;
+  }).join('');
+  $('toothList').querySelectorAll('.tooth-row').forEach(row => {
+    const fdi = Number(row.dataset.fdi);
+    row.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      select(fdi);
+    });
+    row.querySelector('[data-eye]').onclick = e => {
+      e.stopPropagation();
+      if (hidden.has(fdi)) hidden.delete(fdi); else hidden.add(fdi);
+      viewport?.setToothVisible(fdi, !hidden.has(fdi));
+      renderToothList();
+    };
+    row.querySelector('[data-iso]').onclick = e => {
+      e.stopPropagation();
+      isolating = true;
+      document.querySelector('[data-tool="isolate"]')?.classList.add('active');
+      viewport?.isolate(fdi);
+      selectedFdi = fdi;
+      renderToothList(); updateMeta();
+    };
+  });
+}
+
+function select(fdi) {
+  selectedFdi = fdi;
+  isolating = false;
+  document.querySelector('[data-tool="isolate"]')?.classList.remove('active');
+  viewport?.select(fdi);
+  renderToothList();
+  updateMeta();
+}
+
+function renderArtifacts() {
+  const list = artifactsOf({ manifest, name: sample.name });
+  $('artifactCount').textContent = `${list.length} 个`;
+  if (!list.length) {
+    $('artifactList').innerHTML = '<div class="empty-inline">manifest 未登记逐牙产物</div>';
+    return;
+  }
+  $('artifactList').innerHTML = list.slice(0, 40).map(a => `
+    <div class="file-card" style="border:none;border-bottom:1px solid var(--line);border-radius:0;background:transparent">
+      <span>${icon(a.kind === 'manifest' ? 'file' : 'tooth', '', 13)}</span>
+      <span class="nm mono">${esc(a.name)}</span>
+      <a href="${a.url}" download title="下载">${icon('download', '', 13)}</a>
+    </div>`).join('');
+}
+
+function renderReports() {
+  const imgs = reportImages(sample.name);
+  $('reportStrip').innerHTML = imgs.map(img => `
+    <div>
+      <img src="${img.url}" alt="${esc(img.name)}" loading="lazy" onerror="this.parentElement.style.display='none'" data-full="${img.url}" style="width:100%;border-radius:6px;border:1px solid var(--line);background:#0d1417;cursor:zoom-in">
+      <div class="small muted" style="text-align:center;margin-top:2px">${esc(img.name)}</div>
+    </div>`).join('');
+  $('reportStrip').querySelectorAll('img').forEach(img => img.addEventListener('click', () => {
+    const mask = document.createElement('div');
+    mask.className = 'preview-mask';
+    mask.innerHTML = `<img src="${img.dataset.full}" alt="报告预览">`;
+    mask.onclick = () => mask.remove();
+    document.body.appendChild(mask);
+  }));
+}
+
+// 工具
+document.querySelectorAll('[data-tool]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tool = btn.dataset.tool;
+    if (!viewport) { toast('视口尚未加载病例', 'error'); return; }
+    if (tool === 'fit' || tool === 'reset') viewport.resetView();
+    if (tool === 'wire') {
+      const on = !btn.classList.contains('active');
+      document.querySelectorAll('[data-tool="wire"]').forEach(b => b.classList.toggle('active', on));
+      viewport.setWireframe(on);
+    }
+    if (tool === 'isolate') {
+      isolating = !isolating;
+      btn.classList.toggle('active', isolating);
+      if (isolating && selectedFdi) viewport.isolate(selectedFdi);
+      else { viewport.showAll(); hidden.clear(); viewport.select(null); renderToothList(); }
+    }
+    if (tool === 'all') {
+      isolating = false;
+      hidden.clear();
+      document.querySelector('[data-tool="isolate"]')?.classList.remove('active');
+      viewport.showAll();
+      viewport.select(null);
+      selectedFdi = null;
+      renderToothList(); updateMeta();
+    }
+    if (tool === 'shot') {
+      const a = document.createElement('a');
+      a.href = viewport.snapshot();
+      a.download = `${sample?.name || 're0'}_viewport.png`;
+      a.click();
+    }
+  });
+});
+
+// 病例下拉
+(async () => {
+  try {
+    const d = await api.samples();
+    const rows = (d.samples || []).slice(0, 120)
+      .sort((a, b) => caseTimestamp(b.name) - caseTimestamp(a.name));
+    const sel = $('sampleSelect');
+    sel.innerHTML = rows.map(r => `<option value="${esc(r.name)}">${esc(r.name)} · ${r.tooth_count} 颗</option>`).join('') || '<option value="">暂无病例</option>';
+    const urlSample = new URLSearchParams(location.search).get('sample');
+    const initial = (urlSample && rows.find(r => r.name === urlSample)) || pickPreferred(rows);
+    if (initial) {
+      sel.value = initial.name;
+      loadSample(initial.name);
+    }
+  } catch (e) {
+    $('sampleSelect').innerHTML = '<option value="">病例目录不可用</option>';
+    toast(errorMessage(e), 'error');
+  }
+})();
+$('sampleSelect').addEventListener('change', e => {
+  if (!e.target.value) return;
+  history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
+  loadSample(e.target.value);
+});
+$('reloadBtn').onclick = () => { if (sample) loadSample(sample.name); };
+window.__re0_viewer = { get viewport() { return viewport; }, get sample() { return sample; } };
+</script>
+</body>
+</html>

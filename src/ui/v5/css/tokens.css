@@ -1,35 +1,107 @@
-/* RE.0 V5 设计令牌 v2（Liquid Glass 视觉升级 · VISUAL-001 实施批次 V1）
-   兼容性：保留全部既有变量名，仅升级取值并新增令牌 —— 下游页面零改动自动继承 */
-:root{
-  /* 品牌色（保留） */
-  --mint:#34d399;--teal:#14b8a6;--teal-deep:#0d9488;--cyan:#06b6d4;--teal-dark:#0f766e;
-  /* 中性阶（新增 · slate 系） */
-  --n-0:#f6f9f8;--n-1:#eef3f1;--n-2:#e3ebe8;--n-3:#d3deda;
-  /* 状态语义（沿用 state_contract 层3） */
-  --st-success:#10b981;--st-warning:#f59e0b;--st-running:#3b82f6;--st-danger:#ef4444;
-  --st-review:#8b5cf6;--st-unsupported:#a78bfa;
-  /* 文字三阶（升级） */
-  --ink:#17272f;--ink-2:#4a5f66;--ink-3:#7f949b;
-  /* 线框（升级） */
-  --line:#dfe9e5;--line-2:#c9d8d2;
-  /* 表面层级（新增） */
-  --surface:#ffffff;--surface-2:#f8fbfa;--surface-3:#eff5f3;
-  /* 画布（Liquid Glass 渐变画布 · 升级） */
-  --bg-page:linear-gradient(135deg,#aee3c9 0%,#eef8f0 26%,#f7f4e8 55%,#fbe9d2 82%,#f9d9b8 100%);
-  /* 视口三段深邃渐变（新增 · 医学影像主角区） */
-  --vp1:#07231f;--vp2:#0e3831;--vp3:#13423a;
-  /* 旧别名（兼容既有引用） */
-  --viewport-bg-1:var(--vp3);--viewport-bg-2:var(--vp1);
-  /* 圆角（升级） */
-  --r-sm:10px;--r-md:14px;--r-lg:16px;--r-xl:22px;
-  /* 阴影双层体系（升级） */
-  --shadow-card:0 1px 2px rgba(23,39,47,.06),0 2px 8px rgba(20,184,166,.08);
-  --shadow-float:0 2px 6px rgba(23,39,47,.07),0 12px 32px rgba(13,148,136,.14);
-  --shadow-deep:0 18px 44px rgba(6,32,28,.35);
-  /* 动效时长（新增） */
-  --dur:150ms;
-  /* 字体/间距（沿用） */
-  --font:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-  --fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-lg:16px;--fs-xl:20px;--fs-2xl:26px;
-  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;
+/* RE.0 Design Tokens · Medical AI Workstation (Light Liquid Glass)
+   VISUAL-002：雾白暖白基座 + 克制的薄荷/冰川蓝点缀。
+   兼容层：保留旧变量名，供 character.css 等既有页面继续使用。 */
+
+:root {
+  /* ── 基础色：雾白 / 暖白 / 浅灰 ── */
+  --bg-page: #f6f8f7;
+  --bg-warm: #fbfaf7;
+  --bg-soft: #eef2f0;
+  --surface: #ffffff;
+  --surface-2: #f8faf9;
+  --surface-3: #f1f4f3;
+  --line: #e3e9e6;
+  --line-2: #d5ded9;
+  --line-strong: #c4d0ca;
+
+  /* ── 文字 ── */
+  --ink: #172420;
+  --ink-2: #44544e;
+  --ink-3: #7c8c85;
+  --ink-inverse: #ffffff;
+
+  /* ── 品牌：薄荷绿 + 冰川蓝（低饱和，非霓虹） ── */
+  --teal: #178f7a;
+  --teal-deep: #0f6f60;
+  --teal-dark: #0b5549;
+  --teal-soft: #e4f4ef;
+  --teal-line: #c4e6dc;
+  --cyan: #2f7fd6;
+  --cyan-deep: #2164ad;
+  --cyan-soft: #e8f1fb;
+  --ice: #7fb6e8;
+
+  /* ── 状态四态（与 QC/任务共用语义） ── */
+  --st-success: #0f9d76;
+  --st-success-bg: #e6f6f0;
+  --st-warning: #b57b1f;
+  --st-warning-bg: #fbf2df;
+  --st-danger: #c8433c;
+  --st-danger-bg: #fbeceb;
+  --st-review: #6a63b8;
+  --st-review-bg: #eeecfa;
+  --st-running: #2f7fd6;
+  --st-running-bg: #e8f1fb;
+  --st-idle: #7c8c85;
+  --st-idle-bg: #f1f4f3;
+
+  /* ── 玻璃材质（仅用于导航/工具栏/浮层） ── */
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass: rgba(255, 255, 255, 0.66);
+  --glass-soft: rgba(252, 253, 252, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-blur: blur(22px) saturate(1.25);
+  --glass-shadow: 0 1px 1px rgba(23, 36, 32, 0.03), 0 18px 40px -24px rgba(23, 36, 32, 0.22);
+
+  /* ── 影像区（专业深色，仅局部） ── */
+  --vp1: #0e1417;
+  --vp2: #172024;
+  --vp3: #202c31;
+  --viewport-bg-1: var(--vp1);
+  --viewport-bg-2: var(--vp3);
+  --viewport-ink: #dfe9e6;
+  --viewport-grid: rgba(150, 190, 180, 0.09);
+
+  /* ── 圆角（克制） ── */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+
+  /* ── 阴影 ── */
+  --shadow-card: 0 1px 2px rgba(23, 36, 32, 0.04), 0 8px 24px -18px rgba(23, 36, 32, 0.16);
+  --shadow-float: 0 2px 4px rgba(23, 36, 32, 0.05), 0 24px 48px -24px rgba(23, 36, 32, 0.28);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
+  /* ── 间距 ── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+
+  /* ── 字号 ── */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+
+  /* ── 动效 ── */
+  --dur: 160ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Consolas, "Cascadia Code", monospace;
+
+  /* ── 布局 ── */
+  --rail-w: 244px;
+  --topbar-h: 58px;
+  --content-max: 1560px;
 }

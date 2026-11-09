@@ -1,13 +1,17 @@
-// RE.0 V5 统一 API Client（frontend_technology_contract §4；api_contract_final 冻结契约）
-// 所有页面经此访问后端，禁止自行 fetch/拼 URL。
+// RE.0 V5 统一 API Client（前端唯一网络出口）
+// 所有页面经此访问后端，禁止自行 fetch/拼业务 URL。
 
 const DEFAULT_TIMEOUT = 15000;
-const CHAT_TIMEOUT = 30000;
+const CHAT_TIMEOUT = 40000;
 
 async function request(method, path, opts = {}) {
   const { body, params, timeout = DEFAULT_TIMEOUT, signal } = opts;
   const url = new URL(path, window.location.origin);
-  if (params) for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+    }
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   if (signal) signal.addEventListener('abort', () => controller.abort());
@@ -22,56 +26,99 @@ async function request(method, path, opts = {}) {
     let data = null;
     try { data = await resp.json(); } catch { /* 非 JSON 响应 */ }
     if (!resp.ok) {
-      const err = (data && data.error_code)
+      const err = (data && (data.error_code || data.error_message))
         ? data
         : { error_code: `HTTP_${resp.status}`, error_message: `请求失败（${resp.status}）`, detail: {} };
       throw normalizeError(err);
     }
+    // V4 端点以 HTTP 200 + code:1 表达错误；不得当作成功。
+    if (data && data.ok === false) throw normalizeError(data);
+    if (data && data.code === 1) {
+      throw { code: 'API_ERROR', message: data.msg || '请求失败', retriable: false, detail: {} };
+    }
     return data;
   } catch (e) {
-    if (e.name === 'AbortError') throw { code: 'TIMEOUT', message: '请求超时', retriable: true, detail: {} };
-    if (e.code) throw e; // 已归一化
+    if (e && e.name === 'AbortError') throw { code: 'TIMEOUT', message: '请求超时', retriable: true, detail: {} };
+    if (e && e.code) throw e;
     throw { code: 'NETWORK', message: '网络异常或服务不可用', retriable: true, detail: {} };
   } finally { clearTimeout(timer); }
 }
 
 function normalizeError(err) {
-  return { code: err.error_code, message: err.error_message, retriable: ['NETWORK', 'TIMEOUT', 'DB_ERROR', 'INTERNAL_ERROR'].includes(err.error_code), detail: err.detail || {} };
+  return {
+    code: err.error_code || err.code || 'ERROR',
+    message: err.error_message || err.message || err.msg || '请求失败',
+    retriable: ['NETWORK', 'TIMEOUT', 'DB_ERROR', 'INTERNAL_ERROR'].includes(err.error_code),
+    detail: err.detail || {},
+  };
 }
 
-// ── 会话与对话（api_contract_final §1） ──────────────────────────
 export const api = {
+  // ── Agent 会话与对话（api_contract_final §1） ──
   chat({ sessionId, message, clientMsgId, action, confirmationToken, fileIds }) {
-    // B005-R02：确认授权走服务端一次性凭据 confirmationToken；
-    // confirm_step 自报通道已废除（客户端声明的步骤号不构成授权）
+    // B005-R02：确认授权走服务端一次性凭据，客户端自报步骤号不构成授权
     return request('POST', '/api/v5/chat', {
-      body: { session_id: sessionId, message, client_msg_id: clientMsgId, action: action || null, confirmation_token: confirmationToken || null, file_ids: fileIds || [] },
+      body: {
+        session_id: sessionId, message, client_msg_id: clientMsgId,
+        action: action || null, confirmation_token: confirmationToken || null,
+        file_ids: fileIds || [],
+      },
       timeout: CHAT_TIMEOUT,
     });
   },
   sessions() { return request('GET', '/api/v5/sessions'); },
+  messages(sessionId, afterSeq = 0, limit = 200) {
+    return request('GET', `/api/v5/sessions/${encodeURIComponent(sessionId)}/messages`, { params: { after_seq: afterSeq, limit } });
+  },
   uploadFiles(sessionId, fileList, timeout = 120000) {
-    // multipart 上传（白名单 .obj/.stl/.ply）；返回 {ok, files:[{file_id,...}]}
     const fd = new FormData();
     fd.append('session_id', sessionId);
     fileList.forEach(f => fd.append('files', f));
     return request('POST', '/api/v5/files', { body: fd, timeout });
   },
-  messages(sessionId, afterSeq = 0, limit = 200) {
-    return request('GET', `/api/v5/sessions/${encodeURIComponent(sessionId)}/messages`, { params: { after_seq: afterSeq, limit } });
-  },
   plan(planId) { return request('GET', `/api/v5/plans/${encodeURIComponent(planId)}`); },
+
+  // ── 系统与能力 ──
   capabilities() { return request('GET', '/api/v5/capabilities'); },
   health() { return request('GET', '/api/v5/health'); },
-  // Character 工作台（CHAR-AUTO-002.1；只读快照 + 隔离测试）
+  identity() { return request('GET', '/api/identity'); },
+  mcpStatus() { return request('GET', '/api/mcp/status'); },
+  vlmStatus() { return request('GET', '/agent/vlm/status', { timeout: 8000 }); },
+
+  // ── 任务（统一 TaskService 事实源） ──
+  taskList({ status, limit = 20, sampleId } = {}) {
+    return request('GET', '/api/tasks', { params: { status, limit, sample_id: sampleId } });
+  },
+  task(taskId) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}`); },
+  taskEvents(taskId, limit = 300) {
+    return request('GET', `/api/tasks/${encodeURIComponent(taskId)}/events`, { params: { limit } });
+  },
+  cancelTask(taskId) { return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/cancel`); },
+  eventSource(taskId) { return new EventSource(`/api/tasks/${encodeURIComponent(taskId)}/events`); },
+
+  // ── 病例与产物（只读目录扫描 + 静态产物） ──
+  samples() { return request('GET', '/api/samples', { timeout: 25000 }); },
+  teeth(sampleId) { return request('GET', `/api/teeth/${encodeURIComponent(sampleId)}`); },
+  qc(sampleId) { return request('GET', `/api/qc/${encodeURIComponent(sampleId)}`, { timeout: 40000 }); },
+  manifest(sampleId) {
+    return request('GET', `/output/${encodeURI(sampleId)}/manifest.json`, { timeout: 12000 });
+  },
+  metrics(sampleId) {
+    return request('GET', `/output/${encodeURI(sampleId)}/agent/metrics.json`, { timeout: 15000 });
+  },
+  renderSummary(sampleId) {
+    return request('GET', `/output/${encodeURI(sampleId)}/agent/render_summary.json`, { timeout: 12000 });
+  },
+  outputUrl(sampleId, filename) {
+    return `/output/${encodeURIComponent(sampleId)}/${String(filename).split('/').map(encodeURIComponent).join('/')}`;
+  },
+
+  // ── Character（旁路只读） ──
   character() { return request('GET', '/api/v5/character'); },
   characterTest(payload) { return request('POST', '/api/v5/character/test', { body: payload }); },
-  // 复用端点（零改动）
-  tasks(status, limit = 20) { return request('GET', '/api/tasks', { params: status ? { status, limit } : { limit } }); },
-  task(taskId) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}`); },
-  taskEvents(taskId, limit = 300) { return request('GET', `/api/tasks/${encodeURIComponent(taskId)}/events`, { params: { limit } }); },
-  cancelTask(taskId) { return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/cancel`); },
-  files() { return request('GET', '/api/files/list').catch(() => null); }, // 阶段3接入
+
+  // 目前后端无文件列表端点（/api/files/list 不存在）；保留显式失败，不伪造。
+  files() { return Promise.resolve(null); },
 };
 
 export function newClientMsgId() {

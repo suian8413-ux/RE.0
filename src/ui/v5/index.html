@@ -3,60 +3,114 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RE.0 V5.0 · 医学影像 AI 智能工作站</title>
+<title>RE.0 · 医学影像 AI 工作站</title>
+<link rel="icon" type="image/svg+xml" href="/v5/favicon.svg">
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
 <style>
-body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-.hero { text-align: center; max-width: 860px; padding: var(--sp-8) var(--sp-6); }
-.hero-badge { display: inline-block; font-size: var(--fs-xs); font-weight: 700; color: var(--teal-dark); background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 999px; padding: 4px 14px; margin-bottom: var(--sp-4); }
-.hero h1 { font-size: 40px; font-weight: 800; letter-spacing: 1px; }
-.hero h1 span { background: linear-gradient(135deg, var(--teal), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero p { color: var(--ink-2); font-size: var(--fs-md); margin: var(--sp-3) 0 var(--sp-6); }
-.entry-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4); text-align: left; }
-.entry { background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-card); padding: var(--sp-5); display: flex; gap: var(--sp-3); align-items: flex-start; transition: transform .15s, box-shadow .15s; }
-.entry:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
-.entry .ico { width: 44px; height: 44px; border-radius: var(--r-md); background: linear-gradient(135deg, #ccfbf1, #cffafe); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
-.entry .t { font-weight: 800; font-size: var(--fs-lg); margin-bottom: 4px; }
-.entry .d { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
-.entry .st { font-size: 11px; color: var(--ink-3); margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
-.foot { margin-top: var(--sp-6); font-size: var(--fs-xs); color: var(--ink-3); }
-@media (max-width: 760px) { .entry-grid { grid-template-columns: 1fr; } .hero h1 { font-size: 30px; } }
+.entry-page { min-height:100vh; display:flex; flex-direction:column; }
+.entry-top { display:flex; align-items:center; gap:10px; padding:22px 28px; }
+.entry-main { flex:1; display:grid; place-items:center; padding:20px 24px 60px; }
+.entry-card {
+  width:min(980px,100%);
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r-xl); box-shadow:var(--shadow-float);
+  overflow:hidden;
+}
+.entry-hero { padding:38px 40px 30px; background:
+  radial-gradient(90% 120% at 0% 0%, rgba(23,143,122,.06), transparent 55%),
+  radial-gradient(80% 100% at 100% 0%, rgba(47,127,214,.05), transparent 55%),
+  #fdfdfc;
+  border-bottom:1px solid var(--line); }
+.entry-badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:650;
+  color:var(--teal-deep); background:var(--teal-soft); border:1px solid var(--teal-line);
+  border-radius:999px; padding:4px 11px; }
+.entry-hero h1 { font-size:36px; font-weight:720; letter-spacing:-.03em; margin:14px 0 8px; }
+.entry-hero p { color:var(--ink-2); max-width:640px; line-height:1.75; font-size:var(--fs-sm); }
+.entry-actions { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; }
+.entry-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0; }
+.entry-item { padding:20px 24px; display:flex; gap:13px; align-items:flex-start; border-right:1px solid var(--line); border-bottom:1px solid var(--line); color:inherit; transition:background .15s; }
+.entry-item:nth-child(2n) { border-right:none; }
+.entry-item:hover { background:var(--surface-2); }
+.entry-ico { width:38px; height:38px; border-radius:11px; flex:none; display:grid; place-items:center; background:var(--teal-soft); color:var(--teal-deep); border:1px solid var(--teal-line); }
+.entry-item:nth-child(2) .entry-ico, .entry-item:nth-child(5) .entry-ico { background:var(--cyan-soft); color:var(--cyan-deep); border-color:#d6e6f6; }
+.entry-item b { font-size:var(--fs-md); display:block; margin-bottom:3px; }
+.entry-item span { font-size:11.5px; color:var(--ink-3); line-height:1.55; }
+.entry-foot { padding:14px 24px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--ink-3); background:var(--surface-2); }
+@media (max-width:760px) {
+  .entry-grid { grid-template-columns:1fr; }
+  .entry-item { border-right:none; }
+  .entry-hero { padding:28px 22px; }
+  .entry-hero h1 { font-size:28px; }
+}
 </style>
 </head>
-<body>
-<div class="hero">
-  <span class="hero-badge">RE.0 V5.0 · 阶段 1 首屏</span>
-  <h1>医学影像 <span>AI 智能工作站</span></h1>
-  <p>Agent-first · 3D Medical Imaging · Professional Segmentation<br>一个工作站，两种工作模式，共享病例、任务、工具、产物与三维视口。</p>
-  <div class="entry-grid">
-    <a class="entry" href="/v5/pages/workbench.html">
-      <div class="ico">🤖</div>
-      <div><div class="t">智能工作台</div><div class="d">Agent 对话、任务规划、确认门禁、动态执行</div>
-        <div class="st"><span class="v5-badge b-success">阶段 1 可用</span><span class="v5-badge b-neutral">对话真实接入</span></div></div>
-    </a>
-    <div class="entry" style="cursor:default">
-      <div class="ico">🔬</div>
-      <div><div class="t">快速分割</div><div class="d">专业分割工作流，不经过 Agent 直接执行</div>
-        <div class="st"><span class="v5-badge b-warning">阶段 3 接入</span></div></div>
+<body class="app-bg">
+<div class="entry-page">
+  <header class="entry-top">
+    <span class="brand-mark">R0</span>
+    <div class="brand-text"><b>RE.0</b><span>Medical AI Workstation</span></div>
+    <span class="spacer" style="flex:1"></span>
+    <span class="conn-pill" id="connPill"><span class="sys-dot unknown"></span><span>连接中</span></span>
+  </header>
+
+  <main class="entry-main">
+    <div class="entry-card">
+      <div class="entry-hero">
+        <span class="entry-badge">单机医学影像 AI 工作站</span>
+        <h1>三维牙齿分割<br>与影像协作工作面</h1>
+        <p>同一套病例、任务、工具、确认凭据与产物。Agent 负责规划与调用，写操作由服务端凭据授权；三维视口加载真实逐牙 STL，QC 与 manifest 并排呈现。</p>
+        <div class="entry-actions">
+          <a class="btn btn-primary btn-lg" href="/v5/pages/workbench.html">进入工作台</a>
+          <a class="btn btn-lg" href="/v5/pages/segment.html">新建分割</a>
+          <a class="btn btn-lg btn-ghost" href="/v5/pages/cases.html">浏览病例</a>
+        </div>
+      </div>
+      <div class="entry-grid">
+        <a class="entry-item" href="/v5/pages/workbench.html">
+          <span class="entry-ico">▦</span>
+          <div><b>智能工作台</b><span>病例选择、三维阅片、Agent 计划与授权、牙位图谱</span></div>
+        </a>
+        <a class="entry-item" href="/v5/pages/viewer.html">
+          <span class="entry-ico">◈</span>
+          <div><b>三维工作站</b><span>真实 STL 加载、牙位隔离、QC 与逐牙产物</span></div>
+        </a>
+        <a class="entry-item" href="/v5/pages/agent.html">
+          <span class="entry-ico">✦</span>
+          <div><b>Agent 工作区</b><span>意图、计划、工具调用、确认与任务结果</span></div>
+        </a>
+        <a class="entry-item" href="/v5/pages/tasks.html">
+          <span class="entry-ico">☰</span>
+          <div><b>任务与质控</b><span>状态机、事件时间线、取消、QC 四态报告</span></div>
+        </a>
+        <a class="entry-item" href="/v5/pages/knowledge.html">
+          <span class="entry-ico">▤</span>
+          <div><b>知识库</b><span>BM25 检索与 path / heading / lines 引用</span></div>
+        </a>
+        <a class="entry-item" href="/v5/pages/settings.html">
+          <span class="entry-ico">⚙</span>
+          <div><b>系统设置</b><span>健康、工具能力、MCP、VLM 与 Character 状态</span></div>
+        </a>
+      </div>
+      <div class="entry-foot">
+        <span>RE.0 v5.0 · 本机单用户工作区</span>
+        <span>·</span>
+        <span>旧版查看器保留入口：<a href="/viewer">/viewer</a></span>
+      </div>
     </div>
-    <div class="entry" style="cursor:default">
-      <div class="ico">🧊</div>
-      <div><div class="t">三维影像工作区</div><div class="d">真实病例、模型交互、牙位查看</div>
-        <div class="st"><span class="v5-badge b-warning">阶段 3 接入</span></div></div>
-    </div>
-    <a class="entry" href="/v5/pages/tasks.html">
-      <div class="ico">📋</div>
-      <div><div class="t">任务与产物中心</div><div class="d">任务、Plan、Step、事件时间线、QC 与产物</div>
-        <div class="st"><span class="v5-badge b-neutral">阶段 2 逐步可用</span></div></div>
-    </a>
-    <a class="entry" href="/v5/pages/character.html">
-      <div class="ico">🎭</div>
-      <div><div class="t">Character 工作台</div><div class="d">Agent 状态、工具监控、事件时间线、桌宠联动与测试诊断</div>
-        <div class="st"><span class="v5-badge b-success">2.1 可用</span><span class="v5-badge b-neutral">全局角色组件已就绪</span></div></div>
-    </a>
-  </div>
-  <div class="foot">RE.0 v5.0 · 专业·智能·可信 · 旧版查看器保留入口：<a href="/viewer">/viewer</a></div>
+  </main>
 </div>
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+const pill = document.getElementById('connPill');
+try {
+  const d = await api.health();
+  const ok = d.layers?.agent_core?.status === 'ok';
+  pill.innerHTML = `<span class="sys-dot ${ok ? '' : 'warn'}"></span><span>${ok ? '服务在线' : '部分降级'}</span>`;
+} catch {
+  pill.innerHTML = '<span class="sys-dot unknown"></span><span>服务不可达</span>';
+}
+</script>
 </body>
 </html>

@@ -3,587 +3,432 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RE.0 V5.0 · 智能工作台</title>
+<title>工作台 · RE.0</title>
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
-<style>
-/* ── 布局骨架：顶部导航 / 左浮动菜单 / 主区三列 / 底部三面板 ── */
-.wb { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-
-/* 顶部三段导航（参考图：白底通栏 ~8%） */
-.wb-top { height: 52px; background: var(--surface); display: flex; align-items: center; padding: 0 var(--sp-5); gap: var(--sp-5); border-bottom: 1px solid var(--line); flex-shrink: 0; }
-.wb-logo { display: flex; align-items: center; gap: var(--sp-2); }
-.wb-logo-mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
-.wb-logo-name { font-size: var(--fs-lg); font-weight: 800; letter-spacing: .5px; }
-.wb-logo-sub { font-size: 11px; color: var(--ink-3); }
-.wb-tabs { display: flex; gap: var(--sp-6); margin: 0 auto; }
-.wb-tab { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); padding: var(--sp-2) 2px; border-bottom: 2px solid transparent; }
-.wb-tab.active { color: var(--teal-deep); border-bottom-color: var(--teal); }
-.wb-right { display: flex; align-items: center; gap: var(--sp-4); }
-.wb-sysdot { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--ink-2); }
-.wb-sysdot i { width: 8px; height: 8px; border-radius: 50%; background: var(--st-success); }
-.wb-sysdot i.unknown { background: var(--ink-3); }
-.wb-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-3); display: flex; align-items: center; justify-content: center; font-size: var(--fs-xs); color: var(--ink-2); }
-
-/* 主体区 */
-.wb-main { flex: 1; display: flex; padding: var(--sp-4); gap: var(--sp-4); overflow: hidden; }
-
-/* 左浮动菜单（参考图：白卡 ~13%） */
-.wb-nav { width: 150px; flex-shrink: 0; background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-card); padding: var(--sp-4) var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
-.wb-nav-item { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
-.wb-nav-item .ni { font-size: 14px; }
-.wb-nav-item.active { background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff; }
-.wb-nav-foot { margin-top: auto; text-align: center; font-size: 10px; color: var(--ink-3); padding-top: var(--sp-3); }
-
-/* 中央列：影像缩略 + 3D 视口（视觉重心 ~55%） */
-.wb-center { flex: 1.6; display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-.wb-viewport-row { flex: 1; display: flex; gap: var(--sp-3); min-height: 0; }
-.wb-thumbs { width: 150px; flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
-.thumb-card { flex: 1; background: var(--surface); border-radius: var(--r-md); box-shadow: var(--shadow-card); padding: 6px; display: flex; flex-direction: column; }
-.thumb-view { flex: 1; border-radius: var(--r-sm); background: linear-gradient(150deg, var(--viewport-bg-1), var(--viewport-bg-2)); position: relative; min-height: 52px; }
-.thumb-label { font-size: 10px; color: var(--ink-2); padding: 5px 2px 1px; font-weight: 600; }
-/* 3D 主视口 */
-.wb-viewport { flex: 1; border-radius: var(--r-lg); background: linear-gradient(150deg, var(--viewport-bg-1) 0%, var(--viewport-bg-2) 100%); position: relative; overflow: hidden; box-shadow: var(--shadow-card); display: flex; align-items: center; justify-content: center; }
-.vp-toolbar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 14px; display: flex; gap: 12px; font-size: 14px; color: var(--ink-2); }
-.vp-tools-r { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; }
-.vp-tool { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--teal-deep); }
-.vp-cube { position: absolute; left: 12px; bottom: 12px; width: 42px; height: 42px; }
-.vp-status { position: absolute; bottom: 12px; right: 12px; display: flex; gap: 8px; align-items: center; }
-.vp-status .v5-badge { background: rgba(255,255,255,.15); backdrop-filter: blur(4px); }
-.vp-empty { color: rgba(255,255,255,.75); text-align: center; font-size: var(--fs-sm); max-width: 320px; line-height: 1.7; }
-.vp-empty b { color: #fff; font-size: var(--fs-md); display: block; margin-bottom: 6px; }
-
-/* AI 助手列 */
-.wb-chat { width: 320px; flex-shrink: 0; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; position: relative; }
-.chat-head { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
-.chat-head-t { font-weight: 800; font-size: var(--fs-md); display: flex; gap: 8px; align-items: center; }
-.chat-online { font-size: 10px; color: var(--st-success); background: #ecfdf5; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
-.chat-body { flex: 1; overflow-y: auto; padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
-.msg { max-width: 92%; font-size: var(--fs-sm); line-height: 1.6; border-radius: var(--r-md); padding: 9px 12px; white-space: pre-wrap; word-break: break-word; }
-.msg.user { align-self: flex-end; background: linear-gradient(135deg, #ccfbf1, #cffafe); color: var(--teal-dark); border-bottom-right-radius: 4px; }
-.msg.agent { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
-.msg.agent.err { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
-.msg .m-tag { display: block; font-size: 10px; color: var(--ink-3); margin-bottom: 3px; font-weight: 700; }
-/* Plan 卡片 */
-.plan-card { align-self: flex-start; width: 95%; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: var(--sp-3); font-size: var(--fs-xs); }
-.plan-card .pc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: var(--fs-sm); }
-.plan-step { display: flex; align-items: center; gap: 7px; padding: 3px 0; color: var(--ink-2); }
-.plan-step i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); flex-shrink: 0; }
-.plan-step.s-done i { background: var(--st-success); border-color: var(--st-success); }
-.plan-step.s-run i { border-color: var(--st-running); animation: pulse 1s infinite; }
-.plan-step.s-fail i { background: var(--st-danger); border-color: var(--st-danger); }
-.plan-step.s-wait i { border-color: var(--st-warning); }
-@keyframes pulse { 50% { opacity: .4; } }
-.chat-chips { padding: 0 var(--sp-4) var(--sp-2); display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font-size: 11px; color: var(--teal-deep); background: #ecfdf5; border-radius: 999px; padding: 4px 10px; font-weight: 600; }
-.chip:hover { background: #d1fae5; }
-/* 文件附件：拖拽 + 选择（白名单 .obj/.stl/.ply） */
-.chat-attach { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); border: 1.5px solid var(--line-2); font-size: 15px; flex-shrink: 0; cursor: pointer; transition: border-color .15s, background .15s; }
-.chat-attach:hover { border-color: var(--teal); background: #f0fdfa; }
-.chat-att-box { padding: 0 var(--sp-4) 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.chat-att-box:empty { display: none; }
-.att-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--teal-deep); background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 999px; padding: 3px 6px 3px 10px; font-weight: 600; max-width: 100%; }
-.att-chip .att-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.att-chip .att-x { width: 15px; height: 15px; border-radius: 50%; background: #d1fae5; border: none; color: var(--teal-deep); font-size: 10px; line-height: 15px; text-align: center; cursor: pointer; padding: 0; }
-.att-chip.uploading { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-.att-chip.failed { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
-.wb-chat.dragover { outline: 2px dashed var(--teal); outline-offset: -6px; border-radius: var(--r-lg); background: rgba(20,184,166,.04); }
-.chat-drop-hint { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(240,253,250,.92); color: var(--teal-deep); font-weight: 700; font-size: var(--fs-md); z-index: 5; pointer-events: none; border-radius: inherit; }
-.wb-chat.dragover .chat-drop-hint { display: flex; }
-.chat-input-row { padding: var(--sp-3) var(--sp-4) var(--sp-4); display: flex; gap: var(--sp-2); }
-.chat-input { flex: 1; border: 1.5px solid var(--line-2); border-radius: 999px; padding: 9px 14px; font-size: var(--fs-sm); background: var(--surface-2); }
-.chat-input:focus { border-color: var(--teal); }
-.chat-send { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--teal), var(--cyan)); color: #fff; font-size: 15px; flex-shrink: 0; }
-.chat-send[disabled] { opacity: .5; }
-
-/* 底部三面板 */
-.wb-bottom { height: 148px; flex-shrink: 0; display: flex; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-4); }
-.wb-panel { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: var(--sp-3) var(--sp-4); }
-.wb-flow { flex: 1.6; }
-.wb-taskinfo { flex: 1; }
-.wb-teethmap { flex: .9; }
-.panel-title { font-size: var(--fs-xs); font-weight: 800; color: var(--ink-2); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-/* stepper */
-.flow-steps { display: flex; align-items: flex-start; justify-content: space-between; position: relative; }
-.flow-steps::before { content: ""; position: absolute; top: 11px; left: 6%; right: 6%; height: 2px; background: var(--line-2); }
-.fstep { display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 1; width: 19%; }
-.fstep i { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3); border: 2px solid var(--line-2); display: flex; align-items: center; justify-content: center; font-size: 10px; font-style: normal; color: var(--ink-3); }
-.fstep.done i { background: var(--st-success); border-color: var(--st-success); color: #fff; }
-.fstep.cur i { background: var(--teal); border-color: var(--teal); color: #fff; }
-.fstep .fl { font-size: 10px; font-weight: 600; color: var(--ink-2); text-align: center; }
-.fstep .ft { font-size: 9px; color: var(--ink-3); }
-/* 任务信息 */
-.task-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 11px; }
-.task-kv .k { color: var(--ink-3); }
-.task-kv .v { color: var(--ink); font-weight: 600; }
-/* 牙位图谱 */
-.teeth-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
-.tooth { aspect-ratio: 1; border-radius: 5px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: var(--ink-3); border: 1.5px solid transparent; }
-.tooth.t-detected { background: #ccfbf1; color: var(--teal-dark); }
-.tooth.t-undetected { background: #fef3c7; color: #92400e; }
-.tooth.t-unsupported { background: transparent; border: 1.5px dashed var(--st-unsupported); color: var(--st-unsupported); }
-.teeth-legend { display: flex; gap: 10px; margin-top: 8px; font-size: 9px; color: var(--ink-3); flex-wrap: wrap; }
-.teeth-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
-
-/* ── VISUAL-001 V1：Liquid Glass 画布 + 玻璃主板 + 交互分层 ── */
-body{background:var(--bg-page)}
-.wb{margin:14px;height:calc(100vh - 28px);border-radius:26px;overflow:hidden;
-  border:1.5px solid rgba(255,255,255,.78);
-  background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.30));
-  backdrop-filter:blur(26px) saturate(1.4);
-  box-shadow:0 30px 80px rgba(31,64,55,.24),inset 0 1px 0 rgba(255,255,255,.9)}
-.wb-top{background:rgba(255,255,255,.55);border-bottom:1px solid rgba(255,255,255,.65)}
-.wb-tabs{background:var(--n-1);border-radius:12px;padding:4px}
-.wb-tab{border-radius:9px;padding:6px 18px}
-.wb-tab.active{background:var(--surface);box-shadow:var(--shadow-card);border-bottom-color:transparent;color:var(--teal-deep)}
-.wb-nav{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.7)}
-.nav-group{font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:1.1px;padding:10px 12px 3px;
-  text-transform:uppercase}
-.wb-nav-item:not(.active):hover{background:rgba(255,255,255,.62);color:var(--teal-deep)}
-.wb-nav-item{transition:background var(--dur),color var(--dur)}
-.wb-chat{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.7)}
-.wb-viewport{background:radial-gradient(115% 110% at 50% 0%,var(--vp3) 0%,var(--vp2) 58%,var(--vp1) 100%);
-  border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 44px rgba(6,32,28,.35)}
-.vp-toolbar{background:rgba(6,32,28,.62);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);
-  border-radius:14px;padding:5px}
-.vp-toolbar span{width:34px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:9px;
-  color:rgba(234,244,240,.72);font-size:14px}
-.vp-toolbar span:first-child{background:rgba(45,212,191,.26);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(94,234,212,.45)}
-.vp-tool{background:rgba(6,32,28,.6);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);color:rgba(234,244,240,.75)}
-.vp-corner{position:absolute;width:18px;height:18px;border:2px solid rgba(94,234,212,.42);z-index:3}
-.vp-corner.c1{top:10px;left:10px;border-right:none;border-bottom:none;border-radius:6px 0 0 0}
-.vp-corner.c2{top:10px;right:10px;border-left:none;border-bottom:none;border-radius:0 6px 0 0}
-.vp-corner.c3{bottom:10px;left:10px;border-right:none;border-top:none;border-radius:0 0 0 6px}
-.vp-corner.c4{bottom:10px;right:10px;border-left:none;border-top:none;border-radius:0 0 6px 0}
-.vp-meta{position:absolute;top:14px;left:38px;color:rgba(234,244,240,.82);font-size:11px;line-height:1.7;z-index:3}
-.vp-meta b{color:#fff;font-size:12.5px}
-.vp-status .v5-badge{background:rgba(6,32,28,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);
-  color:rgba(234,244,240,.85)}
-.vp-status .v5-badge.b-muted{color:rgba(234,244,240,.75)}
-.wb-bottom .wb-panel{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.7);backdrop-filter:blur(12px)}
-.vp-empty b{color:#fff;font-size:15px}
-/* 响应式（计划书 11.1：常见桌面窗口布局正常） */
-@media (max-width: 1180px) {
-  .wb-thumbs { display: none; }
-  .wb-chat { width: 280px; }
-}
-@media (max-width: 960px) {
-  .wb-nav { display: none; }
-  .wb-tabs { gap: var(--sp-3); }
-  .wb-bottom { height: auto; flex-wrap: wrap; }
-  .wb-panel { min-width: 46%; }
-}
-</style>
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
 </head>
-<body>
-<div class="wb">
-
-  <!-- A. 全局导航（顶部三段） -->
-  <header class="wb-top">
-    <div class="wb-logo">
-      <div class="wb-logo-mark">RE</div>
-      <div><div class="wb-logo-name">RE.0</div><div class="wb-logo-sub">AI-Powered Medical Imaging Workstation</div></div>
-    </div>
-    <nav class="wb-tabs">
-      <span class="wb-tab active">工作台</span>
-      <a class="wb-tab" href="/v5/pages/tasks.html">任务中心</a>
-      <a class="wb-tab" href="/v5/pages/viewer.html">三维工作区</a>
-      <a class="wb-tab" href="/v5/pages/settings.html">设置</a>
-    </nav>
-    <div class="wb-right">
-      <span class="wb-sysdot"><i id="sysDot" class="unknown"></i><span id="sysText">检测中…</span></span>
-      <div class="wb-avatar">Dr.</div>
-    </div>
-  </header>
-
-  <div class="wb-main">
-    <!-- 左浮动菜单 -->
-    <aside class="wb-nav">
-      <div class="nav-group">工作区</div>
-      <span class="wb-nav-item active"><span class="ni">🗂</span>病例管理</span>
-      <a class="wb-nav-item" href="/v5/pages/viewer.html"><span class="ni">🧊</span>三维分析</a>
-      <div class="nav-group">智能</div>
-      <span class="wb-nav-item"><span class="ni">🤖</span>AI 助手</span>
-      <div class="nav-group">流程</div>
-      <a class="wb-nav-item" href="/v5/pages/tasks.html"><span class="ni">📋</span>任务中心</a>
-      <span class="wb-nav-item"><span class="ni">✅</span>QC 质控</span>
-      <span class="wb-nav-item"><span class="ni">📤</span>导出管理</span>
-      <a class="wb-nav-item" href="/v5/pages/settings.html"><span class="ni">⚙️</span>系统设置</a>
-      <a class="wb-nav-item" href="/v5/pages/character.html" style="text-decoration:none">
-      <span class="ni">🎭</span> Character 工作台</a>
-    <a class="wb-nav-item" href="/v5/pages/settings.html" style="text-decoration:none">
-      <span class="ni">⚙️</span> 设置</a>
-    <div class="wb-nav-foot">RE.0 v5.0<br>专业·智能·可信</div>
-    </aside>
-
-    <!-- 中央列：影像缩略 + 3D 视口 -->
-    <section class="wb-center">
-      <div class="wb-viewport-row">
-        <div class="wb-thumbs">
-          <div class="thumb-card"><div class="thumb-view"></div><div class="thumb-label">输入模型</div></div>
-          <div class="thumb-card"><div class="thumb-view"></div><div class="thumb-label">分割结果</div></div>
-          <div class="thumb-card"><div class="thumb-view"></div><div class="thumb-label">QC 概览</div></div>
+<body class="app-bg">
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <div class="wb-page">
+      <div class="wb-head">
+        <div>
+          <h1>智能工作台</h1>
+          <div class="sub">同一工作面上完成病例选择、三维阅片、Agent 规划与授权、质控与产物查看</div>
         </div>
-        <div class="wb-viewport" id="viewport">
-          <div class="vp-toolbar"><span>🖐</span><span>⟳</span><span>🔍</span><span>📏</span><span>💡</span><span>⬇</span></div>
-          <div class="vp-tools-r">
-            <div class="vp-tool">👁</div><div class="vp-tool">🦷</div><div class="vp-tool">🎯</div><div class="vp-tool">▦</div><div class="vp-tool">⤢</div>
+        <div class="actions">
+          <div class="search-box" style="min-width:250px">
+            <span id="caseSelIcon"></span>
+            <select id="caseSelect" class="select" style="border:none;background:transparent;height:30px;padding:0 22px 0 0" aria-label="选择病例">
+              <option value="">正在读取真实病例…</option>
+            </select>
           </div>
-          <svg class="vp-cube" viewBox="0 0 42 42"><polygon points="21,4 38,13 21,22 4,13" fill="#0d9488" opacity=".85"/><polygon points="4,13 21,22 21,40 4,31" fill="#14b8a6" opacity=".65"/><polygon points="38,13 38,31 21,40 21,22" fill="#06b6d4" opacity=".7"/><text x="21" y="17" text-anchor="middle" font-size="8" fill="#fff" font-weight="700">A</text></svg>
-          <div class="vp-empty" id="vpEmpty">
-            <b>三维视口容器已就绪</b>
-            <span class="v5-devtag">开发状态 · Three.js 视口阶段 3 接入</span><br><br>
-            当前阶段提供布局容器与交互框架；<br>真实病例模型加载、旋转缩放与牙位聚焦<br>将在阶段 3（医学工具与三维影像）接通。
-          </div>
-          <div class="vp-corner c1"></div><div class="vp-corner c2"></div>
-          <div class="vp-corner c3"></div><div class="vp-corner c4"></div>
-          <div class="vp-meta"><b>未选择病例</b><br>上传 .obj / .stl / .ply 或从病例管理选择</div>
-          <div class="vp-status"><span class="v5-badge b-muted">视口：待接入</span></div>
+          <button class="btn btn-sm" id="reloadCase" title="重新读取 manifest 与产物">刷新</button>
+          <a class="btn btn-sm btn-primary" href="/v5/pages/segment.html">新建分割</a>
         </div>
       </div>
-    </section>
 
-    <!-- AI 助手列 -->
-    <aside class="wb-chat">
-      <div class="chat-head">
-        <div class="chat-head-t">🤖 AI 助手</div>
-        <span class="chat-online" id="chatOnline">● 连接检测中</span>
+      <div class="wb-body">
+        <div class="wb-left">
+          <div class="wb-stage-wrap">
+            <div class="vp-stage" id="stage">
+              <div class="vp-toolbar" role="toolbar" aria-label="视口工具">
+                <button class="img-btn" data-tool="fit" title="适配视图">适配</button>
+                <button class="img-btn" data-tool="reset" title="重置视角">重置</button>
+                <button class="img-btn" data-tool="wire" title="线框模式">线框</button>
+                <button class="img-btn" data-tool="isolate" title="隔离选中牙位">隔离</button>
+                <button class="img-btn" data-tool="all" title="显示全部牙位">全部</button>
+                <button class="img-btn" data-tool="shot" title="保存视口截图">截图</button>
+              </div>
+              <div class="vp-side">
+                <a class="vp-tool" id="openViewer" href="/v5/pages/viewer.html" title="在三维工作站打开">↗</a>
+                <button class="vp-tool" data-tool="wire" title="线框">▦</button>
+                <button class="vp-tool" data-tool="fit" title="适配">⤢</button>
+              </div>
+              <div class="vp-corner c1"></div><div class="vp-corner c2"></div>
+              <div class="vp-corner c3"></div><div class="vp-corner c4"></div>
+              <div class="vp-meta" id="vpMeta"><b>未选择病例</b>从右上角选择病例，或拖入模型交给 Agent</div>
+              <div class="vp-status" id="vpStatus">
+                <span class="badge b-muted">视口待载入</span>
+              </div>
+              <div class="vp-empty" id="vpEmpty">
+                <span class="icon-ring" id="vpEmptyIcon"></span>
+                <b>三维影像视口</b>
+                <span>真实 STL 逐牙模型 · 旋转 / 缩放 / 平移<br>选择病例后自动加载，点击牙位可聚焦</span>
+              </div>
+              <div class="vp-loader" id="vpLoader" hidden>
+                <div class="progress bar"><i id="vpLoaderBar" style="width:0%"></i></div>
+                <span id="vpLoaderText">正在加载牙位模型…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="wb-bottom">
+            <div class="wb-panel">
+              <div class="panel-title">工作流程 <span class="tail" id="flowTag"><span class="badge b-muted">Plan 待生成</span></span></div>
+              <div class="flow-steps" id="flowSteps"></div>
+            </div>
+            <div class="wb-panel">
+              <div class="panel-title">任务信息 <span class="tail" id="taskBadge"><span class="badge b-muted">空闲</span></span></div>
+              <div class="task-kv">
+                <span class="k">任务 ID</span><span class="v" id="kvTaskId">—</span>
+                <span class="k">Plan 版本</span><span class="v" id="kvPlanV">—</span>
+                <span class="k">当前病例</span><span class="v" id="kvCase">未选择</span>
+                <span class="k">步骤进度</span><span class="v" id="kvSteps">—</span>
+                <span class="k">质检结论</span><span class="v" id="kvQc">—</span>
+              </div>
+            </div>
+            <div class="wb-panel">
+              <div class="panel-title">牙位图谱 <span class="tail" id="teethTag"><span class="badge b-muted">无病例</span></span></div>
+              <div id="teethMap"><div class="empty-inline">选择病例后展示真实 FDI 检出与网格质检状态</div></div>
+              <div class="arch-legend" id="teethLegend" hidden>
+                <span><i style="background:var(--st-success-bg);border:1px solid #bfe8da"></i>已检出</span>
+                <span><i style="background:var(--st-warning-bg);border:1px solid #efdfb9"></i>网格警告</span>
+                <span><i style="background:var(--st-danger-bg);border:1px solid #f3d2d0"></i>非流形</span>
+                <span><i style="border:1px dashed var(--line-strong)"></i>未检出</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="agent-console" id="agentConsole"></div>
       </div>
-      <div class="chat-body" id="chatBody">
-        <div class="msg agent">您好！我是 RE.0 智能助手 🦷<br>可以通过自然语言交办任务，例如：<br>「这个病例的下颌牙齿分割并检查质量」</div>
-      </div>
-      <div class="chat-chips">
-        <span class="chip" data-fill="这个病例的下颌牙齿分割并检查质量">分割+质检</span>
-        <span class="chip" data-fill="查看病例信息">病例信息</span>
-        <span class="chip" data-fill="判断上颌还是下颌">判颌</span>
-        <span class="chip" data-fill="检查病例质量">质量检查</span>
-      </div>
-      <div class="chat-att-box" id="chatAttBox"></div>
-      <div class="chat-input-row">
-        <button class="chat-attach" id="chatAttach" title="选择文件（.obj / .stl / .ply）">📎</button>
-        <input class="chat-input" id="chatInput" placeholder="输入目标，或拖入病例文件，交给 Agent 执行…" maxlength="4000">
-        <button class="chat-send" id="chatSend" title="发送">➤</button>
-        <input type="file" id="chatFileInput" multiple accept=".obj,.stl,.ply" hidden>
-      </div>
-      <div class="chat-drop-hint">📂 松开以添加病例文件（.obj / .stl / .ply）</div>
-    </aside>
+    </div>
   </div>
-
-  <!-- 底部三面板 -->
-  <footer class="wb-bottom">
-    <div class="wb-panel wb-flow">
-      <div class="panel-title">工作流程 <span id="flowPlanTag" class="v5-badge b-muted">Plan 待生成</span></div>
-      <div class="flow-steps" id="flowSteps">
-        <div class="fstep"><i>1</i><span class="fl">导入影像</span><span class="ft">待执行</span></div>
-        <div class="fstep"><i>2</i><span class="fl">智能分割</span><span class="ft">待执行</span></div>
-        <div class="fstep"><i>3</i><span class="fl">质量检查</span><span class="ft">待执行</span></div>
-        <div class="fstep"><i>4</i><span class="fl">分析报告</span><span class="ft">待执行</span></div>
-        <div class="fstep"><i>5</i><span class="fl">导出结果</span><span class="ft">待执行</span></div>
-      </div>
-    </div>
-    <div class="wb-panel wb-taskinfo">
-      <div class="panel-title">任务信息 <span id="taskBadge" class="v5-badge b-muted">空闲</span></div>
-      <div class="task-kv">
-        <span class="k">任务 ID</span><span class="v" id="kvTaskId">—</span>
-        <span class="k">Plan 版本</span><span class="v" id="kvPlanV">—</span>
-        <span class="k">当前病例</span><span class="v" id="kvCase">未选择</span>
-        <span class="k">步骤进度</span><span class="v" id="kvSteps">—</span>
-      </div>
-    </div>
-    <div class="wb-panel wb-teethmap">
-      <div class="panel-title">牙位图谱 <span class="v5-devtag">设计语义 · 阶段 3 接真实 QC</span></div>
-      <div class="teeth-row" id="teethRow"></div>
-      <div class="teeth-legend">
-        <span><i style="background:#ccfbf1"></i>已分割</span>
-        <span><i style="background:#fef3c7"></i>未检出/待复核</span>
-        <span><i style="border:1.5px dashed #a78bfa"></i>不支持</span>
-      </div>
-    </div>
-  </footer>
 </div>
-
-<div class="v5-mock-banner">V5 工作站 · 阶段 1 首屏 · 3D 视口与工具执行为开发状态（未冒充真实能力）</div>
 
 <script type="module">
-import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
-import { store, subscribe, toast, startPolling } from '/v5/js/store.js';
-import { taskState, stepState, FEATURE_FLAGS } from '/v5/js/states.js';
+import { api } from '/v5/js/api_client.js';
+import { mountShell } from '/v5/js/shell.js';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, taskLabel, errorMessage } from '/v5/js/ui.js';
+import { listCases, sortCases, getMetrics, getQc, getManifest, sampleFromTask } from '/v5/js/data/cases.js';
+import { archHTML, fdiName, teethState } from '/v5/js/fdi.js';
+import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js';
+import { createAgentConsole } from '/v5/js/agent_console.js';
+
+mountShell({ active: 'workbench', title: '工作台', parent: '临床工作' });
+document.getElementById('caseSelIcon').innerHTML = icon('cases', '', 15);
+document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
 
 const $ = id => document.getElementById(id);
-const chatBody = $('chatBody'), input = $('chatInput'), sendBtn = $('chatSend');
+const stage = $('stage');
+let viewport = null;
+let currentCase = null;
+let currentMetrics = null;
+let currentQc = null;
+let selectedFdi = null;
+let isolating = false;
 
-// ── 会话恢复（api_contract_final：sessions → messages → active tasks） ──
-store.sessionId = sessionStorage.getItem('v5_session') || newSessionId();
-sessionStorage.setItem('v5_session', store.sessionId);
+const FLOW_DEFAULT = ['导入影像', '智能分割', '质量检查', '分析报告', '导出结果'];
 
-async function restoreSession() {
+// ── 视口初始化 ──────────────────────────────────────────────
+function initViewport() {
+  if (!supportsWebGL()) {
+    $('vpEmpty').innerHTML = `<b>当前浏览器不支持 WebGL</b><span>无法加载三维模型；其余业务页面可正常使用。</span>`;
+    return null;
+  }
   try {
-    const d = await api.messages(store.sessionId);
-    d.messages.forEach(m => appendMsg(m.role === 'user' ? 'user' : 'agent', m.content, m.message_type, m.metadata, false));
-    chatBody.scrollTop = chatBody.scrollHeight;
-  } catch { /* 新会话无历史 */ }
+    const vp = new ToothViewport(stage, {
+      onSelect: (fdi) => {
+        selectedFdi = fdi;
+        updateVpMeta();
+        document.querySelectorAll('.tooth-tile[data-fdi]').forEach(el => {
+          el.classList.toggle('focused', Number(el.dataset.fdi) === Number(fdi));
+        });
+      },
+      onProgress: ({ loaded, total }) => {
+        $('vpLoader').hidden = false;
+        $('vpLoaderBar').style.width = `${Math.round((loaded / total) * 100)}%`;
+        $('vpLoaderText').textContent = `正在加载牙位模型 ${loaded}/${total}…`;
+      },
+      onError: ({ fdi }) => toast(`牙位 ${fdi} 模型加载失败`, 'error'),
+    });
+    return vp;
+  } catch (e) {
+    $('vpEmpty').innerHTML = `<b>三维视口初始化失败</b><span>${esc(errorMessage(e))}</span>`;
+    return null;
+  }
 }
 
-// ── 健康探测（六层分离；GPU not_monitored 如实展示） ──
-async function checkHealth() {
+function updateVpMeta() {
+  const meta = $('vpMeta');
+  if (!currentCase) {
+    meta.innerHTML = '<b>未选择病例</b>从右上角选择病例，或拖入模型交给 Agent';
+    return;
+  }
+  const tooth = selectedFdi ? ` · 选中 ${selectedFdi} ${fdiName(selectedFdi)}` : '';
+  meta.innerHTML = `<b>${esc(currentCase.name)}</b>${esc(jawLabel(currentCase.jaw))} · ${esc(modeLabel(currentCase.mode))} · ${currentCase.tooth_count ?? currentCase.fdi_ids?.length ?? '—'} 颗牙${esc(tooth)}`;
+}
+
+function setStatus(html) { $('vpStatus').innerHTML = html; }
+
+// ── 病例加载 ────────────────────────────────────────────────
+async function loadCase(sample, { announce = true } = {}) {
+  if (!sample) return;
+  currentCase = sample;
+  currentQc = null;
+  selectedFdi = null;
+  agent?.setChips([
+    `查看病例 ${sample.name} 的信息`,
+    `检查病例 ${sample.name} 的质量`,
+    `判断病例 ${sample.name} 是上颌还是下颌`,
+    '有哪些工具和能力',
+  ]);
+  agent?.setContext(`<div class="row" style="gap:6px;flex-wrap:wrap"><b>当前病例</b><span class="mono">${esc(sample.name)}</span>
+    <span class="small muted">${esc(jawLabel(sample.jaw))} · ${esc(modeLabel(sample.mode))}</span>
+    <a class="small" style="margin-left:auto" href="/v5/pages/viewer.html?sample=${encodeURIComponent(sample.name)}">三维工作站 →</a></div>`);
+  $('vpEmpty').hidden = true;
+  $('vpLoader').hidden = false;
+  $('vpLoaderBar').style.width = '0%';
+  $('vpLoaderText').textContent = '读取病例 manifest…';
+  setStatus('<span class="badge b-running"><span class="dot"></span>加载中</span>');
+  $('openViewer').href = `/v5/pages/viewer.html?sample=${encodeURIComponent(sample.name)}`;
+  $('kvCase').textContent = sample.name;
+  updateVpMeta();
+
   try {
-    const d = await api.health();
-    const core = d.layers.agent_core?.status === 'ok';
-    $('sysDot').className = core ? '' : 'unknown';
-    $('sysText').textContent = core ? '系统正常' : '部分功能降级';
-    $('chatOnline').textContent = core ? '● 在线' : '● 降级';
-    store.health = d;
+    const [teethRes, metrics] = await Promise.all([
+      api.teeth(sample.name),
+      getMetrics(sample.name),
+    ]);
+    currentMetrics = metrics;
+    if (!viewport) viewport = initViewport();
+    if (!viewport) {
+      $('vpLoader').hidden = true;
+      renderTeethMap(sample, metrics);
+      return;
+    }
+    const count = await viewport.loadSample(sample.name, teethRes.teeth || []);
+    $('vpLoader').hidden = true;
+    setStatus(`<span class="badge b-success"><span class="dot"></span>STL ${count} 颗</span>
+      <span class="badge b-muted">${esc(jawLabel(sample.jaw))}</span>
+      <span class="badge b-muted">${esc(modeLabel(sample.mode))}</span>`);
+    renderTeethMap(sample, metrics);
+    // QC 是独立报告，按需加载；失败不影响三维阅片
+    loadQc(sample);
+    if (announce) toast(`已加载 ${sample.name}（${count} 颗牙）`, 'success');
+  } catch (e) {
+    $('vpLoader').hidden = true;
+    $('vpEmpty').hidden = false;
+    $('vpEmpty').innerHTML = `<b>病例加载失败</b><span>${esc(errorMessage(e))}</span>`;
+    setStatus('<span class="badge b-danger">加载失败</span>');
+    toast(errorMessage(e), 'error');
+  }
+}
+
+async function loadQc(sample) {
+  try {
+    const qc = await getQc(sample.name);
+    currentQc = qc;
+    $('kvQc').innerHTML = qcBadge(qc.overall);
+    const tag = $('teethTag');
+    if (tag) tag.innerHTML = qcBadge(qc.overall);
+    setStatus(`<span class="badge b-success"><span class="dot"></span>STL ${sample.fdi_ids?.length || sample.tooth_count || 0} 颗</span>
+      <span class="badge b-muted">${esc(jawLabel(sample.jaw))}</span>
+      ${qcBadge(qc.overall)}`);
   } catch {
-    $('sysDot').className = 'unknown';
-    $('sysText').textContent = '服务不可达';
-    $('chatOnline').textContent = '● 离线';
+    $('kvQc').innerHTML = '<span class="badge b-muted">QC 不可用</span>';
   }
 }
 
-// ── Agent 对话（真实 /api/v5/chat；client_msg_id 幂等；支持文件附件） ──
-let sending = false;
-let pendingFiles = [];   // 待发送附件：{file, chip}
-const ALLOWED_EXT = ['.obj', '.stl', '.ply'];
-
-function addFiles(fileList) {
-  const box = $('chatAttBox');
-  for (const f of fileList) {
-    const ext = '.' + (f.name.split('.').pop() || '').toLowerCase();
-    if (!ALLOWED_EXT.includes(ext)) {
-      toast(`不支持的文件格式：${f.name}（仅 .obj / .stl / .ply）`, true);
-      continue;
-    }
-    if (pendingFiles.some(p => p.file === f)) continue;
-    const chip = document.createElement('span');
-    chip.className = 'att-chip';
-    chip.innerHTML = `<span class="att-name">📎 ${f.name}</span><button class="att-x" title="移除">✕</button>`;
-    chip.querySelector('.att-x').onclick = () => {
-      pendingFiles = pendingFiles.filter(p => p.file !== f);
-      chip.remove();
-    };
-    $('chatAttBox').appendChild(chip);
-    pendingFiles.push({ file: f, chip });
-  }
-}
-
-async function uploadPending() {
-  // 批量上传 → file_ids；全部失败则抛错中止发送，部分失败以真实结果继续
-  const toUpload = pendingFiles.filter(p => !p.fileId);
-  if (!toUpload.length) return pendingFiles.map(p => p.fileId);
-  toUpload.forEach(p => p.chip.classList.add('uploading'));
-  try {
-    const d = await api.uploadFiles(store.sessionId, toUpload.map(p => p.file));
-    for (const p of toUpload) {
-      const hit = (d.files || []).find(x => x.original_filename === p.file.name);
-      if (hit) { p.fileId = hit.file_id; p.chip.classList.remove('uploading'); }
-      else { p.chip.classList.remove('uploading'); p.chip.classList.add('failed'); }
-    }
-    const okIds = pendingFiles.filter(p => p.fileId).map(p => p.fileId);
-    if (!okIds.length) throw { code: 'UPLOAD_FAILED', message: '文件上传失败，请重试' };
-    return okIds;
-  } catch (e) {
-    toUpload.forEach(p => { p.chip.classList.remove('uploading'); p.chip.classList.add('failed'); });
-    throw e.code ? e : { code: 'UPLOAD_FAILED', message: e.message || '文件上传失败' };
-  }
-}
-
-async function sendMessage() {
-  const text = input.value.trim();
-  if ((!text && !pendingFiles.length) || sending) return;
-  sending = true; sendBtn.disabled = true;
-  const displayText = text || `📎 已上传 ${pendingFiles.length} 个病例文件，请检查并给出建议`;
-  appendMsg('user', displayText + (pendingFiles.length
-    ? '\n' + pendingFiles.map(p => `📎 ${p.file.name}`).join('\n') : ''));
-  input.value = '';
-  const cmid = newClientMsgId();
-  try {
-    let fileIds = [];
-    if (pendingFiles.length) fileIds = await uploadPending();
-    const d = await api.chat({ sessionId: store.sessionId, message: text, clientMsgId: cmid, fileIds });
-    clearAttachments();
-    handleAgentReply(d);
-  } catch (e) {
-    appendMsg('agent', e.message || '请求失败', 'error');
-    toast(e.message || '请求失败', true);
-  } finally {
-    sending = false; sendBtn.disabled = false; input.focus();
-  }
-}
-
-function clearAttachments() {
-  pendingFiles.forEach(p => p.chip.remove());
-  pendingFiles = [];
-}
-
-let pendingConfirmation = null;   // B005-R02：服务端下发的待确认凭据
-
-function handleAgentReply(d) {
-  if (!d.ok) { appendMsg('agent', d.error_message || '请求失败', 'error'); return; }
-  // B005-R02：凭据随 waiting 响应下发；_map_answer 将 waiting_confirmation
-  // 映射为契约 type 'plan'——两种类型都识别，凭据在 data.confirmation
-  pendingConfirmation = (d.data?.confirmation &&
-    (d.type === 'waiting_confirmation' || d.type === 'plan'))
-    ? d.data.confirmation : null;
-  appendMsg('agent', d.message?.text || '', d.type, d.plan);
-  if (d.plan) {
-    store.lastPlan = d.plan;
-    store.lastTaskId = d.task_id || store.lastTaskId;
-    renderPlan(d.plan, d.task_id, d.task_status);
-  }
-}
-
-function appendMsg(role, text, type, meta = {}, scroll = true) {
-  const el = document.createElement('div');
-  el.className = 'msg ' + role + (type === 'error' ? ' err' : '');
-  el.textContent = text;
-  chatBody.appendChild(el);
-  if (scroll) chatBody.scrollTop = chatBody.scrollHeight;
-}
-
-function renderPlan(plan, taskId, taskStatus) {
-  // 任务信息卡
-  $('kvTaskId').textContent = taskId || '—';
-  $('kvPlanV').textContent = `v${plan.version || plan.plan_version || 1}`;
-  $('kvCase').textContent = store.currentCase || '（随任务确定）';
-  const steps = plan.steps || [];
-  const done = steps.filter(s => s.status === 'succeeded').length;
-  $('kvSteps').textContent = `${done}/${steps.length} 步`;
-  const st = taskState(taskStatus);
-  $('taskBadge').className = 'v5-badge ' + st.cls;
-  $('taskBadge').textContent = st.label;
-  // 工作流程 stepper
-  $('flowPlanTag').className = 'v5-badge ' + st.cls;
-  $('flowPlanTag').textContent = `Plan v${plan.version || plan.plan_version || 1} · ${steps.length} 步`;
-  const flow = $('flowSteps');
-  flow.querySelectorAll('.fstep').forEach((f, i) => {
-    const s = steps[i];
-    f.className = 'fstep' + (s ? (s.status === 'succeeded' ? ' done' : s.status === 'running' ? ' cur' : '') : '');
-    f.querySelector('.ft').textContent = s ? stepState(s.status) : (steps.length ? '—' : '待执行');
+function renderTeethMap(sample, metrics) {
+  const detected = sample.fdi_ids?.length ? sample.fdi_ids : [];
+  $('teethMap').innerHTML = archHTML({
+    detected,
+    metricsSummary: metrics?.summary || null,
+    selected: selectedFdi,
+    clickable: true,
   });
-  // 确认门禁（WAITING_CONFIRMATION 才渲染；B005-R02：必须持有服务端凭据）
-  const canConfirm = taskStatus === 'WAITING_CONFIRMATION';
-  const waitStep = steps.find(s => s.status === 'needs_confirmation');
-  const hasCredential = !!(pendingConfirmation && waitStep
-    && pendingConfirmation.step_id === waitStep.step_id
-    && (!pendingConfirmation.plan_id || pendingConfirmation.plan_id === store.lastPlan?.plan_id));
-  document.querySelectorAll('.plan-confirm-row').forEach(e => e.remove());
-  if (canConfirm && waitStep) {
-    const row = document.createElement('div');
-    row.className = 'plan-confirm-row';
-    row.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
-    row.innerHTML = `<button class="v5-btn v5-btn-primary" data-step="${waitStep.step_id}" style="flex:1"${hasCredential ? '' : ' disabled title="等待确认凭据下发"'}>✓ 确认执行 ${waitStep.step_id}</button>
-                     <button class="v5-btn v5-btn-danger" data-act="reject">✕ 拒绝</button>`;
-    row.querySelector('[data-step]').onclick = e => confirmStep(e.target.dataset.step);
-    row.querySelector('[data-act="reject"]').onclick = () => rejectPlan();
-    chatBody.appendChild(row);
-    chatBody.scrollTop = chatBody.scrollHeight;
-  }
-}
-
-async function confirmStep(stepId) {
-  try {
-    // B005-R02：确认必须携带服务端签发的一次性凭据（waiting_confirmation
-    // 响应 data.confirmation 中下发）；无凭据时按钮已被渲染层禁用
-    const token = (pendingConfirmation && pendingConfirmation.step_id === stepId)
-      ? pendingConfirmation.token : '';
-    if (!token) { toast('确认凭据缺失，请等待新凭据下发后重试', true); return; }
-    const d = await api.chat({ sessionId: store.sessionId, message: `确认步骤 ${stepId}`, action: 'confirm', confirmationToken: token, clientMsgId: newClientMsgId() });
-    pendingConfirmation = null;
-    handleAgentReply(d);
-    if (d.task_id) pollTaskStatus(d.task_id);
-  } catch (e) { toast(e.message, true); }
-}
-async function rejectPlan() {
-  try {
-    const d = await api.chat({ sessionId: store.sessionId, message: '拒绝该计划', action: 'reject', clientMsgId: newClientMsgId() });
-    appendMsg('agent', d.message?.text || '已拒绝该计划');
-    document.querySelectorAll('.plan-confirm-row').forEach(e => e.remove());
-    $('taskBadge').className = 'v5-badge b-muted'; $('taskBadge').textContent = '空闲';
-  } catch (e) { toast(e.message, true); }
-}
-function pollTaskStatus(taskId) {
-  startPolling('task:' + taskId, async () => {
-    const t = await api.task(taskId);
-    const task = t.task || t;
-    const st = taskState(task.status);
-    $('taskBadge').className = 'v5-badge ' + st.cls;
-    $('taskBadge').textContent = st.label;
-    if (['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'].includes(task.status)) {
-      import('/v5/js/store.js').then(m => m.stopPolling('task:' + taskId));
-      appendMsg('agent', `任务 ${taskId} 状态：${st.label}`);
-    }
-  }, 2000);
-}
-
-// 牙位图谱（示意网格：FDI 11-17/21-27 上颌；31-37/41-47 下颌；38/48 虚线不支持）
-function renderTeeth() {
-  const up = [11,12,13,14,15,16,17,'',21,22,23,24,25,26,27,''];
-  const row = $('teethRow');
-  row.innerHTML = '';
-  up.forEach(t => {
-    const d = document.createElement('div');
-    if (t === '') { d.className = 'tooth'; d.style.visibility = 'hidden'; }
-    else if ([18,28,38,48].includes(t)) d.className = 'tooth t-unsupported';
-    else d.className = 'tooth t-detected';
-    d.textContent = t || '';
-    d.title = t ? `FDI ${t}` : '';
-    row.appendChild(d);
+  $('teethLegend').hidden = false;
+  const tag = $('teethTag');
+  if (tag && !currentQc) tag.innerHTML = `<span class="badge b-neutral">检出 ${detected.length} 颗</span>`;
+  $('teethMap').querySelectorAll('.tooth-tile[data-fdi]').forEach(el => {
+    el.addEventListener('click', () => {
+      const fdi = Number(el.dataset.fdi);
+      if (el.classList.contains('missing')) return;
+      selectTooth(fdi, { isolate: true });
+    });
   });
 }
 
-// 事件绑定
-sendBtn.onclick = sendMessage;
-input.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
-document.querySelectorAll('.chip').forEach(c => c.onclick = () => { input.value = c.dataset.fill; input.focus(); });
+function selectTooth(fdi, { isolate = false } = {}) {
+  if (!viewport) return;
+  selectedFdi = fdi;
+  if (isolate) {
+    isolating = true;
+    viewport.isolate(fdi);
+  } else {
+    viewport.select(fdi);
+  }
+  document.querySelectorAll('.tooth-tile[data-fdi]').forEach(el => {
+    el.classList.toggle('focused', Number(el.dataset.fdi) === Number(fdi));
+  });
+  updateVpMeta();
+}
 
-// 文件附件：选择按钮 + 整列拖拽（白名单 .obj/.stl/.ply）
-const chatAside = document.querySelector('.wb-chat');
-$('chatAttach').onclick = () => $('chatFileInput').click();
-$('chatFileInput').addEventListener('change', e => {
-  addFiles([...e.target.files]); e.target.value = '';
+// ── 底部工作流程 / 任务信息 ─────────────────────────────────
+function renderFlow(steps, status) {
+  const list = steps && steps.length ? steps : FLOW_DEFAULT.map((label, i) => ({ description: label, status: '' }));
+  const tag = $('flowTag');
+  if (steps && steps.length) {
+    const done = steps.filter(s => s.status === 'succeeded' || s.status === 'skipped').length;
+    tag.innerHTML = `<span class="badge b-neutral">Plan · ${done}/${steps.length} 步</span>`;
+  } else {
+    tag.innerHTML = '<span class="badge b-muted">Plan 待生成</span>';
+  }
+  $('flowSteps').innerHTML = list.map((s, i) => {
+    const cls = s.status === 'succeeded' || s.status === 'skipped' ? 'done'
+      : s.status === 'running' ? 'cur'
+        : s.status === 'failed' ? 'failed' : '';
+    const statusText = {
+      succeeded: '已完成', skipped: '已跳过', running: '执行中',
+      needs_confirmation: '待确认', failed: '失败', pending: '待执行',
+      cancelled: '已取消', interrupted: '已中断', optional: '可选',
+    }[s.status] || (steps && steps.length ? '—' : '待执行');
+    return `<div class="fstep ${cls}" style="flex:1;width:auto">
+      <i>${s.status === 'succeeded' || s.status === 'skipped' ? '✓' : i + 1}</i>
+      <span class="fl" title="${esc(s.description || '')}">${esc((s.description || `步骤 ${i + 1}`).slice(0, 12))}</span>
+      <span class="ft">${esc(statusText)}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderTaskInfo(payload) {
+  if (!payload) return;
+  $('kvTaskId').textContent = payload.task_id || '—';
+  $('kvPlanV').textContent = payload.plan_version ? `v${payload.plan_version}` : '—';
+  $('taskBadge').innerHTML = taskBadge(payload.status);
+  const steps = payload.plan?.steps || [];
+  const done = steps.filter(s => s.status === 'succeeded' || s.status === 'skipped').length;
+  $('kvSteps').textContent = steps.length ? `${done}/${steps.length} 步` : '—';
+  renderFlow(steps, payload.status);
+  if (payload.result?.fdi_ids?.length) {
+    renderTeethMap({ ...currentCase, fdi_ids: payload.result.fdi_ids, tooth_count: payload.result.tooth_count }, currentMetrics);
+  }
+}
+
+// ── 病例下拉 ────────────────────────────────────────────────
+let allCases = [];
+async function loadCaseList() {
+  const sel = $('caseSelect');
+  try {
+    const rows = await listCases({ limit: 80 });
+    allCases = sortCases(rows, 'new');
+    const withManifest = allCases.filter(c => c.has_manifest);
+    const options = (withManifest.length ? withManifest : allCases).map(c =>
+      `<option value="${esc(c.name)}">${esc(c.name)} · ${esc(jawLabel(c.jaw))} · ${c.tooth_count} 颗</option>`);
+    sel.innerHTML = options.join('') || '<option value="">output/ 下暂无病例</option>';
+    const urlSample = new URLSearchParams(location.search).get('sample');
+    const initial = (urlSample && allCases.find(c => c.name === urlSample))
+      || allCases.find(c => c.has_manifest && c.status === 'success' && Number(c.tooth_count) >= 8)
+      || allCases.find(c => c.has_manifest && c.status === 'success')
+      || allCases[0];
+    if (initial) {
+      sel.value = initial.name;
+      await loadCase(initial, { announce: false });
+    }
+  } catch (e) {
+    sel.innerHTML = `<option value="">读取病例失败</option>`;
+    setStatus('<span class="badge b-danger">病例目录不可用</span>');
+  }
+}
+
+$('caseSelect').addEventListener('change', e => {
+  const hit = allCases.find(c => c.name === e.target.value);
+  if (hit) {
+    history.replaceState(null, '', `?sample=${encodeURIComponent(hit.name)}`);
+    loadCase(hit, { announce: false });
+  }
 });
-['dragenter', 'dragover'].forEach(ev => chatAside.addEventListener(ev, e => {
-  e.preventDefault(); chatAside.classList.add('dragover');
-}));
-['dragleave', 'drop'].forEach(ev => chatAside.addEventListener(ev, e => {
-  e.preventDefault();
-  if (ev === 'dragleave' && chatAside.contains(e.relatedTarget)) return;
-  chatAside.classList.remove('dragover');
-  if (ev === 'drop' && e.dataTransfer?.files?.length) addFiles([...e.dataTransfer.files]);
-}));
-window.addEventListener('dragover', e => e.preventDefault());
-window.addEventListener('drop', e => e.preventDefault());
+$('reloadCase').onclick = async () => {
+  const hit = allCases.find(c => c.name === $('caseSelect').value);
+  if (!hit) return;
+  const fresh = await listCases({ limit: 80, force: true });
+  allCases = sortCases(fresh, 'new');
+  const again = allCases.find(c => c.name === hit.name) || hit;
+  loadCase(again, { announce: false });
+};
 
-// 启动
-restoreSession();
-checkHealth();
-renderTeeth();
-startPolling('health', checkHealth, 30000);
-window.__v5_debug = { store, api }; // 控制台检查辅助
+// ── 视口工具 ────────────────────────────────────────────────
+document.querySelectorAll('[data-tool]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tool = btn.dataset.tool;
+    if (!viewport) { toast('视口尚未加载病例', 'error'); return; }
+    if (tool === 'fit' || tool === 'reset') { viewport.resetView(); }
+    if (tool === 'wire') {
+      const on = !btn.classList.contains('active');
+      document.querySelectorAll('[data-tool="wire"]').forEach(b => b.classList.toggle('active', on));
+      viewport.setWireframe(on);
+    }
+    if (tool === 'isolate') {
+      isolating = !isolating;
+      btn.classList.toggle('active', isolating);
+      if (isolating && selectedFdi) viewport.isolate(selectedFdi);
+      else { viewport.showAll(); viewport.select(null); }
+    }
+    if (tool === 'all') {
+      isolating = false;
+      document.querySelector('[data-tool="isolate"]')?.classList.remove('active');
+      viewport.showAll();
+      viewport.select(null);
+    }
+    if (tool === 'shot') {
+      const data = viewport.snapshot();
+      const a = document.createElement('a');
+      a.href = data;
+      a.download = `${currentCase?.name || 're0'}_viewport.png`;
+      a.click();
+    }
+  });
+});
+
+// ── Agent ──────────────────────────────────────────────────
+renderFlow([], null);
+const agent = createAgentConsole({
+  root: $('agentConsole'),
+  sessionKey: 'v5_session_workbench',
+  onTask: payload => {
+    renderTaskInfo(payload);
+  },
+  onResult: async payload => {
+    const rescued = sampleFromTask(payload);
+    const sampleId = rescued?.sampleId;
+    if (!sampleId) return;
+    try {
+      const m = await getManifest(sampleId);
+      if (!m) return;
+      const row = {
+        name: sampleId,
+        tooth_count: (m.fdi_ids || []).length,
+        jaw: m.jaw, mode: m.mode, status: m.status,
+        fdi_ids: m.fdi_ids || [], warnings: m.warnings || [],
+        detected: m.detected || null, has_manifest: true,
+      };
+      if (!allCases.some(c => c.name === sampleId)) {
+        allCases.unshift(row);
+        const sel = $('caseSelect');
+        const opt = document.createElement('option');
+        opt.value = sampleId;
+        opt.textContent = `${sampleId} · ${jawLabel(row.jaw)} · ${row.tooth_count} 颗`;
+        sel.appendChild(opt);
+      }
+      $('caseSelect').value = sampleId;
+      await loadCase(allCases.find(c => c.name === sampleId) || row, { announce: false });
+      if (rescued.warning) toast(rescued.warning, 'info');
+    } catch { /* 产物未生成时保持当前视图 */ }
+  },
+});
+
+// 初始
+loadCaseList();
+window.__re0_workbench = { get viewport() { return viewport; }, get currentCase() { return currentCase; }, agent };
 </script>
-
-<!-- ── 全局 Character 组件（CHAR-AUTO-002.1；状态源 /api/v5/character） ── -->
-<link rel="stylesheet" href="/v5/css/character.css">
-<div class="char-widget" id="charWidget" style="display:none">
-  <div class="char-widget-card">
-    <button class="char-widget-hide" id="cwHide">✕</button>
-    <div class="row"><span>状态</span><b id="gwState">—</b></div>
-    <div class="row"><span>当前任务</span><b id="gwTask">—</b></div>
-    <div class="row"><span>当前工具</span><b id="gwTool">—</b></div>
-    <div class="row"><span>任务状态</span><b id="gwTaskStatus">—</b></div>
-    <div class="row"><span>桌宠</span><b id="gwPet">—</b></div>
-    <div class="msg" id="gwMsg">正在获取角色状态…</div>
-    <a class="goto" href="/v5/pages/character.html">打开 Character 工作台 →</a>
-  </div>
-  <div class="char-widget-pill" id="cwPill">
-    <div class="char-glyph" id="gwGlyphWrap"><span class="glyph-anim" id="gwGlyph">😊</span><span class="dot" id="gwDot" style="background:#8aa39a"></span></div>
-    <div class="char-pill-text">
-      <span class="char-pill-state" id="gwState2">空闲</span>
-      <span class="char-pill-sub" id="gwSub">Agent 状态同步中…</span>
-    </div>
-  </div>
-</div>
-<script type="module" src="/v5/js/character_widget.js"></script>
-
 </body>
 </html>
