@@ -58,8 +58,8 @@
 ## P3 — 工程与工作区风险
 
 ### 12. 并行 AI 产物未合并
-- 工作区中发现未跟踪文件：`js/pages/*.js`、`js/data.js`、`css/viewer.css` 等，疑似其他开发线/并行会话生成；它们使用另一套 `ui.js` 导出（`statusBadge/stateBlock/skeletonRows` 等），与本轮 `ui.js` 不兼容，且未被本轮页面引用。
-- 处理：保持原样、未删除、未纳入本轮提交；避免覆盖其他开发线成果。
+- 工作区中残留未跟踪文件 `src/ui/v5/css/viewer.css`，疑似其他开发线/并行会话生成；本轮页面未引用，保持原样、未删除、未纳入提交。
+- 本轮开发期间还出现过 `js/pages/*.js`、`js/data.js` 等并行文件，后续已被并行会话移除；未影响本轮页面（本轮页面只引用 `js/ui.js / shell.js / api_client.js / agent_console.js / viewport.js / fdi.js / data/cases.js`）。
 
 ### 13. 其他未提交/未跟踪内容
 - `docs/notes/*.log`、`research/agent_upgrade_v5/**`、`.workbuddy/memory/*.md`、`output/agent/**` 等为既有开发产物，本轮不纳入提交。
