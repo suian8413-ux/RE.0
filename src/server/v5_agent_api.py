@@ -9,7 +9,11 @@
 """
 from __future__ import annotations
 
+import datetime
+import json
 import os
+import re
+import time
 import uuid
 from pathlib import Path
 
@@ -81,6 +85,197 @@ def _map_answer(result: dict) -> tuple[str, dict | None]:
         "confirmation_invalid": "error",
     }
     return mapping.get(rtype, "chat"), result
+
+
+# ── /api/v5/stats 聚合（只读，60s TTL 缓存）─────────────────────
+_STATS_TTL_S = 60
+_stats_cache: dict = {"at": 0.0, "payload": None}
+_TOOTH_BUCKETS = ("1-4", "5-8", "9-12", "13-16",
+                  "17-20", "21-24", "25-28", "29-32")
+
+
+def _stats_day_keys(days: int = 14) -> list[str]:
+    today = datetime.date.today()
+    return [(today - datetime.timedelta(days=offset)).isoformat()
+            for offset in range(days - 1, -1, -1)]
+
+
+def _extract_qc_overall(plan_json: str) -> str | None:
+    """从任务 plan_json 提取 run_quality_control 步骤的 overall。
+
+    与 TaskService._result 同源逻辑（service.py:351，取首个 succeeded
+    QC 步骤的 result.overall），只读不改；无 QC 步骤返回 None（不计入
+    分布，不伪造数据）。
+    """
+    try:
+        plan = json.loads(plan_json or "{}")
+    except (json.JSONDecodeError, TypeError):
+        return None
+    for step in plan.get("steps") or []:
+        if (step.get("action") == "run_quality_control"
+                and step.get("status") == "succeeded"):
+            overall = (step.get("result") or {}).get("overall")
+            return str(overall) if overall else None
+    return None
+
+
+def _percentile(values: list[int], ratio: float) -> int:
+    if not values:
+        return 0
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, round(ratio * (len(ordered) - 1))))
+    return int(ordered[index])
+
+
+def _collect_db_stats(connection, day_keys: list[str]) -> tuple[dict, dict, dict]:
+    """tasks + uploads + qc 三块聚合（同一 agent_context.db 连接）。"""
+    by_status: dict[str, int] = {}
+    for row in connection.execute(
+            "SELECT status, COUNT(*) AS n FROM tasks GROUP BY status"):
+        by_status[str(row["status"])] = int(row["n"])
+    created_by_day: dict[str, int] = {}
+    for row in connection.execute(
+            "SELECT substr(created_at,1,10) AS d, COUNT(*) AS n"
+            " FROM tasks GROUP BY d"):
+        created_by_day[str(row["d"])] = int(row["n"])
+    completed_by_day: dict[str, int] = {}
+    for row in connection.execute(
+            "SELECT substr(updated_at,1,10) AS d, COUNT(*) AS n FROM tasks"
+            " WHERE status='COMPLETED' GROUP BY d"):
+        completed_by_day[str(row["d"])] = int(row["n"])
+    durations: list[int] = []
+    qc_counter: dict[str, int] = {}
+    qc_evaluated = 0
+    for row in connection.execute(
+            "SELECT CAST(strftime('%s',updated_at) AS INTEGER)"
+            " - CAST(strftime('%s',created_at) AS INTEGER) AS dur,"
+            " plan_json FROM tasks WHERE status='COMPLETED'"):
+        if row["dur"] is not None and row["dur"] >= 0:
+            durations.append(int(row["dur"]))
+        overall = _extract_qc_overall(row["plan_json"])
+        if overall:
+            qc_counter[overall] = qc_counter.get(overall, 0) + 1
+            qc_evaluated += 1
+    tasks = {
+        "total": sum(by_status.values()),
+        "by_status": by_status,
+        "daily": [{"date": day,
+                   "created": int(created_by_day.get(day, 0)),
+                   "completed": int(completed_by_day.get(day, 0))}
+                  for day in day_keys],
+        "duration": {
+            "avg_s": round(sum(durations) / len(durations)) if durations else 0,
+            "p50_s": _percentile(durations, 0.5),
+            "p95_s": _percentile(durations, 0.95),
+            "n": len(durations),
+        },
+    }
+    upload_by_day: dict[str, int] = {}
+    for row in connection.execute(
+            "SELECT substr(upload_timestamp,1,10) AS d, COUNT(*) AS n"
+            " FROM files GROUP BY d"):
+        upload_by_day[str(row["d"])] = int(row["n"])
+    uploads = {"daily": [{"date": day, "count": int(upload_by_day.get(day, 0))}
+                         for day in day_keys]}
+    qc = {"overall": qc_counter, "evaluated": qc_evaluated}
+    return tasks, uploads, qc
+
+
+def _collect_case_stats(root: str, day_keys: list[str]) -> dict:
+    """扫描 output/ 真实病例目录（与 /api/samples 同口径：目录含 *.stl）。"""
+    output_dir = Path(root) / "output"
+    total = with_manifest = tooth_total = 0
+    jaw = {"upper": 0, "lower": 0, "unknown": 0}
+    mode = {"cut": 0, "no_cut": 0, "unknown": 0}
+    manifest_status: dict[str, int] = {}
+    buckets = {label: 0 for label in _TOOTH_BUCKETS}
+    created_by_day: dict[str, int] = {}
+    if output_dir.is_dir():
+        for child in sorted(output_dir.iterdir()):
+            if not child.is_dir():
+                continue
+            stl_count = len(list(child.glob("*.stl")))
+            if stl_count <= 0:
+                continue
+            total += 1
+            tooth_total += stl_count
+            bucket = _TOOTH_BUCKETS[min(len(_TOOTH_BUCKETS) - 1,
+                                        max(0, (stl_count - 1) // 4))]
+            buckets[bucket] += 1
+            matched = re.search(r"(20\d{6})_\d{6}", child.name)
+            if matched:
+                try:
+                    day = datetime.datetime.strptime(
+                        matched.group(1), "%Y%m%d").date().isoformat()
+                    created_by_day[day] = created_by_day.get(day, 0) + 1
+                except ValueError:
+                    pass
+            manifest_path = child / "manifest.json"
+            if not manifest_path.is_file():
+                continue
+            try:
+                manifest = json.loads(
+                    manifest_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            with_manifest += 1
+            jaw[str(manifest.get("jaw") or "unknown")] = \
+                jaw.get(str(manifest.get("jaw") or "unknown"), 0) + 1
+            mode[str(manifest.get("mode") or "unknown")] = \
+                mode.get(str(manifest.get("mode") or "unknown"), 0) + 1
+            status_key = str(manifest.get("status") or "unknown")
+            manifest_status[status_key] = \
+                manifest_status.get(status_key, 0) + 1
+    return {
+        "total": total,
+        "with_manifest": with_manifest,
+        "jaw": jaw,
+        "mode": mode,
+        "manifest_status": manifest_status,
+        "daily": [{"date": day, "count": int(created_by_day.get(day, 0))}
+                  for day in day_keys],
+        "tooth_buckets": [{"label": label, "count": buckets[label]}
+                          for label in _TOOTH_BUCKETS],
+        "tooth_total": tooth_total,
+    }
+
+
+def _legacy_task_fallback(root: str, day_keys: list[str]) -> dict | None:
+    """DB 无任务时回退 output/agent/tasks.jsonl（与 /api/tasks 同口径）。"""
+    path = Path(root) / "output" / "agent" / "tasks.jsonl"
+    if not path.is_file():
+        return None
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    by_status: dict[str, int] = {}
+    created_by_day: dict[str, int] = {}
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        status_key = str(record.get("status") or "unknown")
+        by_status[status_key] = by_status.get(status_key, 0) + 1
+        stamp = str(record.get("created_at") or "")
+        if len(stamp) >= 10:
+            created_by_day[stamp[:10]] = created_by_day.get(stamp[:10], 0) + 1
+    if not by_status:
+        return None
+    return {
+        "total": sum(by_status.values()),
+        "by_status": by_status,
+        "daily": [{"date": day,
+                   "created": int(created_by_day.get(day, 0)),
+                   "completed": 0}
+                  for day in day_keys],
+        "duration": {"avg_s": 0, "p50_s": 0, "p95_s": 0, "n": 0},
+        "note": "来自 output/agent/tasks.jsonl 遗留记录（无耗时/QC 数据）",
+    }
 
 
 def register_v5_blueprint(app, task_service_provider=None) -> None:
@@ -337,6 +532,39 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
             layers["agent_core"] = {"status": "degraded",
                                     "reason": str(exc)[:200]}
         return jsonify({"ok": True, "layers": layers})
+
+    # ── GET /api/v5/stats ─────────────────────────────────────────
+    @bp.route("/api/v5/stats")
+    def v5_stats():
+        """只读聚合统计（前端图表唯一数据源，全部来自真实记录）。
+
+        - tasks：直查 SQLite 全量任务（突破 /api/tasks 的 50 条上限）；
+        - qc：COMPLETED 任务 plan_json 中 run_quality_control 步骤的
+          overall（与 TaskService._result 同源提取，缺 QC 步骤不计入）；
+        - cases：扫描 output/ 真实病例目录与 manifest.json；
+        - uploads：files 表按日计数。
+        """
+        now = time.time()
+        cached = _stats_cache.get("payload")
+        if cached is not None and now - _stats_cache["at"] < _STATS_TTL_S:
+            return jsonify(cached)
+        day_keys = _stats_day_keys()
+        stats: dict = {"ok": True,
+                       "generated_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        try:
+            with _get_task_service().tasks._session() as connection:
+                (stats["tasks"], stats["uploads"],
+                 stats["qc"]) = _collect_db_stats(connection, day_keys)
+        except Exception as exc:  # noqa: BLE001 — 统计失败必须显式暴露
+            return _err("STATS_FAILED", f"统计聚合失败: {exc}", 500)
+        stats["cases"] = _collect_case_stats(_v5_state["root_dir"], day_keys)
+        if not stats["tasks"]["total"]:
+            legacy = _legacy_task_fallback(_v5_state["root_dir"], day_keys)
+            if legacy is not None:
+                stats["tasks"] = legacy
+        _stats_cache["at"] = now
+        _stats_cache["payload"] = stats
+        return jsonify(stats)
 
     # ── 静态伺服：/v5/<path>（新工作站前端）──────────────────────
     @bp.route("/v5/")

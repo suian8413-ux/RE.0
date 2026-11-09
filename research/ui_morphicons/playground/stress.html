@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>RE.0 Morphicons Playground — 压力测试</title>
+<link rel="stylesheet" href="./css/playground.css">
+<style>
+  .stress-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; margin: 12px 0; }
+  .stress-cell { display: flex; align-items: center; justify-content: center; height: 52px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-strong); }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+  .metric { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-strong); }
+  .metric .v { font-size: 18px; font-weight: 700; color: var(--teal-deep); font-variant-numeric: tabular-nums; }
+  .metric .k { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+</style>
+</head>
+<body>
+<header class="pg-header">
+  <div>
+    <h1>压力测试</h1>
+    <p class="sub">N 个图标同时动画 · 帧率与主线程指标 · 供 PHASE4 性能报告引用</p>
+  </div>
+  <nav class="pg-nav">
+    <a href="./index.html">返回 Playground</a>
+  </nav>
+</header>
+
+<main class="pg-main">
+  <section class="card">
+    <h2>控制</h2>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <label style="font-size:13px;">数量 N：<span id="n-val">60</span>
+        <input type="range" id="n-slider" min="10" max="200" step="10" value="60">
+      </label>
+      <button class="m-btn" id="spawn" type="button">重建网格</button>
+      <button class="m-btn" id="toggle-all" type="button">全部切换（一次 morphTo）</button>
+      <button class="m-btn" id="burst" type="button">连续 5 轮切换（间隔 120ms）</button>
+      <button class="m-btn" id="measure" type="button">采样 2 秒帧率</button>
+    </div>
+    <div class="metrics" id="metrics"></div>
+  </section>
+
+  <section class="card">
+    <h2>图标网格（<span id="count-label">0</span> 个 morph-icon）</h2>
+    <div class="stress-grid" id="grid"></div>
+    <p class="hint" id="mem-note"></p>
+  </section>
+</main>
+
+<script type="module">
+  import { defineMorphIcon } from "./vendor/morphicons/element.js";
+  import { svgToIcon } from "./vendor/morphicons/adapters.js";
+  import { LUCIDE_SVG } from "./icons.js";
+
+  defineMorphIcon();
+  const ICONS = {};
+  for (const [name, markup] of Object.entries(LUCIDE_SVG)) ICONS[name] = svgToIcon(markup);
+
+  const PAIR_A = "eye", PAIR_B = "eye-off";
+  const grid = document.getElementById("grid");
+  const metrics = document.getElementById("metrics");
+  let els = [];
+  let longTasks = 0;
+
+  if (typeof PerformanceObserver !== "undefined") {
+    try {
+      new PerformanceObserver((list) => { longTasks += list.getEntries().length; })
+        .observe({ type: "longtask", buffered: true });
+    } catch { /* 不支持则忽略 */ }
+  }
+
+  function metric(k, v) {
+    const d = document.createElement("div");
+    d.className = "metric";
+    d.innerHTML = `<div class="v">${v}</div><div class="k">${k}</div>`;
+    metrics.append(d);
+  }
+
+  function spawn(n) {
+    grid.textContent = "";
+    els = [];
+    for (let i = 0; i < n; i++) {
+      const cell = document.createElement("div");
+      cell.className = "stress-cell";
+      const el = document.createElement("morph-icon");
+      el.setAttribute("size", "24");
+      el.reducedMotion = "user";
+      el.icon = ICONS[PAIR_A];
+      el._b = false;
+      el.addEventListener("click", () => {
+        el._b = !el._b;
+        el.morphTo(ICONS[el._b ? PAIR_B : PAIR_A]);
+      });
+      cell.append(el);
+      grid.append(cell);
+      els.push(el);
+    }
+    document.getElementById("count-label").textContent = String(n);
+    document.getElementById("mem-note").textContent =
+      performance.memory
+        ? `JS Heap：${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB（Chromium 专用指标）`
+        : "performance.memory 不可用（非 Chromium）";
+  }
+
+  function toggleAll() {
+    for (const el of els) {
+      el._b = !el._b;
+      el.morphTo(ICONS[el._b ? PAIR_B : PAIR_A]);
+    }
+  }
+
+  document.getElementById("spawn").addEventListener("click", () => spawn(Number(document.getElementById("n-slider").value)));
+  document.getElementById("n-slider").addEventListener("input", (e) => (document.getElementById("n-val").textContent = e.target.value));
+  document.getElementById("toggle-all").addEventListener("click", toggleAll);
+  document.getElementById("burst").addEventListener("click", () => {
+    let i = 0;
+    const timer = setInterval(() => {
+      toggleAll();
+      if (++i >= 5) clearInterval(timer);
+    }, 120);
+  });
+
+  // 采样 2 秒 rAF 帧间隔（从点击"采样"前先触发一轮全量切换）
+  document.getElementById("measure").addEventListener("click", () => {
+    metrics.textContent = "";
+    longTasks = 0;
+    toggleAll();
+    const deltas = [];
+    let last = performance.now();
+    const start = last;
+    function tick(now) {
+      deltas.push(now - last);
+      last = now;
+      if (now - start < 2000) requestAnimationFrame(tick);
+      else {
+        deltas.shift(); // 丢弃第一帧（含采样启动抖动）
+        const n = deltas.length;
+        const avg = deltas.reduce((a, b) => a + b, 0) / n;
+        const sorted = [...deltas].sort((a, b) => a - b);
+        const p95 = sorted[Math.floor(n * 0.95)];
+        const max = sorted[n - 1];
+        const dropped = deltas.filter((d) => d > 20).length;
+        metric("采样帧数 / 2s", String(n));
+        metric("平均帧间隔", `${avg.toFixed(2)} ms`);
+        metric("P95 帧间隔", `${p95.toFixed(2)} ms`);
+        metric("最大帧间隔", `${max.toFixed(2)} ms`);
+        metric("掉帧（>20ms）", `${dropped} 帧 (${((dropped / n) * 100).toFixed(1)}%)`);
+        metric("long tasks（>50ms）", String(longTasks));
+        if (performance.memory) {
+          metric("JS Heap（采样末）", `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB`);
+        }
+        const res = performance.getEntriesByType("resource")
+          .filter((r) => r.name.includes("vendor/morphicons"))
+          .map((r) => `${r.name.split("/").pop()}: ${Math.round(r.duration)}ms`)
+          .join(" · ");
+        metric("模块加载耗时合计", res || "无记录（已缓存）");
+      }
+    }
+    requestAnimationFrame(tick);
+  });
+
+  spawn(60);
+</script>
+</body>
+</html>

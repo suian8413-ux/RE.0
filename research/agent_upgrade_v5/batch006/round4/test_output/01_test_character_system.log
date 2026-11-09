@@ -1,0 +1,189 @@
+==================================================================
+Character System 第一批单元测试
+worktree: D:\RE.0_v5_impl
+python  : 3.11.3
+==================================================================
+
+== T0 独立导入（纯标准库） ==
+  [ok]   导入 src.character.* 未引入重量级依赖
+  [ok]   ALL_EVENTS 恰好 15 词
+  [ok]   TASK_EVENTS 8 词
+  [ok]   STEP_EVENTS 5 词
+  [ok]   OTHER_EVENTS 2 词
+
+== T0b 状态模型 ==
+  [ok]   CharacterState 恰好 10 态
+  [ok]   10 态取值与需求一致
+  [ok]   CharacterEvent 不可变（frozen）
+  [ok]   CharacterStatus 不可变（frozen）
+  [ok]   默认状态 IDLE
+  [ok]   默认无任务绑定
+  [ok]   默认未降级
+  [ok]   CharacterStatus 拒绝就地修改
+  [ok]   默认 profile renderer=workbench
+  [ok]   默认 probe_result=NONE
+
+== T1 默认待机 ==
+  [ok]   T1 新建 manager 状态 IDLE
+  [ok]   T1 新建 manager 无任务
+  [ok]   T1 新建 manager 未降级
+
+== T2 / T4 / T5 事件驱动状态 ==
+  [ok]   T2 task_created → THINKING
+  [ok]   T4 task_started → EXECUTING
+  [ok]   T5 step_started → EXECUTING
+  [ok]   T5 step_succeeded → 保持 EXECUTING
+
+== T6 / T7 / T8 终态与等待确认 ==
+  [ok]   T6 task_finished(COMPLETED) → COMPLETED
+  [ok]   T6 task_status 保留原始词
+  [ok]   T7 task_failed → ERROR
+  [ok]   T8 task_finished(WAITING_FOR_CONFIRMATION) → WAITING_CONFIRMATION
+  [ok]   T8 角色状态与任务状态分离（任务词原样保留）
+  [ok]   T8 角色状态词不等于任务状态词
+
+== T9 重复事件幂等 ==
+  [ok]   T9 重复 3 次状态不变
+  [ok]   T9 _seen 长度不增
+  [ok]   T9 duplicates 计数为 2
+  [ok]   T9 consumed 计数为 1
+
+== T10 未知事件不改变状态、不抛异常 ==
+  [ok]   T10a 集合内无规则事件（diagnostic_write）不抛异常
+  [ok]   T10a diagnostic_write 保持状态
+  [ok]   T10a 集合内事件不计入 unknown
+  [ok]   T10b 集合外事件不抛异常
+  [ok]   T10b 集合外事件保持状态
+  [ok]   T10b 集合外事件计入 unknown 为 1
+
+== T11 缺失 task_id 允许降级 ==
+  [ok]   T11 空 task_id 不抛异常
+  [ok]   T11 空 task_id 状态仍更新
+  [ok]   T11 空 task_id 保持为空
+
+== T12 Desktop Adapter 不可用 ==
+  [ok]   T12 probe_result == NONE
+  [ok]   T12 can_render=False
+  [ok]   T12 available 属性为 False
+  [ok]   T12 全部方法不抛异常（shutdown 可重复调用）
+
+== T13 Manager 内部异常隔离 ==
+  [ok]   T13 内部异常不向外抛
+  [ok]   T13 降级为 WARNING
+  [ok]   T13 is_degraded=True
+  [ok]   T13 记录降级原因
+  [ok]   T13 errors 计数为 1
+
+== T14 task_rejected → IDLE ==
+  [ok]   T14 task_rejected → IDLE
+
+== 映射表：15 个真实事件词 ==
+  [ok]   覆盖全部 15 个事件词
+  [ok]   用例事件词集合 == ALL_EVENTS
+  [ok]   map_event(task_created, payload={}) → CharacterState.THINKING
+  [ok]   map_event(task_started, payload={}) → CharacterState.EXECUTING
+  [ok]   map_event(task_confirmed, payload={}) → CharacterState.EXECUTING
+  [ok]   map_event(task_finished, payload={'status': 'COMPLETED'}) → CharacterState.COMPLETED
+  [ok]   map_event(task_failed, payload={}) → CharacterState.ERROR
+  [ok]   map_event(task_interrupted, payload={}) → CharacterState.WARNING
+  [ok]   map_event(task_cancelled, payload={}) → CharacterState.WARNING
+  [ok]   map_event(task_rejected, payload={}) → CharacterState.IDLE
+  [ok]   map_event(step_started, payload={}) → CharacterState.EXECUTING
+  [ok]   map_event(step_succeeded, payload={}) → CharacterState.EXECUTING
+  [ok]   map_event(step_needs_confirmation, payload={}) → CharacterState.WAITING_CONFIRMATION
+  [ok]   map_event(step_skipped, payload={}) → CharacterState.EXECUTING
+  [ok]   map_event(step_failed, payload={}) → CharacterState.ERROR
+  [ok]   map_event(cancel_requested, payload={}) → CharacterState.WARNING
+  [ok]   map_event(diagnostic_write, payload={}) → CharacterState.EXECUTING
+
+== 映射表：task_finished 多义性（本设计最大陷阱） ==
+  [ok]   task_finished(status='COMPLETED') → COMPLETED
+  [ok]   task_finished(status='WAITING_FOR_CONFIRMATION') → WAITING_CONFIRMATION
+  [ok]   task_finished(status='FAILED') → ERROR
+  [ok]   task_finished(status='CANCELLED') → WARNING
+  [ok]   task_finished(status='INTERRUPTED') → WARNING
+  [ok]   task_finished(status='RUNNING') → EXECUTING
+  [ok]   task_finished(status='') → EXECUTING
+  [ok]   task_finished(status='TOTALLY_UNKNOWN') → EXECUTING
+
+== 映射表：PLANNING 不伪造 ==
+  [ok]   T3 没有任何真实事件产生 PLANNING（如实保留为未实现，B006R2-R09）
+
+== map_event 入参类型保护 ==
+  [ok]   map_event 拒绝非 CharacterEvent
+
+== normalize：task_events 行格式 ==
+  [ok]   行格式可解析
+  [ok]   event_id 转字符串
+  [ok]   event_type 保留
+  [ok]   payload.status 取自 status 列
+  [ok]   payload.detail 保留
+  [ok]   source 默认 task_events
+
+== normalize：emit 回调格式（无 event_id） ==
+  [ok]   emit 格式可解析
+  [ok]   type → event_type
+  [ok]   step → step_id
+  [ok]   tool 进入 payload
+  [ok]   emit 路径无 event_id
+  [ok]   emit 路径有时间戳兜底
+
+== normalize：结构不可解析才返回 None ==
+  [ok]   非 dict → None
+  [ok]   None → None
+  [ok]   缺 event_type → None
+  [ok]   空 event_type → None
+
+== normalize：未知事件词不丢弃（裁定见模块 docstring） ==
+  [ok]   diagnostic_write 不返回 None
+  [ok]   未知词原样保留
+
+== dedup_key：3 种场景 ==
+  [ok]   场景1 有 event_id 时直接使用
+  [ok]   场景2 无 event_id 时内容哈希稳定
+  [ok]   场景2 哈希带 h: 前缀
+  [ok]   场景3 内容不同则键不同
+
+== dedup_key：emit 路径重复投递可去重（端到端） ==
+  [ok]   两次 normalize 均成功
+  [ok]   同内容 emit 事件被去重（状态不变）
+  [ok]   duplicates 计数为 1
+
+== Manager：max_events 有界 FIFO ==
+  [ok]   seen 长度被限制在 max_events
+
+== Manager：bind / unbind / offline / reset ==
+  [ok]   bind_task 写入 task_id
+  [ok]   bind_task 写入 task_status
+  [ok]   unbind 清空 task_id
+  [ok]   unbind 不回退角色状态
+  [ok]   offline → OFFLINE
+  [ok]   offline 置 is_degraded
+  [ok]   reset 回到 IDLE
+  [ok]   reset 清空 counters
+  [ok]   reset 清空 seen
+
+== Manager：snapshot 结构 ==
+  [ok]   snapshot 含键 state
+  [ok]   snapshot 含键 task_id
+  [ok]   snapshot 含键 task_status
+  [ok]   snapshot 含键 updated_at
+  [ok]   snapshot 含键 last_event_id
+  [ok]   snapshot 含键 is_degraded
+  [ok]   snapshot 含键 degrade_reason
+  [ok]   snapshot 含键 profile
+  [ok]   snapshot 含键 counters
+  [ok]   snapshot.state 为字符串
+  [ok]   snapshot.profile 是 dict
+
+== Manager：consume_many ==
+  [ok]   consume_many 输入 3 条
+  [ok]   consume_many 终态 WAITING_CONFIRMATION
+  [ok]   consume_many 消费计数为 3
+
+== Manager：consume_many 遇 None 不崩 ==
+  [ok]   空列表 / None 不抛异常
+
+==================================================================
+passed: 128   failed: 0   total: 128
+==================================================================

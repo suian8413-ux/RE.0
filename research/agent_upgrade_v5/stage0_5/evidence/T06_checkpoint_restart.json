@@ -1,0 +1,33 @@
+{
+  "suite": "T06_checkpoint_restart",
+  "passed": 13,
+  "failed": 0,
+  "checks": [
+    "1 工作流执行 + 2 保存检查点 (actual=0, expected=0)",
+    "3 工具执行成功后进程意外终止（退出码 7） (actual=7, expected=7)",
+    "崩溃前已有成功操作落台账",
+    "4 重新启动运行环境并恢复 (actual=0, expected=0)",
+    "5 使用相同 thread_id 恢复 (actual='graph_57e5b079', expected='graph_57e5b079')",
+    "6 检查状态：流程完成 (actual='done', expected='done')",
+    "7 检查已完成节点/步骤 (actual=3, expected=3)",
+    "8 检查未完成节点：无失败步骤 (actual=0, expected=0)",
+    "9 检查工具调用记录完整",
+    "9 检查是否重复调用工具：每个 operation_id 恰好 1 次",
+    "9b 台账无重复 operation_id",
+    "恢复阶段命中幂等去重",
+    "真实进程重启：≥3 个独立 PID"
+  ],
+  "failures": [],
+  "details": {
+    "thread_id": "graph_57e5b079",
+    "crash_returncode": 7,
+    "final_status": "done",
+    "invocations": {
+      "graph_57e5b079:s1_inspect": 1,
+      "graph_57e5b079:s2_segment": 1,
+      "graph_57e5b079:s3_qc": 1
+    },
+    "ledger_count": 3,
+    "distinct_pids": 23
+  }
+}

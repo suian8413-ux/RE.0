@@ -1,0 +1,69 @@
+{
+  "batch": "V5-BATCH-20261106-002",
+  "suite": "stage0.5-langgraph-isolated-validation",
+  "python": "3.11.3",
+  "worktree": "D:\\RE.0_v5_stage05_langgraph",
+  "total_passed": 124,
+  "total_failed": 0,
+  "production_hashes_before": {
+    "D:\\RE.0\\output\\agent\\agent_context.db": "46805f36c421cd7a8ae72036680ceb1e614da485d113e130f9dc6a1288e8b4e5",
+    "D:\\RE.0\\output\\agent\\tasks.jsonl": "38ea250927a58e1c6614067827734512d93746bb99f8a0e92b9d68af864e6860"
+  },
+  "production_hashes_after": {
+    "D:\\RE.0\\output\\agent\\agent_context.db": "46805f36c421cd7a8ae72036680ceb1e614da485d113e130f9dc6a1288e8b4e5",
+    "D:\\RE.0\\output\\agent\\tasks.jsonl": "38ea250927a58e1c6614067827734512d93746bb99f8a0e92b9d68af864e6860"
+  },
+  "production_unchanged": true,
+  "suites": {
+    "T01_environment": {
+      "passed": 6,
+      "failed": 0,
+      "failures": []
+    },
+    "T02_langchain_model": {
+      "passed": 15,
+      "failed": 0,
+      "failures": []
+    },
+    "T03_stategraph": {
+      "passed": 18,
+      "failed": 0,
+      "failures": []
+    },
+    "T04_tool_registry": {
+      "passed": 14,
+      "failed": 0,
+      "failures": []
+    },
+    "T05_interrupt": {
+      "passed": 20,
+      "failed": 0,
+      "failures": []
+    },
+    "T06_checkpoint_restart": {
+      "passed": 13,
+      "failed": 0,
+      "failures": []
+    },
+    "T08_idempotency": {
+      "passed": 5,
+      "failed": 0,
+      "failures": []
+    },
+    "T09_replanning": {
+      "passed": 9,
+      "failed": 0,
+      "failures": []
+    },
+    "T07_task_sync": {
+      "passed": 20,
+      "failed": 0,
+      "failures": []
+    },
+    "T10_gate": {
+      "passed": 4,
+      "failed": 0,
+      "failures": []
+    }
+  }
+}

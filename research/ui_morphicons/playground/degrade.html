@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>RE.0 Morphicons Playground — 纯静态降级</title>
+<link rel="stylesheet" href="./css/playground.css">
+<!-- 本页不加载任何 morphicons 模块：验证零 JS 依赖时 UI 依然完整可用。
+     图标由 icons.js（纯数据）以静态 SVG 渲染，删除 vendor/ 目录本页也不受影响。 -->
+</head>
+<body>
+<header class="pg-header">
+  <div>
+    <h1>纯静态降级页</h1>
+    <p class="sub">不加载 morphicons vendor · 图标为纯静态 SVG · 交互功能完全不受动画缺失影响</p>
+  </div>
+  <nav class="pg-nav"><a href="./index.html">返回 Playground</a></nav>
+</header>
+
+<main class="pg-main">
+  <section class="card">
+    <h2>静态图标（与 Playground 同一数据源）</h2>
+    <p class="hint">每个按钮点击后仅切换标签文本与 aria 状态——动画缺失不损失任何功能语义。</p>
+    <div class="pair-grid" id="static-pairs"></div>
+  </section>
+  <section class="card">
+    <h2>降级策略说明</h2>
+    <p class="hint">
+      生产接入规范（PHASE5 架构）：morphicons 模块加载成功 → 图标具备形态变换；
+      加载失败或 reduced-motion 请求 → 由 Controller 回退为本页形态（静态 SVG + 文本/aria 状态）。
+      两个方向的**按钮语义与可访问性完全一致**，动画只是渐进增强。
+    </p>
+  </section>
+</main>
+
+<script type="module">
+  import { LUCIDE_SVG } from "./js/icons.js";
+
+  const PAIRS = [
+    { key: "visibility", a: "eye", b: "eye-off", la: "显示", lb: "隐藏" },
+    { key: "completion", a: "plus", b: "check", la: "添加", lb: "已添加" },
+    { key: "task", a: "play", b: "pause", la: "播放", lb: "暂停" },
+    { key: "lock", a: "lock", b: "lock-open", la: "锁定", lb: "解锁" },
+  ];
+
+  function staticSvg(name, size = 26) {
+    const markup = LUCIDE_SVG[name].replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${markup}</svg>`;
+  }
+
+  const host = document.getElementById("static-pairs");
+  for (const p of PAIRS) {
+    let state = "a";
+    const cell = document.createElement("div");
+    cell.className = "pair-cell";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "m-btn";
+    btn.innerHTML = staticSvg(p.a);
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("aria-label", `${p.key}：当前 ${p.la}，点击切换为 ${p.lb}`);
+    const cap = document.createElement("span");
+    cap.className = "pair-state";
+    cap.textContent = p.la;
+    btn.addEventListener("click", () => {
+      state = state === "a" ? "b" : "a";
+      btn.innerHTML = staticSvg(p[state === "a" ? "a" : "b"]);
+      cap.textContent = p[state === "a" ? "la" : "lb"];
+      btn.setAttribute("aria-pressed", String(state === "b"));
+      btn.setAttribute("aria-label", `${p.key}：当前 ${state === "a" ? p.la : p.lb}，点击切换为 ${state === "a" ? p.lb : p.la}`);
+    });
+    cell.append(btn, cap);
+    host.append(cell);
+  }
+</script>
+</body>
+</html>

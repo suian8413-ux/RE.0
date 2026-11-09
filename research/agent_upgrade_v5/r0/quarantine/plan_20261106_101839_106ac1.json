@@ -1,0 +1,71 @@
+{
+  "plan_id": "plan_20261106_101839_106ac1",
+  "goal": "01343APK 分割结果帮我检查一下质量。",
+  "kind": "segment_and_check",
+  "steps": [
+    {
+      "step_id": "s1",
+      "action": "get_sample_info",
+      "args": {
+        "sample_id": "01343APK"
+      },
+      "description": "读取病例信息",
+      "depends_on": [],
+      "status": "succeeded",
+      "result": {
+        "sample_id": "01343APK",
+        "sample_dir": "D:\\RE.0\\output\\01343APK",
+        "manifest": null,
+        "tooth_count": 12,
+        "warnings": [
+          "manifest_missing"
+        ]
+      },
+      "error": "",
+      "optional": false
+    },
+    {
+      "step_id": "s2",
+      "action": "get_metrics",
+      "args": {
+        "sample_id": "01343APK"
+      },
+      "description": "读取质检指标",
+      "depends_on": [
+        "s1"
+      ],
+      "status": "succeeded",
+      "result": {
+        "sample_id": "01343APK",
+        "available": false,
+        "message": "agent/metrics.json 不存在；先运行 render_sample"
+      },
+      "error": "",
+      "optional": false
+    },
+    {
+      "step_id": "s3",
+      "action": "get_render_summary",
+      "args": {
+        "sample_id": "01343APK"
+      },
+      "description": "读取问题牙摘要",
+      "depends_on": [
+        "s1"
+      ],
+      "status": "succeeded",
+      "result": {
+        "sample_id": "01343APK",
+        "available": false,
+        "message": "agent/render_summary.json 不存在；先运行 render_sample"
+      },
+      "error": "",
+      "optional": false
+    }
+  ],
+  "status": "completed",
+  "missing_inputs": [],
+  "created_at": "2026-11-06 10:18:39",
+  "file_id": "",
+  "plan_version": 1
+}

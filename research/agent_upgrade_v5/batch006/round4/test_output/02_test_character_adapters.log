@@ -1,0 +1,104 @@
+==================================================================
+Character Adapter 测试（第一批）
+worktree: D:\RE.0_v5_impl
+==================================================================
+
+== W1 契约：issubclass ==
+  [ok]   WorkbenchCharacterAdapter 实现 ICharacterAdapter
+  [ok]   DesktopCompanionAdapter 实现 ICharacterAdapter
+  [ok]   ABC 抽象方法恰好 6 个
+  [ok]   ABC 方法名与规划一致
+
+== W2 probe 能力声明 ==
+  [ok]   probe_result=AVAILABLE
+  [ok]   can_render=True
+  [ok]   can_animate=False（第一版无动效）
+  [ok]   can_notify=True
+  [ok]   can_receive_input=False（第一版无反向输入）
+  [ok]   probe 可重复调用且结果一致
+
+== W3 initialize ==
+  [ok]   initialize 返回能力
+  [ok]   initialize 后 initialized=True
+  [ok]   shutdown 后 initialized=False
+  [ok]   shutdown 可重复调用（幂等）
+
+== W4 update_state → snapshot 字段 ==
+  [ok]   snapshot.state
+  [ok]   snapshot.label 中文
+  [ok]   snapshot.task_id
+  [ok]   snapshot.task_status 保留后端原词
+  [ok]   snapshot.is_degraded
+  [ok]   snapshot.character_id 来自 profile
+  [ok]   snapshot.display_name 来自 profile
+
+== W5 nav 跳转路径（纯字符串，不含 HTML） ==
+  [ok]   有 task_id 时 nav 带 ?task=
+  [ok]   nav 不含尖括号（非 HTML）
+  [ok]   nav 不含 script
+  [ok]   无 task_id 时 nav 为空字符串
+  [ok]   可自定义 workbench_path
+
+== W6 notify 队列（maxlen=5） ==
+  [ok]   通知队列上限 5
+  [ok]   保留最新一条
+  [ok]   最早一条已淘汰
+  [ok]   非法 level 归一为 info
+  [ok]   合法 level 保留
+  [ok]   超长消息被截断到 200
+
+== W7 interact 恒返回 None（第一版无输入通道） ==
+  [ok]   interact() is None
+
+== W8 异常输入不抛 ==
+  [ok]   非法状态被忽略，状态保持默认 IDLE
+
+== W9 STATE_LABELS 覆盖 10 态 ==
+  [ok]   STATE_LABELS 键数 == CharacterState 数
+  [ok]   10 态全部有中文标签
+
+== D1 默认环境：无桌宠 → NONE ==
+  [ok]   probe_result=NONE
+  [ok]   can_render=False
+  [ok]   can_notify=False
+  [ok]   available 属性 False
+  [ok]   probe 可重复调用且不升级为 AVAILABLE
+
+== D2 目标不存在 → 仍是 NONE ==
+  [ok]   不存在的目标 → NONE
+
+== D3 目标存在 → NOT_IMPLEMENTED（绝不 AVAILABLE） ==
+  [ok]   目标存在 → NOT_IMPLEMENTED
+  [ok]   永不返回 AVAILABLE
+  [ok]   即使目标存在也不声明可渲染
+  [ok]   available 仍为 False
+
+== D4 全部方法 no-op 且不抛 ==
+  [ok]   interact 返回 None
+  [ok]   Desktop 全部方法不抛异常
+
+== D5 与环境变量协同 ==
+  [ok]   环境变量指向不存在路径 → NONE
+
+== C1 零写入：src/character 不含任何写库语句 ==
+  [ok]   src/character 存在 Python 文件
+  [ok]   零写入检查通过
+         扫描 9 个文件
+
+== C2 零重量级依赖 import ==
+  [ok]   无 torch/numpy/flask/sqlite3 等 import
+
+== C3 零反向依赖：Agent/Server 不知道 Character 存在 ==
+  [ok]   src/agent 与 src/server 无 character 引用
+
+== C4 无新增依赖声明 ==
+  [ok]   requirements.txt 未新增测试/角色依赖
+
+== C5 双模块名防护：包内只用相对导入 ==
+  [ok]   包内无绝对名导入（from character / from src.character）
+  [ok]   包内确有相对导入（>=6 处）
+         相对导入 10 处，绝对导入 0 处
+
+==================================================================
+passed: 56   failed: 0   total: 56
+==================================================================

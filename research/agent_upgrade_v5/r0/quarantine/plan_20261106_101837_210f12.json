@@ -1,0 +1,114 @@
+{
+  "plan_id": "plan_20261106_101837_210f12",
+  "goal": "把 00OMSZGW 的报告生成并打包成 zip。",
+  "kind": "report_and_export",
+  "steps": [
+    {
+      "step_id": "s1",
+      "action": "prepare_report",
+      "args": {
+        "sample_id": "00OMSZGW"
+      },
+      "description": "生成三视图报告",
+      "depends_on": [],
+      "status": "succeeded",
+      "result": {
+        "sample_id": "00OMSZGW",
+        "sample_dir": "D:\\RE.0\\output\\00OMSZGW",
+        "metrics_path": "D:\\RE.0\\output\\00OMSZGW\\agent\\metrics.json",
+        "render_summary_path": "D:\\RE.0\\output\\00OMSZGW\\agent\\render_summary.json",
+        "overview": {
+          "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\three_view.png",
+          "views": [
+            {
+              "name": "front",
+              "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\overview_front.png"
+            },
+            {
+              "name": "side",
+              "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\overview_side.png"
+            },
+            {
+              "name": "occlusal",
+              "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\overview_occlusal.png"
+            }
+          ],
+          "tooth_count": 14
+        },
+        "summary": {
+          "schema_version": "1.0",
+          "sample_id": "00OMSZGW",
+          "jaw": "lower",
+          "manifest_path": "D:\\RE.0\\output\\00OMSZGW\\manifest.json",
+          "output_root": "D:\\RE.0\\output\\00OMSZGW\\agent",
+          "partial": true,
+          "reference": {
+            "path": "D:\\RE.0\\data\\processed\\agent_uploads\\f8fd2847-16cc-431a-9ef5-061591ed2098\\a3447c3c\\00OMSZGW_lower.obj",
+            "rendered": false,
+            "collage": null
+          },
+          "overview": {
+            "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\three_view.png",
+            "views": [
+              {
+                "name": "front",
+                "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\overview_front.png"
+              },
+              {
+                "name": "side",
+                "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\overview_side.png"
+              },
+              {
+                "name": "occlusal",
+                "path": "D:\\RE.0\\output\\00OMSZGW\\agent\\renders\\overview\\overview_occlusal.png"
+              }
+            ],
+            "tooth_count": 14
+          },
+          "teeth": [],
+          "metrics": {
+            "tooth_count": 14,
+            "teeth_with_extra_loops": [
+              42,
+              46
+            ],
+            "teeth_with_non_manifold": [],
+            "teeth_with_islands": [
+              42,
+              46
+            ]
+          }
+        }
+      },
+      "error": "",
+      "optional": false
+    },
+    {
+      "step_id": "s2",
+      "action": "export_report",
+      "args": {
+        "include_renders": true,
+        "sample_id": "00OMSZGW"
+      },
+      "description": "打包 zip",
+      "depends_on": [
+        "s1"
+      ],
+      "status": "succeeded",
+      "result": {
+        "sample_id": "00OMSZGW",
+        "zip_path": "D:\\RE.0\\output\\00OMSZGW\\agent\\reports\\00OMSZGW_report_20261106T021837Z.zip",
+        "file_count": 7,
+        "size_bytes": 231825,
+        "include_renders": true
+      },
+      "error": "",
+      "optional": false
+    }
+  ],
+  "status": "completed",
+  "missing_inputs": [],
+  "created_at": "2026-11-06 10:18:37",
+  "file_id": "",
+  "plan_version": 1
+}

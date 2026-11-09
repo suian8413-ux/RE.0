@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 主工作台</title>
+<style>
+:root{
+  --primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;
+  --bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;
+  --ok:#10B981;--ok-d:#047857;--run:#3B82F6;--wait:#F59E0B;--fail:#EF4444;--neutral:#9CA3AF;--review:#8B5CF6;
+  --r-panel:12px;--r-card:10px;--shadow:0 1px 3px rgba(15,60,55,.08),0 4px 16px rgba(15,60,55,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+/* ══ 顶部条 ══ */
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--primary-strong)}
+.logo .pulse{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.case-switch{display:flex;align-items:center;gap:6px;background:var(--mint-soft);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12.5px;cursor:pointer}
+.case-switch b{font-family:ui-monospace;letter-spacing:.5px}
+.task-chip{display:flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}
+.chip-run{background:#EFF6FF;color:#1D4ED8}.chip-run .dot{width:7px;height:7px;border-radius:50%;background:var(--run)}
+.chip-wait{background:#FFFBEB;color:#92400E}.chip-wait .dot{width:7px;height:7px;border-radius:50%;background:var(--wait)}
+.spacer{flex:1}
+.conn{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2)}
+.conn .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.mode-tag{font-size:11px;font-weight:600;background:var(--mint-soft);color:var(--primary-strong);border:1px solid var(--mint);border-radius:6px;padding:3px 8px}
+/* ══ 主体 ══ */
+.main{flex:1;display:flex;min-height:0}
+/* 左导航 */
+.nav{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav .item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.nav .item svg{width:16px;height:16px;flex-shrink:0}
+.nav .item.active{background:var(--mint-soft);color:var(--primary-strong);font-weight:600}
+.nav .item .badge{margin-left:auto;background:var(--wait);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px}
+.nav .sec{font-size:11px;color:var(--neutral);padding:12px 12px 4px;text-transform:uppercase;letter-spacing:.06em}
+/* 中央视口 */
+.center{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+.viewport{flex:1;background:linear-gradient(160deg,#EEF5F3,#E2EEEB);position:relative;display:flex;align-items:center;justify-content:center}
+.viewport .wm{position:absolute;left:16px;top:12px;font-size:11px;color:#9CB8B2;letter-spacing:.12em}
+.vp-tools{position:absolute;right:14px;top:12px;display:flex;gap:6px}
+.vp-tools .t{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:11.5px;color:var(--ink2);backdrop-filter:blur(4px)}
+.vp-legend{position:absolute;left:16px;bottom:14px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:10px;padding:10px 14px;backdrop-filter:blur(4px);font-size:11.5px}
+.vp-legend .row{display:flex;align-items:center;gap:7px;margin-top:5px;color:var(--ink2)}
+.vp-legend .dot{width:9px;height:9px;border-radius:3px}
+.vp-stats{position:absolute;right:14px;bottom:14px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:10px;padding:10px 14px;backdrop-filter:blur(4px)}
+.vp-stats .kv{display:flex;justify-content:space-between;gap:18px;font-size:11.5px;margin-top:4px}
+.vp-stats .kv b{font-family:ui-monospace;color:var(--ink)}
+/* 右侧 Agent 面板 */
+.agent{width:380px;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0}
+.agent .head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.agent .head b{font-size:14px}
+.agent .head .sub{font-size:11px;color:var(--ink2)}
+.chat{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:92%;border-radius:var(--r-card);padding:10px 12px;line-height:1.55;font-size:13px}
+.bubble.user{align-self:flex-end;background:var(--mint-soft);border:1px solid var(--mint)}
+.bubble.ai{align-self:flex-start;background:#fff;border:1px solid var(--line);border-left:4px solid var(--mint)}
+.bubble .who{font-size:10.5px;font-weight:700;color:var(--primary-strong);margin-bottom:4px}
+/* 计划卡片 */
+.plan{align-self:flex-start;width:95%;background:#fff;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.plan .ph{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--mint-soft);border-bottom:1px solid var(--line)}
+.plan .ph b{font-size:12.5px;color:var(--primary-strong)}
+.plan .pv{margin-left:auto;font-size:10.5px;color:var(--ink2);font-family:ui-monospace}
+.step{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:12.5px;border-left:4px solid transparent}
+.step .n{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.st-done .n{background:var(--ok);color:#fff}.st-done{border-left-color:var(--ok);background:#F8FDFB}
+.st-run .n{background:var(--run);color:#fff}.st-run{border-left-color:var(--run);background:#F5F9FF}
+.st-pend .n{border:1.5px solid var(--neutral);color:var(--ink2)}
+.st-confirm .n{background:var(--wait);color:#fff}.st-confirm{border-left-color:var(--wait);background:#FFFBEB}
+.step .dep{margin-left:auto;font-size:10.5px;color:var(--neutral)}
+.plan .pa{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+/* 输入区 */
+.input{border-top:1px solid var(--line);padding:10px 12px}
+.input .box{border:1px solid var(--line);border-radius:8px;min-height:44px;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;color:var(--neutral)}
+.input .bar{display:flex;align-items:center;gap:8px;margin-top:8px}
+.att{font-size:11px;background:var(--mint-soft);border:1px solid var(--mint);color:var(--primary-strong);border-radius:6px;padding:3px 8px}
+.send{margin-left:auto;background:var(--primary);color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:12.5px;font-weight:600}
+/* ══ 底部任务执行条 ══ */
+.execbar{height:96px;background:var(--surface);border-top:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:18px;flex-shrink:0}
+.execbar .info b{font-size:13px}
+.execbar .info .sub{font-size:11px;color:var(--ink2);margin-top:2px}
+.track{flex:1;display:flex;align-items:center}
+.tstep{display:flex;align-items:center;gap:7px}
+.tstep .c{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.tstep .lbl{font-size:12px;color:var(--ink2)}
+.tstep .lbl b{display:block;font-size:12px;color:var(--ink);font-weight:600}
+.ts-done .c{background:var(--ok);color:#fff}.ts-run .c{background:var(--run);color:#fff;box-shadow:0 0 0 4px rgba(59,130,246,.15)}
+.ts-wait .c{background:var(--wait);color:#fff;box-shadow:0 0 0 4px rgba(245,158,11,.15)}.ts-pend .c{border:1.5px dashed var(--neutral);color:var(--ink2)}
+.tlink{width:26px;height:1.5px;background:var(--line);margin:0 4px}
+.exec-actions{display:flex;gap:8px}
+.btn-confirm{background:var(--wait);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:600}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink2);border-radius:8px;padding:8px 12px;font-size:12.5px}
+.note{position:absolute;right:16px;bottom:14px;font-size:10.5px;color:#9CB8B2}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="pulse">RE</span>RE.0 工作站</div>
+  <div class="case-switch">病例 <b>00OMSZGW</b> ▾</div>
+  <div class="task-chip chip-run"><span class="dot"></span>任务运行中 · seg_20261106_01</div>
+  <div class="spacer"></div>
+  <div class="mode-tag">VLM 智能模式</div>
+  <div class="conn"><span class="dot"></span>后端已连接</div>
+</div>
+
+<div class="main">
+  <div class="nav">
+    <div class="item active"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2" width="13" height="12" rx="2"/><path d="M5 6h6M5 9h4"/></svg>智能工作台</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 2v3M8 11v3M2 8h3M11 8h3"/></svg>三维影像分析</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h12M2 12h8"/></svg>任务中心<span class="badge">1</span></div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9H3z"/><path d="M10 2v3h3"/></svg>文件与产物</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5l6 3v3c0 4-2.5 6-6 7-3.5-1-6-3-6-7v-3z"/></svg>工具能力</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>设置与运行状态</div>
+    <div class="sec">当前病例</div>
+    <div class="item" style="font-size:12px"><span style="font-family:ui-monospace;color:var(--primary-strong);font-weight:700">00OMSZGW</span><span class="badge" style="background:var(--ok)">3/3 步</span></div>
+  </div>
+
+  <div class="center">
+    <div class="viewport">
+      <div class="wm">RE.0 · 3D VIEWPORT</div>
+      <div class="vp-tools"><span class="t">旋转</span><span class="t">平移</span><span class="t">复位</span><span class="t">切片</span></div>
+      <!-- 牙颌示意（设计稿占位渲染） -->
+      <svg width="420" height="300" viewBox="0 0 420 300">
+        <ellipse cx="210" cy="150" rx="190" ry="120" fill="#DFEDE9" opacity=".55"/>
+        <path d="M60 150 C60 60 150 30 210 30 C270 30 360 60 360 150 C360 240 270 270 210 270 C150 270 60 240 60 150" fill="none" stroke="#B9D6CF" stroke-width="2" stroke-dasharray="4 4"/>
+        <g>
+          <g transform="rotate(-8 60 150)"><rect x="46" y="120" width="26" height="52" rx="9" fill="#0D9488"/><text x="59" y="185" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">38</text></g>
+          <g transform="rotate(-4 95 105)"><rect x="83" y="78" width="26" height="58" rx="9" fill="#0D9488"/><text x="96" y="150" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">37</text></g>
+          <g><rect x="124" y="52" width="26" height="62" rx="9" fill="#0D9488"/><text x="137" y="126" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">36</text></g>
+          <g><rect x="163" y="38" width="24" height="64" rx="9" fill="#34D399"/><text x="175" y="114" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">35</text></g>
+          <g><rect x="197" y="30" width="24" height="66" rx="9" fill="#34D399"/><text x="209" y="108" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">34</text></g>
+          <g><rect x="230" y="34" width="24" height="64" rx="9" fill="#0D9488"/><text x="242" y="110" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">33</text></g>
+          <g><rect x="263" y="48" width="24" height="62" rx="9" fill="#F59E0B"/><text x="275" y="122" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">32</text></g>
+          <g transform="rotate(5 300 90)"><rect x="296" y="62" width="26" height="58" rx="9" fill="#0D9488"/><text x="309" y="134" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">31</text></g>
+          <g transform="rotate(9 335 140)"><rect x="324" y="106" width="26" height="54" rx="9" fill="#EF4444"/><text x="337" y="174" font-size="10" fill="#6B7280" text-anchor="middle" font-family="ui-monospace">41</text></g>
+        </g>
+        <text x="210" y="292" font-size="11" fill="#8FAEA8" text-anchor="middle">分割预览 · 9/14 牙 · 琥珀=QC待复核 · 红=QC未通过</text>
+      </svg>
+      <div class="vp-legend">
+        <b style="font-size:11.5px">图例</b>
+        <div class="row"><span class="dot" style="background:#0D9488"></span>已分割 · QC通过</div>
+        <div class="row"><span class="dot" style="background:#34D399"></span>本次新分割</div>
+        <div class="row"><span class="dot" style="background:#F59E0B"></span>QC 待人工复核</div>
+        <div class="row"><span class="dot" style="background:#EF4444"></span>QC 未通过</div>
+      </div>
+      <div class="vp-stats">
+        <b style="font-size:11.5px">模型统计</b>
+        <div class="kv"><span>牙位范围</span><b>31–38 / 41</b></div>
+        <div class="kv"><span>三角面片</span><b>182,304</b></div>
+        <div class="kv"><span>检出牙数</span><b>9</b></div>
+        <div class="kv"><span>QC 结论</span><b style="color:#92400E">2 项待复核</b></div>
+      </div>
+      <div class="note">设计稿 · 数据为示例形态</div>
+    </div>
+  </div>
+
+  <div class="agent">
+    <div class="head"><b>RE.0 Agent</b><span class="sub">会话 s_7f3a · 已关联 00OMSZGW</span></div>
+    <div class="chat">
+      <div class="bubble user">这个病例做下颌牙齿分割，完成后帮我检查质量。</div>
+      <div class="bubble ai"><div class="who">RE.0 AGENT</div>好的。我已识别目标为"分割 + QC"工作流，检测到当前病例 <b>00OMSZGW</b>（下颌，.stl，182K 面片）。计划如下，请确认：</div>
+      <div class="plan">
+        <div class="ph">📋 执行计划 · 下颌分割与质检<span class="pv">v3 · seg_20261106_01</span></div>
+        <div class="step st-done"><span class="n">✓</span>model.inspect 病例模型检查<span class="dep">0.4s</span></div>
+        <div class="step st-done"><span class="n">✓</span>jaw.classify 上下颌判定（lower）<span class="dep">0.6s</span></div>
+        <div class="step st-run"><span class="n">▶</span>segmentation.run 牙齿分割<span class="dep">运行中 02:41</span></div>
+        <div class="step st-pend"><span class="n">4</span>segmentation.qc 分割质量检查<span class="dep">依赖 3</span></div>
+        <div class="step st-pend"><span class="n">5</span>model.export 产物打包导出<span class="dep">依赖 4</span></div>
+      </div>
+      <div class="bubble ai"><div class="who">RE.0 AGENT</div>分割正在执行（预计还需约 4 分钟）。完成后我会自动运行 QC 并汇报结果，其中 32 号牙位需要您人工复核。</div>
+    </div>
+    <div class="input">
+      <div class="box">描述你的目标，或输入指令…</div>
+      <div class="bar">
+        <span class="att">📎 00OMSZGW.stl</span>
+        <button class="send">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="execbar">
+  <div class="info"><b>seg_20261106_01 · 下颌分割与质检</b><div class="sub">计划 v3 · 步骤 3/5 · 已运行 03:12</div></div>
+  <div class="track">
+    <div class="tstep ts-done"><span class="c">✓</span><span class="lbl"><b>模型检查</b>model.inspect</span></div><div class="tlink"></div>
+    <div class="tstep ts-done"><span class="c">✓</span><span class="lbl"><b>颌位判定</b>jaw.classify</span></div><div class="tlink"></div>
+    <div class="tstep ts-run"><span class="c">▶</span><span class="lbl"><b>牙齿分割</b>segmentation.run</span></div><div class="tlink"></div>
+    <div class="tstep ts-pend"><span class="c">4</span><span class="lbl"><b>质量检查</b>segmentation.qc</span></div><div class="tlink"></div>
+    <div class="tstep ts-pend"><span class="c">5</span><span class="lbl"><b>产物导出</b>model.export</span></div>
+  </div>
+  <div class="exec-actions">
+    <button class="btn-ghost">暂停规划</button>
+    <button class="btn-confirm">确认继续（示例：待确认态按钮）</button>
+  </div>
+</div>
+
+</body>
+</html>

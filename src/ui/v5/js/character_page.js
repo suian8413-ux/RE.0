@@ -2,6 +2,7 @@
 // 状态来源唯一：/api/v5/character（CharacterRuntime 快照 + task_events 事实源）。
 import { createCharacterPoller, mapEventToMessage, characterState } from './character_client.js';
 import { toast } from './store.js';
+import { hbarChart, mountCharts } from './charts.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -155,6 +156,24 @@ function render(data) {
   $('tlCount').textContent = `共 ${events.length} 条（最近）`;
   timelineRender($('tlList'), events, { filter: tlFilter });
 
+  // 事件类型分布（真实事件窗口统计；颜色与时间线徽标语义一致）
+  const KIND_COLOR = { info: 'var(--st-idle)', tool: 'var(--st-running)', success: 'var(--st-success)', warn: 'var(--st-warning)', error: 'var(--st-danger)' };
+  const KIND_LABEL = { info: '信息', tool: '工具', success: '成功', warn: '注意', error: '错误' };
+  const kindCount = { info: 0, tool: 0, success: 0, warn: 0, error: 0 };
+  events.forEach(e => {
+    const k = (mapEventToMessage(e) || {}).kind;
+    if (k in kindCount) kindCount[k]++;
+  });
+  const tlChart = $('tlChart');
+  if (tlChart) {
+    tlChart.innerHTML = hbarChart({
+      title: '事件类型分布', unit: '条',
+      items: Object.entries(kindCount).map(([k, n]) => ({ label: KIND_LABEL[k], value: n, color: KIND_COLOR[k] })),
+      note: '统计当前事件窗口内各类事件的数量；工具事件越多代表 Agent 执行活动越密集。',
+    });
+    tlChart.hidden = false;
+  }
+
   // 消息中心
   const msgEvents = events.slice().reverse().map(e => ({ e, m: mapEventToMessage(e) }))
     .filter(x => x.m.kind !== 'tool' || x.m.tool);
@@ -217,3 +236,4 @@ createCharacterPoller({
     if (e) { diag.errors++; diag.lastError = `${e.code || 'ERR'}: ${e.message || ''}`; setConnBadge('err'); }
   },
 });
+mountCharts(document.body);

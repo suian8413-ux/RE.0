@@ -7,32 +7,33 @@ export const NAV_GROUPS = [
   {
     label: '临床工作',
     items: [
-      { id: 'workbench', label: '工作台', href: '/v5/pages/workbench.html', icon: 'overview' },
-      { id: 'cases', label: '病例管理', href: '/v5/pages/cases.html', icon: 'cases' },
-      { id: 'viewer', label: '三维工作站', href: '/v5/pages/viewer.html', icon: 'cube' },
+      { id: 'overview', label: '工作台总览', href: '/v5/pages/overview.html', emoji: '📊' },
+      { id: 'workbench', label: '工作台', href: '/v5/pages/workbench.html', emoji: '🖥️' },
+      { id: 'cases', label: '病例管理', href: '/v5/pages/cases.html', emoji: '🦷' },
+      { id: 'viewer', label: '三维工作站', href: '/v5/pages/viewer.html', emoji: '🧊' },
     ],
   },
   {
     label: '智能协作',
     items: [
-      { id: 'agent', label: 'Agent 工作区', href: '/v5/pages/agent.html', icon: 'agent' },
-      { id: 'segment', label: '分割工作区', href: '/v5/pages/segment.html', icon: 'spark' },
+      { id: 'agent', label: 'Agent 工作区', href: '/v5/pages/agent.html', emoji: '🤖' },
+      { id: 'segment', label: '分割工作区', href: '/v5/pages/segment.html', emoji: '✨' },
     ],
   },
   {
     label: '质量与交付',
     items: [
-      { id: 'tasks', label: '任务中心', href: '/v5/pages/tasks.html', icon: 'tasks' },
-      { id: 'qc', label: 'QC 质控', href: '/v5/pages/qc.html', icon: 'qc' },
-      { id: 'artifacts', label: '文件与产物', href: '/v5/pages/artifacts.html', icon: 'artifacts' },
+      { id: 'tasks', label: '任务中心', href: '/v5/pages/tasks.html', emoji: '📋' },
+      { id: 'qc', label: 'QC 质控', href: '/v5/pages/qc.html', emoji: '🧪' },
+      { id: 'artifacts', label: '文件与产物', href: '/v5/pages/artifacts.html', emoji: '📦' },
     ],
   },
   {
     label: '系统',
     items: [
-      { id: 'knowledge', label: '知识库', href: '/v5/pages/knowledge.html', icon: 'knowledge' },
-      { id: 'settings', label: '系统设置', href: '/v5/pages/settings.html', icon: 'settings' },
-      { id: 'character', label: 'Character', href: '/v5/pages/character.html', icon: 'character' },
+      { id: 'knowledge', label: '知识库', href: '/v5/pages/knowledge.html', emoji: '📚' },
+      { id: 'settings', label: '系统设置', href: '/v5/pages/settings.html', emoji: '⚙️' },
+      { id: 'character', label: 'Character', href: '/v5/pages/character.html', emoji: '🐾' },
     ],
   },
 ];
@@ -76,12 +77,12 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
   const topbar = document.getElementById('topbar');
   if (!rail || !topbar) return;
 
-  // 页面用 crumb 命名层级，导航用 active 对齐；overview 即工作台。
-  const activeId = active === 'overview' ? 'workbench' : active;
+  // 页面用 crumb 命名层级，导航用 active 对齐。
+  const activeId = active;
   const parentLabel = parent || crumb;
 
   rail.innerHTML = `
-    <a class="rail-brand" href="/v5/pages/workbench.html" aria-label="RE.0 工作台">
+    <a class="rail-brand" href="/v5/pages/overview.html" aria-label="RE.0 工作台总览">
       <span class="brand-mark">R0</span>
       <span class="brand-text"><b>RE.0</b><span>Medical AI Workstation</span></span>
     </a>
@@ -92,7 +93,7 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
           ${group.items.map(item => `
             <a class="nav-item ${item.id === activeId ? 'active' : ''}" href="${item.href}"
                ${item.id === activeId ? 'aria-current="page"' : ''} title="${esc(item.label)}">
-              <span class="ni">${icon(item.icon, '', 17)}</span><span class="nx">${esc(item.label)}</span>
+              <span class="ni">${item.emoji || icon(item.icon, '', 17)}</span><span class="nx">${esc(item.label)}</span>
             </a>`).join('')}
         </div>`).join('')}
     </nav>

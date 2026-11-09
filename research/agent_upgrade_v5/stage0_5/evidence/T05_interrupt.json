@@ -1,0 +1,107 @@
+{
+  "suite": "T05_interrupt",
+  "passed": 20,
+  "failed": 0,
+  "checks": [
+    "start 进程成功 (actual=0, expected=0)",
+    "中断在 validate，未进入 execute",
+    "中断后未执行任何工具 (actual=0, expected=0)",
+    "检查点已写入",
+    "inspect 独立进程成功 (actual=0, expected=0)",
+    "刷新后仍显示等待确认状态（interrupt 值可读）",
+    "刷新后 next 仍为 validate",
+    "同 thread_id 恢复 (actual='graph_e5cfa115', expected='graph_e5cfa115')",
+    "确认后恢复进程成功 (actual=0, expected=0)",
+    "确认后恢复并完成 (actual='done', expected='done')",
+    "确认后执行全部工具 (actual=3, expected=3)",
+    "确认后工具执行记录 3 条",
+    "错误确认进程成功返回 (actual=0, expected=0)",
+    "错误确认不能恢复（token 校验） (actual='INVALID_CONFIRMATION_TOKEN', expected='INVALID_CONFIRMATION_TOKEN')",
+    "错误确认未批准 (actual=False, expected=False)",
+    "错误确认未执行工具 (actual=0, expected=0)",
+    "拒绝进程成功返回 (actual=0, expected=0)",
+    "拒绝后停止 (actual='USER_REJECTED', expected='USER_REJECTED')",
+    "拒绝后未执行工具 (actual=0, expected=0)",
+    "确认请求可追溯（interrupt payload 含 plan/task_id/token）"
+  ],
+  "failures": [],
+  "details": {
+    "start_next": [
+      "validate"
+    ],
+    "inspect": {
+      "cmd": "inspect",
+      "next": [
+        "validate"
+      ],
+      "interrupt_count": 1,
+      "interrupt_values": [
+        {
+          "type": "confirmation_required",
+          "plan_version": 1,
+          "plan": [
+            {
+              "step_id": "s1_inspect",
+              "tool": "inspect_case",
+              "args": {
+                "case_id": "CASE_ISO_001"
+              },
+              "description": "只读病例检查",
+              "status": "pending"
+            },
+            {
+              "step_id": "s2_segment",
+              "tool": "mock_segment",
+              "args": {
+                "case_id": "CASE_ISO_001",
+                "jaw_type": "lower",
+                "dry_run": true
+              },
+              "description": "模拟分割（隔离，不调用真实算法）",
+              "status": "pending"
+            },
+            {
+              "step_id": "s3_qc",
+              "tool": "mock_qc",
+              "args": {
+                "case_id": "CASE_ISO_001"
+              },
+              "description": "模拟 QC",
+              "status": "pending"
+            }
+          ],
+          "task_id": "task_e5cfa115",
+          "expected_token": "tok_graph_e5cfa115"
+        }
+      ],
+      "state": {
+        "status": "planned",
+        "approved": null,
+        "error": "",
+        "plan_version": 1,
+        "replan_count": 0,
+        "completed_steps": [],
+        "failed_step": "",
+        "node_trace": [
+          "understand",
+          "make_plan"
+        ],
+        "events": [
+          "understand",
+          "make_plan"
+        ],
+        "tool_results": [],
+        "ids": {
+          "conversation_id": "conv_e5cfa115",
+          "task_id": "task_e5cfa115",
+          "graph_thread_id": "graph_e5cfa115",
+          "plan_id": "plan_e5cfa115_v1",
+          "step_id": "",
+          "operation_id": ""
+        }
+      },
+      "checkpoint_thread": "graph_e5cfa115"
+    },
+    "resume_status": "done"
+  }
+}

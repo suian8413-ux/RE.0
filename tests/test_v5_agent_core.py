@@ -18,10 +18,12 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.agent.v5.agent_core import V5Agent
+from src.agent.v5.executor_v5 import V5Executor
 from src.agent.v5.context import WorkspaceContext
 from src.agent.v5.intent import (
     CAPABILITY, CLARIFICATION, EXPORT, IDENTITY, QC, SEGMENTATION,
@@ -335,6 +337,127 @@ def test_intent_classification_coverage():
         for text, expected in cases:
             intent = classify(text, root)
             assert intent.kind == expected, (text, intent.kind)
+
+
+# ---------------------------------------------------------------------------
+# V5-AGENT-EXEC-TRUTH-001 热修回归：分割结果字段判定
+# ---------------------------------------------------------------------------
+
+
+def _evaluate_segmentation(data: dict, ok: bool = True):
+    """直接驱动 V5Executor 评估器（合成结果，不跑真实分割）。"""
+    executor = V5Executor(unified=SimpleNamespace())
+    step = SimpleNamespace(action="run_segmentation")
+    result = SimpleNamespace(ok=ok, data=data, error_code="TOOL_ERROR",
+                             error_message="模拟工具失败")
+    return executor._evaluate(step, result)
+
+
+def test_segmentation_fdi_ids_only_is_success():
+    """真实契约形状：SegmentationResult 只有 fdi_ids，不得再被误判失败。"""
+    fdi = [31, 32, 33, 34, 35, 37, 41, 42, 43, 44, 45, 46, 47]
+    verdict = _evaluate_segmentation(
+        {"status": "success", "fdi_ids": fdi,
+         "output_dir": "output/c63c7a8a"})
+    assert verdict["ok"] is True, verdict
+    assert verdict["summary"]["tooth_count"] == 13
+    assert verdict["summary"]["fdi_ids"] == fdi
+    assert verdict["artifacts"] == ["output/c63c7a8a"]
+
+
+def test_segmentation_legacy_shapes_still_work():
+    """兼容旧后端形状，不因热修回退。"""
+    assert _evaluate_segmentation(
+        {"status": "success", "teeth": [11, 21]})["ok"] is True
+    assert _evaluate_segmentation(
+        {"status": "success", "tooth_count": 3})["ok"] is True
+
+
+def test_segmentation_rejects_empty_and_failed_status():
+    """不谎报成功：空牙数 / 非 success / 工具失败仍判失败。"""
+    empty = _evaluate_segmentation({"status": "success", "fdi_ids": []})
+    assert empty["ok"] is False and "未检出牙齿" in empty["reason"]
+    bad = _evaluate_segmentation({"status": "failed", "fdi_ids": [31]})
+    assert bad["ok"] is False and "分割未成功" in bad["reason"]
+    assert _evaluate_segmentation(
+        {"status": "success", "fdi_ids": [31]}, ok=False)["ok"] is False
+
+
+def test_fdi_ids_only_flow_reaches_qc():
+    """端到端（合成工具）：fdi_ids-only 成功 → completed，qc 不再被挡住。"""
+    with tempfile.TemporaryDirectory() as td:
+        agent = _make_agent(_make_root(td), segmentation_data={
+            "status": "success", "fdi_ids": [31, 32, 33],
+            "output_dir": str(Path(td) / "output" / "seg"),
+        })
+        ctx = WorkspaceContext("c_hotfix", td)
+        fake = Path(td) / "in.obj"
+        fake.write_bytes(b"solid\nendsolid\n")
+        out = agent.handle(f"分割 {fake}", ctx)
+        assert out["type"] == "waiting_confirmation", out
+        out = agent.confirm_and_continue(
+            ctx, out["data"]["confirmation"]["token"])
+        report = out["data"]["report"]
+        assert report["status"] == "completed", report
+        statuses = {s["step_id"]: s["status"] for s in report["steps"]}
+        assert statuses["segment"] == "succeeded", statuses
+        assert statuses["qc"] == "succeeded", statuses
+        qc_args = next(s["args"] for s in out["data"]["plan"]["steps"]
+                       if s["step_id"] == "qc")
+        assert qc_args.get("sample_id") == "seg", qc_args
+
+
+def _evaluate_qc(data: dict):
+    """直接驱动 QC 评估器（合成结果）。"""
+    executor = V5Executor(unified=SimpleNamespace())
+    step = SimpleNamespace(action="run_quality_control")
+    result = SimpleNamespace(ok=True, data=data, error_code=None,
+                             error_message=None)
+    return executor._evaluate(step, result)
+
+
+def test_backfill_sample_id_from_segmentation_result():
+    """分割结果回填 qc/export 的 sample_id，不覆盖既有值/未声明步骤。"""
+    plan = SimpleNamespace(steps=[
+        SimpleNamespace(step_id="segment", status="succeeded", args={}),
+        SimpleNamespace(step_id="qc", status="pending",
+                        args={"sample_id": ""}),
+        SimpleNamespace(step_id="export", status="pending",
+                        args={"sample_id": ""}),
+        SimpleNamespace(step_id="inspect", status="pending", args={}),
+        SimpleNamespace(step_id="pinned", status="pending",
+                        args={"sample_id": "keep_me"}),
+    ])
+    V5Executor._backfill_sample_id(
+        plan, plan.steps[0],
+        {"sample_id": "case_001", "output_dir": "output/case_001"})
+    assert plan.steps[1].args["sample_id"] == "case_001"
+    assert plan.steps[2].args["sample_id"] == "case_001"
+    assert plan.steps[3].args == {}
+    assert plan.steps[4].args["sample_id"] == "keep_me"
+    assert plan.steps[0].args == {}
+
+    # 工具只给 output_dir 时从目录名推导
+    plan2 = SimpleNamespace(steps=[
+        SimpleNamespace(step_id="segment", status="succeeded", args={}),
+        SimpleNamespace(step_id="qc", status="pending",
+                        args={"sample_id": ""}),
+    ])
+    V5Executor._backfill_sample_id(
+        plan2, plan2.steps[0], {"output_dir": r"D:\RE.0\output\case_002"})
+    assert plan2.steps[1].args["sample_id"] == "case_002"
+
+
+def test_qc_fail_reason_lists_failed_checks():
+    """QC FAIL 必须给出具体检查项，不得输出「QC 未通过：None」。"""
+    bad = _evaluate_qc({"overall": "FAIL", "reports": [
+        {"checks": [{"name": "manifest", "status": "FAIL",
+                     "detail": "manifest 缺失，无法对照预期牙位"}]}]})
+    assert bad["ok"] is False, bad
+    assert "manifest 缺失" in bad["reason"], bad
+    assert "None" not in bad["reason"]
+    # WARNING 属可用但提示，不得当作 FAIL
+    assert _evaluate_qc({"overall": "WARNING"})["ok"] is True
 
 
 # ---------------------------------------------------------------------------

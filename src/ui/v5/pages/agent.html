@@ -56,6 +56,7 @@ import { api } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
 import { icon, esc, toast, taskBadge, relTime, errorMessage } from '/v5/js/ui.js';
 import { createAgentConsole } from '/v5/js/agent_console.js';
+import { donutFigure, mountCharts } from '/v5/js/charts.js';
 
 mountShell({ active: 'agent', title: 'Agent 工作区', parent: '智能协作' });
 
@@ -100,14 +101,18 @@ if (sampleParam) {
     const ident = d.identity || {};
     const stats = d.by_status || {};
     $('identityBadge').innerHTML = `<span class="badge b-success">${esc(ident.name || 'RE.0 专业助手')}</span>`;
+    // 能力状态环形图：颜色与徽标语义一致（可用=绿 / 降级=橙 / 不可用=红 / 未实现=灰）
+    const CAP_COLOR = { AVAILABLE: 'var(--st-success)', DEGRADED: 'var(--st-warning)', UNAVAILABLE: 'var(--st-danger)', NOT_IMPLEMENTED: 'var(--st-idle)' };
+    const CAP_LABEL = { AVAILABLE: '可用', DEGRADED: '降级', UNAVAILABLE: '不可用', NOT_IMPLEMENTED: '未实现' };
+    const capItems = Object.entries(stats).map(([k, v]) => ({
+      label: CAP_LABEL[k] || k, value: Number(v) || 0, color: CAP_COLOR[k] || 'var(--st-idle)',
+    }));
     $('identityBody').innerHTML = `
       <div class="small" style="line-height:1.65;color:var(--ink-2)">${esc(ident.role || '')}</div>
       <div class="divider"></div>
-      <div class="chip-row">
-        ${Object.entries(stats).map(([k, v]) => `<span class="badge ${k === 'AVAILABLE' ? 'b-success' : k === 'UNAVAILABLE' ? 'b-danger' : k === 'DEGRADED' ? 'b-warning' : 'b-muted'}">${esc(k)} ${esc(v)}</span>`).join('')}
-      </div>
-      <div class="divider"></div>
-      <div class="small muted" style="line-height:1.6">${(ident.limitations || []).slice(0, 2).map(x => `· ${esc(x)}`).join('<br>')}</div>`;
+      <div class="identity-donut">${donutFigure({ unit: '个', items: capItems, centerLabel: '工具' })}</div>
+      <div class="small muted" style="line-height:1.6;margin-top:8px">${(ident.limitations || []).slice(0, 2).map(x => `· ${esc(x)}`).join('<br>')}</div>`;
+    mountCharts(document.body);
   } catch (e) {
     $('identityBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
     $('identityBody').innerHTML = `<div class="small muted">身份读取失败：${esc(errorMessage(e))}</div>`;

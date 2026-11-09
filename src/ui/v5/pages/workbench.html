@@ -70,6 +70,8 @@
             </div>
           </div>
 
+          <div class="wb-insight" id="wbInsight" hidden></div>
+
           <div class="wb-bottom">
             <div class="wb-panel">
               <div class="panel-title">工作流程 <span class="tail" id="flowTag"><span class="badge b-muted">Plan 待生成</span></span></div>
@@ -112,6 +114,8 @@ import { listCases, sortCases, getMetrics, getQc, getManifest, sampleFromTask } 
 import { archHTML, fdiName, teethState } from '/v5/js/fdi.js';
 import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js';
 import { createAgentConsole } from '/v5/js/agent_console.js';
+import { fetchStats } from '/v5/js/data/stats.js';
+import { sparkline, mountCharts } from '/v5/js/charts.js';
 
 mountShell({ active: 'workbench', title: '工作台', parent: '临床工作' });
 document.getElementById('caseSelIcon').innerHTML = icon('cases', '', 15);
@@ -425,6 +429,30 @@ const agent = createAgentConsole({
     } catch { /* 产物未生成时保持当前视图 */ }
   },
 });
+
+// ── 视口下统计条：来自 /api/v5/stats 真实任务概况；失败整条隐藏，不阻塞工作台 ──
+fetchStats().then(stats => {
+  const by = stats.tasks?.by_status || {};
+  const sum = keys => keys.reduce((s, k) => s + (Number(by[k]) || 0), 0);
+  const daily = stats.tasks?.daily || [];
+  const last = daily[daily.length - 1] || {};
+  const minis = [
+    { label: '执行中', value: sum(['RUNNING', 'PLANNING', 'CREATED', 'QUEUED', 'running', 'pending']), emoji: '⚙️', tint: 'tint-cyan' },
+    { label: '今日完成', value: Number(last.completed) || 0, emoji: '✅', tint: 'tint-mint' },
+    { label: '待确认', value: sum(['WAITING_FOR_CONFIRMATION', 'WAITING_FOR_INPUT', 'NEEDS_REVIEW', 'needs_review']), emoji: '✋', tint: 'tint-violet' },
+    { label: '失败', value: sum(['FAILED', 'failed']), emoji: '⚠️', tint: 'tint-danger' },
+  ];
+  $('wbInsight').innerHTML = minis.map(c => `
+    <div class="mini-stat ${c.tint}" title="${c.label}：${c.value}">
+      <span class="ico">${c.emoji}</span>
+      <span class="col"><span class="v">${c.value}</span><span class="k">${c.label}</span></span>
+    </div>`).join('') + `
+    <div class="wb-spark"><span class="k">近 14 日任务量 · 今日新建 ${Number(last.created) || 0}</span>
+      ${sparkline({ values: daily.map(d => Number(d.created) || 0), color: 'var(--aux-mint)' })}
+    </div>`;
+  $('wbInsight').hidden = false;
+  mountCharts(document.body);
+}).catch(() => { $('wbInsight').hidden = true; });
 
 // 初始
 loadCaseList();

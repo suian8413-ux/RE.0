@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 v1.1 · 主工作台（对齐参考图）</title>
+<style>
+:root{
+  --primary:#0D9488;--primary-strong:#0F766E;--teal:#14B8A6;--mint:#99F6E4;--mint-soft:#F0FDFA;
+  --bg1:#EDF6F3;--bg2:#F7FAF9;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;
+  --ok:#10B981;--ok-d:#047857;--run:#3B82F6;--wait:#F59E0B;--fail:#EF4444;--neutral:#9CA3AF;--review:#8B5CF6;--unsup:#A78BFA;
+  --r-card:14px;--shadow:0 1px 3px rgba(15,60,55,.08),0 6px 20px rgba(15,60,55,.07);
+  --vp-bg:linear-gradient(155deg,#1B333C 0%,#122630 55%,#0E1F27 100%);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+svg{display:block}
+/* ══════════ 顶部导航（对齐参考图：logo+副标题 / 中央页签 / 右侧状态+用户） ══════════ */
+.topbar{height:52px;background:var(--surface);display:flex;align-items:center;padding:0 22px;gap:20px;flex-shrink:0;box-shadow:0 1px 0 rgba(15,60,55,.06)}
+.logo{display:flex;align-items:center;gap:9px}
+.logo .mark{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--teal),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800}
+.logo .name{font-weight:800;font-size:16px;color:var(--ink);letter-spacing:.02em}
+.logo .tagline{font-size:11px;color:var(--neutral);border-left:1px solid var(--line);padding-left:10px;margin-left:2px}
+.tabs{display:flex;gap:6px;margin:0 auto;height:100%}
+.tab{display:flex;align-items:center;gap:7px;padding:0 18px;font-size:13.5px;color:var(--ink2);cursor:pointer;position:relative}
+.tab svg{width:15px;height:15px}
+.tab.active{color:var(--primary-strong);font-weight:700}
+.tab.active::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,var(--teal),#34D399)}
+.sys{display:flex;align-items:center;gap:16px}
+.sys .health{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.sys .health .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+.avatar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink)}
+.avatar .ava{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#F97316);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700}
+/* ══════════ 主体三列 ══════════ */
+.shell{flex:1;display:flex;gap:14px;padding:12px 16px;min-height:0}
+/* 左侧栏（浮动白卡） */
+.side{width:148px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:12px 10px;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+.side .item{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;color:var(--ink2);cursor:pointer;font-size:13px}
+.side .item svg{width:15px;height:15px;flex-shrink:0}
+.side .item.active{background:linear-gradient(135deg,var(--teal),var(--primary));color:#fff;font-weight:700;box-shadow:0 4px 10px rgba(13,148,136,.28)}
+.side .brand{margin-top:auto;padding:10px 6px 2px;border-top:1px solid var(--line)}
+.side .brand b{font-size:12px;color:var(--primary-strong)}
+.side .brand span{display:block;font-size:10px;color:var(--neutral);margin-top:3px;letter-spacing:.14em}
+/* 中段（左视图列 + 视口 + AI 列） */
+.mid{flex:1;display:flex;gap:14px;min-width:0}
+.col{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+/* 影像视图列 */
+.views{width:216px;flex-shrink:0}
+.views .head{display:flex;align-items:center;padding:12px 14px 8px;font-size:13px;font-weight:700}
+.views .head .caret{color:var(--primary);font-size:10px;margin-left:5px}
+.views .head .exp{margin-left:auto;color:var(--neutral);font-size:13px}
+.views .stack{flex:1;display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;min-height:0}
+.thumb{flex:1;border-radius:10px;position:relative;overflow:hidden;background:linear-gradient(150deg,#20262B,#121A1F);min-height:0;display:flex;align-items:center;justify-content:center}
+.thumb .lbl{position:absolute;right:8px;bottom:6px;font-size:10.5px;color:#E7F0EE;background:rgba(0,0,0,.35);padding:2px 8px;border-radius:6px}
+.thumb .corner{position:absolute;right:7px;top:7px;color:#7FA8A0;font-size:11px}
+.thumb svg{max-width:92%;max-height:88%}
+/* 3D 视口 */
+.vpwrap{flex:1;min-width:0}
+.viewport{flex:1;background:var(--vp-bg);position:relative;border-radius:var(--r-card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vp-wm{position:absolute;left:16px;top:13px;font-size:10.5px;color:#5E8B85;letter-spacing:.14em}
+.vp-case{position:absolute;left:16px;top:30px;font-size:12px;color:#9CC4BD;font-family:ui-monospace}
+/* 视口顶部工具条（白色胶囊） */
+.vp-toolbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.94);border-radius:999px;padding:5px 8px;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.vp-toolbar .tb{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#3E5C57;cursor:pointer}
+.vp-toolbar .tb:hover{background:#EAF4F1}
+.vp-toolbar .tb.on{background:var(--mint-soft);color:var(--primary-strong)}
+.vp-toolbar .tb svg{width:15px;height:15px}
+.vp-toolbar .chev{color:var(--neutral);font-size:11px;padding:0 4px}
+/* 视口右侧竖排工具 */
+.vp-side{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+.vp-side .vb{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;color:#3E5C57;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer}
+.vp-side .vb svg{width:16px;height:16px}
+/* 方位指示 */
+.cube{position:absolute;left:22px;bottom:20px;width:54px;height:54px}
+.vp-legend{position:absolute;right:60px;bottom:16px;background:rgba(255,255,255,.92);border-radius:10px;padding:9px 13px;font-size:11px;color:var(--ink2);backdrop-filter:blur(4px)}
+.vp-legend .row{display:flex;align-items:center;gap:7px;margin-top:4px}
+.vp-legend .dot{width:9px;height:9px;border-radius:3px}
+.vp-note{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:10px;color:#4E7670;letter-spacing:.08em}
+/* 视口空态 / 失败态覆盖层 */
+.vp-overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(14,31,39,.82);backdrop-filter:blur(2px);text-align:center;padding:20px}
+.vp-overlay .big{font-size:34px}
+.vp-overlay .t1{color:#E7F0EE;font-size:15px;font-weight:700}
+.vp-overlay .t2{color:#9CC4BD;font-size:12px;line-height:1.7;max-width:340px}
+.vp-overlay .btn{margin-top:4px}
+body[data-state="empty"] .vp-overlay#ov-empty{display:flex}
+body[data-state="failed"] .vp-overlay#ov-fail{display:flex}
+/* AI 助手列 */
+.ai{width:296px;flex-shrink:0}
+.ai .head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13.5px;font-weight:700}
+.ai .head .ai-ava{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--teal),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+.ai .head .online{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ok-d);background:#ECFDF5;border-radius:999px;padding:3px 9px}
+.ai .head .online::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.chat{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.bubble{max-width:94%;border-radius:12px;padding:9px 12px;line-height:1.6;font-size:12.5px}
+.bubble.user{align-self:flex-end;background:var(--mint-soft);border:1px solid var(--mint);border-bottom-right-radius:4px}
+.bubble.ai-row{align-self:flex-start;display:flex;gap:8px;max-width:100%}
+.bubble.ai-row .g{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--teal),#34D399);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.bubble.ai-row .bd{background:#fff;border:1px solid var(--line);border-radius:12px;border-top-left-radius:4px;padding:9px 12px}
+.chk{display:flex;align-items:flex-start;gap:7px;margin-top:6px;font-size:12.5px}
+.chk .c{width:15px;height:15px;border-radius:50%;background:#D1FAE5;color:var(--ok-d);font-size:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1.5px}
+.chk.warn .c{background:#FEF3C7;color:#92400E}
+/* 计划卡片（确认门禁） */
+.plan{align-self:flex-start;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:2px}
+.plan .ph{display:flex;align-items:center;gap:8px;padding:8px 11px;background:var(--mint-soft);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--primary-strong)}
+.plan .pv{margin-left:auto;font-size:10px;color:var(--ink2);font-family:ui-monospace;font-weight:400}
+.step{display:flex;align-items:center;gap:8px;padding:5px 11px;font-size:11.8px}
+.step .n{width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;flex-shrink:0}
+.st-done .n{background:var(--ok);color:#fff}
+.st-run .n{background:var(--run);color:#fff}
+.st-pend .n{border:1.5px solid var(--neutral);color:var(--ink2)}
+.step .dep{margin-left:auto;font-size:10px;color:var(--neutral);font-family:ui-monospace}
+.plan .pa{display:flex;gap:7px;padding:9px 11px;border-top:1px solid var(--line)}
+body:not([data-state="confirm"]) .plan .pa{display:none}
+/* 结果缩略占位 */
+.result-thumb{align-self:flex-start;width:100%;border-radius:10px;background:#E8ECEF;border:1px solid var(--line);padding:10px;display:flex;align-items:center;justify-content:center;min-height:104px}
+.link-more{align-self:center;font-size:12px;color:var(--primary-strong);font-weight:600;cursor:pointer}
+.chips{display:flex;gap:7px;flex-wrap:wrap;padding:2px 2px 8px}
+.chip{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:11.8px;color:var(--ink);cursor:pointer}
+.chip.pri{background:var(--mint-soft);border-color:var(--mint);color:var(--primary-strong);font-weight:600}
+.chip svg{width:12px;height:12px}
+/* 输入区 */
+.input{border-top:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:8px}
+.input .box{flex:1;border:1px solid var(--line);background:#F7FAF9;border-radius:999px;padding:9px 14px;font-size:12.5px;color:var(--neutral)}
+.input .send{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--primary));display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;flex-shrink:0}
+/* ══════════ 底部三面板 ══════════ */
+.bottom{display:flex;gap:14px;padding:0 16px 34px;height:158px;flex-shrink:0}
+.bpanel{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:12px 16px;min-width:0}
+.bpanel h4{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+/* 工作流程 */
+.flow{flex:1.6}
+.flow .track{display:flex;align-items:flex-start;margin-top:10px}
+.fs{display:flex;flex-direction:column;align-items:center;gap:4px;width:104px}
+.fs .c{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;position:relative;z-index:1}
+.fs .t{font-size:12.5px;font-weight:700;color:var(--ink);text-align:center}
+.fs .s{font-size:10.5px;color:var(--ink2);margin-top:-3px}
+.fs-done .c{background:#D1FAE5;color:var(--ok-d)}
+.fs-run .c{background:linear-gradient(135deg,var(--teal),var(--primary));color:#fff;box-shadow:0 0 0 5px rgba(20,184,166,.16)}
+.fs-pend .c{border:1.5px dashed var(--neutral);color:var(--ink2);background:#fff}
+.fs .t small{display:block;font-size:9.5px;color:var(--neutral);font-family:ui-monospace;font-weight:400;margin-top:2px}
+.fline{height:2px;flex:1;margin-top:15px;background:var(--line)}
+.fline.done{background:var(--teal)}
+/* 任务信息 */
+.taskinfo{flex:1.05}
+.taskinfo .badge{margin-left:auto;font-size:11px;font-weight:700;color:var(--ok-d);background:#ECFDF5;border-radius:999px;padding:3px 10px;display:flex;align-items:center;gap:5px}
+.taskinfo .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:7px}
+.kv b{font-family:ui-monospace;color:var(--ink);font-weight:600}
+.kv .warnword{color:#92400E;font-weight:700}
+.ti-actions{display:flex;gap:7px;margin-top:9px}
+/* 牙位图谱 */
+.chart{flex:1}
+.legend2{margin-left:auto;display:flex;gap:10px;font-size:10.5px;color:var(--ink2)}
+.legend2 .li{display:flex;align-items:center;gap:4px}
+.legend2 .dot{width:8px;height:8px;border-radius:3px}
+.arch{display:flex;justify-content:center;margin-top:0}
+.arch svg{height:92px}
+/* 演示状态切换器 */
+.demo-ctl{position:fixed;left:180px;bottom:8px;display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--ink2);background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:999px;padding:3px 10px;z-index:50}
+.demo-ctl select{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--ink)}
+.sample-flag{position:fixed;right:18px;bottom:6px;font-size:10px;color:var(--neutral);background:rgba(255,255,255,.85);border:1px dashed var(--line);border-radius:6px;padding:3px 9px;z-index:50}
+/* 状态差异（CSS 驱动） */
+body[data-state="empty"] .mid .views,body[data-state="empty"] .bottom,body[data-state="empty"] .chat>*:not(#greet){display:none}
+body[data-state="empty"] .ai .head{border-bottom:none}
+body[data-state="confirm"] .bubble#m-run,body[data-state="confirm"] .result-thumb,body[data-state="confirm"] .link-more{display:none}
+body[data-state="paused"] .bubble#m-run{display:none}
+body[data-state="failed"] .bubble#m-run,body[data-state="failed"] .result-thumb,body[data-state="failed"] .link-more,body[data-state="failed"] .plan{display:none}
+body[data-state="qc-done"] .bubble#m-run{display:none}
+body[data-state="qc-done"] .plan{display:none}
+/* 按钮体系 */
+.btn{border:none;border-radius:9px;padding:8px 16px;font-size:12.3px;font-weight:600;cursor:pointer}
+.btn-pri{background:linear-gradient(135deg,var(--teal),var(--primary));color:#fff}
+.btn-warn{background:var(--wait);color:#fff}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.btn-danger-ghost{background:#fff;border:1px solid #FECACA;color:#B91C1C}
+</style>
+</head>
+<body data-state="running">
+
+<!-- ═══ 顶部导航 ═══ -->
+<div class="topbar">
+  <div class="logo">
+    <span class="mark">RE</span><span class="name">RE.0</span>
+    <span class="tagline">AI-Powered Medical Imaging Workstation</span>
+  </div>
+  <div class="tabs">
+    <div class="tab active"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 6h13M6 6v8.5"/></svg>工作台</div>
+    <div class="tab"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6.5h12M5.5 6.5V14"/></svg>任务中心</div>
+    <div class="tab"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3.5h5c1 0 1 .8 1 1.5 0-.7 0-1.5 1-1.5h5v9h-5c-1 0-1 .8-1 1.5 0-.7 0-1.5-1-1.5H2z"/></svg>知识库</div>
+    <div class="tab"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.6v2M8 12.4v2M1.6 8h2M12.4 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M12.5 3.5l-1.4 1.4M4.9 11.1l-1.4 1.4"/></svg>设置</div>
+  </div>
+  <div class="sys">
+    <div class="health"><span class="dot"></span>系统正常</div>
+    <div class="avatar"><span class="ava">陈</span>Dr. Chen</div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- ═══ 左侧栏 ═══ -->
+  <div class="side">
+    <div class="item active"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3h12M2 8h12M2 13h7"/></svg>病例管理</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 13l4-6 3 3.5L13 3"/><path d="M10 3h3v3"/></svg>三维分析</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="12" height="9" rx="2"/><path d="M5.5 14h5M8 11.5V14"/></svg>AI 助手</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M2 6.5h12"/></svg>任务中心</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1.8l5.5 2.6v3.4c0 3.6-2.3 5.7-5.5 6.6-3.2-.9-5.5-3-5.5-6.6V4.4z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/></svg>QC 质控</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2.5 12.5h11"/></svg>导出管理</div>
+    <div class="item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2"/></svg>系统设置</div>
+    <div class="brand"><b>RE.0 v5.0</b><span>专业 · 智能 · 可信</span></div>
+  </div>
+
+  <!-- ═══ 中段 ═══ -->
+  <div class="mid">
+    <!-- 影像视图列（真实能力映射：输入模型 / 分割结果 / QC 概览） -->
+    <div class="col views">
+      <div class="head">影像视图<span class="caret">∨</span><span class="exp">⤢</span></div>
+      <div class="stack">
+        <div class="thumb">
+          <svg viewBox="0 0 120 84"><ellipse cx="60" cy="42" rx="50" ry="32" fill="none" stroke="#3E6A63" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M25 42 C25 22 42 14 60 14 C78 14 95 22 95 42 C95 62 78 70 60 70 C42 70 25 62 25 42" fill="none" stroke="#7FA8A0" stroke-width="1.6"/><path d="M60 14 L60 70 M25 42 L95 42" stroke="#2DD4BF" stroke-width=".8" opacity=".7"/></svg>
+          <span class="corner">⤢</span><span class="lbl">输入模型 · STL</span>
+        </div>
+        <div class="thumb">
+          <svg viewBox="0 0 120 84"><path d="M22 42 C22 20 40 12 60 12 C80 12 98 20 98 42 C98 64 80 72 60 72 C40 72 22 64 22 42" fill="none" stroke="#134E4A" stroke-width="2"/><g fill="#14B8A6"><rect x="30" y="34" width="9" height="16" rx="4" transform="rotate(-14 34 42)"/><rect x="44" y="26" width="9" height="20" rx="4" transform="rotate(-7 48 36)"/><rect x="56" y="23" width="9" height="21" rx="4"/><rect x="68" y="26" width="9" height="20" rx="4" transform="rotate(7 72 36)"/><rect x="82" y="34" width="9" height="16" rx="4" transform="rotate(14 86 42)"/></g><g fill="#0F766E" opacity=".85"><rect x="34" y="48" width="9" height="15" rx="4" transform="rotate(12 38 55)"/><rect x="47" y="53" width="9" height="17" rx="4" transform="rotate(6 51 61)"/><rect x="60" y="55" width="9" height="17" rx="4"/><rect x="73" y="53" width="9" height="17" rx="4" transform="rotate(-6 77 61)"/><rect x="86" y="48" width="9" height="15" rx="4" transform="rotate(-12 90 55)"/></g></svg>
+          <span class="corner">⤢</span><span class="lbl">分割结果 · 9 牙</span>
+        </div>
+        <div class="thumb">
+          <svg viewBox="0 0 120 84"><rect x="14" y="12" width="92" height="60" rx="6" fill="none" stroke="#3E6A63" stroke-width="1"/><g font-size="8" font-family="ui-monospace"><text x="21" y="29" fill="#9CC4BD">牙数一致</text><text x="88" y="29" fill="#34D399">PASS</text><text x="21" y="44" fill="#9CC4BD">缺牙分析</text><text x="80" y="44" fill="#FBBF24">REVIEW</text><text x="21" y="59" fill="#9CC4BD">智齿契约</text><text x="88" y="59" fill="#34D399">PASS</text></g></svg>
+          <span class="corner">⤢</span><span class="lbl">QC 概览</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D 主视口 -->
+    <div class="col vpwrap" style="position:relative">
+      <div class="viewport" style="border-radius:var(--r-card)">
+        <div class="vp-wm">RE.0 · 3D VIEWPORT</div>
+        <div class="vp-case">病例 00OMSZGW · 下颌 · 182,304 面片</div>
+        <div class="vp-toolbar">
+          <span class="tb on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5l5.5 3v6l-5.5 3-5.5-3v-6z"/><path d="M8 1.5v6.5l5.5 3M8 8L2.5 11"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.6"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 5.5v5M5.5 8h5"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4"/><path d="M9.5 9.5l4 4"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12l3-3 2.5 2.5L14 5"/><path d="M2 14h12"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12L12 4M9 4h3v3"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l1.8 3.7L14 6.3l-3 2.9.7 4.1L8 11.4l-3.7 1.9.7-4.1-3-2.9 4.2-.6z"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13L13 3M7 3h6v6"/></svg></span>
+          <span class="chev">∨</span>
+        </div>
+        <div class="vp-side">
+          <span class="vb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M2.5 8h11M8 2.5v11"/></svg></span>
+          <span class="vb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11M2.5 8h11"/></svg></span>
+          <span class="vb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10" stroke-dasharray="2 2"/></svg></span>
+          <span class="vb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 11l4-5 3 3 5-6"/><path d="M10 3h4v4"/></svg></span>
+          <span class="vb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 14h4"/></svg></span>
+        </div>
+        <!-- 牙颌渲染占位（设计稿示意，非真实截图） -->
+        <svg width="430" height="270" viewBox="0 0 430 270">
+          <ellipse cx="215" cy="140" rx="185" ry="110" fill="#0C1B22" opacity=".6"/>
+          <path d="M70 130 C70 55 145 28 215 28 C285 28 360 55 360 130 C360 205 285 240 215 240 C145 240 70 205 70 130" fill="#132B33" stroke="#1E4149" stroke-width="2"/>
+          <g>
+            <rect x="88" y="118" width="24" height="46" rx="9" fill="#E8F4F1" transform="rotate(-10 100 141)"/>
+            <rect x="122" y="86" width="24" height="52" rx="9" fill="#F4FAF8" transform="rotate(-6 134 112)"/>
+            <rect x="157" y="66" width="23" height="56" rx="9" fill="#E8F4F1"/>
+            <rect x="187" y="57" width="23" height="58" rx="9" fill="#FFFFFF"/>
+            <rect x="219" y="57" width="23" height="58" rx="9" fill="#F4FAF8"/>
+            <rect x="251" y="66" width="23" height="56" rx="9" fill="#E8F4F1"/>
+            <rect x="285" y="86" width="24" height="52" rx="9" fill="#FFF7ED" transform="rotate(6 297 112)"/>
+            <rect x="318" y="118" width="24" height="46" rx="9" fill="#FEF2F2" transform="rotate(10 330 141)"/>
+          </g>
+          <g opacity=".9">
+            <rect x="106" y="168" width="22" height="42" rx="8" fill="#D9EAE5" transform="rotate(9 117 189)"/>
+            <rect x="139" y="182" width="22" height="44" rx="8" fill="#E8F4F1" transform="rotate(4 150 204)"/>
+            <rect x="172" y="188" width="22" height="46" rx="8" fill="#F4FAF8"/>
+            <rect x="236" y="188" width="22" height="46" rx="8" fill="#F4FAF8"/>
+            <rect x="269" y="182" width="22" height="44" rx="8" fill="#E8F4F1" transform="rotate(-4 280 204)"/>
+            <rect x="302" y="168" width="22" height="42" rx="8" fill="#D9EAE5" transform="rotate(-9 313 189)"/>
+          </g>
+          <text x="215" y="262" font-size="10.5" fill="#4E7670" text-anchor="middle">3D 渲染占位示意 · 实施时为 Three.js 真实视口（unpkg CDN 依赖已登记为风险）</text>
+        </svg>
+        <!-- 方位指示 -->
+        <svg class="cube" viewBox="0 0 54 54">
+          <g transform="translate(27 30)">
+            <path d="M0 -20 L17 -10 L0 0 L-17 -10 Z" fill="#2DD4BF" opacity=".95"/>
+            <path d="M-17 -10 L-17 8 L0 18 L0 0 Z" fill="#0F766E"/>
+            <path d="M17 -10 L17 8 L0 18 L0 0 Z" fill="#134E4A"/>
+            <text x="0" y="-6" font-size="8" fill="#fff" text-anchor="middle" font-weight="700">S</text>
+            <text x="-12" y="6" font-size="8" fill="#fff" text-anchor="middle" font-weight="700">R</text>
+            <text x="12" y="6" font-size="8" fill="#fff" text-anchor="middle" font-weight="700">A</text>
+          </g>
+        </svg>
+        <div class="vp-legend">
+          <b style="font-size:11px;color:var(--ink)">图例（qc.py 规则推导）</b>
+          <div class="row"><span class="dot" style="background:#10B981"></span>已分割 · QC 通过</div>
+          <div class="row"><span class="dot" style="background:#F59E0B"></span>待人工复核</div>
+          <div class="row"><span class="dot" style="background:#EF4444"></span>QC 未通过</div>
+          <div class="row"><span class="dot" style="background:#A78BFA"></span>算法不支持（非缺失）</div>
+        </div>
+        <div class="vp-note">DESIGN MOCKUP · 示例数据</div>
+        <!-- 空态覆盖层 -->
+        <div class="vp-overlay" id="ov-empty">
+          <div class="big">🗂️</div>
+          <div class="t1">尚未导入病例</div>
+          <div class="t2">从「病例管理」导入第一个医学影像开始工作<br>支持 .obj / .stl / .ply（上传白名单）</div>
+          <button class="btn btn-pri">导入影像</button>
+        </div>
+        <!-- 失败态覆盖层 -->
+        <div class="vp-overlay" id="ov-fail">
+          <div class="big" style="color:#FCA5A5">⚠</div>
+          <div class="t1">任务失败 · 步骤 3 / 5</div>
+          <div class="t2">segmentation.run 执行失败：CUDA 内存不足（示例）。<br>已完成步骤 1–2 保留，不会谎报成功；可重新规划。</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-pri">重新规划</button>
+            <button class="btn btn-ghost">查看日志</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI 助手列 -->
+    <div class="col ai">
+      <div class="head"><span class="ai-ava">✦</span>AI 助手<span class="online">在线</span></div>
+      <div class="chat">
+        <div class="bubble user" id="greet">这个病例做下颌牙齿分割，完成后帮我检查质量。</div>
+        <div class="bubble ai-row"><span class="g">✦</span><div class="bd">好的。目标已识别为「分割 + QC」工作流，当前病例 <b>00OMSZGW</b>（下颌，.stl，182K 面片）。执行计划如下，请确认：</div></div>
+        <div class="plan">
+          <div class="ph">📋 执行计划 · 下颌分割与质检<span class="pv">Plan v3 · seg_20261106_01</span></div>
+          <div class="step st-done"><span class="n">✓</span>model.inspect 模型检查<span class="dep">0.4s</span></div>
+          <div class="step st-done"><span class="n">✓</span>jaw.classify 颌位判定（lower）<span class="dep">0.6s</span></div>
+          <div class="step st-run"><span class="n">▶</span>segmentation.run 牙齿分割<span class="dep">02:41</span></div>
+          <div class="step st-pend"><span class="n">4</span>segmentation.qc 质量检查<span class="dep">依赖 3</span></div>
+          <div class="step st-pend"><span class="n">5</span>model.export 产物导出<span class="dep">依赖 4</span></div>
+          <div class="pa">
+            <button class="btn btn-warn" style="flex:1">确认执行（覆盖产物需确认）</button>
+            <button class="btn btn-ghost">调整计划</button>
+          </div>
+        </div>
+        <div class="bubble ai-row" id="m-run"><span class="g">✦</span><div class="bd">分割正在执行（预计还需约 4 分钟）。完成后我会自动运行 QC 并汇报——<b>33 号牙位需人工复核</b>，38 号为算法不支持牙位（非缺失）。</div></div>
+        <div class="result-thumb">
+          <svg width="150" height="80" viewBox="0 0 150 80"><rect width="150" height="80" rx="6" fill="#E2E8EA"/><g fill="#14B8A6"><rect x="35" y="28" width="10" height="20" rx="4" transform="rotate(-12 40 38)"/><rect x="52" y="20" width="10" height="24" rx="4" transform="rotate(-6 57 32)"/><rect x="70" y="17" width="10" height="25" rx="4"/><rect x="88" y="20" width="10" height="24" rx="4" transform="rotate(6 93 32)"/><rect x="105" y="28" width="10" height="20" rx="4" transform="rotate(12 110 38)"/></g><g fill="#34D399" opacity=".8"><rect x="42" y="46" width="10" height="18" rx="4" transform="rotate(10 47 55)"/><rect x="62" y="50" width="10" height="20" rx="4"/><rect x="82" y="50" width="10" height="20" rx="4"/><rect x="100" y="46" width="10" height="18" rx="4" transform="rotate(-10 105 55)"/></g><text x="75" y="76" font-size="7" fill="#6B7280" text-anchor="middle">分割结果缩略 · 查看详情后为真实 3D</text></svg>
+        </div>
+        <div class="bubble ai-row" id="m-qc" style="display:none"><span class="g">✦</span><div class="bd"><b>QC 已完成：</b><div class="chk"><span class="c">✓</span>牙数一致性 9 = 9 · 文件完整 9/9</div><div class="chk warn"><span class="c">!</span>33 号待人工复核（未检出 ≠ 真实缺失）</div><div class="chk warn"><span class="c">!</span>QC 技术结论 PASS ≠ 产物验收，验收需您确认</div></div></div>
+        <div class="link-more">查看详情 →</div>
+      </div>
+      <div class="chips">
+        <span class="chip pri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v12M2 8h12"/></svg>快速分割</span>
+        <span class="chip">↻ 重新分析</span>
+        <span class="chip">✎ 调整分割</span>
+        <span class="chip">⬆ 生成报告</span>
+      </div>
+      <div class="input"><div class="box">请输入您的问题…</div><span class="send"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8h10M8 3.5L12.5 8 8 12.5"/></svg></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 底部三面板 ═══ -->
+<div class="bottom">
+  <!-- 工作流程 = Plan/Step 可视化 -->
+  <div class="bpanel flow">
+    <h4>工作流程<span style="font-size:10.5px;color:var(--neutral);font-weight:400;font-family:ui-monospace">Plan v3 · 5 steps</span><span style="margin-left:auto;font-size:10.5px;color:var(--primary-strong);font-weight:600">任务与产物跳转 →</span></h4>
+    <div class="track">
+      <div class="fs fs-done"><span class="c">✓</span><span class="t">导入影像<small>model.inspect</small></span><span class="s">2.1 min</span></div>
+      <div class="fline done"></div>
+      <div class="fs fs-done"><span class="c">✓</span><span class="t">智能分割<small>segmentation.run</small></span><span class="s">3.7 min</span></div>
+      <div class="fline done"></div>
+      <div class="fs fs-run"><span class="c">▶</span><span class="t">质量检查<small>segmentation.qc</small></span><span class="s">进行中…</span></div>
+      <div class="fline"></div>
+      <div class="fs fs-pend"><span class="c">›</span><span class="t">分析报告<small>segmentation.qc</small></span><span class="s">待执行</span></div>
+      <div class="fline"></div>
+      <div class="fs fs-pend"><span class="c">›</span><span class="t">导出结果<small>model.export</small></span><span class="s">待执行</span></div>
+    </div>
+  </div>
+  <!-- 任务信息 -->
+  <div class="bpanel taskinfo">
+    <h4>任务信息<span class="badge" id="ti-badge">运行中</span></h4>
+    <div class="kv"><span>任务 ID</span><b>#seg_20261106_01</b></div>
+    <div class="kv"><span>病例编号</span><b>00OMSZGW</b></div>
+    <div class="kv"><span>牙位范围</span><b>11–17 · 21–27 · 31–37 · 41–47</b></div>
+    <div class="kv" style="margin-top:2px"><span style="color:var(--unsup);font-size:10px">18/28/38/48 算法不支持</span><b style="font-size:10px;color:var(--ink2)">Plan v3 · 步骤 3/5</b></div>
+    <div class="ti-actions">
+      <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px">暂停（步骤边界）</button>
+      <button class="btn btn-danger-ghost" style="padding:4px 10px;font-size:11px">取消任务</button>
+    </div>
+  </div>
+  <!-- 牙位图谱 -->
+  <div class="bpanel chart">
+    <h4>牙位图谱
+      <span class="legend2">
+        <span class="li"><span class="dot" style="background:var(--ok)"></span>已分割</span>
+        <span class="li"><span class="dot" style="background:var(--wait)"></span>待复核</span>
+        <span class="li"><span class="dot" style="background:var(--fail)"></span>异常</span>
+        <span class="li"><span class="dot" style="background:var(--unsup)"></span>不支持</span>
+        <span class="li"><span class="dot" style="background:#D1D5DB"></span>待处理</span>
+      </span>
+    </h4>
+    <div class="arch">
+      <svg width="220" height="96" viewBox="0 0 220 96">
+        <g font-family="ui-monospace" font-size="8.5" text-anchor="middle">
+          <!-- 上弓（下颌牙弓示意 U 形） -->
+          <g>
+            <rect x="28"  y="26" width="15" height="20" rx="5" fill="#10B981" transform="rotate(-24 35 36)"/><text x="33" y="24" fill="#6B7280">41</text>
+            <rect x="48"  y="16" width="15" height="22" rx="5" fill="#10B981" transform="rotate(-16 55 27)"/><text x="53" y="14" fill="#6B7280">42</text>
+            <rect x="70"  y="10" width="15" height="24" rx="5" fill="#10B981" transform="rotate(-8 77 22)"/><text x="75" y="8"  fill="#6B7280">43</text>
+            <rect x="94"  y="7"  width="15" height="25" rx="5" fill="#F59E0B"/><text x="101" y="5" fill="#6B7280">44</text>
+            <rect x="112" y="7"  width="15" height="25" rx="5" fill="#10B981"/><text x="119" y="5" fill="#6B7280">45</text>
+            <rect x="136" y="10" width="15" height="24" rx="5" fill="#10B981" transform="rotate(8 143 22)"/><text x="145" y="8" fill="#6B7280">46</text>
+            <rect x="158" y="16" width="15" height="22" rx="5" fill="#EF4444" transform="rotate(16 165 27)"/><text x="169" y="14" fill="#6B7280">47</text>
+            <rect x="176" y="26" width="15" height="20" rx="5" fill="#A78BFA" opacity=".45" stroke="#8B5CF6" stroke-dasharray="2 2" transform="rotate(24 183 36)"/><text x="187" y="24" fill="#8B5CF6">48</text>
+          </g>
+          <g>
+            <rect x="28"  y="56" width="15" height="18" rx="5" fill="#D1D5DB" transform="rotate(20 35 65)"/><text x="33" y="86" fill="#6B7280">31</text>
+            <rect x="49"  y="64" width="15" height="19" rx="5" fill="#10B981" transform="rotate(12 56 73)"/><text x="54" y="92" fill="#6B7280">32</text>
+            <rect x="72"  y="68" width="15" height="19" rx="5" fill="#EF4444" transform="rotate(5 79 77)"/><text x="77" y="96" fill="#6B7280">33</text>
+            <rect x="96"  y="70" width="15" height="18" rx="5" fill="#10B981"/><text x="103" y="97" fill="#6B7280">34</text>
+            <rect x="113" y="70" width="15" height="18" rx="5" fill="#10B981"/><text x="120" y="97" fill="#6B7280">35</text>
+            <rect x="136" y="68" width="15" height="19" rx="5" fill="#10B981" transform="rotate(-5 143 77)"/><text x="145" y="96" fill="#6B7280">36</text>
+            <rect x="158" y="64" width="15" height="19" rx="5" fill="#10B981" transform="rotate(-12 165 73)"/><text x="168" y="92" fill="#6B7280">37</text>
+            <rect x="176" y="56" width="15" height="18" rx="5" fill="#A78BFA" opacity=".45" stroke="#8B5CF6" stroke-dasharray="2 2" transform="rotate(-20 183 65)"/><text x="187" y="86" fill="#8B5CF6">38</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- 演示状态切换器（设计稿交互演示用，非产品功能） -->
+<div class="demo-ctl">设计演示 · 交互状态：
+  <select id="stateSel" onchange="document.body.dataset.state=this.value">
+    <option value="running">任务执行中（默认）</option>
+    <option value="empty">尚未导入病例</option>
+    <option value="confirm">等待用户确认计划</option>
+    <option value="paused">任务暂停</option>
+    <option value="failed">任务失败</option>
+    <option value="qc-done">QC 完成（待复核/验收）</option>
+  </select>
+</div>
+<div class="sample-flag">设计示例数据 · 不代表真实运行结果</div>
+
+<script>
+// 支持 ?state=confirm 等 URL 参数直达状态（设计演示用）
+const qs=new URLSearchParams(location.search).get("state");
+if(qs&&document.querySelector(`#stateSel option[value="${qs}"]`)){document.body.dataset.state=qs;document.getElementById("stateSel").value=qs;}
+// 状态切换：徽标与 AI 消息联动（纯演示）
+const badge = {running:"运行中",empty:"—",confirm:"待确认",paused:"已暂停",failed:"失败",qcDone:"QC 完成"};
+const color = {running:"",confirm:"background:#FFFBEB;color:#92400E",paused:"background:#F3F4F6;color:#6B7280",failed:"background:#FEF2F2;color:#B91C1C",qcDone:"background:#ECFDF5;color:#047857"};
+document.getElementById("stateSel").addEventListener("change",e=>{
+  const b=document.getElementById("ti-badge"),s=e.target.value;
+  b.textContent=badge[s]||"—";b.style.cssText=color[s]||"";
+  const mq=document.getElementById("m-qc");if(mq)mq.style.display=s==="qc-done"?"flex":"none";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 任务中心（含任务详情）</title>
+<style>
+:root{--primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;--bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;--ok:#10B981;--run:#3B82F6;--wait:#F59E0B;--fail:#EF4444;--neutral:#9CA3AF;--review:#8B5CF6;--r-card:10px;--shadow:0 1px 3px rgba(15,60,55,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--primary-strong)}
+.logo .pulse{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.spacer{flex:1}
+.main{flex:1;display:flex;min-height:0}
+.nav{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav .item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.nav .item.active{background:var(--mint-soft);color:var(--primary-strong);font-weight:600}
+.content{flex:1;display:flex;min-width:0;padding:16px;gap:16px}
+.left{flex:1.4;display:flex;flex-direction:column;gap:12px;min-width:0}
+.filters{display:flex;gap:8px}
+.f{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.f.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.taskcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer}
+.taskcard.sel{border-color:var(--primary);box-shadow:var(--shadow)}
+.badge{font-size:11px;font-weight:700;border-radius:6px;padding:3px 9px;flex-shrink:0}
+.b-run{background:#EFF6FF;color:#1D4ED8}.b-wait{background:#FFFBEB;color:#92400E}.b-ok{background:#ECFDF5;color:#047857}.b-fail{background:#FEF2F2;color:#B91C1C}.b-rev{background:#F5F3FF;color:#6D28D9}.b-cancel{background:#F3F4F6;color:#6B7280}
+.tc .id{font-family:ui-monospace;font-size:12px;color:var(--ink2)}
+.tc b.t{font-size:13.5px;display:block;margin-top:2px}
+.tc .meta{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.prog{margin-left:auto;text-align:right;flex-shrink:0}
+.prog .bar{width:110px;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--primary)}
+.prog .pct{font-size:11px;color:var(--ink2);margin-top:4px;font-family:ui-monospace}
+.detail{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.detail h2{font-size:15px}
+.detail .sub{font-size:11.5px;color:var(--ink2);font-family:ui-monospace}
+.tl{margin-top:4px}
+.tl .ev{display:flex;gap:10px;font-size:12.5px;padding:6px 0;position:relative}
+.tl .ev::before{content:"";position:absolute;left:5px;top:20px;bottom:-8px;width:1.5px;background:var(--line)}
+.tl .ev:last-child::before{display:none}
+.tl .dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.tl .tm{font-family:ui-monospace;color:var(--ink2);font-size:11px;flex-shrink:0;width:56px}
+.artifacts{display:flex;flex-wrap:wrap;gap:6px}
+.art{font-size:11.5px;background:var(--mint-soft);border:1px solid var(--mint);color:var(--primary-strong);border-radius:6px;padding:4px 9px;font-family:ui-monospace}
+.actions{display:flex;gap:8px;margin-top:auto}
+.btn{border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:600;border:none}
+.btn.warn{background:var(--wait);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.note{font-size:10.5px;color:var(--ink2);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span class="pulse">RE</span>RE.0 工作站</div>
+  <div style="font-size:14px;font-weight:600">任务中心</div>
+  <div class="spacer"></div>
+</div>
+<div class="main">
+  <div class="nav">
+    <div class="item">智能工作台</div>
+    <div class="item">三维影像分析</div>
+    <div class="item active">任务中心</div>
+    <div class="item">文件与产物</div>
+    <div class="item">工具能力</div>
+    <div class="item">设置与运行状态</div>
+  </div>
+  <div class="content">
+    <div class="left">
+      <div class="filters">
+        <span class="f on">全部 (42)</span><span class="f">运行中 (1)</span><span class="f">待确认 (1)</span><span class="f">失败 (3)</span><span class="f">已完成 (20)</span><span class="f">已取消 (3)</span>
+      </div>
+      <div class="taskcard sel">
+        <span class="badge b-run">运行中</span>
+        <div class="tc"><span class="id">seg_20261106_01</span><b class="t">下颌分割与质检 · 00OMSZGW</b><div class="meta">计划 v3 · 今天 10:42 · 已运行 3 分钟</div></div>
+        <div class="prog"><div class="bar"><i style="width:52%"></i></div><div class="pct">3/5 步</div></div>
+      </div>
+      <div class="taskcard">
+        <span class="badge b-wait">待确认</span>
+        <div class="tc"><span class="id">seg_20261105_12</span><b class="t">上颌分割（覆盖产物需确认） · 01343APK</b><div class="meta">计划 v2 · 昨天 16:20</div></div>
+        <div class="prog"><div class="bar"><i style="width:33%;background:var(--wait)"></i></div><div class="pct">2/6 步</div></div>
+      </div>
+      <div class="taskcard">
+        <span class="badge b-ok">已完成</span>
+        <div class="tc"><span class="id">seg_20261105_09</span><b class="t">下颌分割 · 00OMSZGW</b><div class="meta">今天 13:35 完成 · QC 通过 9/9</div></div>
+        <div class="prog"><div class="bar"><i style="width:100%;background:var(--ok)"></i></div><div class="pct">5/5 步</div></div>
+      </div>
+      <div class="taskcard">
+        <span class="badge b-rev">待复核</span>
+        <div class="tc"><span class="id">plan_20261105_133520</span><b class="t">01343APK 分割结果质量检查</b><div class="meta">QC 结论：2 项 NOT_EVALUATED</div></div>
+        <div class="prog"><div class="bar"><i style="width:100%;background:var(--review)"></i></div><div class="pct">完成</div></div>
+      </div>
+      <div class="taskcard">
+        <span class="badge b-fail">失败</span>
+        <div class="tc"><span class="id">seg_20261104_07</span><b class="t">分割 data/raw/不存在XYZ.obj</b><div class="meta">失败原因：输入文件不存在（TOOL_EXECUTION_FAILED）</div></div>
+        <div class="prog"><div class="bar"><i style="width:25%;background:var(--fail)"></i></div><div class="pct">1/4 步</div></div>
+      </div>
+      <div class="taskcard">
+        <span class="badge b-cancel">已取消</span>
+        <div class="tc"><span class="id">seg_20261103_03</span><b class="t">全口分割 · 测试病例</b><div class="meta">用户在步骤边界取消 · 11-03 09:12</div></div>
+        <div class="prog"><div class="bar"><i style="width:50%;background:var(--neutral)"></i></div><div class="pct">2/4 步</div></div>
+      </div>
+      <div class="note">注：JSONL 历史任务（66 条）将在数据迁移阶段（P3）接入本列表，当前仅显示 SQLite 任务。</div>
+    </div>
+    <div class="detail">
+      <h2>下颌分割与质检 <span class="badge b-run" style="vertical-align:2px">运行中</span></h2>
+      <div class="sub">seg_20261106_01 · 计划 v3（当前）· 历史版本 v1/v2 已留存</div>
+      <div class="tl">
+        <div class="ev"><span class="dot" style="background:var(--ok)"></span><span class="tm">10:42:15</span><div>步骤 1 完成 · model.inspect · 182,304 面片，格式 .stl ✓</div></div>
+        <div class="ev"><span class="dot" style="background:var(--ok)"></span><span class="tm">10:42:16</span><div>步骤 2 完成 · jaw.classify → lower（置信度 0.98）</div></div>
+        <div class="ev"><span class="dot" style="background:var(--run)"></span><span class="tm">10:42:17</span><div>步骤 3 运行中 · segmentation.run · 预计 6 分钟</div></div>
+        <div class="ev"><span class="dot" style="background:var(--neutral)"></span><span class="tm">—</span><div>步骤 4 排队 · segmentation.qc（依赖步骤 3）</div></div>
+        <div class="ev"><span class="dot" style="background:var(--neutral)"></span><span class="tm">—</span><div>步骤 5 排队 · model.export（依赖步骤 4）</div></div>
+      </div>
+      <h3 style="font-size:12.5px;color:var(--primary-strong)">关联产物（完成后生成）</h3>
+      <div class="artifacts"><span class="art">tooth_37.stl</span><span class="art">tooth_36.stl</span><span class="art">manifest.json</span><span class="art">qc_report.json</span></div>
+      <div class="actions">
+        <button class="btn warn">取消任务（步骤边界生效）</button>
+        <button class="btn ghost">查看计划版本历史</button>
+        <button class="btn ghost">在 3D 中查看</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

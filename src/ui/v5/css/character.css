@@ -100,3 +100,26 @@
 .diag .v { color: var(--ink); font-weight: 600; }
 .badge-ok { color: var(--st-success); font-weight: 700; }
 .badge-bad { color: var(--st-danger); font-weight: 700; }
+
+/* ── Liquid Glass：悬浮角色组件用轻玻璃（导航/浮层同族材质） ── */
+.char-widget-pill {
+  background: var(--glass-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.char-widget-card {
+  background: var(--glass-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ── 总览卡片轻 tint（多彩化；覆盖 .cw-card 默认底色，低饱和渐变） ── */
+.cw-card.tint-mint { background: linear-gradient(165deg, #ffffff 0%, var(--aux-mint-soft) 100%); border-color: var(--aux-mint-line); }
+.cw-card.tint-cyan { background: linear-gradient(165deg, #ffffff 0%, var(--aux-cyan-soft) 100%); border-color: var(--aux-cyan-line); }
+.cw-card.tint-violet { background: linear-gradient(165deg, #ffffff 0%, var(--aux-violet-soft) 100%); border-color: var(--aux-violet-line); }
+.cw-card.tint-orange { background: linear-gradient(165deg, #ffffff 0%, var(--aux-orange-soft) 100%); border-color: var(--aux-orange-line); }
+.cw-card.tint-pink { background: linear-gradient(165deg, #ffffff 0%, var(--aux-pink-soft) 100%); border-color: var(--aux-pink-line); }

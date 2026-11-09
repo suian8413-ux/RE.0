@@ -82,6 +82,7 @@ export const api = {
   capabilities() { return request('GET', '/api/v5/capabilities'); },
   health() { return request('GET', '/api/v5/health'); },
   identity() { return request('GET', '/api/identity'); },
+  stats() { return request('GET', '/api/v5/stats', { timeout: 25000 }); },
   mcpStatus() { return request('GET', '/api/mcp/status'); },
   vlmStatus() { return request('GET', '/agent/vlm/status', { timeout: 8000 }); },
 

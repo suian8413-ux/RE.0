@@ -45,6 +45,41 @@
   --st-idle: #7c8c85;
   --st-idle-bg: #f1f4f3;
 
+  /* ── 辅助五色（卡片着色/图表调色板，低饱和；与状态色语义分离） ── */
+  --aux-mint: #178f7a;        /* 薄荷绿 */
+  --aux-mint-deep: #0f6f60;
+  --aux-mint-soft: #e4f4ef;
+  --aux-mint-line: #c4e6dc;
+  --aux-cyan: #2f7fd6;        /* 青蓝 */
+  --aux-cyan-deep: #2164ad;
+  --aux-cyan-soft: #e8f1fb;
+  --aux-cyan-line: #cfe2f7;
+  --aux-violet: #7b6fc9;      /* 薰衣草紫 */
+  --aux-violet-deep: #5a51a8;
+  --aux-violet-soft: #efedfa;
+  --aux-violet-line: #d9d4f1;
+  --aux-orange: #d9822b;      /* 柔和橙 */
+  --aux-orange-deep: #a8621c;
+  --aux-orange-soft: #fdf2e5;
+  --aux-orange-line: #f4dfc4;
+  --aux-pink: #d16d92;        /* 浅粉 */
+  --aux-pink-deep: #a84e71;
+  --aux-pink-soft: #fbeef3;
+  --aux-pink-line: #f2d3e0;
+
+  /* ── 鲜艳图表色板（高色彩模式：构成类图表/胶囊柱，饱和度高于辅助五色） ── */
+  --chart-violet: #7c6cf6;
+  --chart-cyan: #38bdf8;
+  --chart-magenta: #e055c8;
+  --chart-orange: #f5a04a;
+  --chart-teal: #14c0b0;
+
+  /* ── 页面彩色渐变底（让液态玻璃可感知的色温层） ── */
+  --bg-tint-mint: #40c4a1;
+  --bg-tint-cyan: #38bdf8;
+  --bg-tint-violet: #a78bfa;
+  --bg-tint-pink: #f0a6c8;
+
   /* ── 玻璃材质（仅用于导航/工具栏/浮层） ── */
   --glass-strong: rgba(255, 255, 255, 0.82);
   --glass: rgba(255, 255, 255, 0.66);
@@ -62,12 +97,13 @@
   --viewport-ink: #dfe9e6;
   --viewport-grid: rgba(150, 190, 180, 0.09);
 
-  /* ── 圆角（克制） ── */
+  /* ── 圆角 ── */
   --r-xs: 6px;
   --r-sm: 9px;
   --r-md: 12px;
   --r-lg: 16px;
   --r-xl: 20px;
+  --r-2xl: 24px;
 
   /* ── 阴影 ── */
   --shadow-card: 0 1px 2px rgba(23, 36, 32, 0.04), 0 8px 24px -18px rgba(23, 36, 32, 0.16);

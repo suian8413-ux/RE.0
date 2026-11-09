@@ -1,0 +1,95 @@
+{
+  "suite": "T07_task_sync",
+  "passed": 20,
+  "failed": 0,
+  "checks": [
+    "TaskService 指向隔离数据库",
+    "四类 ID 分离 (actual=4, expected=4)",
+    "understand 不写 TaskService",
+    "make_plan 明确写 TaskService",
+    "validate 明确写 TaskService",
+    "execute 明确写 TaskService",
+    "evaluate 明确写 TaskService",
+    "创建任务（真实 TaskService）",
+    "conversation_id 映射一致 (actual='conv_720d89d0', expected='conv_720d89d0')",
+    "graph_thread_id 映射一致 (actual='graph_720d89d0', expected='graph_720d89d0')",
+    "plan_id 映射一致 (actual='plan_720d89d0_v1', expected='plan_720d89d0_v1')",
+    "记录事件（plan_created）",
+    "写入 Step 状态（step_started）",
+    "写入 Step 状态（step_succeeded）",
+    "完成任务（task_finished）",
+    "更新任务状态为 COMPLETED (actual='COMPLETED', expected='COMPLETED')",
+    "写入 Plan (actual=1, expected=1)",
+    "消息与 Task Event 分离 (actual=2, expected=2)",
+    "未产生第二任务事实源",
+    "事件序列完整"
+  ],
+  "failures": [],
+  "details": {
+    "ids": {
+      "conversation_id": "conv_720d89d0",
+      "task_id": "task_20261106_213649_3c4ddee5",
+      "graph_thread_id": "graph_720d89d0",
+      "plan_id": "plan_720d89d0_v1",
+      "step_id": "",
+      "operation_id": ""
+    },
+    "snapshot": {
+      "task_id": "task_20261106_213649_3c4ddee5",
+      "status": "COMPLETED",
+      "plan_version": 1,
+      "event_types": [
+        "task_created",
+        "plan_created",
+        "step_started",
+        "step_succeeded",
+        "step_started",
+        "step_succeeded",
+        "step_started",
+        "step_succeeded",
+        "task_finished"
+      ],
+      "event_count": 9,
+      "chat_messages": 2,
+      "db_path": "D:\\RE.0_v5_stage05_langgraph\\stage0_5\\_isolated\\task_root\\run_5bc05727\\output\\agent\\agent_context.db",
+      "db_is_isolated": true
+    },
+    "node_write_matrix": {
+      "understand": {
+        "write": false,
+        "reason": "仅模型理解，不产生任务事实"
+      },
+      "make_plan": {
+        "write": true,
+        "actions": [
+          "create_task",
+          "plan_created"
+        ],
+        "reason": "生成 Plan 时创建任务并写创建事件（手册 plan 步骤）"
+      },
+      "validate": {
+        "write": true,
+        "actions": [
+          "update_task_plan(needs_confirmation)"
+        ],
+        "reason": "等待人工确认状态必须落库，刷新后可追溯"
+      },
+      "execute": {
+        "write": true,
+        "actions": [
+          "record_event(step_*)",
+          "update_task_plan(RUNNING)"
+        ],
+        "reason": "每个 Step 开始/结束写事件与当前计划快照"
+      },
+      "evaluate": {
+        "write": true,
+        "actions": [
+          "finish_task",
+          "plan_finished"
+        ],
+        "reason": "写终态与完成事件"
+      }
+    }
+  }
+}

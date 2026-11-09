@@ -380,6 +380,78 @@ p { margin: 0; }
 .status-dot.warn { background: var(--st-warning); box-shadow: 0 0 0 3px rgba(181,123,31,.14); }
 .status-dot.err { background: var(--st-danger); box-shadow: 0 0 0 3px rgba(200,67,60,.14); }
 
+/* ── 轻玻璃工具类（悬浮面板/快捷条；内容卡片不使用） ── */
+.glass-lite {
+  background: var(--glass-soft);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ── 数据图表（charts.js 配套，全站统一） ── */
+.chart-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-card);
+  padding: 13px 16px 11px; min-width: 0;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.chart-head { display: flex; align-items: baseline; gap: 8px; }
+.chart-title { font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
+.chart-unit { font-size: 11px; color: var(--ink-3); }
+.chart-body { position: relative; min-width: 0; animation: chart-fade .28s var(--ease); }
+.chart-body svg { display: block; width: 100%; height: auto; }
+.chart-body > .hbars { display: flex; flex-direction: column; gap: 7px; padding: 4px 0 2px; }
+.chart-note {
+  font-size: 11.5px; color: var(--ink-3); line-height: 1.55;
+  border-top: 1px dashed var(--line); padding-top: 7px; margin-top: auto;
+}
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); }
+.chart-legend.col { flex-direction: column; gap: 5px; align-items: flex-start; }
+.chart-legend .lg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.chart-legend .lg i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.chart-legend .lg b { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); }
+.chart-empty { padding: 26px 0; text-align: center; color: var(--ink-3); font-size: var(--fs-sm); }
+.chart-tip {
+  position: fixed; z-index: 1400; pointer-events: none;
+  background: rgba(255, 255, 255, .88);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  color: var(--ink); border: 1px solid var(--glass-border);
+  font-size: 12px; line-height: 1.45; padding: 7px 11px;
+  border-radius: 12px; box-shadow: var(--shadow-float); max-width: 280px;
+}
+.chart-tip b { font-variant-numeric: tabular-nums; }
+
+/* 环形图：图身横排（环 + 右侧图例） */
+.chart-donut { display: flex; align-items: center; gap: 16px; }
+.chart-donut svg { width: 112px; flex: none; }
+.c-seg { transition: opacity var(--dur) var(--ease); }
+.c-seg:hover { opacity: .82; }
+.c-val { font: 650 19px var(--font); fill: var(--ink); text-anchor: middle; }
+.c-unit { font: 500 9.5px var(--font); fill: var(--ink-3); text-anchor: middle; letter-spacing: .04em; }
+.c-label { font: 500 10px var(--font); fill: var(--ink-3); }
+.c-val2 { font: 650 10px var(--font-mono); fill: var(--ink-2); text-anchor: middle; }
+.c-dot { stroke: var(--surface); stroke-width: 1.2; }
+.c-bar { transition: opacity var(--dur) var(--ease); transform-box: fill-box; transform-origin: bottom; animation: bar-in .4s var(--ease) both; }
+.c-bar:hover { opacity: .82; }
+.c-hit { fill: transparent; }
+@keyframes bar-in { from { transform: scaleY(0); } }
+@keyframes chart-fade { from { opacity: 0; } }
+
+/* 横向条形图 */
+.hbar-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hbar-label { flex: 0 0 92px; font-size: 11.5px; color: var(--ink-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { flex: 1; height: 12px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
+.hbar-fill { display: block; height: 100%; border-radius: 6px; animation: hbar-in .4s var(--ease) both; transform-origin: left; }
+.hbar-val { flex: 0 0 58px; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hbar-val b { font-weight: 650; color: var(--ink); }
+@keyframes hbar-in { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .c-bar, .hbar-fill, .chart-body { animation: none; }
+}
+
 /* 移动端触摸 */
 @media (hover: none) {
   .btn, .nav-item, .chip, .tooth-tile { min-height: 38px; }

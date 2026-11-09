@@ -27,11 +27,13 @@
       </div>
 
       <div class="case-stats" id="caseStats">
-        <div class="stat"><span class="label">病例总数</span><span class="value" id="statTotal">—</span><span class="meta">output/ 含 STL 的目录</span></div>
-        <div class="stat"><span class="label">已登记 manifest</span><span class="value" id="statManifest">—</span><span class="meta">含颌/模式/FDI/哈希</span></div>
-        <div class="stat"><span class="label">上颌</span><span class="value" id="statUpper">—</span><span class="meta">来自 manifest.jaw</span></div>
-        <div class="stat"><span class="label">下颌</span><span class="value" id="statLower">—</span><span class="meta">来自 manifest.jaw</span></div>
+        <div class="stat tint-mint"><span class="stat-ring">🦷</span><span class="label">病例总数</span><span class="value" id="statTotal">—</span><span class="meta">output/ 含 STL 的目录</span></div>
+        <div class="stat tint-cyan"><span class="stat-ring">✅</span><span class="label">已登记 manifest</span><span class="value" id="statManifest">—</span><span class="meta">含颌/模式/FDI/哈希</span></div>
+        <div class="stat tint-violet"><span class="stat-ring">⬆️</span><span class="label">上颌</span><span class="value" id="statUpper">—</span><span class="meta">来自 manifest.jaw</span></div>
+        <div class="stat tint-orange"><span class="stat-ring">⬇️</span><span class="label">下颌</span><span class="value" id="statLower">—</span><span class="meta">来自 manifest.jaw</span></div>
       </div>
+
+      <div class="charts-row" id="caseCharts" hidden></div>
 
       <div class="case-filter">
         <div class="search-box" style="flex:1;max-width:360px">
@@ -80,9 +82,36 @@ import { mountShell } from '/v5/js/shell.js';
 import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, relTime, errorMessage, skeleton, emptyState } from '/v5/js/ui.js';
 import { listCases, sortCases, getMetrics, getQc, reportImages, artifactsOf } from '/v5/js/data/cases.js';
 import { archHTML } from '/v5/js/fdi.js';
+import { fetchStats, caseJawItems, caseDailySeries, toothBucketItems } from '/v5/js/data/stats.js';
+import { donutChart, trendChart, barChart, mountCharts } from '/v5/js/charts.js';
 
 mountShell({ active: 'cases', title: '病例管理', parent: '临床工作' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
+document.querySelectorAll('#caseStats .stat-ico').forEach(el => { el.innerHTML = icon(el.dataset.ico, '', 17); });
+
+// 统计图表：全部来自 /api/v5/stats 真实聚合，失败整块隐藏不阻塞列表
+fetchStats().then(stats => {
+  const daily = caseDailySeries(stats);
+  $('caseCharts').innerHTML = [
+    donutChart({
+      title: '病例颌部分布', unit: '例', items: caseJawItems(stats),
+      centerLabel: '病例',
+      note: '来自各病例 manifest.json 的颌向登记；「未登记」指该目录暂无 manifest。',
+    }),
+    trendChart({
+      title: '近 14 日新增病例', unit: '例', labels: daily.labels,
+      series: [{ name: '新增', color: 'var(--aux-cyan)', values: daily.values }],
+      note: '点越高代表当天新增的病例目录越多；日期取自目录名内嵌的时间戳。',
+    }),
+    barChart({
+      title: '每例牙数分布', unit: '例', items: toothBucketItems(stats),
+      color: 'var(--aux-violet)',
+      note: '按每例检出的 STL 牙数分桶；悬停柱子可查看具体数量与占比。',
+    }),
+  ].join('');
+  $('caseCharts').hidden = false;
+  mountCharts(document.body);
+}).catch(() => { $('caseCharts').hidden = true; });
 
 const $ = id => document.getElementById(id);
 let cases = [];

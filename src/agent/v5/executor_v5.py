@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
 from src.agent.tools.protocol import ToolCallRequest, ToolCallResult
@@ -145,6 +146,12 @@ class V5Executor:
                 report.status = "failed"
                 return report  # 失败即停（后续步骤留待重规划）
 
+            # 分割成功后把真实 sample_id 回填给后续依赖步骤（qc / export）。
+            # 旧 planner 有此语义，V5 执行器缺失 → qc 拿到空 sample_id，
+            # run_full_qc("") 必然判 FAIL，任务被误判失败。
+            if step.action == "run_segmentation":
+                self._backfill_sample_id(plan, step, result.data)
+
             context.note_result(step.step_id, step.action, True,
                                 verdict["summary"])
             for ref in verdict.get("artifacts", []):
@@ -153,6 +160,27 @@ class V5Executor:
         if report.status == "running":
             report.status = "completed"
         return report
+
+    # ------------------------------------------------------------------
+    # 分割产物标识回填（qc / export 的 sample_id 真相来自工具结果）
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _backfill_sample_id(plan, current_step, data: Any) -> None:
+        """把分割结果的 sample_id 填给尚未执行、声明了 sample_id 的步骤。"""
+        data = data if isinstance(data, dict) else {}
+        sample_id = str(data.get("sample_id") or "")
+        if not sample_id and data.get("output_dir"):
+            sample_id = Path(str(data["output_dir"])).name
+        if not sample_id:
+            return
+        for later in plan.steps:
+            if later is current_step or later.status == "succeeded":
+                continue
+            args = getattr(later, "args", None)
+            if (isinstance(args, dict) and "sample_id" in args
+                    and not args.get("sample_id")):
+                args["sample_id"] = sample_id
 
     # ------------------------------------------------------------------
     # 2-F Evaluator：逐步结果评估（不谎报成功）
@@ -176,23 +204,37 @@ class V5Executor:
             if data.get("status") != "success":
                 return {"ok": False,
                         "reason": f"分割未成功：{data.get('status')}"}
-            teeth = data.get("teeth") or data.get("tooth_count") or []
+            # 契约字段真相：SegmentationResult（src/agent/schemas.py）只有
+            # fdi_ids；旧判定只读 teeth/tooth_count，会把 13 颗牙的真实成功
+            # 误判为「未检出牙齿」。兼容三种历史形状，避免真实链路被误杀。
+            teeth = (data.get("teeth") or data.get("tooth_count")
+                     or data.get("fdi_ids") or [])
             count = len(teeth) if isinstance(teeth, list) else teeth
             if not count or int(count) <= 0:
                 return {"ok": False, "reason": "分割完成但未检出牙齿"}
             out_dir = data.get("output_dir")
             if out_dir:
                 artifacts.append(str(out_dir))
-            return {"ok": True, "summary": {"tooth_count": count,
-                                            "output_dir": out_dir},
+            summary = {"tooth_count": count, "output_dir": out_dir}
+            if data.get("fdi_ids"):
+                summary["fdi_ids"] = list(data["fdi_ids"])
+            return {"ok": True, "summary": summary,
                     "artifacts": artifacts}
 
         if step.action == "run_quality_control":
             # QC 评估：FAIL 不合格；WARNING 可用但提示
             verdict = data.get("overall") or data.get("verdict")
             if verdict == "FAIL":
+                # run_full_qc 只给 overall + reports，没有 failures 字段；
+                # 否则会输出「QC 未通过：None」这种无法定位的文案。
+                failures = data.get("failures") or [
+                    f"{c.get('name')}: {c.get('detail')}"
+                    for report in (data.get("reports") or [])
+                    for c in (report.get("checks") or [])
+                    if c.get("status") == "FAIL"
+                ]
                 return {"ok": False,
-                        "reason": f"QC 未通过：{data.get('failures')}"}
+                        "reason": f"QC 未通过：{failures or '存在 FAIL 检查项'}"}
             return {"ok": True, "summary": {"qc": verdict or "PASS"},
                     "artifacts": artifacts}
 

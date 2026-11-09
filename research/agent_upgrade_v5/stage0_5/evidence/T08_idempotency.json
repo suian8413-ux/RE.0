@@ -1,0 +1,18 @@
+{
+  "suite": "T08_idempotency",
+  "passed": 5,
+  "failed": 0,
+  "checks": [
+    "崩溃恢复后已成功操作未重复执行",
+    "重复请求 3 次 (actual=3, expected=3)",
+    "稳定 operation_id 命中幂等",
+    "工具执行记录可与 Task/Step 对应 (actual=True, expected=True)",
+    "handler 真实调用仅 1 次 (actual=1, expected=1)"
+  ],
+  "failures": [],
+  "details": {
+    "repeat_calls": 3,
+    "handler_invocations": 1,
+    "operation_id": "graph_a6d30006:fixed_operation"
+  }
+}

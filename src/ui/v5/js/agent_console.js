@@ -38,6 +38,7 @@ export function createAgentConsole({
     confirmTimer: 0,
     pollTimer: 0,
     sending: false,
+    authorizing: false,
     disposed: false,
   };
   sessionStorage.setItem(sessionKey, state.sessionId);
@@ -282,6 +283,13 @@ export function createAgentConsole({
       bar.innerHTML = `<div class="ac-confirm-note danger">${icon('clock', '', 13)} 确认凭据已过期，请重新生成计划</div>`;
       return;
     }
+    // 倒计时每秒重绘本栏；禁用态必须由 state 驱动，否则会把 authorize()
+    // 设置的 disabled 冲掉，导致同一一次性票据被点击两次。
+    const busy = !!state.authorizing;
+    const lock = busy ? 'disabled' : '';
+    const authorizeLabel = busy
+      ? '<span class="spinner"></span> 授权中…'
+      : `${icon('check', '', 13)} 授权并继续`;
     bar.hidden = false;
     bar.innerHTML = `
       <div class="ac-confirm-note">
@@ -289,19 +297,20 @@ export function createAgentConsole({
         <span>步骤 <b>${esc(c.step_id)}</b> 属于写操作，需要您的授权。凭据 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 后过期。</span>
       </div>
       <div class="ac-confirm-actions">
-        <button class="btn btn-sm btn-ghost" data-reject>拒绝</button>
-        <button class="btn btn-sm btn-primary" data-authorize>${icon('check', '', 13)} 授权并继续</button>
+        <button class="btn btn-sm btn-ghost" data-reject ${lock}>拒绝</button>
+        <button class="btn btn-sm btn-primary" data-authorize ${lock}>${authorizeLabel}</button>
       </div>`;
     bar.querySelector('[data-reject]').onclick = () => rejectPlan(bar);
-    bar.querySelector('[data-authorize]').onclick = () => authorize(bar);
+    bar.querySelector('[data-authorize]').onclick = () => authorize();
   }
 
-  async function authorize(bar) {
+  async function authorize() {
     const c = state.confirmation;
-    if (!c) return;
-    const btn = bar.querySelector('[data-authorize]');
-    if (btn?.disabled) return;
-    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 授权中…'; }
+    // 服务端一次性票据：分割可能同步执行数十秒，请求 pending 期间必须锁住
+    // 入口。旧实现把 disabled 只挂在 DOM 上，1 秒后即被倒计时重绘冲掉。
+    if (!c || state.authorizing) return;
+    state.authorizing = true;
+    renderConfirmBar();
     try {
       const d = await api.chat({
         sessionId: state.sessionId,
@@ -310,18 +319,21 @@ export function createAgentConsole({
         confirmationToken: c.token,
         clientMsgId: newClientMsgId(),
       });
+      // 旧票据已被消费：先清空，若响应带回下一步凭据由 handleReply 重新设置
       setConfirmation(null);
       handleReply(d, { silentUser: true });
       toast('已授权，任务继续执行', 'success');
     } catch (e) {
       toast(errorMessage(e), 'error');
-      if (btn) { btn.disabled = false; btn.innerHTML = `${icon('check', '', 13)} 授权并继续`; }
+    } finally {
+      state.authorizing = false;
+      renderConfirmBar();
     }
   }
 
   async function rejectPlan(bar) {
     const btn = bar?.querySelector('[data-reject]');
-    if (btn?.disabled) return;
+    if (state.authorizing || btn?.disabled) return;
     if (btn) btn.disabled = true;
     try {
       const d = await api.chat({

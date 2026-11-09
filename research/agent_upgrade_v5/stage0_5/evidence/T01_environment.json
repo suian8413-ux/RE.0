@@ -1,0 +1,31 @@
+{
+  "suite": "T01_environment",
+  "passed": 6,
+  "failed": 0,
+  "checks": [
+    "独立 venv 生效",
+    "隔离数据根在 worktree 内",
+    "隔离路径未指向生产目录",
+    "LangGraph 版本锁定 0.2.76",
+    "独立 worktree 分支 (actual='feature/v5-stage0.5-langgraph', expected='feature/v5-stage0.5-langgraph')",
+    "隔离日志目录可用"
+  ],
+  "failures": [],
+  "details": {
+    "python": "3.11.3",
+    "sys_prefix": "D:\\RE.0_v5_stage05_langgraph\\.venv_stage05",
+    "versions": {
+      "langgraph": "0.2.76",
+      "langchain-core": "0.3.29",
+      "langgraph-checkpoint": "2.1.2",
+      "langgraph-checkpoint-sqlite": "2.0.1",
+      "pydantic": "2.14.3"
+    },
+    "branch": "feature/v5-stage0.5-langgraph",
+    "isolated_root": "D:\\RE.0_v5_stage05_langgraph\\stage0_5\\_isolated",
+    "production_hashes": {
+      "D:\\RE.0\\output\\agent\\agent_context.db": "46805f36c421cd7a8ae72036680ceb1e614da485d113e130f9dc6a1288e8b4e5",
+      "D:\\RE.0\\output\\agent\\tasks.jsonl": "38ea250927a58e1c6614067827734512d93746bb99f8a0e92b9d68af864e6860"
+    }
+  }
+}

@@ -1,0 +1,72 @@
+=== 环境 ===
+node v22.22.2
+states.js D:\RE.0\src\ui\v5\js\states.js
+导出键: FEATURE_FLAGS, LEGACY_STATES, STEP_STATES, TASK_STATES, stepState, taskState
+TASK_STATES 键数: 12
+
+=== T1~T10 真实行为断言 ===
+FAIL  T0 STATUS_ALIASES 已导出  → mod.STATUS_ALIASES is undefined
+FAIL  T1 label(WAITING_FOR_CONFIRMATION)  → 实际 "WAITING_FOR_CONFIRMATION"，期望 "等待确认"
+FAIL  T1 cls(WAITING_FOR_CONFIRMATION)  → 实际 "b-muted"，期望 "b-warning"
+PASS  T2 label(WAITING_CONFIRMATION)
+PASS  T2 cls(WAITING_CONFIRMATION)
+FAIL  T3 actions 含 confirm（后端真实词）  → []
+FAIL  T3 actions 含 reject（后端真实词）  → []
+PASS  T4 label(RUNNING)
+PASS  T4 cls(RUNNING)
+PASS  T4 actions(RUNNING)
+PASS  T5 label(COMPLETED)
+PASS  T5 cls(COMPLETED)
+PASS  T6 label(FAILED)
+PASS  T6 cls(FAILED)
+PASS  T7 label(未知)
+PASS  T7 cls(未知)
+PASS  T7 actions(未知)
+PASS  T7 空字符串兜底 label
+PASS  T8 WAITING_FOR_CONFIRMATION.cls !== b-success
+PASS  T8 WAITING_FOR_CONFIRMATION.label !== 已完成
+PASS  T9 STATUS_ALIASES 不含既有键 CREATED
+PASS  T9 STATUS_ALIASES 不含既有键 PLANNING
+PASS  T9 STATUS_ALIASES 不含既有键 WAITING_USER
+PASS  T9 STATUS_ALIASES 不含既有键 WAITING_CONFIRMATION
+PASS  T9 STATUS_ALIASES 不含既有键 QUEUED
+PASS  T9 STATUS_ALIASES 不含既有键 RUNNING
+PASS  T9 STATUS_ALIASES 不含既有键 PAUSED
+PASS  T9 STATUS_ALIASES 不含既有键 COMPLETED
+PASS  T9 STATUS_ALIASES 不含既有键 FAILED
+PASS  T9 STATUS_ALIASES 不含既有键 CANCELLED
+PASS  T9 STATUS_ALIASES 不含既有键 INTERRUPTED
+PASS  T9 STATUS_ALIASES 不含既有键 NEEDS_REVIEW
+PASS  T11 TASK_STATES 仍是 12 态
+FAIL  T12 READY → 已创建  → 实际 "READY"，期望 "已创建"
+FAIL  T12 WAITING_FOR_INPUT → 等待补充  → 实际 "WAITING_FOR_INPUT"，期望 "等待补充"
+
+=== T13 workbench.html canConfirm 真实表达式求值 ===
+PASS  T13 能在 workbench.html 中定位 canConfirm 赋值
+  提取表达式: taskStatus === 'WAITING_CONFIRMATION'
+FAIL  T13 canConfirm(WAITING_FOR_CONFIRMATION) === true  → false
+PASS  T13 canConfirm(WAITING_CONFIRMATION) === true
+PASS  T13 canConfirm(RUNNING) === false
+PASS  T13 canConfirm(COMPLETED) === false
+PASS  T13 canConfirm(FAILED) === false
+PASS  T13 canConfirm(CREATED) === false
+PASS  T13 canConfirm(SOME_UNKNOWN) === false
+FAIL  T14 canConfirm 表达式不含硬编码状态词字面量  → taskStatus === 'WAITING_CONFIRMATION'
+
+=== T15 其他状态展示不回归（12 态全表）===
+PASS  T15 label(CREATED)
+PASS  T15 label(PLANNING)
+PASS  T15 label(WAITING_USER)
+PASS  T15 label(WAITING_CONFIRMATION)
+PASS  T15 label(QUEUED)
+PASS  T15 label(RUNNING)
+PASS  T15 label(PAUSED)
+PASS  T15 label(COMPLETED)
+PASS  T15 label(FAILED)
+PASS  T15 label(CANCELLED)
+PASS  T15 label(INTERRUPTED)
+PASS  T15 label(NEEDS_REVIEW)
+
+=== 汇总 ===
+passed: 47   failed: 9
+失败用例: T0 STATUS_ALIASES 已导出 | T1 label(WAITING_FOR_CONFIRMATION) | T1 cls(WAITING_FOR_CONFIRMATION) | T3 actions 含 confirm（后端真实词） | T3 actions 含 reject（后端真实词） | T12 READY → 已创建 | T12 WAITING_FOR_INPUT → 等待补充 | T13 canConfirm(WAITING_FOR_CONFIRMATION) === true | T14 canConfirm 表达式不含硬编码状态词字面量
