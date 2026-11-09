@@ -107,6 +107,7 @@ import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, errorMessage
 import { getManifest, getQc, getMetrics, enrichSample, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
 import { archHTML, fdiName } from '/v5/js/fdi.js';
 import { ToothViewport, supportsWebGL, toothColorCss } from '/v5/js/viewport.js';
+import { morphMarkup, hydrateMorphIcons, morphTo } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'viewer', title: '三维工作站', parent: '临床工作' });
 document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
@@ -287,10 +288,11 @@ function renderToothList() {
       <span class="tooth-swatch" style="background:${toothColorCss(i, total)}"></span>
       <span class="fdi">${t.fdi}</span>
       <span class="nm">${esc(fdiName(t.fdi))}</span>
-      <button data-eye title="${isHidden ? '显示' : '隐藏'}">${icon(isHidden ? 'eyeOff' : 'eye', '', 13)}</button>
+      <button data-eye title="${isHidden ? '显示' : '隐藏'}" aria-label="${isHidden ? '显示' : '隐藏'}牙位 ${t.fdi}">${morphMarkup(isHidden ? 'eye-off' : 'eye', { size: 14, spring: 'snappy', sw: 1.7 })}</button>
       <button data-iso title="隔离">${icon('fit', '', 12)}</button>
     </div>`;
   }).join('');
+  hydrateMorphIcons($('toothList'));
   $('toothList').querySelectorAll('.tooth-row').forEach(row => {
     const fdi = Number(row.dataset.fdi);
     row.addEventListener('click', e => {
@@ -299,9 +301,15 @@ function renderToothList() {
     });
     row.querySelector('[data-eye]').onclick = e => {
       e.stopPropagation();
-      if (hidden.has(fdi)) hidden.delete(fdi); else hidden.add(fdi);
-      viewport?.setToothVisible(fdi, !hidden.has(fdi));
-      renderToothList();
+      const willHide = !hidden.has(fdi);
+      if (willHide) hidden.add(fdi); else hidden.delete(fdi);
+      viewport?.setToothVisible(fdi, !willHide);
+      // 就地 morph：不再整表重绘——避免打断动画、消除列表闪烁（可见性切换不影响选中态）
+      const btn = e.currentTarget;
+      btn.title = willHide ? '显示' : '隐藏';
+      btn.setAttribute('aria-label', `${willHide ? '显示' : '隐藏'}牙位 ${fdi}`);
+      morphTo(btn.querySelector('.mico'), willHide ? 'eye-off' : 'eye');
+      $('visibleCount').textContent = `${teeth.length - hidden.size}/${teeth.length}`;
     };
     row.querySelector('[data-iso]').onclick = e => {
       e.stopPropagation();

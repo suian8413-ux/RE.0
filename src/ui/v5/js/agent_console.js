@@ -6,6 +6,7 @@ import {
   icon, esc, taskBadge, taskLabel, stepBadge, qcBadge, jawLabel, modeLabel,
   toast, modal, errorMessage, fmtDate, fmtBytes,
 } from './ui.js';
+import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js';
 
 const ALLOWED_EXT = ['.obj', '.stl', '.ply'];
 const TYPE_LABEL = {
@@ -192,6 +193,7 @@ export function createAgentConsole({
       </div>
       <div class="ac-confirm" data-confirm hidden></div>`;
     appendNode(card);
+    hydrateMorphIcons(card);
     card.querySelector('[data-replan]').onclick = openReplan;
     renderConfirmBar();
     syncPlanStatus(status);
@@ -214,7 +216,7 @@ export function createAgentConsole({
           <span data-step-badge>${stepBadge(step.status)}</span>
         </div>
         <div class="ac-step-meta">
-          <span class="tool-tag">${icon('spark', '', 11)} ${esc(step.action)}</span>
+          <span class="tool-tag">${step.status === 'succeeded' ? icon('check', '', 11) : morphMarkup('sparkle', { size: 11, spring: 'snappy', sw: 1.6 })} ${esc(step.action)}</span>
           ${deps ? `<span>${esc(deps)}</span>` : ''}
           ${optional ? `<span>${esc(optional)}</span>` : ''}
         </div>
@@ -235,9 +237,15 @@ export function createAgentConsole({
     for (const step of steps) {
       const row = card.querySelector(`[data-step="${CSS.escape(String(step.step_id))}"]`);
       if (!row) continue;
+      const prev = row.dataset.status;
       row.dataset.status = step.status;
       const badge = row.querySelector('[data-step-badge]');
       if (badge) badge.innerHTML = stepBadge(step.status);
+      // 工具图标：步骤真实成功 ⇒ sparkle morph 为 check（轮询事件驱动、一次性）
+      if (step.status === 'succeeded' && prev && prev !== 'succeeded') {
+        const slot = row.querySelector('.tool-tag .mico');
+        if (slot) morphTo(slot, 'check');
+      }
       const err = row.querySelector('.ac-step-err');
       if (step.error && !err) {
         const div = document.createElement('div');

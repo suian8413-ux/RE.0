@@ -324,6 +324,14 @@ p { margin: 0; }
 
 /* ── 扩展：图标 / 徽标 / 提示 ── */
 .ico { flex: none; }
+
+/* ── 动态图标（morphicon.js 配套；morph 不可用时槽位内同为静态 SVG） ── */
+.mico {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; line-height: 1; color: inherit;
+}
+.mico svg { display: block; }
+
 .badge .dot.ok { background: var(--st-success); }
 .badge .dot.warn { background: var(--st-warning); }
 .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }

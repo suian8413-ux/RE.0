@@ -76,9 +76,12 @@ import { api } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
 import { icon, esc, toast, taskBadge, taskLabel, fmtDate, relTime, errorMessage, emptyState } from '/v5/js/ui.js';
 import { createAgentConsole } from '/v5/js/agent_console.js';
+import { morphMarkup, hydrateMorphIcons, morphTo } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'segment', title: '分割工作区', parent: '智能协作' });
-document.getElementById('dzIcon').innerHTML = icon('upload', '', 22);
+// 上传区动态图标：upload ⇄ check 由真实文件事件驱动（就绪/清空），smooth 无过冲
+document.getElementById('dzIcon').innerHTML = morphMarkup('upload', { size: 26, spring: 'smooth', sw: 1.8 });
+hydrateMorphIcons(document.getElementById('dzIcon'));
 
 const $ = id => document.getElementById(id);
 let pending = [];
@@ -97,6 +100,9 @@ function renderChips() {
   $('clearFiles').disabled = !pending.length;
   $('uploadHint').textContent = pending.length ? `待规划：${pending.map(f => f.name).join('、')}` : '尚未选择文件';
   $('pInput').textContent = pending.length ? pending.map(f => f.name).join('、') : '上传后确定';
+  // 文件就绪事件 → upload morph 为 check；清空/提交后回到 upload
+  const dzSlot = $('dzIcon').querySelector('.mico');
+  if (dzSlot) morphTo(dzSlot, pending.length ? 'check' : 'upload', { spring: 'smooth' });
 }
 
 function addFiles(list) {
