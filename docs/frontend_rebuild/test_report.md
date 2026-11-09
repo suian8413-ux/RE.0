@@ -52,6 +52,13 @@
 
 补充：最终全页 CDP 回归（`output/_ui_smoke.json`）验证了工作台 13 mesh、查看器 13 牙、任务详情 2 步、QC 3 类报告、Agent 14 工具、产物 31 项、Character 7 标签页；控制台无 JS 异常。网络层仅存在旧样本缺少 `manifest.json` 的可选探测 404（页面已 catch 并显示“旧样本”），以及已补充的 favicon；不存在 JS/CSS 模块 404。
 
+### 3.1 全站背景一致性审计
+
+- 11 个 V5 页面与入口页全部为 `body.app-bg`，统一使用 `tokens.css + components.css + app.css`。
+- 深色仅存在于：三维视口 `.vp-stage`、病例/报告图片预览与图片 matte、深色 Toast；均为局部影像/浮层，不构成页面主题。
+- Character 页原深色 `.char-stage` 已改为浅色舞台；胶囊渐变 Tab 改为下划线 Tab；卡片补齐边框与统一标题字重。
+- 旧 `/viewer` 路由为 V4 遗留深色界面，已从入口页与设置页移除可点击链接，仅保留路由兼容并标注“不属新 UI”。
+
 ## 4. 本次发现并修复的缺陷
 
 | # | 缺陷 | 根因 | 修复 |

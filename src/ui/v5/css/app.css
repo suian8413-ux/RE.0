@@ -220,16 +220,6 @@ body.app-bg {
 .send-btn:disabled { opacity: .45; cursor: not-allowed; }
 
 .agent-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(var(--topbar-h) + 16px); overflow-y: auto; max-height: 100%; }
-.panel-dark {
-  background: linear-gradient(160deg, var(--vp3), var(--vp1));
-  color: var(--viewport-ink);
-  border: 1px solid rgba(255,255,255,.06);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-float);
-}
-.panel-dark .card-head { border-bottom-color: rgba(255,255,255,.08); }
-.panel-dark .card-head h3 { color: #eaf3f0; }
-.panel-dark .muted { color: rgba(223,233,230,.55); }
 
 /* ── 上传 ── */
 .dropzone {

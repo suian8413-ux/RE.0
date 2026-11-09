@@ -10,8 +10,6 @@
 <link rel="stylesheet" href="/v5/css/character.css">
 <style>
   .cw { max-width: none; padding: 0 0 40px; }
-  .cw-top { margin-bottom: 14px; }
-  .cw-top h1 { font-size: var(--fs-lg); font-weight: 680; letter-spacing: -.01em; }
 </style>
 </head>
 <body class="app-bg">
@@ -21,11 +19,12 @@
     <header class="topbar" id="topbar"></header>
     <main class="page" style="max-width:none;padding-top:18px">
 <div class="cw">
-  <div class="cw-top">
-    <h1>Character 工作台</h1>
-    <span class="sub">Agent 可视化控制与观察中心 · 状态权威：CharacterRuntime</span>
-    <span style="flex:1"></span>
-    <span id="cwConnBadge" class="v5-badge b-neutral">连接中…</span>
+  <div class="page-head">
+    <div>
+      <h1>Character 工作台</h1>
+      <div class="sub">Agent 可视化控制与观察中心 · 状态权威：CharacterRuntime</div>
+    </div>
+    <div class="actions"><span id="cwConnBadge" class="v5-badge b-neutral">连接中…</span></div>
   </div>
 
   <div class="cw-tabs" id="cwTabs">
