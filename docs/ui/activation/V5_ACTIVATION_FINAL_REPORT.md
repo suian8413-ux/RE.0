@@ -1,4 +1,4 @@
-# RE.0 V5 全站 UI 自主接管与正式运行 — 最终报告
+﻿# RE.0 V5 全站 UI 自主接管与正式运行 — 最终报告
 
 > 任务：RE0-V5-FULL-AUTONOMOUS-ACTIVATION-001
 > 分支：`feature/v5-ui-morphicons-001`
@@ -16,7 +16,7 @@ V5 已完成**服务层默认入口接管**：
 - V4 保留 `/v4` 与 `/viewer`，并支持 `RE0_DEFAULT_UI=v4` 一键回退。
 - 13 页真实运行通过；Morphicons、五色、Liquid Glass、真实图表正常。
 - 测试数据已隔离到 `RE0_DATA_ROOT`，正式 DB 哈希在全部测试前后不变。
-- 92/92 自动化通过；4 个本地提交，未 push、未合并 main。
+- 92/92 自动化通过；6 个本地提交，未 push、未合并 main。
 
 存在非阻塞遗留（Safari 真机、完整分割确认未重跑、旧样本 404、部分并行文档未提交），故为 `ACTIVATED_WITH_WARNINGS`。
 
@@ -25,7 +25,7 @@ V5 已完成**服务层默认入口接管**：
 | 项 | 值 |
 |---|---|
 | 分支 | `feature/v5-ui-morphicons-001` |
-| 代码 HEAD | `0fd9dda`（4 个新提交，基于 `8a37d9c`） |
+| 代码 HEAD | `0fd9dda`（共 6 个新提交，基于 `8a37d9c`；后两个为文档归档/修正） |
 | main | `ccbb13e`，未合并 |
 | push / 部署 | 未执行 |
 | 工作区 | 并行文档/截图、`charts.js` 1 行、日志/工具产物未提交（归属明确） |
@@ -140,10 +140,11 @@ Safari 真机未验收（Windows 无 Safari）；WebKit 为代理证据。
 | 5 | `app.css` 并行块 EOL 归一化 | 内容未变，diff 显示 32 行 EOL 变化 |
 | 6 | `.runtime/v5_test` 保留测试数据 | 已被 `.gitignore` 忽略，可手工清理 |
 | 7 | V5 集成工作树 `D:\RE.0_v5_integration` 仍为旧 run.py | 非主仓，不作为交付入口 |
+| 8 | 正式库孤儿任务恢复 | 启动正式服务 8011 时，既有恢复逻辑将遗留 `task_ws_*`（CREATED）标为 INTERRUPTED；任务总数仍 57，未新增/删除 |
 
 ## 13. 提交与合并
 
-- **本地提交：已完成**（4 个提交，代码 HEAD `0fd9dda`）。
+- **本地提交：已完成**（6 个提交，代码 HEAD `0fd9dda`）。
 - **push / 合并 main / 部署：未执行**，需用户明确授权。
 - 合并前建议：
   1. 确认并行文档/截图/`charts.js` 是否纳入；
@@ -159,3 +160,4 @@ Safari 真机未验收（Windows 无 Safari）；WebKit 为代理证据。
 - `docs/ui/activation/V5_GIT_CHANGELOG.md`
 
 **最终裁定：`ACTIVATED_WITH_WARNINGS`。**
+

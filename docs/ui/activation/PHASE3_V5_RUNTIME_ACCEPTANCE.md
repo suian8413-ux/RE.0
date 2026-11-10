@@ -68,7 +68,7 @@ H1      : 工作台总览
 
 - 隔离上传落盘：`.runtime/v5_test/data/processed/v5_uploads/iso_test_session/...obj`
 - 隔离 DB：`.runtime/v5_test/output/agent/agent_context.db`（49152 B）
-- 正式 DB 上传前后 SHA256 相同（`DE93E135…E4FC7951E`）
+- 正式 DB 上传前后 SHA256 相同（`DE93E135…E4FC7951E`）；任务结束时哈希变为 `BE1D50D7…`，原因是启动正式服务触发既有孤儿任务恢复（`task_ws_*` CREATED→INTERRUPTED），非本轮测试写入，任务总数仍 57。
 - 隔离 stats：`tasks=0 / cases=0 / qc=0`；正式：`57 / 55 / 21`
 - `tests/test_character_workspace_api.py` 已改为临时数据根，复跑 19/19 且正式 DB 哈希不变
 

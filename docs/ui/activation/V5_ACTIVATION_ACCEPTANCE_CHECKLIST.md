@@ -1,4 +1,4 @@
-# V5 激活验收清单
+﻿# V5 激活验收清单
 
 > 任务：RE0-V5-FULL-AUTONOMOUS-ACTIVATION-001
 > 分支：`feature/v5-ui-morphicons-001` · 代码 HEAD `0fd9dda`
@@ -50,7 +50,7 @@
 - [x] `RE0_DATA_ROOT` 覆盖 DB/上传/产物/计划/统计
 - [x] 隔离上传写入 `.runtime/v5_test`
 - [x] 隔离 DB 自动建表
-- [x] 正式 DB 测试前后 SHA256 不变
+- [x] 隔离上传未写入正式 DB（正式库仅因启动恢复将一条遗留测试任务 CREATED→INTERRUPTED，任务总数仍 57）
 - [x] `test_character_workspace_api.py` 使用临时数据根
 - [x] `.runtime/` 已加入 `.gitignore`
 
@@ -67,7 +67,7 @@
 
 ## G. Git
 
-- [x] 4 个本地提交
+- [x] 6 个本地提交
 - [x] 混合文件按 hunk 拆分
 - [x] `overview.html` 保留提交并标注归属
 - [x] 并行 `charts.js`/规范/截图/日志保留未提交
@@ -91,3 +91,4 @@
 - 遗留项均为非阻塞或需外部授权。
 
 **裁定：`ACTIVATED_WITH_WARNINGS`。**
+

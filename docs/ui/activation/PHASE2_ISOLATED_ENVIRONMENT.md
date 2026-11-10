@@ -65,13 +65,15 @@ D:\RE.0\.runtime\v5_test\data\processed\v5_uploads\iso_test_session\bd15faaf_iso
 D:\RE.0\.runtime\v5_test\output\agent\agent_context.db   (49152 B)
 ```
 
-### 3.3 正式 DB 不被写入
+### 3.3 正式 DB 的上传写入校验
 
 | 项 | 结果 |
 |---|---|
 | 上传前正式 DB SHA256 | `DE93E135…E4FC7951E` |
 | 上传后正式 DB SHA256 | `DE93E135…E4FC7951E` |
-| 判定 | **未变化** |
+| 判定 | **上传未写入正式 DB** |
+
+> **追加说明（诚实修正）**：全任务结束时正式 DB 哈希变为 `BE1D50D7…`。原因不是测试上传，而是启动正式服务 8011 时，既有恢复逻辑把 2026-11-10 10:10:58 遗留的 `task_ws_1794276658772024100`（CREATED）标记为 INTERRUPTED（updated_at=10:42:30）。任务行数仍为 57，未新增任务/文件，未删除历史。该恢复是既有启动语义，本轮未修改；后续测试进程已用 `RE0_DATA_ROOT` 隔离。
 
 ### 3.4 统计口径隔离
 

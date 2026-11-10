@@ -74,8 +74,8 @@
 
 - 隔离上传：`activation_test.obj` / `iso_test.obj` 均落 `.runtime/v5_test/data/processed/v5_uploads/`。
 - 隔离 DB：`.runtime/v5_test/output/agent/agent_context.db` 自动建表。
-- 正式 DB SHA256：测试前后一致（`DE93E135…E4FC7951E`）。
-- `tests/test_character_workspace_api.py` 已改为临时数据根；复跑 19/19 且正式 DB 不变。
+- 正式 DB 上传前后 SHA256 一致（`DE93E135…E4FC7951E`）；全任务结束时为 `BE1D50D7…`，差异来自启动正式服务 8011 时既有恢复逻辑将一条遗留 `task_ws_*`（CREATED）标记为 INTERRUPTED（updated_at=10:42:30），非测试数据写入，任务总数仍 57。
+- `tests/test_character_workspace_api.py` 已改为临时数据根；复跑 19/19 且正式 DB 未被该测试写入。
 - 本轮所有测试未新增 `task_ws_*` 到正式库。
 
 ## 6. 自动化明细
