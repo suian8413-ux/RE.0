@@ -1,7 +1,7 @@
 // RE.0 V5 Character 工作台页逻辑（CHAR-AUTO-002.1 Phase 5/6）
 // 状态来源唯一：/api/v5/character（CharacterRuntime 快照 + task_events 事实源）。
 import { createCharacterPoller, mapEventToMessage, characterState } from './character_client.js';
-import { toast } from './ui.js';
+import { toast, icon } from './ui.js';
 import { hbarChart, mountCharts } from './charts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,7 +36,7 @@ function stageRender(stageEl, snap) {
   if (glyph) glyph.textContent = cs.glyph;
   if (bubble) {
     const tool = snap?.state === 'EXECUTING' && snap?.tool ? `（工具：${esc(snap.tool)}）` : '';
-    const deg = snap?.is_degraded ? '<br><span style="color:var(--st-danger)">⚠ 运行时曾降级</span>' : '';
+    const deg = snap?.is_degraded ? `<br><span style="color:var(--st-danger)">${icon('alert', '', 12)} 运行时曾降级</span>` : '';
     bubble.innerHTML = `${esc(cs.label)}${tool ? ' ' + tool : ''}${deg}<br>
       <span style="font-size:11px;color:var(--ink-3)">${esc(cs.desc)}</span>`;
   }

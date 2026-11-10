@@ -653,7 +653,7 @@ export function createAgentConsole({
         if (!String(m.content || '').trim() && !(m.metadata?.attachments?.length)) continue;
         if (m.role === 'user') {
           appendUser(m.metadata?.attachments?.length
-            ? `${m.content}\n${m.metadata.attachments.map(a => `📎 ${a.filename}`).join('\n')}`
+            ? `${m.content}\n${m.metadata.attachments.map(a => `附件：${a.filename}`).join('\n')}`
             : m.content);
         } else {
           appendAgent(m.content, m.message_type === 'plan_card' ? 'plan' : m.message_type === 'task_result' ? 'task_result' : 'chat');

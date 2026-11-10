@@ -85,14 +85,14 @@ function renderOverview(stats) {
   const dur = t.duration || {};
   const p50 = Number(dur.p50_s) || 0;
   const cards = [
-    { label: '全部任务', value: Number(t.total) || 0, emoji: '🗂️', tint: 'tint-pink', meta: '数据库全量记录' },
-    { label: '执行中', value: sum(['RUNNING', 'PLANNING', 'CREATED', 'QUEUED', 'running', 'pending']), emoji: '⚙️', tint: 'tint-cyan', meta: '含规划 / 排队' },
-    { label: '已完成', value: sum(['COMPLETED', 'succeeded']), emoji: '✅', tint: 'tint-mint', meta: '全程跑通的任务' },
-    { label: '待确认', value: sum(['WAITING_FOR_CONFIRMATION', 'WAITING_FOR_INPUT', 'NEEDS_REVIEW', 'needs_review']), emoji: '✋', tint: 'tint-violet', meta: '需要您授权后继续' },
-    { label: '失败', value: sum(['FAILED', 'failed']), emoji: '⚠️', tint: 'tint-danger', meta: '可重新规划' },
+    { label: '全部任务', value: Number(t.total) || 0, ico: 'tasks', tint: 'tint-pink', meta: '数据库全量记录' },
+    { label: '执行中', value: sum(['RUNNING', 'PLANNING', 'CREATED', 'QUEUED', 'running', 'pending']), ico: 'refresh', tint: 'tint-cyan', meta: '含规划 / 排队' },
+    { label: '已完成', value: sum(['COMPLETED', 'succeeded']), ico: 'check', tint: 'tint-mint', meta: '全程跑通的任务' },
+    { label: '待确认', value: sum(['WAITING_FOR_CONFIRMATION', 'WAITING_FOR_INPUT', 'NEEDS_REVIEW', 'needs_review']), ico: 'shield', tint: 'tint-violet', meta: '需要您授权后继续' },
+    { label: '失败', value: sum(['FAILED', 'failed']), ico: 'alert', tint: 'tint-danger', meta: '可重新规划' },
   ];
   $('taskStatCards').innerHTML = cards.map(c => `
-    <div class="stat ${c.tint}"><span class="stat-ring">${c.emoji}</span><span class="label">${c.label}</span><span class="value">${c.value}</span><span class="meta">${c.meta}</span></div>`).join('');
+    <div class="stat ${c.tint}"><span class="stat-ring">${icon(c.ico, '', 19)}</span><span class="label">${c.label}</span><span class="value">${c.value}</span><span class="meta">${c.meta}</span></div>`).join('');
   const daily = taskDailySeries(stats);
   $('taskCharts').innerHTML = [
     donutChart({

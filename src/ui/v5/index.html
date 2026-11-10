@@ -35,11 +35,11 @@
 .entry-item:nth-child(2n) { border-right:none; }
 .entry-item:hover { background:var(--surface-2); }
 .entry-ico { width:40px; height:40px; border-radius:12px; flex:none; display:grid; place-items:center; font-size:20px; line-height:1; }
-.entry-ico.mint { background:var(--aux-mint-soft); border:1px solid var(--aux-mint-line); }
-.entry-ico.cyan { background:var(--aux-cyan-soft); border:1px solid var(--aux-cyan-line); }
-.entry-ico.violet { background:var(--aux-violet-soft); border:1px solid var(--aux-violet-line); }
-.entry-ico.orange { background:var(--aux-orange-soft); border:1px solid var(--aux-orange-line); }
-.entry-ico.pink { background:var(--aux-pink-soft); border:1px solid var(--aux-pink-line); }
+.entry-ico.mint { background:var(--aux-mint-soft); border:1px solid var(--aux-mint-line); color:var(--aux-mint-deep); }
+.entry-ico.cyan { background:var(--aux-cyan-soft); border:1px solid var(--aux-cyan-line); color:var(--aux-cyan-deep); }
+.entry-ico.violet { background:var(--aux-violet-soft); border:1px solid var(--aux-violet-line); color:var(--aux-violet-deep); }
+.entry-ico.orange { background:var(--aux-orange-soft); border:1px solid var(--aux-orange-line); color:var(--aux-orange-deep); }
+.entry-ico.pink { background:var(--aux-pink-soft); border:1px solid var(--aux-pink-line); color:var(--aux-pink-deep); }
 .entry-item b { font-size:var(--fs-md); display:block; margin-bottom:3px; }
 .entry-item span.desc { font-size:11.5px; color:var(--ink-3); line-height:1.55; }
 .entry-foot { padding:14px 24px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--ink-3); background:var(--surface-2); }
@@ -76,35 +76,35 @@
       </div>
       <div class="entry-grid">
         <a class="entry-item" href="/v5/pages/overview.html">
-          <span class="entry-ico mint">📊</span>
+          <span class="entry-ico mint" data-ico="overview" data-ico-size="20"></span>
           <div><b>工作台总览</b><span class="desc">病例、任务与质量的实时概览，图表全部来自真实任务库</span></div>
         </a>
         <a class="entry-item" href="/v5/pages/workbench.html">
-          <span class="entry-ico cyan">🖥️</span>
+          <span class="entry-ico cyan" data-ico="grid" data-ico-size="20"></span>
           <div><b>智能工作台</b><span class="desc">病例选择、三维阅片、Agent 计划与授权、牙位图谱</span></div>
         </a>
         <a class="entry-item" href="/v5/pages/viewer.html">
-          <span class="entry-ico violet">🧊</span>
+          <span class="entry-ico violet" data-ico="cube" data-ico-size="20"></span>
           <div><b>三维工作站</b><span class="desc">真实 STL 加载、牙位隔离、QC 与逐牙产物</span></div>
         </a>
         <a class="entry-item" href="/v5/pages/agent.html">
-          <span class="entry-ico orange">🤖</span>
+          <span class="entry-ico orange" data-ico="agent" data-ico-size="20"></span>
           <div><b>Agent 工作区</b><span class="desc">意图、计划、工具调用、确认与任务结果</span></div>
         </a>
         <a class="entry-item" href="/v5/pages/tasks.html">
-          <span class="entry-ico pink">📋</span>
+          <span class="entry-ico pink" data-ico="tasks" data-ico-size="20"></span>
           <div><b>任务中心</b><span class="desc">状态机、事件时间线、取消与失败任务产物救援</span></div>
         </a>
         <a class="entry-item" href="/v5/pages/cases.html">
-          <span class="entry-ico mint">🦷</span>
+          <span class="entry-ico mint" data-ico="tooth" data-ico-size="20"></span>
           <div><b>病例管理</b><span class="desc">output/ 目录扫描、manifest 聚合、QC 与产物直下</span></div>
         </a>
         <a class="entry-item" href="/v5/pages/knowledge.html">
-          <span class="entry-ico cyan">📚</span>
+          <span class="entry-ico cyan" data-ico="knowledge" data-ico-size="20"></span>
           <div><b>知识库</b><span class="desc">BM25 检索与 path / heading / lines 引用</span></div>
         </a>
         <a class="entry-item" href="/v5/pages/settings.html">
-          <span class="entry-ico violet">⚙️</span>
+          <span class="entry-ico violet" data-ico="settings" data-ico-size="20"></span>
           <div><b>系统设置</b><span class="desc">健康、工具能力、MCP、VLM 与 Character 状态</span></div>
         </a>
       </div>
@@ -123,6 +123,8 @@
 </div>
 <script type="module">
 import { api } from '/v5/js/api_client.js';
+import { hydrateIcons } from '/v5/js/ui.js';
+hydrateIcons();
 const pill = document.getElementById('connPill');
 try {
   const d = await api.health();

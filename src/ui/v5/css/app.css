@@ -179,6 +179,7 @@ body.app-bg {
   font-size: 19px; line-height: 1;
   box-shadow: 0 0 0 3px var(--ring-c, var(--line)), var(--shadow-card);
 }
+.stat-ring .ico { color: var(--ring-c, var(--ink-2)); }
 
 /* ── 彩色 tint（卡片渐变底 + 数值深色 + 徽章圆环色） ── */
 .tint-mint { background: linear-gradient(160deg, rgba(255,255,255,.88) 0%, var(--aux-mint-soft) 55%, #d7f2e6 100%); border-color: var(--aux-mint-line); }
@@ -210,7 +211,7 @@ body.app-bg {
   background: var(--surface); border: 1px solid var(--line);
   box-shadow: var(--shadow-card);
 }
-.mini-stat .ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #fff; box-shadow: 0 0 0 2.5px var(--ring-c, var(--line)); font-size: 15px; line-height: 1; color: var(--ink-3); }
+.mini-stat > .ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #fff; box-shadow: 0 0 0 2.5px var(--ring-c, var(--line)); font-size: 15px; line-height: 1; color: var(--ring-c, var(--ink-3)); }
 .mini-stat .k { font-size: 11px; color: var(--ink-3); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-stat .v { font-size: 19px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .mini-stat .col { display: flex; flex-direction: column; gap: 1px; min-width: 0; }

@@ -1,39 +1,39 @@
 // RE.0 应用外壳：左侧导航 + 顶部工具栏 + 全局连接状态 + Character 浮层。
 // 所有工作站页面统一由此渲染，避免各页复制导航。
 import { api } from './api_client.js';
-import { icon, esc, toast } from './ui.js';
+import { icon, esc, toast, hydrateIcons } from './ui.js';
 
 export const NAV_GROUPS = [
   {
     label: '临床工作',
     items: [
-      { id: 'overview', label: '工作台总览', href: '/v5/pages/overview.html', emoji: '📊' },
-      { id: 'workbench', label: '工作台', href: '/v5/pages/workbench.html', emoji: '🖥️' },
-      { id: 'cases', label: '病例管理', href: '/v5/pages/cases.html', emoji: '🦷' },
-      { id: 'viewer', label: '三维工作站', href: '/v5/pages/viewer.html', emoji: '🧊' },
+      { id: 'overview', label: '工作台总览', href: '/v5/pages/overview.html', icon: 'overview' },
+      { id: 'workbench', label: '工作台', href: '/v5/pages/workbench.html', icon: 'grid' },
+      { id: 'cases', label: '病例管理', href: '/v5/pages/cases.html', icon: 'cases' },
+      { id: 'viewer', label: '三维工作站', href: '/v5/pages/viewer.html', icon: 'cube' },
     ],
   },
   {
     label: '智能协作',
     items: [
-      { id: 'agent', label: 'Agent 工作区', href: '/v5/pages/agent.html', emoji: '🤖' },
-      { id: 'segment', label: '分割工作区', href: '/v5/pages/segment.html', emoji: '✨' },
+      { id: 'agent', label: 'Agent 工作区', href: '/v5/pages/agent.html', icon: 'agent' },
+      { id: 'segment', label: '分割工作区', href: '/v5/pages/segment.html', icon: 'spark' },
     ],
   },
   {
     label: '质量与交付',
     items: [
-      { id: 'tasks', label: '任务中心', href: '/v5/pages/tasks.html', emoji: '📋' },
-      { id: 'qc', label: 'QC 质控', href: '/v5/pages/qc.html', emoji: '🧪' },
-      { id: 'artifacts', label: '文件与产物', href: '/v5/pages/artifacts.html', emoji: '📦' },
+      { id: 'tasks', label: '任务中心', href: '/v5/pages/tasks.html', icon: 'tasks' },
+      { id: 'qc', label: 'QC 质控', href: '/v5/pages/qc.html', icon: 'qc' },
+      { id: 'artifacts', label: '文件与产物', href: '/v5/pages/artifacts.html', icon: 'artifacts' },
     ],
   },
   {
     label: '系统',
     items: [
-      { id: 'knowledge', label: '知识库', href: '/v5/pages/knowledge.html', emoji: '📚' },
-      { id: 'settings', label: '系统设置', href: '/v5/pages/settings.html', emoji: '⚙️' },
-      { id: 'character', label: 'Character', href: '/v5/pages/character.html', emoji: '🐾' },
+      { id: 'knowledge', label: '知识库', href: '/v5/pages/knowledge.html', icon: 'knowledge' },
+      { id: 'settings', label: '系统设置', href: '/v5/pages/settings.html', icon: 'settings' },
+      { id: 'character', label: 'Character', href: '/v5/pages/character.html', icon: 'character' },
     ],
   },
 ];
@@ -93,7 +93,7 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
           ${group.items.map(item => `
             <a class="nav-item ${item.id === activeId ? 'active' : ''}" href="${item.href}"
                ${item.id === activeId ? 'aria-current="page"' : ''} title="${esc(item.label)}">
-              <span class="ni">${item.emoji || icon(item.icon, '', 17)}</span><span class="nx">${esc(item.label)}</span>
+              <span class="ni">${icon(item.icon, '', 17)}</span><span class="nx">${esc(item.label)}</span>
             </a>`).join('')}
         </div>`).join('')}
     </nav>
@@ -120,6 +120,7 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
     document.body.appendChild(wrap.firstElementChild);
     import('./character_widget.js').catch(() => { /* 旁路组件失败不影响主站 */ });
   }
+  hydrateIcons(document);
   startHealthPolling();
 }
 

@@ -26,10 +26,10 @@
       </div>
 
       <div class="stat-row" id="ovCards">
-        <div class="stat tint-pink"><span class="stat-ring">🦷</span><span class="label">活跃病例</span><span class="value" id="ovCases">—</span><span class="meta" id="ovCasesMeta">读取中…</span></div>
-        <div class="stat tint-orange"><span class="stat-ring">⚙️</span><span class="label">分割任务</span><span class="value" id="ovTasks">—</span><span class="meta" id="ovTasksMeta">读取中…</span></div>
-        <div class="stat tint-cyan"><span class="stat-ring">✋</span><span class="label">等待确认</span><span class="value" id="ovWaiting">—</span><span class="meta" id="ovWaitingMeta">需要您授权后继续</span></div>
-        <div class="stat tint-violet"><span class="stat-ring">📋</span><span class="label">QC 通过率</span><span class="value" id="ovQc">—</span><span class="meta" id="ovQcMeta">按已评估任务计算</span></div>
+        <div class="stat tint-pink"><span class="stat-ring" data-ico="tooth" data-ico-size="19"></span><span class="label">活跃病例</span><span class="value" id="ovCases">—</span><span class="meta" id="ovCasesMeta">读取中…</span></div>
+        <div class="stat tint-orange"><span class="stat-ring" data-ico="tasks" data-ico-size="19"></span><span class="label">分割任务</span><span class="value" id="ovTasks">—</span><span class="meta" id="ovTasksMeta">读取中…</span></div>
+        <div class="stat tint-cyan"><span class="stat-ring" data-ico="shield" data-ico-size="19"></span><span class="label">等待确认</span><span class="value" id="ovWaiting">—</span><span class="meta" id="ovWaitingMeta">需要您授权后继续</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="qc" data-ico-size="19"></span><span class="label">QC 通过率</span><span class="value" id="ovQc">—</span><span class="meta" id="ovQcMeta">按已评估任务计算</span></div>
       </div>
 
       <div class="ov-charts">
@@ -51,7 +51,7 @@
 
 <!-- Agent 洞察悬浮玻璃卡 -->
 <div class="ov-agent" id="ovAgent" hidden>
-  <div class="head"><span class="glyph" id="ovaGlyph">🤖</span><span>Agent 洞察</span></div>
+  <div class="head"><span class="glyph" id="ovaGlyph" data-ico="agent" data-ico-size="18"></span><span>Agent 洞察</span></div>
   <div class="desc" id="ovaDesc">正在获取 Agent 状态…</div>
   <div class="rows">
     <div class="r"><span>当前状态</span><b id="ovaState">—</b></div>
@@ -235,7 +235,6 @@ async function pollAgent() {
     const snap = d.snapshot || {};
     const cs = characterState(snap.state);
     $('ovAgent').hidden = false;
-    $('ovaGlyph').textContent = cs.glyph || '🤖';
     $('ovaState').textContent = cs.label;
     $('ovaTask').textContent = snap.task_id ? String(snap.task_id).slice(-12) : '—';
     $('ovaWaiting').textContent = waitingHint || '0';

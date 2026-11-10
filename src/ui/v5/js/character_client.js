@@ -17,7 +17,7 @@ export function mapEventToMessage(e) {
     task_created:            { text: '收到新任务', kind: 'info' },
     task_started:            { text: '任务开始执行', kind: 'info' },
     task_confirmed:          { text: '用户已确认，继续执行', kind: 'success' },
-    task_finished:           { text: e.status === 'COMPLETED' ? '任务完成 ✅'
+    task_finished:           { text: e.status === 'COMPLETED' ? '任务完成'
                                : e.status === 'FAILED' ? '任务失败'
                                : e.status === 'CANCELLED' ? '任务已取消'
                                : e.status === 'INTERRUPTED' ? '任务被中断'

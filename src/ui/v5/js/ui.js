@@ -81,6 +81,8 @@ const ICONS = {
   spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
   arrowRight: '<path d="M4 12h16m0 0-6-6m6 6-6 6"/>',
+  arrowUp: '<path d="M12 20V4m0 0-6 6m6-6 6 6"/>',
+  arrowDown: '<path d="M12 4v16m0 0 6-6m-6 6-6-6"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
   send: '<path d="m4 12 16-8-5.5 16-3.5-6.5L4 12Z"/>',
   paperclip: '<path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-2.8-2.8l7-7"/>',
@@ -90,6 +92,15 @@ const ICONS = {
 export function icon(name, cls = '', size = 16) {
   const body = ICONS[name] || ICONS.info;
   return `<svg class="ico ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+/** 把 [data-ico] 占位替换为 SVG 图标（静态 HTML 用；动态模板直接调 icon()）。 */
+export function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-ico]').forEach(el => {
+    if (el.dataset.icoReady === '1') return;
+    el.dataset.icoReady = '1';
+    el.innerHTML = icon(el.dataset.ico, '', Number(el.dataset.icoSize) || 18);
+  });
 }
 
 // ── 状态徽标（任务 / QC / 节点） ─────────────────────────────
@@ -308,7 +319,7 @@ const STATUS_META = {
   READY: { label: '待执行', tone: 'neutral', icon: '○' },
   PLANNING: { label: '规划中', tone: 'run', icon: '◔' },
   RUNNING: { label: '执行中', tone: 'run', icon: '▸' },
-  WAITING_FOR_CONFIRMATION: { label: '待授权', tone: 'warn', icon: '✋' },
+  WAITING_FOR_CONFIRMATION: { label: '待授权', tone: 'warn', icon: '!' },
   WAITING_FOR_INPUT: { label: '待补充', tone: 'warn', icon: '?' },
   COMPLETED: { label: '已完成', tone: 'ok', icon: '✓' },
   FAILED: { label: '失败', tone: 'danger', icon: '✕' },
