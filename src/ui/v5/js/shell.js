@@ -3,9 +3,11 @@
 import { api } from './api_client.js';
 import { icon, esc, toast, hydrateIcons, initNumberTicker, prefersReducedMotion } from './ui.js';
 import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js';
+import { LiquidNav } from './liquid_nav.js';
+import { playEnter, startLeave, resetTransition } from './page_transition.js';
 
 // 导航图标对：idle ⇄ active。全部来自本地 Lucide 数据，经 Morphicons 真实形态变换。
-// accent 决定选中背景与液态触手的渐变；分组色保持临床/智能/质量/系统四类识别。
+// accent 决定选中背景与液态桥的渐变；分组色保持临床/智能/质量/系统四类识别。
 export const NAV_GROUPS = [
   {
     label: '临床工作',
@@ -71,8 +73,9 @@ let healthTimer = 0;
 // ── Liquid Fusion 导航状态 ──────────────────────────────────
 let activeNavId = '';
 let navGoTimer = 0;
+let navRecoverTimer = 0;
 let pressedTimer = 0;
-let fusionReady = false;
+let liquidNav = null;
 
 function ensureFavicon() {
   if (document.querySelector('link[rel="icon"]')) return;
@@ -87,24 +90,16 @@ function navItemOf(id) {
   return id ? document.querySelector(`.nav-item[data-nav-id="${id}"]`) : null;
 }
 
-/** 创建导航与内容区之间的液态连接层（焊点 / 接缝 / 触手）。 */
-function ensureFusionLayer() {
-  if (document.getElementById('fusionNeck')) return;
-  const shell = document.querySelector('.shell');
-  if (!shell) return;
-  const layer = document.createElement('div');
-  layer.className = 'fusion-layer';
-  layer.setAttribute('aria-hidden', 'true');
-  layer.innerHTML = `
-    <span class="fusion-topmask"></span>
-    <span class="fusion-seam"></span>
-    <span class="fusion-weld top"></span>
-    <span class="fusion-weld bottom"></span>
-    <span class="fusion-neck" id="fusionNeck"><span class="fn-orb a"></span><span class="fn-orb b"></span></span>`;
-  shell.appendChild(layer);
+/** 顶部玻璃檐口：只遮住外壳上方 12px 缝隙，不参与液态桥运动。 */
+function ensureEave() {
+  if (document.querySelector('.fusion-topmask')) return;
+  const eave = document.createElement('span');
+  eave.className = 'fusion-topmask';
+  eave.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(eave);
 }
 
-/** 把选中项的渐变色应用到选中背景与液态触手。 */
+/** 把选中项渐变同步到根变量，供选中背景与液态桥共用。 */
 function paintNav(item) {
   if (!item) return;
   const a = item.dataset.navA || '#0b7d69';
@@ -114,46 +109,33 @@ function paintNav(item) {
 }
 
 /**
- * 根据当前选中导航项定位滑动背景与液态触手。
- * pill 在滚动容器内使用内容坐标；neck 为 fixed，使用视口坐标。
+ * 启动统一导航运动控制器：
+ * 选中背景、液态桥与 Morphicons 由同一 setActive 调用驱动；
+ * 滚动 / 缩放 / 页面隐藏只做瞬时对齐，不持续渲染。
  */
-function placeFusion({ animate = true, item = navItemOf(activeNavId) } = {}) {
+function initNavMotion(activeId) {
+  activeNavId = activeId;
+  ensureEave();
   const rail = document.getElementById('rail');
+  const main = document.querySelector('.main');
   const nav = rail?.querySelector('.rail-nav');
   const pill = document.getElementById('fusionPill');
-  const neck = document.getElementById('fusionNeck');
-  if (!rail || !nav || !pill || !neck) return;
-  if (!item) { neck.style.opacity = '0'; return; }
+  if (!rail || !main || !nav || !pill) return;
 
-  const navRect = nav.getBoundingClientRect();
-  const railRect = rail.getBoundingClientRect();
-  const itemRect = item.getBoundingClientRect();
-  if (!animate) { nav.classList.add('no-anim'); neck.classList.add('no-anim'); }
-
-  pill.style.setProperty('--pill-y', `${itemRect.top - navRect.top + nav.scrollTop}px`);
-  neck.style.setProperty('--nav-y', `${itemRect.top + itemRect.height / 2 - 24}px`);
-  const visible = itemRect.bottom > railRect.top + 6 && itemRect.top < railRect.bottom - 6;
-  neck.style.opacity = visible ? '1' : '0';
-
-  if (!animate) {
-    void nav.offsetWidth;   // 先落位再恢复过渡，避免首帧从 0 滑入
-    requestAnimationFrame(() => {
-      nav.classList.remove('no-anim');
-      neck.classList.remove('no-anim');
-    });
-  }
-}
-
-function initFusion(activeId) {
-  activeNavId = activeId;
-  ensureFusionLayer();
+  liquidNav = new LiquidNav({ rail, main, nav, pill, reduced: prefersReducedMotion() });
+  liquidNav.mount();
   const target = navItemOf(activeId);
-  if (target) { paintNav(target); placeFusion({ animate: false, item: target }); }
-  if (fusionReady) return;
-  fusionReady = true;
-  const nav = document.querySelector('.rail-nav');
-  nav?.addEventListener('scroll', () => placeFusion({ animate: false }), { passive: true });
-  window.addEventListener('resize', () => placeFusion({ animate: false }), { passive: true });
+  if (target) { paintNav(target); liquidNav.setActive(target, { instant: true }); }
+
+  const refresh = () => liquidNav?.refresh({ instant: true });
+  nav.addEventListener('scroll', refresh, { passive: true });
+  rail.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) liquidNav?.pause();
+    else refresh();
+  });
+  window.__re0Liquid = liquidNav;   // 真实浏览器验收钩子：只读观察弹簧与桥路径
 }
 
 /** 把导航恢复到当前页面应有的选中态（浏览器前进/后退、bfcache 恢复）。 */
@@ -168,11 +150,11 @@ function syncNavToPage() {
     if (slot && want && slot.dataset.mi !== want) morphTo(slot, want);
   });
   const target = navItemOf(activeNavId);
-  if (target) { paintNav(target); placeFusion({ animate: false, item: target }); }
+  if (target) { paintNav(target); liquidNav?.setActive(target, { instant: true }); }
 }
 
 /**
- * 点击导航：先完成视觉状态迁移（Morphicons + 滑动背景 + 液态触手），
+ * 点击导航：先完成视觉状态迁移（Morphicons + 滑动背景 + 液态桥），
  * 再把跳转交给浏览器。视觉反馈立即发生，导航只等待一个动画起始窗口。
  */
 function activateNavTarget(next) {
@@ -197,14 +179,8 @@ function activateNavTarget(next) {
   if (nextSlot) morphTo(nextSlot, next.dataset.activeIcon);   // 新项真实形变
   activeNavId = next.dataset.navId;
   paintNav(next);
-  placeFusion({ animate: true, item: next });
+  liquidNav?.setActive(next);   // 选中背景与液态桥同帧迁移
 
-  const neck = document.getElementById('fusionNeck');
-  if (neck) {
-    neck.classList.remove('stretch');
-    void neck.offsetWidth;
-    neck.classList.add('stretch');
-  }
   clearTimeout(pressedTimer);
   pressedTimer = setTimeout(() => next.classList.remove('nav-pressed'), 520);
   return true;
@@ -269,9 +245,13 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
   }
   hydrateIcons(document);
   hydrateMorphIcons(rail);
-  initFusion(activeId);
+  initNavMotion(activeId);
   initChrome();
   startHealthPolling();
+  // 首帧完成后再收缩液体圆幕：此时导航选中项与页面内容均已落位。
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    playEnter({ activeItem: navItemOf(activeId) });
+  }));
 }
 
 // ── 全站动效外壳：页面过渡 / 导航联动 / 顶栏滚动态 / 隐藏暂停 / 数字滚动 ──
@@ -290,13 +270,17 @@ function initChrome() {
   document.addEventListener('visibilitychange', syncHidden);
   syncHidden();
 
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', event => {
     delete document.documentElement.dataset.leaving;
     clearTimeout(navGoTimer);
+    clearTimeout(navRecoverTimer);
+    if (event.persisted) resetTransition();   // bfcache 恢复：清掉可能残留的圆幕
     syncNavToPage();
+    liquidNav?.refresh({ instant: true });
   });
 
-  // MPA 导航：导航项先播完整视觉迁移，其余站内链接短暂收束后再跳转。
+  // MPA 导航：导航项先完成 Morphicons + 选中背景 + 液态桥迁移，
+  // 再用液体圆幕离场；原生链接的 history / 新标签页行为保持不变。
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
@@ -311,14 +295,19 @@ function initChrome() {
         return;
       }
       activateNavTarget(navA);
-      const reduced = prefersReducedMotion();
-      if (!reduced) document.documentElement.dataset.leaving = '1';
+      const delay = startLeave({
+        origin: navA,
+        to: navA.dataset.navId || null,
+        a: navA.dataset.navA,
+        b: navA.dataset.navB,
+      });
       clearTimeout(navGoTimer);
-      navGoTimer = setTimeout(() => { location.href = url.href; }, reduced ? 0 : 340);
+      navGoTimer = setTimeout(() => { location.href = url.href; }, delay);
+      armNavRecovery();
       return;
     }
 
-    if (document.documentElement.dataset.leaving === '1') return;
+    if (document.documentElement.dataset.liquidLeaving === '1') return;
     const a = e.target.closest?.('a[href]');
     if (!a || a.target || a.hasAttribute('download')) return;
     const href = a.getAttribute('href') || '';
@@ -329,9 +318,31 @@ function initChrome() {
     if (url.pathname === location.pathname && url.search === location.search) return;
     if (/\.(stl|glb|obj|ply|zip|png|jpe?g|svg|json|pdf|csv)$/i.test(url.pathname)) return;
     e.preventDefault();
-    document.documentElement.dataset.leaving = '1';
-    setTimeout(() => { location.href = url.href; }, prefersReducedMotion() ? 0 : 150);
+    if (!isV5Path(url.pathname)) {
+      // 旧版页面没有 boot-transition：保留短暂收束，避免新页首帧空白
+      document.documentElement.dataset.leaving = '1';
+      setTimeout(() => { location.href = url.href; }, prefersReducedMotion() ? 0 : 150);
+      return;
+    }
+    const delay = startLeave({ origin: a, to: null, a: '#0b7d69', b: '#1f6fb8' });
+    clearTimeout(navGoTimer);
+    navGoTimer = setTimeout(() => { location.href = url.href; }, delay);
+    armNavRecovery();
   });
+}
+
+function isV5Path(pathname) {
+  return pathname === '/v5' || pathname === '/v5/' || pathname.startsWith('/v5/');
+}
+
+/** 导航被浏览器取消 / 被 beforeunload 拦截时，兜底恢复页面与导航状态。 */
+function armNavRecovery() {
+  clearTimeout(navRecoverTimer);
+  navRecoverTimer = setTimeout(() => {
+    if (!document.documentElement.classList.contains('re0-nav-leaving')) return;
+    resetTransition();
+    syncNavToPage();
+  }, 2600);
 }
 
 export function startHealthPolling() {

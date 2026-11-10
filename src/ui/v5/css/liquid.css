@@ -134,84 +134,61 @@ body.app-bg::after {
   box-shadow: 0 1px 0 rgba(255,255,255,.45);
 }
 
-/* 顶部 / 底部液态焊点：填充两个玻璃体之间的 14px 缝隙 */
-.fusion-seam {
-  position: fixed; z-index: 55; pointer-events: none;
-  left: calc(var(--shell-inset) + var(--rail-w) + var(--rail-gap) / 2 - 1px);
-  top: calc(var(--shell-inset) + 46px);
-  bottom: calc(var(--shell-inset) + 46px);
-  width: 2px;
-  background: linear-gradient(180deg,
-    transparent, rgba(255,255,255,.75) 8%, rgba(13,133,113,.16) 50%, rgba(255,255,255,.65) 92%, transparent);
-  filter: blur(.35px);
+/* ── 液态桥：真几何（圆 + 贝塞尔桥），由 liquid_nav.js 逐帧更新 ── */
+.lf-svg {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 58; pointer-events: none; overflow: visible;
 }
-.fusion-weld {
-  position: fixed; z-index: 57; pointer-events: none;
-  left: calc(var(--shell-inset) + var(--rail-w) - 28px);
-  width: 60px;
+.lf-bridge { fill: url(#lfGrad); }
+.lf-rim { fill: none; stroke: rgba(255,255,255,.58); stroke-width: 1.2; }
+.lf-specular { fill: none; stroke: rgba(255,255,255,.8); stroke-width: 1.4; stroke-linecap: round; opacity: .72; }
+/* 内容区接入点的玻璃胶囊：只覆盖 34px 圆点，不模糊任何文本与影像 */
+.lf-glass {
+  position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%; z-index: 57; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(255,255,255,.18) 58%, rgba(255,255,255,.04) 100%);
   border: 1px solid rgba(255,255,255,.72);
-  background:
-    radial-gradient(90% 120% at 0% 0%, rgba(64,196,161,.22), transparent 66%),
-    linear-gradient(160deg, rgba(255,255,255,.74), rgba(255,255,255,.36) 58%, rgba(236,250,245,.5));
-  backdrop-filter: blur(26px) saturate(1.5);
-  -webkit-backdrop-filter: blur(26px) saturate(1.5);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(9,42,36,.55);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.9), inset 0 -4px 8px rgba(9,42,36,.18), 0 8px 20px -10px rgba(9,42,36,.5);
+  backdrop-filter: blur(18px) saturate(1.7);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  will-change: transform; opacity: 0;
 }
-.fusion-weld.top { top: var(--shell-inset); height: 38px; border-radius: 0 0 34px 0; }
-.fusion-weld.bottom { bottom: var(--shell-inset); height: 46px; border-radius: 0 34px 0 0; }
+.lf-glass::after {
+  content: ""; position: absolute; inset: -1px; border-radius: 50%;
+  background: conic-gradient(from 210deg, rgba(255,255,255,.9), rgba(255,255,255,.05) 28%, rgba(255,255,255,.5) 52%, rgba(255,255,255,.05) 76%, rgba(255,255,255,.85));
+  mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%);
+  opacity: .65;
+}
 
-/* 选中导航项的液态触手：从导航流出并接入内容区 */
-.fusion-neck {
-  position: fixed; z-index: 58; pointer-events: none;
-  left: calc(var(--shell-inset) + var(--rail-w) - 18px);
-  top: 0;
-  width: 62px; height: 48px;
-  transform: translate3d(0, var(--nav-y, 180px), 0);
-  transition: transform var(--dur-nav) var(--ease-liquid), opacity var(--dur-3) var(--ease-out);
-  will-change: transform;
-  filter: drop-shadow(0 12px 20px rgba(9, 42, 36, .18));
-}
-.fusion-neck::before {
-  content: ""; position: absolute; inset: 9px 0 9px 8px;
-  border-radius: 44% 56% 48% 52% / 58% 46% 54% 42%;
-  background: linear-gradient(100deg, var(--fusion-a), var(--fusion-b) 74%, rgba(255,255,255,.7));
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.6),
-    inset 0 -2px 4px rgba(9, 42, 36, .12),
-    0 0 0 1px rgba(255,255,255,.38);
-  opacity: .95;
-}
-.fusion-neck::after {
-  content: ""; position: absolute; left: 24px; top: 13px; width: 18px; height: 22px;
+/* ── MPA 液体圆幕：离场扩张 / 进入收缩（page_transition.js 驱动） ── */
+.liquid-veil { position: fixed; inset: 0; z-index: 9999; pointer-events: none; display: none; }
+html.re0-nav-enter .liquid-veil,
+html.re0-nav-leaving .liquid-veil { display: block; }
+.lv-disc {
+  position: absolute; left: var(--veil-x, 130px); top: var(--veil-y, 230px);
+  width: var(--veil-size, 3000px); height: var(--veil-size, 3000px);
+  margin: calc(var(--veil-size, 3000px) / -2) 0 0 calc(var(--veil-size, 3000px) / -2);
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 32%, rgba(255,255,255,.95), rgba(255,255,255,.12) 58%, transparent 72%);
-  opacity: .6;
-  animation: fusionGlint 9s ease-in-out infinite;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.96) 0%, var(--veil-a, #0b7d69) 34%, var(--veil-b, #1f6fb8) 100%);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.62), inset 0 0 160px rgba(255,255,255,.35);
+  transform: scale(0);
+  will-change: transform;
 }
-/* 两端液滴：让连接处出现“黏连”的凹凸轮廓，而不是直边标签 */
-.fn-orb {
-  position: absolute; border-radius: 50%; pointer-events: none;
-  filter: blur(.5px);
+.lv-disc::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, rgba(255,255,255,.5), transparent 56%);
+  opacity: .7;
 }
-.fn-orb.a { left: 1px; top: 12px; width: 28px; height: 24px; background: linear-gradient(120deg, var(--fusion-a), rgba(255,255,255,.35)); opacity: .92; }
-.fn-orb.b { right: 1px; top: 7px; width: 22px; height: 34px; background: linear-gradient(160deg, var(--fusion-b), rgba(255,255,255,.5)); opacity: .68; }
-.fusion-neck.stretch::before { animation: neckStretch .5s var(--ease-liquid); }
-.fusion-neck.stretch .fn-orb.a { animation: orbPulseA .5s var(--ease-liquid); }
-.fusion-neck.stretch .fn-orb.b { animation: orbPulseB .5s var(--ease-liquid); }
-@keyframes orbPulseA { 50% { transform: scale(1.28, .84) translateX(-3px); } }
-@keyframes orbPulseB { 50% { transform: scale(.86, 1.22) translateX(3px); } }
-@keyframes neckStretch {
-  0%   { transform: scale(1, 1); }
-  28%  { transform: scale(1.16, .78); }
-  58%  { transform: scale(.94, 1.18); }
-  100% { transform: scale(1, 1); }
+.lv-disc::after {
+  content: ""; position: absolute; inset: 12%;
+  border-radius: 50%;
+  background: conic-gradient(from 120deg, transparent, rgba(255,255,255,.22), transparent 38%, rgba(255,255,255,.16) 66%, transparent);
+  opacity: .7;
 }
-@keyframes fusionGlint {
-  0%, 100% { opacity: .42; transform: translateX(0) scale(1); }
-  50% { opacity: .78; transform: translateX(7px) scale(1.08); }
-}
-.rail-nav.no-anim .fusion-pill,
-.fusion-neck.no-anim { transition: none !important; }
+html.re0-nav-enter .lv-disc { transform: scale(1); }
+html[data-liquid-leaving] .main { filter: blur(1px); }
 
 /* ─────────────────────────────────────────────────────────────
    3 · 导航：单块滑动选中背景 + 分组色 + Morphicons
@@ -255,8 +232,10 @@ body.app-bg::after {
   height: var(--nav-h);
   border-radius: 15px;
   z-index: 0;
+  /* 位置由 liquid_nav.js 的双弹簧逐帧驱动，CSS 不再对 transform 做过渡，
+     避免 CSS 缓动与弹簧互相覆盖，也能正确处理快速连续点击。 */
   transform: translate3d(0, var(--pill-y, 0px), 0);
-  transition: transform var(--dur-nav) var(--ease-liquid), background var(--dur-3) var(--ease-out), box-shadow var(--dur-3);
+  transition: background var(--dur-3) var(--ease-out), box-shadow var(--dur-3);
   background: linear-gradient(132deg, var(--fusion-a, #0b7d69), var(--fusion-b, #1f6fb8));
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.44),
@@ -833,7 +812,6 @@ body.app-bg::after {
 .main { transition: opacity 280ms var(--ease-out), transform 420ms var(--ease-liquid), filter 280ms var(--ease-out); }
 html[data-leaving="1"] .main { opacity: .32; transform: translateY(12px) scale(.994); filter: blur(3px); }
 html[data-leaving="1"] .rail { opacity: .92; }
-html[data-leaving="1"] .fusion-neck::before { animation: neckStretch .5s var(--ease-liquid); }
 
 /* 页面进入：主内容与导航同步 */
 .rail { animation: liquidRailIn .55s var(--ease-out); }
@@ -898,9 +876,7 @@ html[data-leaving="1"] .fusion-neck::before { animation: neckStretch .5s var(--e
   .nav-item { height: 44px; padding: 0; justify-content: center; }
   .nav-item .ni { width: 28px; height: 28px; }
   .fusion-pill { left: 4px; right: 4px; height: 44px; border-radius: 14px; }
-  .fusion-neck { display: none; }
-  .fusion-weld { display: none; }
-  .fusion-seam { display: none; }
+  .lf-glass { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
   .main { margin-left: calc(var(--rail-w) + var(--shell-inset) + 10px); }
   .topbar { padding: 0 18px; border-radius: 26px 26px 0 0; }
   .page { padding: 20px 18px 44px; }
@@ -987,22 +963,19 @@ html[data-leaving="1"] .fusion-neck::before { animation: neckStretch .5s var(--e
 
 /* 高对比 / 不支持 backdrop-filter 时的降级：保留玻璃色但不模糊 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .rail, .topbar, .modal, .toast, .ov-agent, .char-widget-card, .char-widget-pill {
+  .rail, .topbar, .modal, .toast, .ov-agent, .char-widget-card, .char-widget-pill, .lf-glass {
     background: rgba(255, 255, 255, .94);
   }
   .vp-toolbar, .vp-tool { background: rgba(10, 22, 24, .92); }
 }
 
-/* 低动态：移除液态位移与模糊过渡，保留即时状态反馈 */
+/* 低动态：移除液态位移、圆幕与模糊过渡，保留即时状态反馈 */
 @media (prefers-reduced-motion: reduce) {
   .main { transition: none; animation: none; }
   html[data-leaving="1"] .main { opacity: 1; transform: none; filter: none; }
-  .fusion-neck, .fusion-pill { transition: none !important; }
-  .fusion-neck::after, .fusion-neck.stretch::before, .nav-item.nav-pressed .ni { animation: none !important; }
+  .fusion-pill { transition: none !important; }
+  .liquid-veil { display: none !important; }
+  .nav-item.nav-pressed .ni { animation: none !important; }
   .rail, .topbar { animation: none; }
   .page > *, .page > *:nth-child(n) { animation: none; }
 }
-
-/* 页面隐藏时暂停液态光效 */
-html.is-hidden .fusion-neck::after,
-html.is-hidden .fusion-seam { animation-play-state: paused !important; }

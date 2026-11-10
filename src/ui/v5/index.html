@@ -160,8 +160,10 @@
   .entry-hero::after { display:none; }
 }
 </style>
+<script src="/v5/js/boot-transition.js"></script>
 </head>
 <body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
 <div class="entry-page">
   <header class="entry-top">
     <span class="brand-mark">R0</span>
@@ -264,9 +266,44 @@
 <script type="module">
 import { api } from '/v5/js/api_client.js';
 import { hydrateIcons } from '/v5/js/ui.js';
+import { playEnter, startLeave, resetTransition } from '/v5/js/page_transition.js';
 hydrateIcons();
 document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('is-hidden', document.hidden);
+});
+
+// 入口页也接入同一套液体转场：进入时收缩圆幕，离开时扩张圆幕。
+const ENTRY_COLORS = {
+  mint: ['#0b7d69', '#1f6fb8'],
+  cyan: ['#1f6fb8', '#6a5bc0'],
+  violet: ['#6a5bc0', '#a84e71'],
+  orange: ['#b46a1c', '#a84e71'],
+  pink: ['#a84e71', '#6a5bc0'],
+};
+let entryGoTimer = 0;
+let entryLeaving = false;
+requestAnimationFrame(() => requestAnimationFrame(() => playEnter()));
+document.addEventListener('click', e => {
+  if (entryLeaving || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href]');
+  if (!a || a.target || a.hasAttribute('download')) return;
+  let url;
+  try { url = new URL(a.href, location.href); } catch { return; }
+  if (!/^https?:$/.test(url.protocol) || url.origin !== location.origin) return;
+  if (!url.pathname.startsWith('/v5/') || url.pathname === location.pathname) return;
+  e.preventDefault();
+  const accent = [...a.classList].find(c => ENTRY_COLORS[c]) || 'mint';
+  const [ca, cb] = ENTRY_COLORS[accent];
+  entryLeaving = true;
+  const delay = startLeave({ origin: a, to: null, a: ca, b: cb });
+  clearTimeout(entryGoTimer);
+  entryGoTimer = setTimeout(() => { location.href = url.href; }, delay);
+});
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  entryLeaving = false;
+  clearTimeout(entryGoTimer);
+  resetTransition();
 });
 const pill = document.getElementById('connPill');
 try {

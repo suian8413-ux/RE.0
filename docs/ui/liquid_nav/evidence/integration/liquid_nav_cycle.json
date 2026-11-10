@@ -1,0 +1,1384 @@
+{
+  "engine": "chromium",
+  "hops": [
+    {
+      "id": "workbench",
+      "before": {
+        "active": [
+          "overview"
+        ],
+        "bridgeLen": 261,
+        "pillY": "27.75px"
+      },
+      "mid": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "workbench"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "layout-panel-top",
+        "morphPath": "M21.18 3.97L21.18 4.72L21.16 5.47L21.13 6.23L21.1 6.98L21.08 7.74L21.05 8.49L21.",
+        "morphTag": "path",
+        "bridgeLen": 286,
+        "bridgeState": "moving",
+        "raf": 40,
+        "spring": {
+          "src": 181.26725327530312,
+          "srcTarget": 199.75,
+          "tgt": 169.05387839368726
+        },
+        "pillY": "61.27px",
+        "expectedPillY": 79.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.306839,
+        "discTime": 133.27900003260007,
+        "storage": "{\"t\":1794289960564,\"to\":\"workbench\",\"from\":\"/v5/pages/overview.html\",\"x\":139,\"y\":199.75,\"size\":3093.6894747136776,\"a\":\"#1f6fb8\",\"b\":\"#6a5bc0\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/workbench.html",
+        "active": [
+          "workbench"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "layout-panel-top",
+        "morphPath": "M4 3C9.3333 3 14.6667 3 20 3C20.5523 3 21 3.4477 21 4C21 5.6667 21 7.3333 21 9C2",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 199.75,
+          "srcTarget": 199.75,
+          "tgt": 199.75
+        },
+        "pillY": "79.75px",
+        "expectedPillY": 79.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 9.3333 10 14.6667 10 20C10",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "cases",
+      "before": {
+        "active": [
+          "workbench"
+        ],
+        "bridgeLen": 261,
+        "pillY": "79.75px"
+      },
+      "mid": {
+        "path": "/v5/pages/workbench.html",
+        "active": [
+          "cases"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "folder-open",
+        "morphPath": "M5.81 14.05L6.45 12.86L7.07 11.67L7.78 10.54L8.97 9.99L10.29 9.99L11.61 10L12.93",
+        "morphTag": "path",
+        "bridgeLen": 281,
+        "bridgeState": "moving",
+        "raf": 44,
+        "spring": {
+          "src": 235.19858363432454,
+          "srcTarget": 251.75,
+          "tgt": 223.0196998563246
+        },
+        "pillY": "115.2px",
+        "expectedPillY": 131.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.307504,
+        "discTime": 133.39900001883498,
+        "storage": "{\"t\":1794289963170,\"to\":\"cases\",\"from\":\"/v5/pages/workbench.html\",\"x\":139,\"y\":251.75,\"size\":3042.5793238325286,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "folder-open",
+        "morphPath": "M6 14C6.5 13.0333 7 12.0667 7.5 11.1C7.8323 10.4401 8.5013 10.0171 9.24 10C12.82",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 251.75,
+          "srcTarget": 251.75,
+          "tgt": 251.75
+        },
+        "pillY": "131.75px",
+        "expectedPillY": 131.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M20 20C21.1046 20 22 19.1046 22 18C22 14.6667 22 11.3333 22 8C22 6.8954 21.1046 ",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "viewer",
+      "before": {
+        "active": [
+          "cases"
+        ],
+        "bridgeLen": 261,
+        "pillY": "131.75px"
+      },
+      "mid": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "viewer"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "scan",
+        "morphPath": "M6.91 3.03L6.8 3.03L6.69 3.03L6.58 3.02L6.46 3.02L6.35 3.02L6.24 3.01L6.13 3.01L",
+        "morphTag": "path",
+        "bridgeLen": 282,
+        "bridgeState": "moving",
+        "raf": 37,
+        "spring": {
+          "src": 285.8626296104952,
+          "srcTarget": 303.75,
+          "tgt": 273.6980814288298
+        },
+        "pillY": "165.86px",
+        "expectedPillY": 183.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.219909,
+        "discTime": 116.59399999259045,
+        "storage": "{\"t\":1794289965493,\"to\":\"viewer\",\"from\":\"/v5/pages/cases.html\",\"x\":139,\"y\":303.75,\"size\":2994.285547093833,\"a\":\"#6a5bc0\",\"b\":\"#256fc4\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/viewer.html",
+        "active": [
+          "viewer"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "scan",
+        "morphPath": "M3 7C3 6.3333 3 5.6667 3 5C3 3.8954 3.8954 3 5 3C5.6667 3 6.3333 3 7 3M17 3C17.6",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 303.75,
+          "srcTarget": 303.75,
+          "tgt": 303.75
+        },
+        "pillY": "183.75px",
+        "expectedPillY": 183.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M21 8C20.9993 7.2862 20.6182 6.6269 20 6.27C17.6667 4.9367 15.3333 3.6033 13 2.2",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "agent",
+      "before": {
+        "active": [
+          "viewer"
+        ],
+        "bridgeLen": 261,
+        "pillY": "183.75px"
+      },
+      "mid": {
+        "path": "/v5/pages/viewer.html",
+        "active": [
+          "agent"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "sparkles",
+        "morphPath": "M20.09 5.98L20.09 5.92L20.09 5.85L20.09 5.79L20.09 5.73L20.09 5.66L20.09 5.6L20.",
+        "morphTag": "path",
+        "bridgeLen": 285,
+        "bridgeState": "moving",
+        "raf": 44,
+        "spring": {
+          "src": 369.6568574895106,
+          "srcTarget": 391.5,
+          "tgt": 348.75766339662715
+        },
+        "pillY": "249.66px",
+        "expectedPillY": 271.5,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.220673,
+        "discTime": 116.75299996966504,
+        "storage": "{\"t\":1794289967738,\"to\":\"agent\",\"from\":\"/v5/pages/viewer.html\",\"x\":139,\"y\":391.5,\"size\":2919.5726791191664,\"a\":\"#6a5bc0\",\"b\":\"#a84e71\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/agent.html",
+        "active": [
+          "agent"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "sparkles",
+        "morphPath": "M11.017 2.814C11.1054 2.3407 11.5185 1.9976 12 1.9976C12.4815 1.9976 12.8946 2.3",
+        "morphTag": "path",
+        "bridgeLen": 255,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 391.5,
+          "srcTarget": 391.5,
+          "tgt": 391.5
+        },
+        "pillY": "271.5px",
+        "expectedPillY": 271.5,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M12 8C12 6.6667 12 5.3333 12 4C10.6667 4 9.3333 4 8 4M6 8C10 8 14 8 18 8C19.1046",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "segment",
+      "before": {
+        "active": [
+          "agent"
+        ],
+        "bridgeLen": 255,
+        "pillY": "271.5px"
+      },
+      "mid": {
+        "path": "/v5/pages/agent.html",
+        "active": [
+          "segment"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "scan-line",
+        "morphPath": "M3.32 7.42L3.31 7.31L3.31 7.21L3.31 7.1L3.31 6.99L3.31 6.89L3.31 6.78L3.3 6.67L3",
+        "morphTag": "path",
+        "bridgeLen": 284,
+        "bridgeState": "moving",
+        "raf": 11,
+        "spring": {
+          "src": 427.2876011393553,
+          "srcTarget": 443.5,
+          "tgt": 414.7610703627829
+        },
+        "pillY": "307.29px",
+        "expectedPillY": 323.5,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.0940435,
+        "discTime": 83.32400002870699,
+        "storage": "{\"t\":1794289970004,\"to\":\"segment\",\"from\":\"/v5/pages/agent.html\",\"x\":139,\"y\":443.5,\"size\":2879.552285634258,\"a\":\"#b46a1c\",\"b\":\"#a84e71\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/segment.html",
+        "active": [
+          "segment"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "scan-line",
+        "morphPath": "M3 7C3 6.3333 3 5.6667 3 5C3 3.8954 3.8954 3 5 3C5.6667 3 6.3333 3 7 3M17 3C17.6",
+        "morphTag": "path",
+        "bridgeLen": 255,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 443.5,
+          "srcTarget": 443.5,
+          "tgt": 443.5
+        },
+        "pillY": "323.5px",
+        "expectedPillY": 323.5,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M11.017 2.814C11.1054 2.3407 11.5185 1.9976 12 1.9976C12.4815 1.9976 12.8946 2.3",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "tasks",
+      "before": {
+        "active": [
+          "segment"
+        ],
+        "bridgeLen": 255,
+        "pillY": "323.5px"
+      },
+      "mid": {
+        "path": "/v5/pages/segment.html",
+        "active": [
+          "tasks"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "clipboard-check",
+        "morphPath": "M11.85 6.01L11.5 6.01L11.15 6.01L10.79 6.01L10.44 6.01L10.09 6.01L9.73 6.01L9.38",
+        "morphTag": "path",
+        "bridgeLen": 286,
+        "bridgeState": "moving",
+        "raf": 13,
+        "spring": {
+          "src": 514.2081232998249,
+          "srcTarget": 531.25,
+          "tgt": 493.9374516209434
+        },
+        "pillY": "394.21px",
+        "expectedPillY": 411.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.220159,
+        "discTime": 116.64599998965852,
+        "storage": "{\"t\":1794289972165,\"to\":\"tasks\",\"from\":\"/v5/pages/segment.html\",\"x\":139,\"y\":531.25,\"size\":2890.5711608141146,\"a\":\"#a84e71\",\"b\":\"#6a5bc0\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/tasks.html",
+        "active": [
+          "tasks"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "clipboard-check",
+        "morphPath": "M9 2C11 2 13 2 15 2C15.5523 2 16 2.4477 16 3C16 3.6667 16 4.3333 16 5C16 5.5523 ",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 531.25,
+          "srcTarget": 531.25,
+          "tgt": 531.25
+        },
+        "pillY": "411.25px",
+        "expectedPillY": 411.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M13 5C15.6667 5 18.3333 5 21 5M13 12C15.6667 12 18.3333 12 21 12M13 19C15.6667 1",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "qc",
+      "before": {
+        "active": [
+          "tasks"
+        ],
+        "bridgeLen": 261,
+        "pillY": "411.25px"
+      },
+      "mid": {
+        "path": "/v5/pages/tasks.html",
+        "active": [
+          "qc"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "shield-check",
+        "morphPath": "M20 13L19.96 13.92L19.83 14.83L19.6 15.71L19.27 16.57L18.84 17.38L18.32 18.13L17",
+        "morphTag": "path",
+        "bridgeLen": 284,
+        "bridgeState": "moving",
+        "raf": 11,
+        "spring": {
+          "src": 567.0376011393553,
+          "srcTarget": 583.25,
+          "tgt": 554.511070362783
+        },
+        "pillY": "447.04px",
+        "expectedPillY": 463.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.094294,
+        "discTime": 83.41400001067667,
+        "storage": "{\"t\":1794289974505,\"to\":\"qc\",\"from\":\"/v5/pages/tasks.html\",\"x\":139,\"y\":583.25,\"size\":2931.5129755973408,\"a\":\"#0b7d69\",\"b\":\"#2a8f86\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/qc.html",
+        "active": [
+          "qc"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "shield-check",
+        "morphPath": "M20 13C20 18 16.5 20.5 12.34 21.95C12.1222 22.0238 11.8855 22.0203 11.67 21.94C7",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 583.25,
+          "srcTarget": 583.25,
+          "tgt": 583.25
+        },
+        "pillY": "463.25px",
+        "expectedPillY": 463.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M20 13C20 18 16.5 20.5 12.34 21.95C12.1222 22.0238 11.8855 22.0203 11.67 21.94C7",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "artifacts",
+      "before": {
+        "active": [
+          "qc"
+        ],
+        "bridgeLen": 261,
+        "pillY": "463.25px"
+      },
+      "mid": {
+        "path": "/v5/pages/qc.html",
+        "active": [
+          "artifacts"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "package-check",
+        "morphPath": "M16.02 15.88L16.11 15.99L16.21 16.09L16.3 16.19L16.4 16.3L16.49 16.4L16.59 16.5L",
+        "morphTag": "path",
+        "bridgeLen": 287,
+        "bridgeState": "moving",
+        "raf": 13,
+        "spring": {
+          "src": 621.1238075251563,
+          "srcTarget": 635.25,
+          "tgt": 609.0106199529162
+        },
+        "pillY": "501.12px",
+        "expectedPillY": 515.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.307138,
+        "discTime": 133.33300001146276,
+        "storage": "{\"t\":1794289976739,\"to\":\"artifacts\",\"from\":\"/v5/pages/qc.html\",\"x\":139,\"y\":635.25,\"size\":2975.612931660584,\"a\":\"#b46a1c\",\"b\":\"#0b7d69\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/artifacts.html",
+        "active": [
+          "artifacts"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "package-check",
+        "morphPath": "M16 16C16.6667 16.6667 17.3333 17.3333 18 18C19.3333 16.6667 20.6667 15.3333 22 ",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 635.25,
+          "srcTarget": 635.25,
+          "tgt": 635.25
+        },
+        "pillY": "515.25px",
+        "expectedPillY": 515.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M17 19C17 20.1046 16.1046 21 15 21C13.8954 21 13 20.1046 13 19C13 17.8954 13.895",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "knowledge",
+      "before": {
+        "active": [
+          "artifacts"
+        ],
+        "bridgeLen": 261,
+        "pillY": "515.25px"
+      },
+      "mid": {
+        "path": "/v5/pages/artifacts.html",
+        "active": [
+          "knowledge"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "book-marked",
+        "morphPath": "M9.96 1.95L9.96 2.33L9.97 2.71L9.97 3.1L9.98 3.48L9.98 3.86L9.99 4.24L9.99 4.63L",
+        "morphTag": "path",
+        "bridgeLen": 278,
+        "bridgeState": "moving",
+        "raf": 41,
+        "spring": {
+          "src": 703.0972376910026,
+          "srcTarget": 723,
+          "tgt": 682.7021139891732
+        },
+        "pillY": "583.1px",
+        "expectedPillY": 603,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.220193,
+        "discTime": 116.65300003830347,
+        "storage": "{\"t\":1794289978929,\"to\":\"knowledge\",\"from\":\"/v5/pages/artifacts.html\",\"x\":139,\"y\":723,\"size\":3056.796936305868,\"a\":\"#256fc4\",\"b\":\"#0b7d69\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/knowledge.html",
+        "active": [
+          "knowledge"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "book-marked",
+        "morphPath": "M10 2C10 4.6667 10 7.3333 10 10C11 9 12 8 13 7C14 8 15 9 16 10C16 7.3333 16 4.66",
+        "morphTag": "path",
+        "bridgeLen": 243,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 723,
+          "srcTarget": 723,
+          "tgt": 723
+        },
+        "pillY": "603px",
+        "expectedPillY": 603,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M12 7C12 11.6667 12 16.3333 12 21M3 18C2.4477 18 2 17.5523 2 17C2 12.6667 2 8.33",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "settings",
+      "before": {
+        "active": [
+          "knowledge"
+        ],
+        "bridgeLen": 243,
+        "pillY": "603px"
+      },
+      "mid": {
+        "path": "/v5/pages/knowledge.html",
+        "active": [
+          "settings"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "sliders-horizontal",
+        "morphPath": "M9.8 4.9L9.69 4.9L9.58 4.9L9.47 4.9L9.35 4.9L9.24 4.89L9.14 4.89L9.03 4.89L8.92 ",
+        "morphTag": "path",
+        "bridgeLen": 287,
+        "bridgeState": "moving",
+        "raf": 13,
+        "spring": {
+          "src": 760.1491562670682,
+          "srcTarget": 775,
+          "tgt": 748.0356018254299
+        },
+        "pillY": "640.15px",
+        "expectedPillY": 655,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.575238,
+        "discTime": 183.32200000435117,
+        "storage": "{\"t\":1794289981243,\"to\":\"settings\",\"from\":\"/v5/pages/knowledge.html\",\"x\":139,\"y\":775,\"size\":3108.6802406328734,\"a\":\"#4a5a54\",\"b\":\"#6a5bc0\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/settings.html",
+        "active": [
+          "settings"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "sliders-horizontal",
+        "morphPath": "M10 5C7.6667 5 5.3333 5 3 5M12 19C9 19 6 19 3 19M14 3C14 4.3333 14 5.6667 14 7M1",
+        "morphTag": "path",
+        "bridgeLen": 243,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 775,
+          "srcTarget": 775,
+          "tgt": 775
+        },
+        "pillY": "655px",
+        "expectedPillY": 655,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M9.671 4.136C9.7852 2.9348 10.7939 2.0174 12.0005 2.0174C13.2071 2.0174 14.2158 ",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "character",
+      "before": {
+        "active": [
+          "settings"
+        ],
+        "bridgeLen": 243,
+        "pillY": "655px"
+      },
+      "mid": {
+        "path": "/v5/pages/settings.html",
+        "active": [
+          "character"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "smile-plus",
+        "morphPath": "M22.06 11.13L22.04 11.91L22.01 12.68L21.92 13.46L21.77 14.22L21.56 14.97L21.3 15",
+        "morphTag": "path",
+        "bridgeLen": 273,
+        "bridgeState": "moving",
+        "raf": 40,
+        "spring": {
+          "src": 815.971580674326,
+          "srcTarget": 827,
+          "tgt": 803.838487765223
+        },
+        "pillY": "695.97px",
+        "expectedPillY": 707,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.401248,
+        "discTime": 149.96799997910858,
+        "storage": "{\"t\":1794289983460,\"to\":\"character\",\"from\":\"/v5/pages/settings.html\",\"x\":139,\"y\":827,\"size\":3163.199636741027,\"a\":\"#a84e71\",\"b\":\"#6a5bc0\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/character.html",
+        "active": [
+          "character"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "smile-plus",
+        "morphPath": "M22 11C22 11.3333 22 11.6667 22 12C21.9793 16.1313 19.4202 19.8246 15.5594 21.29",
+        "morphTag": "path",
+        "bridgeLen": 243,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 827,
+          "srcTarget": 827,
+          "tgt": 827
+        },
+        "pillY": "707px",
+        "expectedPillY": 707,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M22 12C22 17.5228 17.5228 22 12 22C6.4772 22 2 17.5228 2 12C2 6.4772 6.4772 2 12",
+      "ok": true,
+      "problems": []
+    },
+    {
+      "id": "overview",
+      "before": {
+        "active": [
+          "character"
+        ],
+        "bridgeLen": 243,
+        "pillY": "707px"
+      },
+      "mid": {
+        "path": "/v5/pages/character.html",
+        "active": [
+          "overview"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "layout-dashboard",
+        "morphPath": "M3.54 3.11L4 3L4.47 3L4.94 3L5.42 3L5.89 3L6.37 3L6.84 3L7.31 3L7.79 3L8.26 3L8.",
+        "morphTag": "path",
+        "bridgeLen": 162,
+        "bridgeState": "moving",
+        "raf": 13,
+        "spring": {
+          "src": 340.90259471088643,
+          "srcTarget": 147.75,
+          "tgt": 502.3801463224447
+        },
+        "pillY": "220.9px",
+        "expectedPillY": 27.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "rootClass": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.307393,
+        "discTime": 133.37900003325197,
+        "storage": "{\"t\":1794289985712,\"to\":\"overview\",\"from\":\"/v5/pages/character.html\",\"x\":139,\"y\":147.75,\"size\":3147.475224023822,\"a\":\"#0b7d69\",\"b\":\"#1f6fb8\"}",
+        "overflow": 0
+      },
+      "final": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "overview"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "layout-dashboard",
+        "morphPath": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 ",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 147.75,
+          "srcTarget": 147.75,
+          "tgt": 147.75
+        },
+        "pillY": "27.75px",
+        "expectedPillY": 27.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      },
+      "idlePath": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 5.6667 10 7.3333 10 9C10 9",
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "rapid": {
+    "path": "/v5/pages/qc.html",
+    "active": [
+      "qc"
+    ],
+    "activeCount": 1,
+    "aria": "page",
+    "morphMi": "shield-check",
+    "morphPath": "M20 13C20 18 16.5 20.5 12.34 21.95C12.1222 22.0238 11.8855 22.0203 11.67 21.94C7",
+    "morphTag": "path",
+    "bridgeLen": 261,
+    "bridgeState": "idle",
+    "raf": 0,
+    "spring": {
+      "src": 583.25,
+      "srcTarget": 583.25,
+      "tgt": 583.25
+    },
+    "pillY": "463.25px",
+    "expectedPillY": 463.25,
+    "capsule": "1",
+    "enter": false,
+    "leaving": false,
+    "rootClass": "",
+    "veilDisplay": "none",
+    "veilHidden": true,
+    "discScale": null,
+    "discTime": null,
+    "storage": null,
+    "overflow": 0
+  },
+  "enterRace": {
+    "before": {
+      "path": "/v5/pages/tasks.html",
+      "active": [
+        "tasks"
+      ],
+      "activeCount": 1,
+      "aria": "page",
+      "morphMi": "clipboard-check",
+      "morphPath": "M9 2C11 2 13 2 15 2C15.5523 2 16 2.4477 16 3C16 3.6667 16 4.3333 16 5C16 5.5523 ",
+      "morphTag": "path",
+      "bridgeLen": 261,
+      "bridgeState": "idle",
+      "raf": 0,
+      "spring": {
+        "src": 531.25,
+        "srcTarget": 531.25,
+        "tgt": 531.25
+      },
+      "pillY": "411.25px",
+      "expectedPillY": 411.25,
+      "capsule": "1",
+      "enter": true,
+      "leaving": false,
+      "rootClass": "re0-nav-enter",
+      "veilDisplay": "block",
+      "veilHidden": false,
+      "discScale": 1,
+      "discTime": 0,
+      "storage": null,
+      "overflow": 0
+    },
+    "mid": {
+      "path": "/v5/pages/tasks.html",
+      "active": [
+        "artifacts"
+      ],
+      "activeCount": 1,
+      "aria": "page",
+      "morphMi": "package-check",
+      "morphPath": "M17 19C17 20.1046 16.1046 21 15 21C13.8954 21 13 20.1046 13 19C13 17.8954 13.895",
+      "morphTag": "path",
+      "bridgeLen": 261,
+      "bridgeState": "moving",
+      "raf": 3,
+      "spring": {
+        "src": 531.25,
+        "srcTarget": 635.25,
+        "tgt": 531.25
+      },
+      "pillY": "411.25px",
+      "expectedPillY": 515.25,
+      "capsule": "1",
+      "enter": false,
+      "leaving": true,
+      "rootClass": "re0-nav-leaving",
+      "veilDisplay": "block",
+      "veilHidden": false,
+      "discScale": 0,
+      "discTime": 0,
+      "storage": "{\"t\":1794289994009,\"to\":\"artifacts\",\"from\":\"/v5/pages/tasks.html\",\"x\":123,\"y\":635.25,\"size\":3004.4018619198014,\"a\":\"#b46a1c\",\"b\":\"#0b7d69\"}",
+      "overflow": 0
+    },
+    "final": {
+      "path": "/v5/pages/artifacts.html",
+      "active": [
+        "artifacts"
+      ],
+      "activeCount": 1,
+      "aria": "page",
+      "morphMi": "package-check",
+      "morphPath": "M16 16C16.6667 16.6667 17.3333 17.3333 18 18C19.3333 16.6667 20.6667 15.3333 22 ",
+      "morphTag": "path",
+      "bridgeLen": 261,
+      "bridgeState": "idle",
+      "raf": 0,
+      "spring": {
+        "src": 635.25,
+        "srcTarget": 635.25,
+        "tgt": 635.25
+      },
+      "pillY": "515.25px",
+      "expectedPillY": 515.25,
+      "capsule": "1",
+      "enter": false,
+      "leaving": false,
+      "rootClass": "",
+      "veilDisplay": "none",
+      "veilHidden": true,
+      "discScale": null,
+      "discTime": null,
+      "storage": null,
+      "overflow": 0
+    }
+  },
+  "history": [
+    {
+      "dir": "back",
+      "expect": "tasks",
+      "snap": {
+        "path": "/v5/pages/tasks.html",
+        "active": [
+          "tasks"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "clipboard-check",
+        "morphPath": "M9 2C11 2 13 2 15 2C15.5523 2 16 2.4477 16 3C16 3.6667 16 4.3333 16 5C16 5.5523 ",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 531.25,
+          "srcTarget": 531.25,
+          "tgt": 531.25
+        },
+        "pillY": "411.25px",
+        "expectedPillY": 411.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": false,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      }
+    },
+    {
+      "dir": "back",
+      "expect": "cases",
+      "snap": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "folder-open",
+        "morphPath": "M6 14C6.5 13.0333 7 12.0667 7.5 11.1C7.8323 10.4401 8.5013 10.0171 9.24 10C12.82",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 251.75,
+          "srcTarget": 251.75,
+          "tgt": 251.75
+        },
+        "pillY": "131.75px",
+        "expectedPillY": 131.75,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": false,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      }
+    },
+    {
+      "dir": "forward",
+      "expect": "tasks",
+      "snap": {
+        "path": "/v5/pages/tasks.html",
+        "active": [
+          "tasks"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "clipboard-check",
+        "morphPath": "M9 2C11 2 13 2 15 2C15.5523 2 16 2.4477 16 3C16 3.6667 16 4.3333 16 5C16 5.5523 ",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 531.25,
+          "srcTarget": 531.25,
+          "tgt": 531.25
+        },
+        "pillY": "411.25px",
+        "expectedPillY": 411.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": false,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      }
+    },
+    {
+      "dir": "forward",
+      "expect": "qc",
+      "snap": {
+        "path": "/v5/pages/qc.html",
+        "active": [
+          "qc"
+        ],
+        "activeCount": 1,
+        "aria": "page",
+        "morphMi": "shield-check",
+        "morphPath": "M20 13C20 18 16.5 20.5 12.34 21.95C12.1222 22.0238 11.8855 22.0203 11.67 21.94C7",
+        "morphTag": "path",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "raf": 0,
+        "spring": {
+          "src": 583.25,
+          "srcTarget": 583.25,
+          "tgt": 583.25
+        },
+        "pillY": "463.25px",
+        "expectedPillY": 463.25,
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "rootClass": "",
+        "veilDisplay": "none",
+        "veilHidden": false,
+        "discScale": null,
+        "discTime": null,
+        "storage": null,
+        "overflow": 0
+      }
+    }
+  ],
+  "entry": {
+    "entryIdle": {
+      "path": "/v5/",
+      "active": [],
+      "activeCount": 0,
+      "aria": null,
+      "morphMi": null,
+      "morphPath": null,
+      "morphTag": null,
+      "bridgeLen": 0,
+      "bridgeState": null,
+      "raf": null,
+      "spring": null,
+      "pillY": "",
+      "expectedPillY": null,
+      "capsule": "1",
+      "enter": false,
+      "leaving": false,
+      "rootClass": "",
+      "veilDisplay": "none",
+      "veilHidden": false,
+      "discScale": null,
+      "discTime": null,
+      "storage": null,
+      "overflow": 0
+    },
+    "entryMid": {
+      "path": "/v5/",
+      "active": [],
+      "activeCount": 0,
+      "aria": null,
+      "morphMi": null,
+      "morphPath": null,
+      "morphTag": null,
+      "bridgeLen": 0,
+      "bridgeState": null,
+      "raf": null,
+      "spring": null,
+      "pillY": "",
+      "expectedPillY": null,
+      "capsule": "1",
+      "enter": false,
+      "leaving": true,
+      "rootClass": "re0-nav-leaving",
+      "veilDisplay": "block",
+      "veilHidden": false,
+      "discScale": 0.0942188,
+      "discTime": 83.38700004303834,
+      "storage": "{\"t\":1794290006495,\"to\":null,\"from\":\"/v5/\",\"x\":719.9921875,\"y\":632.875,\"size\":1997.2292671311225,\"a\":\"#1f6fb8\",\"b\":\"#6a5bc0\"}",
+      "overflow": 0
+    },
+    "entryFinal": {
+      "path": "/v5/pages/workbench.html",
+      "active": [
+        "workbench"
+      ],
+      "activeCount": 1,
+      "aria": "page",
+      "morphMi": "layout-panel-top",
+      "morphPath": "M4 3C9.3333 3 14.6667 3 20 3C20.5523 3 21 3.4477 21 4C21 5.6667 21 7.3333 21 9C2",
+      "morphTag": "path",
+      "bridgeLen": 261,
+      "bridgeState": "idle",
+      "raf": 0,
+      "spring": {
+        "src": 199.75,
+        "srcTarget": 199.75,
+        "tgt": 199.75
+      },
+      "pillY": "79.75px",
+      "expectedPillY": 79.75,
+      "capsule": "1",
+      "enter": false,
+      "leaving": false,
+      "rootClass": "",
+      "veilDisplay": "none",
+      "veilHidden": true,
+      "discScale": null,
+      "discTime": null,
+      "storage": null,
+      "overflow": 0
+    },
+    "brandMid": {
+      "path": "/v5/pages/workbench.html",
+      "active": [
+        "workbench"
+      ],
+      "activeCount": 1,
+      "aria": "page",
+      "morphMi": "layout-panel-top",
+      "morphPath": "M4 3C9.3333 3 14.6667 3 20 3C20.5523 3 21 3.4477 21 4C21 5.6667 21 7.3333 21 9C2",
+      "morphTag": "path",
+      "bridgeLen": 261,
+      "bridgeState": "idle",
+      "raf": 0,
+      "spring": {
+        "src": 199.75,
+        "srcTarget": 199.75,
+        "tgt": 199.75
+      },
+      "pillY": "79.75px",
+      "expectedPillY": 79.75,
+      "capsule": "1",
+      "enter": false,
+      "leaving": true,
+      "rootClass": "re0-nav-leaving",
+      "veilDisplay": "block",
+      "veilHidden": false,
+      "discScale": 0,
+      "discTime": 0,
+      "storage": "{\"t\":1794290008538,\"to\":null,\"from\":\"/v5/pages/workbench.html\",\"x\":141,\"y\":66,\"size\":3233.8148328651127,\"a\":\"#0b7d69\",\"b\":\"#1f6fb8\"}",
+      "overflow": 0
+    },
+    "brandFinal": {
+      "path": "/v5/",
+      "active": [],
+      "activeCount": 0,
+      "aria": null,
+      "morphMi": null,
+      "morphPath": null,
+      "morphTag": null,
+      "bridgeLen": 0,
+      "bridgeState": null,
+      "raf": null,
+      "spring": null,
+      "pillY": "",
+      "expectedPillY": null,
+      "capsule": "1",
+      "enter": false,
+      "leaving": false,
+      "rootClass": "",
+      "veilDisplay": "none",
+      "veilHidden": true,
+      "discScale": null,
+      "discTime": null,
+      "storage": null,
+      "overflow": 0
+    }
+  },
+  "reduced": {
+    "immediate": {
+      "cls": "",
+      "veilDisplay": "none",
+      "raf": 0,
+      "src": 251.75,
+      "target": 251.75,
+      "active": [
+        "cases"
+      ]
+    },
+    "final": {
+      "path": "/v5/pages/cases.html",
+      "active": [
+        "cases"
+      ],
+      "cls": "",
+      "veilDisplay": "none",
+      "bridgeLen": 248,
+      "overflow": 0
+    },
+    "ms": 130,
+    "errors": []
+  },
+  "perf": {
+    "idleFrames": {
+      "frames": 14,
+      "avg": 57.51,
+      "p95": 66.7,
+      "max": 66.7,
+      "fps": 17
+    },
+    "idleFrames2": {
+      "frames": 15,
+      "avg": 57.43,
+      "p95": 66.7,
+      "max": 66.7,
+      "fps": 17
+    },
+    "animFrames": {
+      "frames": 8,
+      "avg": 54.95,
+      "p95": 83.3,
+      "max": 83.3,
+      "fps": 18
+    },
+    "cdpIdle": {
+      "secs": 0.8,
+      "TaskDuration": 0.006,
+      "ScriptDuration": 0,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0.001,
+      "JSHeapUsedSizeMB": 3.6,
+      "Nodes": 716
+    },
+    "cdpAnim": {
+      "secs": 0.42,
+      "TaskDuration": 0.029,
+      "ScriptDuration": 0.003,
+      "LayoutDuration": 0.002,
+      "RecalcStyleDuration": 0.012
+    },
+    "longTasks": [],
+    "longTaskUnsupported": false,
+    "afterNav": {
+      "JSHeapUsedSizeMB": 4.6,
+      "Nodes": 867,
+      "TaskDuration": 0.193
+    }
+  },
+  "errors": [],
+  "verdict": "PASS"
+}

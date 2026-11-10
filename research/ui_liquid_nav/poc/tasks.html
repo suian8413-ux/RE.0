@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liquid Nav PoC · 任务</title>
+<link rel="stylesheet" href="poc.css">
+<script src="/src/ui/v5/js/boot-transition.js"></script>
+</head>
+<body data-page="tasks">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="poc-shell">
+  <aside class="poc-rail" id="rail"></aside>
+  <main class="poc-main" id="main">
+    <header class="poc-topbar">
+      <div class="crumb">POC / <b id="topbarTitle">液态任务</b></div>
+      <span class="conn">● 运行中</span>
+    </header>
+    <section class="poc-page">
+      <h1>液态任务</h1>
+      <div class="sub">第三个模拟页面：任务列表、状态色与回弹结束位置。</div>
+
+      <div class="poc-hero" style="--hero-bg:rgba(238,235,250,.78);--hero-line:rgba(213,207,240,.95)">
+        <h2>任务中心</h2>
+        <p>从病例页快速切到任务页，导航 pill 与桥在 460ms 内完成拉伸/回弹；页面只等待 420ms 圆幕，不等待桥完全结束。</p>
+        <div class="poc-stats">
+          <div class="poc-stat"><span>全部任务</span><b>59</b></div>
+          <div class="poc-stat"><span>已完成</span><b>27</b></div>
+          <div class="poc-stat"><span>待授权</span><b>13</b></div>
+        </div>
+      </div>
+
+      <div class="poc-grid">
+        <div class="poc-card"><b>分段分割</b><p>task_20261110_115113 · 已完成 · 7ef2472</p></div>
+        <div class="poc-card"><b>质量检查</b><p>task_20261110_123928 · 待授权 · 2 步骤</p></div>
+        <div class="poc-card"><b>工作流</b><p>task_w5_1794276 · 已中断 · 产物可救援</p></div>
+      </div>
+
+      <div class="poc-card" style="margin-top:14px">
+        <b>任务趋势</b>
+        <div class="poc-bars"><i style="height:26%"></i><i style="height:54%"></i><i style="height:34%"></i><i style="height:76%"></i><i style="height:48%"></i><i style="height:92%"></i><i style="height:61%"></i></div>
+        <div class="poc-actions"><a class="poc-btn primary" href="index.html">回到总览</a><a class="poc-btn" href="cases.html">回到病例</a></div>
+      </div>
+
+      <div class="poc-note">观察：从任务回到总览时，圆幕从左侧“总览”导航项收缩，内容区完全出现后 pill 已停在正确位置。</div>
+    </section>
+  </main>
+</div>
+<script type="module" src="poc-shell.js"></script>
+</body>
+</html>

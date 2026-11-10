@@ -1,0 +1,2573 @@
+{
+  "chromium": {
+    "desktop": [
+      {
+        "name": "entry",
+        "path": "/v5/",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "page": "",
+          "navItems": 0,
+          "active": [],
+          "activeOk": true,
+          "morphIcons": 0,
+          "lfSvg": false,
+          "bridgeLen": 0,
+          "capsuleOpacity": null,
+          "pillY": null,
+          "railW": 0,
+          "mainLeft": 0,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 12,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "overview",
+        "path": "/v5/pages/overview.html",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "page": "overview",
+          "navItems": 12,
+          "active": [
+            "overview"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "27.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "workbench",
+        "path": "/v5/pages/workbench.html",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "page": "workbench",
+          "navItems": 12,
+          "active": [
+            "workbench"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "79.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "cases",
+        "path": "/v5/pages/cases.html",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "page": "cases",
+          "navItems": 12,
+          "active": [
+            "cases"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "131.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "viewer",
+        "path": "/v5/pages/viewer.html",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "page": "viewer",
+          "navItems": 12,
+          "active": [
+            "viewer"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "183.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "agent",
+        "path": "/v5/pages/agent.html",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "page": "agent",
+          "navItems": 12,
+          "active": [
+            "agent"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 264,
+          "capsuleOpacity": "1",
+          "pillY": "271.5px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "segment",
+        "path": "/v5/pages/segment.html",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "page": "segment",
+          "navItems": 12,
+          "active": [
+            "segment"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 255,
+          "capsuleOpacity": "1",
+          "pillY": "323.5px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "tasks",
+        "path": "/v5/pages/tasks.html",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "page": "tasks",
+          "navItems": 12,
+          "active": [
+            "tasks"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "411.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "qc",
+        "path": "/v5/pages/qc.html",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "page": "qc",
+          "navItems": 12,
+          "active": [
+            "qc"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "463.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "artifacts",
+        "path": "/v5/pages/artifacts.html",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "page": "artifacts",
+          "navItems": 12,
+          "active": [
+            "artifacts"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "515.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "knowledge",
+        "path": "/v5/pages/knowledge.html",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "page": "knowledge",
+          "navItems": 12,
+          "active": [
+            "knowledge"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 243,
+          "capsuleOpacity": "1",
+          "pillY": "603px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "settings",
+        "path": "/v5/pages/settings.html",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "page": "settings",
+          "navItems": 12,
+          "active": [
+            "settings"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 243,
+          "capsuleOpacity": "1",
+          "pillY": "655px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "character",
+        "path": "/v5/pages/character.html",
+        "diag": {
+          "title": "Character · RE.0",
+          "page": "character",
+          "navItems": 12,
+          "active": [
+            "character"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 243,
+          "capsuleOpacity": "1",
+          "pillY": "707px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      }
+    ],
+    "mobile": [
+      {
+        "name": "entry",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "page": "",
+          "navItems": 0,
+          "active": [],
+          "activeOk": true,
+          "morphIcons": 0,
+          "lfSvg": false,
+          "bridgeLen": 0,
+          "capsuleOpacity": null,
+          "pillY": null,
+          "railW": 0,
+          "mainLeft": 0,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 12,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "page": "overview",
+          "navItems": 12,
+          "active": [
+            "overview"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 120,
+          "capsuleOpacity": "1",
+          "pillY": "2px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "page": "workbench",
+          "navItems": 12,
+          "active": [
+            "workbench"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 126,
+          "capsuleOpacity": "1",
+          "pillY": "52px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "page": "cases",
+          "navItems": 12,
+          "active": [
+            "cases"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 117,
+          "capsuleOpacity": "1",
+          "pillY": "102px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "page": "viewer",
+          "navItems": 12,
+          "active": [
+            "viewer"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 126,
+          "capsuleOpacity": "1",
+          "pillY": "152px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "page": "agent",
+          "navItems": 12,
+          "active": [
+            "agent"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 126,
+          "capsuleOpacity": "1",
+          "pillY": "206px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "page": "segment",
+          "navItems": 12,
+          "active": [
+            "segment"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 126,
+          "capsuleOpacity": "1",
+          "pillY": "256px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "page": "tasks",
+          "navItems": 12,
+          "active": [
+            "tasks"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 117,
+          "capsuleOpacity": "1",
+          "pillY": "310px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "page": "qc",
+          "navItems": 12,
+          "active": [
+            "qc"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 126,
+          "capsuleOpacity": "1",
+          "pillY": "360px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "page": "artifacts",
+          "navItems": 12,
+          "active": [
+            "artifacts"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 117,
+          "capsuleOpacity": "1",
+          "pillY": "410px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "page": "knowledge",
+          "navItems": 12,
+          "active": [
+            "knowledge"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 126,
+          "capsuleOpacity": "1",
+          "pillY": "464px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "page": "settings",
+          "navItems": 12,
+          "active": [
+            "settings"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 117,
+          "capsuleOpacity": "1",
+          "pillY": "514px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "title": "Character · RE.0",
+          "page": "character",
+          "navItems": 12,
+          "active": [
+            "character"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "564px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      }
+    ],
+    "interaction": {
+      "mid": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 284,
+        "bridgeState": "moving",
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "classes": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.094088,
+        "overflowX": 0,
+        "storage": "{\"t\":1794290048575,\"to\":\"cases\",\"from\":\"/v5/pages/overview.html\",\"x\":139,\"y\":251.75,\"size\":3042.5793238325286,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}"
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "overflowX": 0,
+        "storage": null
+      },
+      "errors": [],
+      "ok": true,
+      "problems": []
+    },
+    "reduced": {
+      "immediate": {
+        "classes": "",
+        "veilDisplay": "none",
+        "raf": 0,
+        "active": [
+          "cases"
+        ]
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 248,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": false,
+        "discScale": null,
+        "overflowX": 0,
+        "storage": null
+      },
+      "ms": 122,
+      "errors": [],
+      "ok": true,
+      "problems": []
+    },
+    "errors": [],
+    "mobileInteraction": {
+      "mid": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 274,
+        "bridgeState": "moving",
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "classes": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.646125,
+        "overflowX": 0,
+        "storage": "{\"t\":1794290070880,\"to\":\"cases\",\"from\":\"/v5/pages/overview.html\",\"x\":42,\"y\":197,\"size\":1478.733713041907,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}"
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 117,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "overflowX": 0,
+        "storage": null
+      },
+      "ok": true,
+      "problems": []
+    }
+  },
+  "firefox": {
+    "desktop": [
+      {
+        "name": "entry",
+        "path": "/v5/",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "page": "",
+          "navItems": 0,
+          "active": [],
+          "activeOk": true,
+          "morphIcons": 0,
+          "lfSvg": false,
+          "bridgeLen": 0,
+          "capsuleOpacity": null,
+          "pillY": null,
+          "railW": 0,
+          "mainLeft": 0,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 12,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "overview",
+        "path": "/v5/pages/overview.html",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "page": "overview",
+          "navItems": 12,
+          "active": [
+            "overview"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 266,
+          "capsuleOpacity": "1",
+          "pillY": "27.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "workbench",
+        "path": "/v5/pages/workbench.html",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "page": "workbench",
+          "navItems": 12,
+          "active": [
+            "workbench"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 265,
+          "capsuleOpacity": "1",
+          "pillY": "79.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "cases",
+        "path": "/v5/pages/cases.html",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "page": "cases",
+          "navItems": 12,
+          "active": [
+            "cases"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 265,
+          "capsuleOpacity": "1",
+          "pillY": "131.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "viewer",
+        "path": "/v5/pages/viewer.html",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "page": "viewer",
+          "navItems": 12,
+          "active": [
+            "viewer"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 268,
+          "capsuleOpacity": "1",
+          "pillY": "183.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "agent",
+        "path": "/v5/pages/agent.html",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "page": "agent",
+          "navItems": 12,
+          "active": [
+            "agent"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 254,
+          "capsuleOpacity": "1",
+          "pillY": "271.5px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "segment",
+        "path": "/v5/pages/segment.html",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "page": "segment",
+          "navItems": 12,
+          "active": [
+            "segment"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 254,
+          "capsuleOpacity": "1",
+          "pillY": "323.5px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "tasks",
+        "path": "/v5/pages/tasks.html",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "page": "tasks",
+          "navItems": 12,
+          "active": [
+            "tasks"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 267,
+          "capsuleOpacity": "1",
+          "pillY": "411.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "qc",
+        "path": "/v5/pages/qc.html",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "page": "qc",
+          "navItems": 12,
+          "active": [
+            "qc"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 270,
+          "capsuleOpacity": "1",
+          "pillY": "463.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "artifacts",
+        "path": "/v5/pages/artifacts.html",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "page": "artifacts",
+          "navItems": 12,
+          "active": [
+            "artifacts"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 265,
+          "capsuleOpacity": "1",
+          "pillY": "515.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "knowledge",
+        "path": "/v5/pages/knowledge.html",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "page": "knowledge",
+          "navItems": 12,
+          "active": [
+            "knowledge"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 247,
+          "capsuleOpacity": "1",
+          "pillY": "603px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "settings",
+        "path": "/v5/pages/settings.html",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "page": "settings",
+          "navItems": 12,
+          "active": [
+            "settings"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 249,
+          "capsuleOpacity": "1",
+          "pillY": "655px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "character",
+        "path": "/v5/pages/character.html",
+        "diag": {
+          "title": "Character · RE.0",
+          "page": "character",
+          "navItems": 12,
+          "active": [
+            "character"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 247,
+          "capsuleOpacity": "1",
+          "pillY": "707px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      }
+    ],
+    "mobile": [
+      {
+        "name": "entry",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "page": "",
+          "navItems": 0,
+          "active": [],
+          "activeOk": true,
+          "morphIcons": 0,
+          "lfSvg": false,
+          "bridgeLen": 0,
+          "capsuleOpacity": null,
+          "pillY": null,
+          "railW": 0,
+          "mainLeft": 0,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 12,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "page": "overview",
+          "navItems": 12,
+          "active": [
+            "overview"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 228,
+          "capsuleOpacity": "1",
+          "pillY": "2px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "page": "workbench",
+          "navItems": 12,
+          "active": [
+            "workbench"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "52px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "page": "cases",
+          "navItems": 12,
+          "active": [
+            "cases"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "102px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "page": "viewer",
+          "navItems": 12,
+          "active": [
+            "viewer"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "152px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "page": "agent",
+          "navItems": 12,
+          "active": [
+            "agent"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "206px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "page": "segment",
+          "navItems": 12,
+          "active": [
+            "segment"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 238,
+          "capsuleOpacity": "1",
+          "pillY": "256px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "page": "tasks",
+          "navItems": 12,
+          "active": [
+            "tasks"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 237,
+          "capsuleOpacity": "1",
+          "pillY": "310px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "page": "qc",
+          "navItems": 12,
+          "active": [
+            "qc"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 237,
+          "capsuleOpacity": "1",
+          "pillY": "360px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "page": "artifacts",
+          "navItems": 12,
+          "active": [
+            "artifacts"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 237,
+          "capsuleOpacity": "1",
+          "pillY": "410px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "page": "knowledge",
+          "navItems": 12,
+          "active": [
+            "knowledge"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "464px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "page": "settings",
+          "navItems": 12,
+          "active": [
+            "settings"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "514px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "title": "Character · RE.0",
+          "page": "character",
+          "navItems": 12,
+          "active": [
+            "character"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "564px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      }
+    ],
+    "interaction": {
+      "mid": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 286,
+        "bridgeState": "moving",
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "classes": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.240753,
+        "overflowX": 0,
+        "storage": "{\"t\":1794290101918,\"to\":\"cases\",\"from\":\"/v5/pages/overview.html\",\"x\":139,\"y\":251.75,\"size\":3042.579323832528,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}"
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 270,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": 0,
+        "overflowX": 0,
+        "storage": null
+      },
+      "errors": [],
+      "ok": true,
+      "problems": []
+    },
+    "reduced": {
+      "immediate": {
+        "classes": "",
+        "veilDisplay": "none",
+        "raf": 0,
+        "active": [
+          "cases"
+        ]
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 248,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": false,
+        "discScale": 0,
+        "overflowX": 0,
+        "storage": null
+      },
+      "ms": 234,
+      "errors": [],
+      "ok": true,
+      "problems": []
+    },
+    "errors": [],
+    "mobileInteraction": {
+      "mid": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 270,
+        "bridgeState": "moving",
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "classes": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.18225,
+        "overflowX": 0,
+        "storage": "{\"t\":1794290126856,\"to\":\"cases\",\"from\":\"/v5/pages/overview.html\",\"x\":42,\"y\":197,\"size\":1478.733713041907,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}"
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 123,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": 0,
+        "overflowX": 0,
+        "storage": null
+      },
+      "ok": true,
+      "problems": []
+    }
+  },
+  "webkit": {
+    "desktop": [
+      {
+        "name": "entry",
+        "path": "/v5/",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "page": "",
+          "navItems": 0,
+          "active": [],
+          "activeOk": true,
+          "morphIcons": 0,
+          "lfSvg": false,
+          "bridgeLen": 0,
+          "capsuleOpacity": null,
+          "pillY": null,
+          "railW": 0,
+          "mainLeft": 0,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 12,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "overview",
+        "path": "/v5/pages/overview.html",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "page": "overview",
+          "navItems": 12,
+          "active": [
+            "overview"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 268,
+          "capsuleOpacity": "1",
+          "pillY": "27.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "workbench",
+        "path": "/v5/pages/workbench.html",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "page": "workbench",
+          "navItems": 12,
+          "active": [
+            "workbench"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "79.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "cases",
+        "path": "/v5/pages/cases.html",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "page": "cases",
+          "navItems": 12,
+          "active": [
+            "cases"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 270,
+          "capsuleOpacity": "1",
+          "pillY": "131.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "viewer",
+        "path": "/v5/pages/viewer.html",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "page": "viewer",
+          "navItems": 12,
+          "active": [
+            "viewer"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 261,
+          "capsuleOpacity": "1",
+          "pillY": "183.75px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "agent",
+        "path": "/v5/pages/agent.html",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "page": "agent",
+          "navItems": 12,
+          "active": [
+            "agent"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 262,
+          "capsuleOpacity": "1",
+          "pillY": "271.5px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "segment",
+        "path": "/v5/pages/segment.html",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "page": "segment",
+          "navItems": 12,
+          "active": [
+            "segment"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 264,
+          "capsuleOpacity": "1",
+          "pillY": "323.5px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "tasks",
+        "path": "/v5/pages/tasks.html",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "page": "tasks",
+          "navItems": 12,
+          "active": [
+            "tasks"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 270,
+          "capsuleOpacity": "1",
+          "pillY": "411.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "qc",
+        "path": "/v5/pages/qc.html",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "page": "qc",
+          "navItems": 12,
+          "active": [
+            "qc"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 270,
+          "capsuleOpacity": "1",
+          "pillY": "463.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "artifacts",
+        "path": "/v5/pages/artifacts.html",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "page": "artifacts",
+          "navItems": 12,
+          "active": [
+            "artifacts"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 270,
+          "capsuleOpacity": "1",
+          "pillY": "515.25px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "knowledge",
+        "path": "/v5/pages/knowledge.html",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "page": "knowledge",
+          "navItems": 12,
+          "active": [
+            "knowledge"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 252,
+          "capsuleOpacity": "1",
+          "pillY": "603px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "settings",
+        "path": "/v5/pages/settings.html",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "page": "settings",
+          "navItems": 12,
+          "active": [
+            "settings"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 243,
+          "capsuleOpacity": "1",
+          "pillY": "655px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "character",
+        "path": "/v5/pages/character.html",
+        "diag": {
+          "title": "Character · RE.0",
+          "page": "character",
+          "navItems": 12,
+          "active": [
+            "character"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 252,
+          "capsuleOpacity": "1",
+          "pillY": "707px",
+          "railW": 258,
+          "mainLeft": 284,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      }
+    ],
+    "mobile": [
+      {
+        "name": "entry",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "page": "",
+          "navItems": 0,
+          "active": [],
+          "activeOk": true,
+          "morphIcons": 0,
+          "lfSvg": false,
+          "bridgeLen": 0,
+          "capsuleOpacity": null,
+          "pillY": null,
+          "railW": 0,
+          "mainLeft": 0,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 12,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "page": "overview",
+          "navItems": 12,
+          "active": [
+            "overview"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 230,
+          "capsuleOpacity": "1",
+          "pillY": "2px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "page": "workbench",
+          "navItems": 12,
+          "active": [
+            "workbench"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 237,
+          "capsuleOpacity": "1",
+          "pillY": "52px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "page": "cases",
+          "navItems": 12,
+          "active": [
+            "cases"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "102px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "page": "viewer",
+          "navItems": 12,
+          "active": [
+            "viewer"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "152px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "page": "agent",
+          "navItems": 12,
+          "active": [
+            "agent"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 238,
+          "capsuleOpacity": "1",
+          "pillY": "206px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "page": "segment",
+          "navItems": 12,
+          "active": [
+            "segment"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 238,
+          "capsuleOpacity": "1",
+          "pillY": "256px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "page": "tasks",
+          "navItems": 12,
+          "active": [
+            "tasks"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 234,
+          "capsuleOpacity": "1",
+          "pillY": "310px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "page": "qc",
+          "navItems": 12,
+          "active": [
+            "qc"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 235,
+          "capsuleOpacity": "1",
+          "pillY": "360px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "page": "artifacts",
+          "navItems": 12,
+          "active": [
+            "artifacts"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 236,
+          "capsuleOpacity": "1",
+          "pillY": "410px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "page": "knowledge",
+          "navItems": 12,
+          "active": [
+            "knowledge"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "464px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "page": "settings",
+          "navItems": 12,
+          "active": [
+            "settings"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "514px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "title": "Character · RE.0",
+          "page": "character",
+          "navItems": 12,
+          "active": [
+            "character"
+          ],
+          "activeOk": true,
+          "morphIcons": 12,
+          "lfSvg": true,
+          "bridgeLen": 240,
+          "capsuleOpacity": "1",
+          "pillY": "564px",
+          "railW": 68,
+          "mainLeft": 88,
+          "veilDisplay": "none",
+          "classes": "",
+          "stickyClass": false,
+          "entryItems": 0,
+          "overflowX": 0,
+          "backdrop": true
+        },
+        "errors": [],
+        "ok": true,
+        "problems": []
+      }
+    ],
+    "interaction": {
+      "mid": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 286,
+        "bridgeState": "moving",
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "classes": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.021306,
+        "overflowX": 0,
+        "storage": "{\"t\":1794290156445,\"to\":\"cases\",\"from\":\"/v5/pages/overview.html\",\"x\":139,\"y\":251.75,\"size\":3042.579323832528,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}"
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 261,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "overflowX": 0,
+        "storage": null
+      },
+      "errors": [],
+      "ok": true,
+      "problems": []
+    },
+    "reduced": {
+      "immediate": {
+        "classes": "",
+        "veilDisplay": "none",
+        "raf": 0,
+        "active": [
+          "cases"
+        ]
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 248,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": false,
+        "discScale": null,
+        "overflowX": 0,
+        "storage": null
+      },
+      "ms": 174,
+      "errors": [],
+      "ok": true,
+      "problems": []
+    },
+    "errors": [],
+    "mobileInteraction": {
+      "mid": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 273,
+        "bridgeState": "moving",
+        "capsule": "1",
+        "enter": false,
+        "leaving": true,
+        "classes": "re0-nav-leaving",
+        "veilDisplay": "block",
+        "veilHidden": false,
+        "discScale": 0.535535,
+        "overflowX": 0,
+        "storage": "{\"t\":1794290180075,\"to\":\"cases\",\"from\":\"/v5/pages/overview.html\",\"x\":42,\"y\":197,\"size\":1478.733713041907,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}"
+      },
+      "final": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "morphMi": "folder-open",
+        "bridgeLen": 240,
+        "bridgeState": "idle",
+        "capsule": "1",
+        "enter": false,
+        "leaving": false,
+        "classes": "",
+        "veilDisplay": "none",
+        "veilHidden": true,
+        "discScale": null,
+        "overflowX": 0,
+        "storage": null
+      },
+      "ok": true,
+      "problems": []
+    }
+  }
+}
