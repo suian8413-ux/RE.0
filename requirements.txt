@@ -5,7 +5,8 @@
 # Core
 numpy>=1.24
 torch>=2.0
-torchvision>=0.15
+# 注：torchvision 曾在此声明，但全仓库零 import（2026-11-11 审计，见
+# docs/governance/RE0-AUDIT-BACKEND-DEPS-001.md §3），已移除。
 
 # 3D Mesh
 # trimesh 5.1 移除了 is_self_intersecting；相关指标口径见

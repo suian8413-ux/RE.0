@@ -33,3 +33,13 @@ tempCodeRunnerFile.py
 # ─── 系统 ───
 .DS_Store
 Thumbs.db
+
+# ─── Agent 工具私有目录（2026-11-11 瘦身补充：明确不入库边界）───
+.workbuddy/
+.zcode/
+.screenshots/
+# 根目录个人汇报文档（不入库）
+/分割进展汇报.doc
+/组会报告_*.docx
+# 运行日志（已跟踪的历史日志不受影响）
+docs/notes/*.log
