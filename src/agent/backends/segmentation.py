@@ -227,6 +227,10 @@ class SegmentationBackend:
                 "sha256": sha256_file(input_path),
             },
             model={
+                # RE0-MODEL-PRIORITY-001：模型来源显式登记。本后端仅从
+                # FINETUNED_DIR 加载（:171），自研模型是唯一生产来源；
+                # 外部对照模型仅存在于对照实验沙箱，无生产路径。
+                "source": "RE0_SELF_TRAINED",
                 "path": str(model_path.resolve()),
                 "sha256": sha256_file(model_path),
             },
