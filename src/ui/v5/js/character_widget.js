@@ -23,7 +23,10 @@ createCharacterPoller({
   intervalMs: 2000,
   onUpdate: (data) => {
     const snap = data.snapshot || {};
-    const cs = characterState(snap.state);
+    // G2：规划期无事件词，后端经 phase_hint 显式给出；前端不自行推断
+    const effState = (snap.state === 'THINKING' && data.phase_hint === 'planning')
+      ? 'PLANNING' : (snap.state || '');
+    const cs = characterState(effState);
     widget.style.display = '';
     const glyphEl = $('gwGlyph');
     if (glyphEl.textContent !== cs.glyph) {

@@ -19,6 +19,7 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, request, send_from_directory
 
+from src.agent.state_vocab import PLAN_TO_TASK_V5, PLAN_STATES, TASK_STATES
 from src.server.ui_switch import ui_info
 from src.utils.paths import effective_data_root
 
@@ -412,12 +413,9 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
         task_status = None
         if plan:
-            task_status = {
-                "pending": "CREATED", "running": "RUNNING",
-                "needs_confirmation": "WAITING_CONFIRMATION",
-                "completed": "COMPLETED", "failed": "FAILED",
-                "cancelled": "CANCELLED",
-                "interrupted": "INTERRUPTED"}.get(plan.get("status"))
+            # 词表单源（RE0-FUSION-DESIGN-001 §2.1）；此处历史上曾把
+            # WAITING_FOR_CONFIRMATION 误拼为 WAITING_CONFIRMATION（G1）
+            task_status = PLAN_TO_TASK_V5.get(plan.get("status"))
         return jsonify({
             "ok": True, "type": rtype, "session_id": session_id,
             "message": {"role": "agent", "text": reply_text,
@@ -518,6 +516,13 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
     def v5_capabilities():
         report = _get_task_service().registry.capability_report()
         return jsonify({"ok": True, "capabilities": report,
+                        # 词表单源（RE0-FUSION-DESIGN-001 §2.1）：前端状态词
+                        # 与工具中文名映射的唯一权威来源
+                        "states": {"tasks": list(TASK_STATES),
+                                   "plans": list(PLAN_STATES)},
+                        "tool_labels": {s["name"]: s["description"]
+                                        for s in _get_task_service()
+                                        .registry.specs()},
                         "checked_at": None})
 
     # ── GET /api/v5/health ────────────────────────────────────────

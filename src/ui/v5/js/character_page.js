@@ -75,7 +75,10 @@ function render(data) {
   diag.polls++;
   setConnBadge('ok');
   const snap = data.snapshot || {};
-  const cs = characterState(snap.state);
+  // G2：规划期无事件词，后端经 phase_hint 显式给出；前端不自行推断
+  const effState = (snap.state === 'THINKING' && data.phase_hint === 'planning')
+    ? 'PLANNING' : (snap.state || '');
+  const cs = characterState(effState);
   const events = data.events || [];
   diag.eventsReceived = events.length;
   if (events.length) diag.lastEventAt = events[events.length - 1].ts;

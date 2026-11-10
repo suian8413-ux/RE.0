@@ -16,17 +16,7 @@ from typing import Any
 from src.agent.context.store import FileStore, TaskStore
 from src.agent.planner import TaskPlan, execute_plan, save_plan
 from src.agent.runtime.executor import TaskExecutor
-
-_PLAN_TO_TASK = {
-    "pending": "READY",
-    "needs_input": "WAITING_FOR_INPUT",
-    "running": "RUNNING",
-    "needs_confirmation": "WAITING_FOR_CONFIRMATION",
-    "completed": "COMPLETED",
-    "failed": "FAILED",
-    "cancelled": "CANCELLED",
-    "interrupted": "INTERRUPTED",
-}
+from src.agent.state_vocab import PLAN_TO_TASK_V4 as _PLAN_TO_TASK
 
 
 class TaskService:
@@ -41,7 +31,15 @@ class TaskService:
         self.executor = executor or TaskExecutor(max_workers=1)
         # 单进程部署：worker_id 用于识别"上一个进程遗留的 RUNNING 任务"
         self.worker_id = f"worker_{uuid.uuid4().hex[:12]}"
+        # 阶段提示（RE0-FUSION-DESIGN-001 §2.2，融合缺口 G2）：规划期无
+        # 对应事件词（15 词封闭集不动），由 V5 编排在 build_plan 前后写/
+        # 清；/api/v5/character 透出给前端表达 PLANNING 态。非授权语义。
+        self.phase_hint = ""
         self._recover_stale()
+
+    def set_phase_hint(self, phase: str) -> None:
+        """写入/清除阶段提示（""=清除）。纯展示语义，不影响任务状态机。"""
+        self.phase_hint = str(phase or "")
 
     def _recover_stale(self, minutes: int = 30) -> None:
         """重启恢复：不盲目重跑，先看产物，再标记为 INTERRUPTED 待人工处理。

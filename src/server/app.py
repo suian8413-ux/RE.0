@@ -198,6 +198,9 @@ def api_v5_character():
                     data["pet"] = a
         svc = _get_task_service()
         data["events"] = svc.tasks.recent_events(80)
+        # 规划期阶段提示（G2）：无 planning 事件词，由 V5 编排写入；
+        # 前端在 snapshot.state=THINKING 期间用它区分"规划中/思考中"
+        data["phase_hint"] = getattr(svc, "phase_hint", "")
         if _character_test_manager is not None:
             with _character_test_lock:
                 data["test"] = {"snapshot": _character_test_manager.snapshot(),

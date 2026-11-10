@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from src.agent.config.assistant_identity import identity_text
+from src.agent.state_vocab import PLAN_TO_TASK_V5
 from src.agent.tools.protocol import ToolCallRequest, ToolCallResult
 from src.agent.tools.registry import ToolRegistry
 from src.agent.tools.unified import UnifiedToolService
@@ -87,9 +88,12 @@ class V5Agent:
             if intent.missing:
                 context.pending_question = "；".join(intent.missing)
                 return self._clarify(context, intent)
+            # G2：规划期阶段提示（无 planning 事件词，见 state_mapper B006R2-R09）
+            self._set_phase_hint(context, "planning")
             try:
                 plan = self.planner.build_plan(intent, context)
             except PlanningError as exc:
+                self._set_phase_hint(context, "")
                 return self._answer("plan_rejected", str(exc),
                                     data={"kind": intent.kind})
             context.set_plan(plan.to_dict())
@@ -98,6 +102,7 @@ class V5Agent:
             if plan.status == "pending" and all(
                     s.status != "needs_confirmation" for s in plan.steps):
                 plan.status = "running"
+            self._set_phase_hint(context, "")  # 此后事件流（EXECUTING 等）接管
             report = self.executor.execute(
                 plan, context, confirmed_steps=None,   # B005-R02：首跑无预授权
                 should_cancel=should_cancel,
@@ -271,15 +276,8 @@ class V5Agent:
     # A1：任务落库辅助（经 TaskService，不绕过统一入口）
     # ------------------------------------------------------------------
 
-    _PLAN_STATUS_TO_TASK = {
-        "pending": "CREATED",
-        "running": "RUNNING",
-        "needs_confirmation": "WAITING_FOR_CONFIRMATION",
-        "completed": "COMPLETED",
-        "failed": "FAILED",
-        "cancelled": "CANCELLED",
-        "interrupted": "INTERRUPTED",
-    }
+    # 词表单源（RE0-FUSION-DESIGN-001 §2.1）：V5 语义映射见 src/agent/state_vocab.py
+    _PLAN_STATUS_TO_TASK = PLAN_TO_TASK_V5
 
     def _ensure_task(self, plan, context, reason: str = "plan_created"
                      ) -> str:
@@ -301,6 +299,15 @@ class V5Agent:
         task_id = str(payload.get("task_id") or "")
         context.current_task_id = task_id
         return task_id
+
+    def _set_phase_hint(self, context: WorkspaceContext, phase: str) -> None:
+        """把规划等阶段提示写到共享 TaskService（G2，纯展示语义）。"""
+        service = getattr(self, "_service", None)
+        if service is not None and hasattr(service, "set_phase_hint"):
+            try:
+                service.set_phase_hint(phase)
+            except Exception:  # noqa: BLE001 — 提示失败不影响任务
+                pass
 
     def _task_event_emitter(self, task_id: str):
         """把执行器步骤事件按 task_id 转发落库（无落库时返回 None）。"""
