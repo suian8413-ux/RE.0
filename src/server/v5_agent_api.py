@@ -143,6 +143,11 @@ def _collect_db_stats(connection, day_keys: list[str]) -> tuple[dict, dict, dict
             "SELECT substr(updated_at,1,10) AS d, COUNT(*) AS n FROM tasks"
             " WHERE status='COMPLETED' GROUP BY d"):
         completed_by_day[str(row["d"])] = int(row["n"])
+    failed_by_day: dict[str, int] = {}
+    for row in connection.execute(
+            "SELECT substr(updated_at,1,10) AS d, COUNT(*) AS n FROM tasks"
+            " WHERE status IN ('FAILED','failed') GROUP BY d"):
+        failed_by_day[str(row["d"])] = int(row["n"])
     durations: list[int] = []
     qc_counter: dict[str, int] = {}
     qc_evaluated = 0
@@ -161,7 +166,8 @@ def _collect_db_stats(connection, day_keys: list[str]) -> tuple[dict, dict, dict
         "by_status": by_status,
         "daily": [{"date": day,
                    "created": int(created_by_day.get(day, 0)),
-                   "completed": int(completed_by_day.get(day, 0))}
+                   "completed": int(completed_by_day.get(day, 0)),
+                   "failed": int(failed_by_day.get(day, 0))}
                   for day in day_keys],
         "duration": {
             "avg_s": round(sum(durations) / len(durations)) if durations else 0,
