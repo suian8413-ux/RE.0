@@ -219,9 +219,34 @@ class V5Agent:
         from src.agent.planner import TaskPlan
         plan = TaskPlan.from_dict(plan_dict)
         task_id = str(context.current_task_id or "")
+        base_emit = self._task_event_emitter(task_id)
+        # 长任务可观测性：确认请求会同步等待分割结束。旧实现只在全部结束后
+        # 回写计划，前端轮询期间只能看到 WAITING_FOR_CONFIRMATION。
+        # 这里在确认时先推进 RUNNING，并在每个步骤事件后同步计划快照，
+        # 让 /api/tasks/<id> 能实时反映 running / succeeded / failed。
+        if self._service is not None and task_id:
+            try:
+                self._service.update_task_plan(
+                    task_id, plan.to_dict(), status="RUNNING")
+                self._service.record_event(
+                    task_id, "task_confirmed",
+                    detail=f"步骤 {record.step_id} 已授权执行")
+            except Exception:  # noqa: BLE001 — 状态同步失败不阻断执行
+                pass
+
+        def _emit_with_progress(event: dict[str, Any]) -> None:
+            if base_emit:
+                base_emit(event)
+            if self._service is not None and task_id:
+                try:
+                    self._service.update_task_plan(
+                        task_id, plan.to_dict(), status="RUNNING")
+                except Exception:  # noqa: BLE001 — 事件落库失败不中断执行
+                    pass
+
         report = self.executor.execute(
             plan, context, confirmed_steps={record.step_id},
-            on_event=self._task_event_emitter(task_id))
+            on_event=_emit_with_progress)
         self._sync_plan(plan, report)
         context.current_plan = plan.to_dict()
         self._persist_task_state(task_id, plan)

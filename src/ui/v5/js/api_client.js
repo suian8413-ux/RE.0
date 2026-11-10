@@ -3,6 +3,11 @@
 
 const DEFAULT_TIMEOUT = 15000;
 const CHAT_TIMEOUT = 40000;
+// 授权确认会在服务端同步执行分割（工具超时 900s）+ 后续 QC。
+// 旧值 40s 会让慢病例在前端被 AbortController 主动中断，但服务端仍在执行，
+// 造成「页面报超时、任务实际还在跑」的假失败。这里与后端工具预算对齐，
+// 并保留足够余量；等待期间 UI 会并行轮询任务进度。
+export const CONFIRM_TIMEOUT = 25 * 60 * 1000;
 
 async function request(method, path, opts = {}) {
   const { body, params, timeout = DEFAULT_TIMEOUT, signal } = opts;
@@ -55,7 +60,7 @@ function normalizeError(err) {
 
 export const api = {
   // ── Agent 会话与对话（api_contract_final §1） ──
-  chat({ sessionId, message, clientMsgId, action, confirmationToken, fileIds }) {
+  chat({ sessionId, message, clientMsgId, action, confirmationToken, fileIds, timeout = CHAT_TIMEOUT }) {
     // B005-R02：确认授权走服务端一次性凭据，客户端自报步骤号不构成授权
     return request('POST', '/api/v5/chat', {
       body: {
@@ -63,7 +68,7 @@ export const api = {
         action: action || null, confirmation_token: confirmationToken || null,
         file_ids: fileIds || [],
       },
-      timeout: CHAT_TIMEOUT,
+      timeout,
     });
   },
   sessions() { return request('GET', '/api/v5/sessions'); },

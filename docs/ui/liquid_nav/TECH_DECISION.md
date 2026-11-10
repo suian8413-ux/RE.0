@@ -44,7 +44,7 @@
 │  body: <div class="liquid-veil"><span class="lv-disc">…     │
 │  shell.js                                                   │
 │   ├─ init NavigationController (目标项就位)                  │
-│   ├─ playEnter(): 圆幕 scale 1 → 0（620ms），清理状态         │
+│   ├─ playEnter(): 圆幕 scale 1 → 0（420ms），清理状态         │
 │   └─ 页面脚本照常执行（Viewer/图表/Agent 生命周期不变）      │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -115,13 +115,13 @@ sessionStorage['re0.nav.transition'] = {
 - 新页首帧：`html.re0-nav-enter` + `#liquidVeil` 已在 HTML 中，圆盘 `scale(1)` 覆盖全屏，避免白闪。
 - `shell.js` 初始化完成后调用 `playEnter()`：
   - 用真实目标 nav item 重新计算 x/y（视口变化时更准）；
-  - 圆盘 `scale(1) → scale(0)`，620ms `--ease-liquid`；
+  - 圆盘 `scale(1) → scale(0)`，420ms `--ease-liquid`；
   - 移除 `re0-nav-enter`，清 sessionStorage；页面内容动画开始/继续；
   - `veil.hidden = true`。
 - 离场 `startLeave(item)`：
-  - 圆盘从点击项中心 `scale(0) → scale(1)`，420ms；
+  - 圆盘从点击项中心 `scale(0) → scale(1)`，300ms；
   - nav pill/桥/图标先启动（Morphicons 可见）；
-  - 400ms 时 `location.href`（不等待 620ms 动画完成）；
+  - 300ms 时 `location.href`（新页 boot 已铺满遮罩，不等待进入动画）；
   - 快速连点时只更新目标与 accent，重置导航计时器。
 
 ### 4.2 为什么不用跨文档 View Transition
@@ -227,8 +227,9 @@ sessionStorage['re0.nav.transition'] = {
 
 | 项 | 设计稿 | 最终代码 |
 |---|---|---|
-| 离场 | 420ms，400ms 时导航 | 480ms，480ms 时导航 |
-| 进入 | 620ms | 620ms |
+| 离场 | 420ms，400ms 时导航 | 300ms，300ms 时导航（二次优化） |
+| 进入 | 620ms | 420ms（二次优化） |
+| 动画预算 | 1040ms | 720ms |
 | 快速连点 | 只更新目标 | 只更新目标，并返回剩余离场时间（最少 80ms） |
 | 进入期间再次点击 | 未定义 | `startLeave` 取消进入动画；`playEnter` 清理时检测 `re0-nav-leaving`，不隐藏离场圆幕 |
 | 超时兜底 | 无 | 进入 `duration + 1600ms`；导航取消 2600ms 后恢复 |

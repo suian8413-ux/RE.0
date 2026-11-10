@@ -14,8 +14,11 @@
  */
 
 export const TRANSITION_KEY = 're0.nav.transition';
-export const LEAVE_MS = 480;
-export const ENTER_MS = 620;
+// 实测旧值 480ms + 620ms 叠加页面加载后，一次切换常达 1.5–2.3s。
+// 离场 300ms 时选中背景弹簧已完成约 95%，圆幕已覆盖主要视口；
+// 进入 420ms 足以看清液体收缩，同时把动画预算从 1100ms 降到 720ms。
+export const LEAVE_MS = 300;
+export const ENTER_MS = 420;
 
 let leaveStartedAt = 0;
 
@@ -64,6 +67,14 @@ function centerOf(el) {
 export function playEnter({ activeItem = null } = {}) {
   const root = document.documentElement;
   if (!root.classList.contains('re0-nav-enter')) return Promise.resolve(false);
+  // 进入动画尚未启动时用户已再次点击：离场圆幕已经开始扩张，
+  // 此时不能再启动收缩动画，否则会把离场方向反转。
+  if (root.classList.contains('re0-nav-leaving')) {
+    root.classList.remove('re0-nav-enter');
+    delete root.dataset.navTransition;
+    clearTransition();
+    return Promise.resolve(false);
+  }
   const { veil, disc } = veilParts();
   if (!veil || !disc) {
     root.classList.remove('re0-nav-enter');

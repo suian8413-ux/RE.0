@@ -99,10 +99,12 @@
 | source spring | stiffness 260 / damping 26 |
 | target spring | stiffness 120 / damping 18 |
 | 弹簧停止 | `|v| < 0.08 且 |target - x| < 0.12` |
-| 离场圆幕 | 480ms `cubic-bezier(.4,0,.2,1)` |
-| 进入圆幕 | 620ms `cubic-bezier(.22,.9,.3,1)` |
+| 离场圆幕 | 300ms `cubic-bezier(.4,0,.2,1)`（2026-11-10 二次优化，原 480ms） |
+| 进入圆幕 | 420ms `cubic-bezier(.22,.9,.3,1)`（2026-11-10 二次优化，原 620ms） |
 | 桥 / capsule 层级 | SVG z58 / capsule z57 / rail z60 / topmask z65 / veil z9999 |
 | reduced-motion | 不创建圆幕动画；弹簧直接落位；导航立即发生 |
+
+二次优化（2026-11-10）：用户反馈每次转场耗时较长。实测旧时序 480ms + 620ms 叠加页面加载后常达 1.5–2.3s；压缩为 300ms + 420ms 后，动画预算从 1100ms 降到 720ms。Chromium 实测点击到进入完成约 1.15–1.30s（优化前 1.56–1.68s），Firefox/WebKit 约 1.6–1.9s（优化前 2.1–2.3s）。300ms 时选中背景弹簧已完成约 95%，圆幕已覆盖主要视口；新页 boot 会补齐全屏遮罩，不会白闪。详见 [PERFORMANCE_REPORT.md](./PERFORMANCE_REPORT.md) §9。
 
 关键实现细节：
 

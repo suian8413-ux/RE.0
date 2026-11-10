@@ -18,17 +18,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "layout-panel-top",
-        "morphPath": "M21.18 3.97L21.18 4.72L21.16 5.47L21.13 6.23L21.1 6.98L21.08 7.74L21.05 8.49L21.",
+        "morphPath": "M20.87 3.69L20.91 4.45L20.92 5.2L20.93 5.96L20.95 6.71L20.96 7.46L20.97 8.22L20.",
         "morphTag": "path",
-        "bridgeLen": 286,
+        "bridgeLen": 285,
         "bridgeState": "moving",
-        "raf": 40,
+        "raf": 36,
         "spring": {
-          "src": 181.26725327530312,
+          "src": 183.16596028173862,
           "srcTarget": 199.75,
-          "tgt": 169.05387839368726
+          "tgt": 170.68877255756152
         },
-        "pillY": "61.27px",
+        "pillY": "63.17px",
         "expectedPillY": 79.75,
         "capsule": "1",
         "enter": false,
@@ -36,9 +36,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.306839,
-        "discTime": 133.27900003260007,
-        "storage": "{\"t\":1794289960564,\"to\":\"workbench\",\"from\":\"/v5/pages/overview.html\",\"x\":139,\"y\":199.75,\"size\":3093.6894747136776,\"a\":\"#1f6fb8\",\"b\":\"#6a5bc0\"}",
+        "discScale": 0.457462,
+        "discTime": 100.02400002665811,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303338723,\"to\":\"workbench\",\"from\":\"/v5/pages/overview.html\",\"x\":139,\"y\":199.75,\"size\":3093.6894747136776,\"a\":\"#1f6fb8\",\"b\":\"#6a5bc0\"}",
         "overflow": 0
       },
       "final": {
@@ -69,6 +70,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -93,17 +95,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "folder-open",
-        "morphPath": "M5.81 14.05L6.45 12.86L7.07 11.67L7.78 10.54L8.97 9.99L10.29 9.99L11.61 10L12.93",
+        "morphPath": "M5.84 14.05L6.47 12.86L7.09 11.67L7.8 10.54L8.98 10L10.3 9.99L11.62 10L12.94 10.",
         "morphTag": "path",
-        "bridgeLen": 281,
+        "bridgeLen": 291,
         "bridgeState": "moving",
-        "raf": 44,
+        "raf": 710,
         "spring": {
-          "src": 235.19858363432454,
+          "src": 218.19659021887378,
           "srcTarget": 251.75,
-          "tgt": 223.0196998563246
+          "tgt": 209.24676740754956
         },
-        "pillY": "115.2px",
+        "pillY": "98.2px",
         "expectedPillY": 131.75,
         "capsule": "1",
         "enter": false,
@@ -111,9 +113,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.307504,
-        "discTime": 133.39900001883498,
-        "storage": "{\"t\":1794289963170,\"to\":\"cases\",\"from\":\"/v5/pages/workbench.html\",\"x\":139,\"y\":251.75,\"size\":3042.5793238325286,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}",
+        "discScale": 0.457007,
+        "discTime": 99.97199996840322,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303400818,\"to\":\"cases\",\"from\":\"/v5/pages/workbench.html\",\"x\":139,\"y\":251.75,\"size\":3042.5793238325286,\"a\":\"#a84e71\",\"b\":\"#b46a1c\"}",
         "overflow": 0
       },
       "final": {
@@ -144,6 +147,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -168,17 +172,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "scan",
-        "morphPath": "M6.91 3.03L6.8 3.03L6.69 3.03L6.58 3.02L6.46 3.02L6.35 3.02L6.24 3.01L6.13 3.01L",
+        "morphPath": "M8.22 2.13L8.11 2.22L7.99 2.3L7.87 2.39L7.76 2.47L7.64 2.56L7.52 2.64L7.41 2.73L",
         "morphTag": "path",
-        "bridgeLen": 282,
+        "bridgeLen": 286,
         "bridgeState": "moving",
-        "raf": 37,
+        "raf": 23,
         "spring": {
-          "src": 285.8626296104952,
+          "src": 272.37061999598296,
           "srcTarget": 303.75,
-          "tgt": 273.6980814288298
+          "tgt": 263.17859373638834
         },
-        "pillY": "165.86px",
+        "pillY": "152.37px",
         "expectedPillY": 183.75,
         "capsule": "1",
         "enter": false,
@@ -186,9 +190,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.219909,
-        "discTime": 116.59399999259045,
-        "storage": "{\"t\":1794289965493,\"to\":\"viewer\",\"from\":\"/v5/pages/cases.html\",\"x\":139,\"y\":303.75,\"size\":2994.285547093833,\"a\":\"#6a5bc0\",\"b\":\"#256fc4\"}",
+        "discScale": 0,
+        "discTime": 0,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303403155,\"to\":\"viewer\",\"from\":\"/v5/pages/cases.html\",\"x\":139,\"y\":303.75,\"size\":2994.285547093833,\"a\":\"#6a5bc0\",\"b\":\"#256fc4\"}",
         "overflow": 0
       },
       "final": {
@@ -219,6 +224,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -243,17 +249,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "sparkles",
-        "morphPath": "M20.09 5.98L20.09 5.92L20.09 5.85L20.09 5.79L20.09 5.73L20.09 5.66L20.09 5.6L20.",
+        "morphPath": "M17.04 6.66L17.05 6.58L17.05 6.51L17.05 6.43L17.05 6.35L17.05 6.28L17.05 6.2L17.",
         "morphTag": "path",
-        "bridgeLen": 285,
+        "bridgeLen": 282,
         "bridgeState": "moving",
-        "raf": 44,
+        "raf": 28,
         "spring": {
-          "src": 369.6568574895106,
+          "src": 338.54729624322124,
           "srcTarget": 391.5,
-          "tgt": 348.75766339662715
+          "tgt": 323.03575193015524
         },
-        "pillY": "249.66px",
+        "pillY": "218.55px",
         "expectedPillY": 271.5,
         "capsule": "1",
         "enter": false,
@@ -261,9 +267,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.220673,
-        "discTime": 116.75299996966504,
-        "storage": "{\"t\":1794289967738,\"to\":\"agent\",\"from\":\"/v5/pages/viewer.html\",\"x\":139,\"y\":391.5,\"size\":2919.5726791191664,\"a\":\"#6a5bc0\",\"b\":\"#a84e71\"}",
+        "discScale": 0,
+        "discTime": 0,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303405566,\"to\":\"agent\",\"from\":\"/v5/pages/viewer.html\",\"x\":139,\"y\":391.5,\"size\":2919.5726791191664,\"a\":\"#6a5bc0\",\"b\":\"#a84e71\"}",
         "overflow": 0
       },
       "final": {
@@ -294,6 +301,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -318,17 +326,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "scan-line",
-        "morphPath": "M3.32 7.42L3.31 7.31L3.31 7.21L3.31 7.1L3.31 6.99L3.31 6.89L3.31 6.78L3.3 6.67L3",
+        "morphPath": "M3.32 7.43L3.32 7.32L3.32 7.21L3.32 7.11L3.31 7L3.31 6.89L3.31 6.79L3.31 6.68L3.",
         "morphTag": "path",
-        "bridgeLen": 284,
+        "bridgeLen": 285,
         "bridgeState": "moving",
         "raf": 11,
         "spring": {
-          "src": 427.2876011393553,
+          "src": 415.55343619686937,
           "srcTarget": 443.5,
-          "tgt": 414.7610703627829
+          "tgt": 405.34762750359596
         },
-        "pillY": "307.29px",
+        "pillY": "295.55px",
         "expectedPillY": 323.5,
         "capsule": "1",
         "enter": false,
@@ -336,9 +344,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.0940435,
-        "discTime": 83.32400002870699,
-        "storage": "{\"t\":1794289970004,\"to\":\"segment\",\"from\":\"/v5/pages/agent.html\",\"x\":139,\"y\":443.5,\"size\":2879.552285634258,\"a\":\"#b46a1c\",\"b\":\"#a84e71\"}",
+        "discScale": 0.17466,
+        "discTime": 66.59099999330942,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303407674,\"to\":\"segment\",\"from\":\"/v5/pages/agent.html\",\"x\":139,\"y\":443.5,\"size\":2879.552285634258,\"a\":\"#b46a1c\",\"b\":\"#a84e71\"}",
         "overflow": 0
       },
       "final": {
@@ -369,6 +378,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -393,17 +403,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "clipboard-check",
-        "morphPath": "M11.85 6.01L11.5 6.01L11.15 6.01L10.79 6.01L10.44 6.01L10.09 6.01L9.73 6.01L9.38",
+        "morphPath": "M11.88 5.99L11.53 5.99L11.19 5.99L10.85 5.99L10.5 5.99L10.16 5.99L9.81 5.99L9.47",
         "morphTag": "path",
         "bridgeLen": 286,
         "bridgeState": "moving",
-        "raf": 13,
+        "raf": 9,
         "spring": {
-          "src": 514.2081232998249,
+          "src": 489.5593267273201,
           "srcTarget": 531.25,
-          "tgt": 493.9374516209434
+          "tgt": 471.1192600550562
         },
-        "pillY": "394.21px",
+        "pillY": "369.56px",
         "expectedPillY": 411.25,
         "capsule": "1",
         "enter": false,
@@ -411,9 +421,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.220159,
-        "discTime": 116.64599998965852,
-        "storage": "{\"t\":1794289972165,\"to\":\"tasks\",\"from\":\"/v5/pages/segment.html\",\"x\":139,\"y\":531.25,\"size\":2890.5711608141146,\"a\":\"#a84e71\",\"b\":\"#6a5bc0\"}",
+        "discScale": 0,
+        "discTime": 0,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303409829,\"to\":\"tasks\",\"from\":\"/v5/pages/segment.html\",\"x\":139,\"y\":531.25,\"size\":2890.5711608141146,\"a\":\"#a84e71\",\"b\":\"#6a5bc0\"}",
         "overflow": 0
       },
       "final": {
@@ -444,6 +455,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -470,15 +482,15 @@
         "morphMi": "shield-check",
         "morphPath": "M20 13L19.96 13.92L19.83 14.83L19.6 15.71L19.27 16.57L18.84 17.38L18.32 18.13L17",
         "morphTag": "path",
-        "bridgeLen": 284,
+        "bridgeLen": 283,
         "bridgeState": "moving",
-        "raf": 11,
+        "raf": 7,
         "spring": {
-          "src": 567.0376011393553,
+          "src": 550.3999605379562,
           "srcTarget": 583.25,
-          "tgt": 554.511070362783
+          "tgt": 541.7702015181138
         },
-        "pillY": "447.04px",
+        "pillY": "430.4px",
         "expectedPillY": 463.25,
         "capsule": "1",
         "enter": false,
@@ -486,9 +498,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.094294,
-        "discTime": 83.41400001067667,
-        "storage": "{\"t\":1794289974505,\"to\":\"qc\",\"from\":\"/v5/pages/tasks.html\",\"x\":139,\"y\":583.25,\"size\":2931.5129755973408,\"a\":\"#0b7d69\",\"b\":\"#2a8f86\"}",
+        "discScale": 0,
+        "discTime": 0,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303412288,\"to\":\"qc\",\"from\":\"/v5/pages/tasks.html\",\"x\":139,\"y\":583.25,\"size\":2931.5129755973408,\"a\":\"#0b7d69\",\"b\":\"#2a8f86\"}",
         "overflow": 0
       },
       "final": {
@@ -519,6 +532,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -543,17 +557,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "package-check",
-        "morphPath": "M16.02 15.88L16.11 15.99L16.21 16.09L16.3 16.19L16.4 16.3L16.49 16.4L16.59 16.5L",
+        "morphPath": "M16.01 15.95L16.1 16.05L16.2 16.15L16.29 16.25L16.39 16.35L16.48 16.44L16.58 16.",
         "morphTag": "path",
         "bridgeLen": 287,
         "bridgeState": "moving",
-        "raf": 13,
+        "raf": 11,
         "spring": {
-          "src": 621.1238075251563,
+          "src": 609.7564689002745,
           "srcTarget": 635.25,
-          "tgt": 609.0106199529162
+          "tgt": 599.1163084193997
         },
-        "pillY": "501.12px",
+        "pillY": "489.76px",
         "expectedPillY": 515.25,
         "capsule": "1",
         "enter": false,
@@ -561,9 +575,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.307138,
-        "discTime": 133.33300001146276,
-        "storage": "{\"t\":1794289976739,\"to\":\"artifacts\",\"from\":\"/v5/pages/qc.html\",\"x\":139,\"y\":635.25,\"size\":2975.612931660584,\"a\":\"#b46a1c\",\"b\":\"#0b7d69\"}",
+        "discScale": 0.307501,
+        "discTime": 83.3739999020473,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303414646,\"to\":\"artifacts\",\"from\":\"/v5/pages/qc.html\",\"x\":139,\"y\":635.25,\"size\":2975.612931660584,\"a\":\"#b46a1c\",\"b\":\"#0b7d69\"}",
         "overflow": 0
       },
       "final": {
@@ -594,6 +609,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -618,17 +634,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "book-marked",
-        "morphPath": "M9.96 1.95L9.96 2.33L9.97 2.71L9.97 3.1L9.98 3.48L9.98 3.86L9.99 4.24L9.99 4.63L",
+        "morphPath": "M10.55 2.85L10.49 3.19L10.43 3.54L10.36 3.88L10.3 4.22L10.24 4.56L10.18 4.91L10.",
         "morphTag": "path",
-        "bridgeLen": 278,
+        "bridgeLen": 283,
         "bridgeState": "moving",
-        "raf": 41,
+        "raf": 26,
         "spring": {
-          "src": 703.0972376910026,
+          "src": 665.2019938052667,
           "srcTarget": 723,
-          "tgt": 682.7021139891732
+          "tgt": 651.8543865247577
         },
-        "pillY": "583.1px",
+        "pillY": "545.2px",
         "expectedPillY": 603,
         "capsule": "1",
         "enter": false,
@@ -636,9 +652,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.220193,
-        "discTime": 116.65300003830347,
-        "storage": "{\"t\":1794289978929,\"to\":\"knowledge\",\"from\":\"/v5/pages/artifacts.html\",\"x\":139,\"y\":723,\"size\":3056.796936305868,\"a\":\"#256fc4\",\"b\":\"#0b7d69\"}",
+        "discScale": 0,
+        "discTime": 0,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303416821,\"to\":\"knowledge\",\"from\":\"/v5/pages/artifacts.html\",\"x\":139,\"y\":723,\"size\":3056.796936305868,\"a\":\"#256fc4\",\"b\":\"#0b7d69\"}",
         "overflow": 0
       },
       "final": {
@@ -669,6 +686,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -693,17 +711,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "sliders-horizontal",
-        "morphPath": "M9.8 4.9L9.69 4.9L9.58 4.9L9.47 4.9L9.35 4.9L9.24 4.89L9.14 4.89L9.03 4.89L8.92 ",
+        "morphPath": "M12.24 5.91L12.14 5.88L12.05 5.86L11.96 5.87L11.88 5.9L11.77 5.96L11.65 6.03L11.",
         "morphTag": "path",
-        "bridgeLen": 287,
+        "bridgeLen": 283,
         "bridgeState": "moving",
-        "raf": 13,
+        "raf": 9,
         "spring": {
-          "src": 760.1491562670682,
+          "src": 746.7744629591951,
           "srcTarget": 775,
-          "tgt": 748.0356018254299
+          "tgt": 736.7211408105658
         },
-        "pillY": "640.15px",
+        "pillY": "626.77px",
         "expectedPillY": 655,
         "capsule": "1",
         "enter": false,
@@ -711,9 +729,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.575238,
-        "discTime": 183.32200000435117,
-        "storage": "{\"t\":1794289981243,\"to\":\"settings\",\"from\":\"/v5/pages/knowledge.html\",\"x\":139,\"y\":775,\"size\":3108.6802406328734,\"a\":\"#4a5a54\",\"b\":\"#6a5bc0\"}",
+        "discScale": 0,
+        "discTime": 0,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303419173,\"to\":\"settings\",\"from\":\"/v5/pages/knowledge.html\",\"x\":139,\"y\":775,\"size\":3108.6802406328734,\"a\":\"#4a5a54\",\"b\":\"#6a5bc0\"}",
         "overflow": 0
       },
       "final": {
@@ -744,6 +763,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -768,17 +788,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "smile-plus",
-        "morphPath": "M22.06 11.13L22.04 11.91L22.01 12.68L21.92 13.46L21.77 14.22L21.56 14.97L21.3 15",
+        "morphPath": "M21.97 10.94L21.98 11.72L21.97 12.5L21.9 13.28L21.76 14.04L21.57 14.8L21.32 15.5",
         "morphTag": "path",
-        "bridgeLen": 273,
+        "bridgeLen": 286,
         "bridgeState": "moving",
-        "raf": 40,
+        "raf": 31,
         "spring": {
-          "src": 815.971580674326,
+          "src": 804.2464137989756,
           "srcTarget": 827,
-          "tgt": 803.838487765223
+          "tgt": 793.0433103825891
         },
-        "pillY": "695.97px",
+        "pillY": "684.25px",
         "expectedPillY": 707,
         "capsule": "1",
         "enter": false,
@@ -786,9 +806,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.401248,
-        "discTime": 149.96799997910858,
-        "storage": "{\"t\":1794289983460,\"to\":\"character\",\"from\":\"/v5/pages/settings.html\",\"x\":139,\"y\":827,\"size\":3163.199636741027,\"a\":\"#a84e71\",\"b\":\"#6a5bc0\"}",
+        "discScale": 0.307589,
+        "discTime": 83.38400005605084,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303421369,\"to\":\"character\",\"from\":\"/v5/pages/settings.html\",\"x\":139,\"y\":827,\"size\":3163.199636741027,\"a\":\"#a84e71\",\"b\":\"#6a5bc0\"}",
         "overflow": 0
       },
       "final": {
@@ -819,6 +840,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -843,17 +865,17 @@
         "activeCount": 1,
         "aria": "page",
         "morphMi": "layout-dashboard",
-        "morphPath": "M3.54 3.11L4 3L4.47 3L4.94 3L5.42 3L5.89 3L6.37 3L6.84 3L7.31 3L7.79 3L8.26 3L8.",
+        "morphPath": "M3.72 3.09L4.16 3.02L4.61 3.02L5.06 3.02L5.51 3.02L5.96 3.02L6.41 3.02L6.86 3.02",
         "morphTag": "path",
         "bridgeLen": 162,
         "bridgeState": "moving",
-        "raf": 13,
+        "raf": 9,
         "spring": {
-          "src": 340.90259471088643,
+          "src": 486.9898822433858,
           "srcTarget": 147.75,
-          "tgt": 502.3801463224447
+          "tgt": 628.1045386545882
         },
-        "pillY": "220.9px",
+        "pillY": "366.99px",
         "expectedPillY": 27.75,
         "capsule": "1",
         "enter": false,
@@ -861,9 +883,10 @@
         "rootClass": "re0-nav-leaving",
         "veilDisplay": "block",
         "veilHidden": false,
-        "discScale": 0.307393,
-        "discTime": 133.37900003325197,
-        "storage": "{\"t\":1794289985712,\"to\":\"overview\",\"from\":\"/v5/pages/character.html\",\"x\":139,\"y\":147.75,\"size\":3147.475224023822,\"a\":\"#0b7d69\",\"b\":\"#1f6fb8\"}",
+        "discScale": 0,
+        "discTime": 0,
+        "discAnims": 1,
+        "storage": "{\"t\":1794303423745,\"to\":\"overview\",\"from\":\"/v5/pages/character.html\",\"x\":139,\"y\":147.75,\"size\":3147.475224023822,\"a\":\"#0b7d69\",\"b\":\"#1f6fb8\"}",
         "overflow": 0
       },
       "final": {
@@ -894,6 +917,7 @@
         "veilHidden": true,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       },
@@ -930,6 +954,7 @@
     "veilHidden": true,
     "discScale": null,
     "discTime": null,
+    "discAnims": 0,
     "storage": null,
     "overflow": 0
   },
@@ -961,8 +986,9 @@
       "veilDisplay": "block",
       "veilHidden": false,
       "discScale": 1,
-      "discTime": 0,
-      "storage": null,
+      "discTime": null,
+      "discAnims": 0,
+      "storage": "{\"t\":1794303431404,\"to\":\"tasks\",\"from\":\"/v5/pages/overview.html\",\"x\":139,\"y\":531.25,\"size\":2890.5711608141146,\"a\":\"#a84e71\",\"b\":\"#6a5bc0\"}",
       "overflow": 0
     },
     "mid": {
@@ -993,7 +1019,8 @@
       "veilHidden": false,
       "discScale": 0,
       "discTime": 0,
-      "storage": "{\"t\":1794289994009,\"to\":\"artifacts\",\"from\":\"/v5/pages/tasks.html\",\"x\":123,\"y\":635.25,\"size\":3004.4018619198014,\"a\":\"#b46a1c\",\"b\":\"#0b7d69\"}",
+      "discAnims": 1,
+      "storage": "{\"t\":1794303432114,\"to\":\"artifacts\",\"from\":\"/v5/pages/tasks.html\",\"x\":123,\"y\":635.25,\"size\":3004.4018619198014,\"a\":\"#b46a1c\",\"b\":\"#0b7d69\"}",
       "overflow": 0
     },
     "final": {
@@ -1024,6 +1051,7 @@
       "veilHidden": true,
       "discScale": null,
       "discTime": null,
+      "discAnims": 0,
       "storage": null,
       "overflow": 0
     }
@@ -1060,6 +1088,7 @@
         "veilHidden": false,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       }
@@ -1095,6 +1124,7 @@
         "veilHidden": false,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       }
@@ -1130,6 +1160,7 @@
         "veilHidden": false,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       }
@@ -1165,6 +1196,7 @@
         "veilHidden": false,
         "discScale": null,
         "discTime": null,
+        "discAnims": 0,
         "storage": null,
         "overflow": 0
       }
@@ -1193,6 +1225,7 @@
       "veilHidden": false,
       "discScale": null,
       "discTime": null,
+      "discAnims": 0,
       "storage": null,
       "overflow": 0
     },
@@ -1216,9 +1249,10 @@
       "rootClass": "re0-nav-leaving",
       "veilDisplay": "block",
       "veilHidden": false,
-      "discScale": 0.0942188,
-      "discTime": 83.38700004303834,
-      "storage": "{\"t\":1794290006495,\"to\":null,\"from\":\"/v5/\",\"x\":719.9921875,\"y\":632.875,\"size\":1997.2292671311225,\"a\":\"#1f6fb8\",\"b\":\"#6a5bc0\"}",
+      "discScale": 0,
+      "discTime": 0,
+      "discAnims": 1,
+      "storage": "{\"t\":1794303445846,\"to\":null,\"from\":\"/v5/\",\"x\":719.9921875,\"y\":632.875,\"size\":1997.2292671311225,\"a\":\"#1f6fb8\",\"b\":\"#6a5bc0\"}",
       "overflow": 0
     },
     "entryFinal": {
@@ -1249,6 +1283,7 @@
       "veilHidden": true,
       "discScale": null,
       "discTime": null,
+      "discAnims": 0,
       "storage": null,
       "overflow": 0
     },
@@ -1280,7 +1315,8 @@
       "veilHidden": false,
       "discScale": 0,
       "discTime": 0,
-      "storage": "{\"t\":1794290008538,\"to\":null,\"from\":\"/v5/pages/workbench.html\",\"x\":141,\"y\":66,\"size\":3233.8148328651127,\"a\":\"#0b7d69\",\"b\":\"#1f6fb8\"}",
+      "discAnims": 1,
+      "storage": "{\"t\":1794303447798,\"to\":null,\"from\":\"/v5/pages/workbench.html\",\"x\":141,\"y\":66,\"size\":3233.8148328651127,\"a\":\"#0b7d69\",\"b\":\"#1f6fb8\"}",
       "overflow": 0
     },
     "brandFinal": {
@@ -1305,6 +1341,7 @@
       "veilHidden": true,
       "discScale": null,
       "discTime": null,
+      "discAnims": 0,
       "storage": null,
       "overflow": 0
     }
@@ -1330,54 +1367,49 @@
       "bridgeLen": 248,
       "overflow": 0
     },
-    "ms": 130,
+    "ms": 174,
     "errors": []
   },
   "perf": {
     "idleFrames": {
-      "frames": 14,
-      "avg": 57.51,
-      "p95": 66.7,
-      "max": 66.7,
-      "fps": 17
+      "frames": 13,
+      "avg": 69.52,
+      "p95": 133.3,
+      "max": 133.3,
+      "fps": 14
     },
     "idleFrames2": {
-      "frames": 15,
-      "avg": 57.43,
-      "p95": 66.7,
-      "max": 66.7,
-      "fps": 17
+      "frames": 11,
+      "avg": 74.38,
+      "p95": 83.4,
+      "max": 83.4,
+      "fps": 13
     },
     "animFrames": {
       "frames": 8,
-      "avg": 54.95,
-      "p95": 83.3,
-      "max": 83.3,
-      "fps": 18
+      "avg": 76.1,
+      "p95": 100,
+      "max": 100,
+      "fps": 13
     },
     "cdpIdle": {
       "secs": 0.8,
-      "TaskDuration": 0.006,
+      "TaskDuration": 0.009,
       "ScriptDuration": 0,
       "LayoutDuration": 0,
       "RecalcStyleDuration": 0.001,
       "JSHeapUsedSizeMB": 3.6,
-      "Nodes": 716
+      "Nodes": 715
     },
     "cdpAnim": {
       "secs": 0.42,
-      "TaskDuration": 0.029,
-      "ScriptDuration": 0.003,
-      "LayoutDuration": 0.002,
-      "RecalcStyleDuration": 0.012
+      "TaskDuration": 0.013,
+      "ScriptDuration": 0.002,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0.003
     },
     "longTasks": [],
-    "longTaskUnsupported": false,
-    "afterNav": {
-      "JSHeapUsedSizeMB": 4.6,
-      "Nodes": 867,
-      "TaskDuration": 0.193
-    }
+    "longTaskUnsupported": false
   },
   "errors": [],
   "verdict": "PASS"

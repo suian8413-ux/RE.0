@@ -1,6 +1,6 @@
 // RE.0 Agent 控制台：真实会话 / 计划 / 工具步骤 / 授权凭据 / 任务进度 / 结果。
 // 供工作台、Agent 工作区、分割工作区、三维工作站复用；不做“万能聊天框”。
-import { api, newClientMsgId, newSessionId } from './api_client.js';
+import { api, newClientMsgId, newSessionId, CONFIRM_TIMEOUT } from './api_client.js';
 import { sampleFromTask } from './data/cases.js';
 import {
   icon, esc, taskBadge, taskLabel, stepBadge, qcBadge, jawLabel, modeLabel,
@@ -40,6 +40,7 @@ export function createAgentConsole({
     pollTimer: 0,
     sending: false,
     authorizing: false,
+    lastResultKey: '',
     disposed: false,
   };
   sessionStorage.setItem(sessionKey, state.sessionId);
@@ -319,23 +320,28 @@ export function createAgentConsole({
     if (!c) { bar.hidden = true; bar.innerHTML = ''; return; }
     const issued = c._issuedAt || Date.now();
     const left = Math.max(0, Math.round((c.expires_in_s || 300) - (Date.now() - issued) / 1000));
-    if (left <= 0) {
+    // 倒计时每秒重绘本栏；禁用态必须由 state 驱动，否则会把 authorize()
+    // 设置的 disabled 冲掉，导致同一一次性票据被点击两次。
+    const busy = !!state.authorizing;
+    // 执行中即使凭据倒计时归零也不能显示「已过期」：票据已被消费，
+    // 长任务（分割可能数分钟）仍在后台执行。
+    if (!busy && left <= 0) {
       bar.hidden = false;
       bar.innerHTML = `<div class="ac-confirm-note danger">${icon('clock', '', 13)} 确认凭据已过期，请重新生成计划</div>`;
       return;
     }
-    // 倒计时每秒重绘本栏；禁用态必须由 state 驱动，否则会把 authorize()
-    // 设置的 disabled 冲掉，导致同一一次性票据被点击两次。
-    const busy = !!state.authorizing;
     const lock = busy ? 'disabled' : '';
     const authorizeLabel = busy
       ? '<span class="spinner"></span> 授权中…'
       : `${icon('check', '', 13)} 授权并继续`;
     bar.hidden = false;
+    const note = busy
+      ? '步骤正在执行，可能需要数分钟；进度会实时更新，完成后自动展示结果。'
+      : `步骤 <b>${esc(c.step_id)}</b> 属于写操作，需要您的授权。凭据 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 后过期。`;
     bar.innerHTML = `
       <div class="ac-confirm-note">
         ${icon('shield', '', 14)}
-        <span>步骤 <b>${esc(c.step_id)}</b> 属于写操作，需要您的授权。凭据 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} 后过期。</span>
+        <span>${note}</span>
       </div>
       <div class="ac-confirm-actions">
         <button class="btn btn-sm btn-ghost" data-reject ${lock}>拒绝</button>
@@ -347,11 +353,17 @@ export function createAgentConsole({
 
   async function authorize() {
     const c = state.confirmation;
-    // 服务端一次性票据：分割可能同步执行数十秒，请求 pending 期间必须锁住
+    // 服务端一次性票据：分割可能同步执行数分钟，请求 pending 期间必须锁住
     // 入口。旧实现把 disabled 只挂在 DOM 上，1 秒后即被倒计时重绘冲掉。
     if (!c || state.authorizing) return;
     state.authorizing = true;
+    state.sending = true;          // 执行期间禁止并发对话写入同一会话
+    sendBtn.disabled = true;
+    root.dataset.busy = '1';
     renderConfirmBar();
+    // 长任务反馈：确认请求本身要等分割结束才返回，这里并行轮询任务状态，
+    // 让步骤进度、当前 running 步骤在等待期间持续更新。
+    if (state.taskId) startPolling(state.taskId);
     try {
       const d = await api.chat({
         sessionId: state.sessionId,
@@ -359,15 +371,31 @@ export function createAgentConsole({
         action: 'confirm',
         confirmationToken: c.token,
         clientMsgId: newClientMsgId(),
+        timeout: CONFIRM_TIMEOUT,
       });
       // 旧票据已被消费：先清空，若响应带回下一步凭据由 handleReply 重新设置
       setConfirmation(null);
       handleReply(d, { silentUser: true });
-      toast('已授权，任务继续执行', 'success');
+      const planStatus = d?.plan?.status || '';
+      if (planStatus === 'completed' || d?.task_status === 'COMPLETED') {
+        toast('任务已完成', 'success');
+      } else if (planStatus === 'failed' || d?.task_status === 'FAILED') {
+        toast('任务未完成，请查看失败原因', 'error');
+      } else {
+        toast('已授权，任务继续执行', 'success');
+      }
     } catch (e) {
-      toast(errorMessage(e), 'error');
+      if (e?.code === 'TIMEOUT') {
+        // 服务端可能仍在执行：保留轮询，提示用户以任务中心为准
+        toast('确认请求等待超时；任务可能仍在执行，请查看任务进度或任务中心', 'info');
+      } else {
+        toast(errorMessage(e), 'error');
+      }
     } finally {
       state.authorizing = false;
+      state.sending = false;
+      sendBtn.disabled = false;
+      delete root.dataset.busy;
       renderConfirmBar();
     }
   }
@@ -518,6 +546,11 @@ export function createAgentConsole({
 
   function renderTaskResult(payload) {
     if (!payload) return;
+    // 确认请求与进度轮询会并行到达终态：同一任务同一状态只渲染一张结果卡，
+    // 避免长任务完成时出现重复结果或重复 onResult 回调。
+    const resultKey = `${payload.task_id || ''}:${payload.status || ''}`;
+    if (resultKey && state.lastResultKey === resultKey) return;
+    state.lastResultKey = resultKey;
     const status = payload.status;
     const rescued = sampleFromTask(payload);
     const warning = rescued?.warning || '';

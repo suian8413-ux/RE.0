@@ -160,6 +160,21 @@ MPA 每次导航销毁旧文档，Viewer / WebGL / 图表 / Agent 不会跨页�
 
 证据：[business_test.json](./evidence/integration/business_test.json)
 
+### 5.1 授权确认长请求回归
+
+针对「授权后请求超时」缺陷，用 Playwright 把 `action=confirm` 的 `/api/v5/chat` 延迟 45 秒：
+
+| 检查点 | 结果 |
+|---|---|
+| 42s 时按钮 | 仍为「授权中…」，disabled |
+| 42s 时错误提示 | 无「请求超时」 |
+| 等待期间任务轮询 | 21 次 `/api/tasks/<id>` |
+| 完成后结果卡 | 1 张，无重复 |
+| 控制台错误 | 0 |
+| 总耗时 | 47.2s（含 45s 人为延迟） |
+
+旧前端在 40s 会主动 abort；本次证明已不再中断。详细根因与修复见 [AGENT_CONFIRM_TIMEOUT_FIX.md](../AGENT_CONFIRM_TIMEOUT_FIX.md)。
+
 ---
 
 ## 6. 控制台与网络
