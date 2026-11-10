@@ -396,20 +396,34 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
         rtype, result = _map_answer(result)
         plan = (result.get("data") or {}).get("plan")
+        confirmation = (result.get("data") or {}).get("confirmation")
         plan_summary = None
         if plan:
             plan_summary = {"plan_id": plan.get("plan_id"),
                             "version": plan.get("plan_version"),
                             "status": plan.get("status"),
-                            "steps": plan.get("steps")}
+                            "steps": plan.get("steps"),
+                            "goal": str(plan.get("goal") or "")}
         reply_text = str(result.get("text") or "")
         msg_type = {"plan": "plan_card", "task_result": "task_result",
                     "clarify": "clarify"}.get(rtype, "text")
+        metadata = None
+        if plan_summary or confirmation:
+            metadata = {}
+            if plan_summary:
+                metadata["plan"] = plan_summary
+            if confirmation:
+                # G4 凭据恢复辅助：只存脱敏展示信息（step_id/expires 等），
+                # 绝不落 token 本体——ConfirmationLedger P2 安全契约。
+                # 页面刷新后前端据 metadata.confirmation 渲染"重新生成计划"
+                # 恢复入口（replan 不需要旧 token）。
+                metadata["confirmation"] = {
+                    k: v for k, v in confirmation.items() if k != "token"}
         agent_msg = chats.add_message(
             conversation_id=session_id, role="assistant",
             content=reply_text, message_type=msg_type,
             task_id=str(context.current_task_id or ""),
-            metadata={"plan": plan_summary} if plan_summary else None)
+            metadata=metadata)
 
         task_status = None
         if plan:

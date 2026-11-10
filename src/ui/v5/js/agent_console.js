@@ -351,6 +351,36 @@ export function createAgentConsole({
     bar.querySelector('[data-authorize]').onclick = () => authorize();
   }
 
+  // G4 凭据恢复条：页面刷新后，待确认计划经消息 metadata（脱敏）重放时展示。
+  // 与 renderConfirmBar 共用 [data-confirm] 容器；任一真实凭据到达时由
+  // setConfirmation→renderConfirmBar 覆盖本条。
+  function renderResumeBar({ plan, confirmation }) {
+    const bar = root.querySelector('[data-confirm]');
+    if (!bar || state.confirmation) return;
+    bar.hidden = false;
+    const goal = plan.goal || '原目标';
+    bar.innerHTML = `
+      <div class="ac-confirm-note">
+        ${icon('shield', '', 14)}
+        <span>刷新前的计划仍在等待授权：步骤 <b>${esc(confirmation?.step_id || '')}</b>。
+        原一次性凭据按安全契约不可复用，可按原目标重新生成计划。</span>
+      </div>
+      <div class="ac-confirm-actions">
+        <button class="btn btn-sm btn-ghost" data-resume-dismiss>放弃</button>
+        <button class="btn btn-sm btn-primary" data-resume-replan>重新生成计划并执行</button>
+      </div>`;
+    bar.querySelector('[data-resume-dismiss]').onclick = () => {
+      bar.hidden = true; bar.innerHTML = '';
+    };
+    bar.querySelector('[data-resume-replan]').onclick = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      bar.hidden = true;
+      appendUser(`继续执行：${goal}`);
+      await runChat({ text: `继续执行：${goal}`, action: 'replan', silentUser: true });
+    };
+  }
+
   async function authorize() {
     const c = state.confirmation;
     // 服务端一次性票据：分割可能同步执行数分钟，请求 pending 期间必须锁住
@@ -723,6 +753,7 @@ export function createAgentConsole({
       const d = await api.messages(state.sessionId);
       const rows = d.messages || [];
       if (!rows.length) { appendAgent(greeting); return; }
+      let resumeCandidate = null;
       for (const m of rows) {
         if (!String(m.content || '').trim() && !(m.metadata?.attachments?.length)) continue;
         if (m.role === 'user') {
@@ -732,9 +763,19 @@ export function createAgentConsole({
         } else {
           appendAgent(m.content, m.message_type === 'plan_card' ? 'plan' : m.message_type === 'task_result' ? 'task_result' : 'chat');
           const plan = m.metadata?.plan;
-          if (plan) planCard(plan, m.task_id, plan.status === 'needs_confirmation' ? 'WAITING_FOR_CONFIRMATION' : null);
+          if (plan) {
+            planCard(plan, m.task_id, plan.status === 'needs_confirmation' ? 'WAITING_FOR_CONFIRMATION' : null);
+            // G4 凭据恢复：待确认计划随消息落库（脱敏，无 token）——
+            // 刷新后提供"重新生成计划"恢复入口（replan 不需要旧凭据）
+            if (plan.status === 'needs_confirmation' && m.metadata?.confirmation) {
+              resumeCandidate = { plan, confirmation: m.metadata.confirmation };
+            }
+          }
         }
       }
+      // G4：重放结束后恢复"待确认"入口（服务端账本 token 不可复用是
+      // 安全契约；此处走 replan 重新生成，不需要旧凭据）
+      if (resumeCandidate) renderResumeBar(resumeCandidate);
     } catch {
       appendAgent(greeting);
     }

@@ -62,3 +62,24 @@ export function createCharacterPoller({ intervalMs = 2000, onUpdate, onError } =
   tick();
   return { stop() { stopped = true; clearTimeout(timer); } };
 }
+
+// ── 单轮询多订阅（RE0-FUSION-DESIGN-001 §2.4，G3：同一页面多个消费方
+//    ——全局 widget、工作台 char-dock 等——共享一次请求，避免轮询倍增）──
+const _subs = new Set();
+let _sharedPoller = null;
+
+export function subscribeCharacter(onUpdate, onError) {
+  _subs.add(onUpdate);
+  if (!_sharedPoller) {
+    _sharedPoller = createCharacterPoller({
+      intervalMs: 2000,
+      onUpdate: (d) => { for (const fn of _subs) { try { fn(d); } catch { /* 单订阅者异常不断链 */ } } },
+      onError: (e) => { for (const fn of _subs) { try { fn(null, e); } catch { /* 忽略 */ } } },
+    });
+  }
+  return () => {
+    _subs.delete(onUpdate);
+    // 全部退订后停掉共享轮询（页面级生命周期自管理）
+    if (!_subs.size && _sharedPoller) { _sharedPoller.stop(); _sharedPoller = null; }
+  };
+}

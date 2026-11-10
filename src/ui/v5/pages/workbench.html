@@ -75,6 +75,19 @@
 
           <div class="wb-insight" id="wbInsight" hidden></div>
 
+          <!-- Character 停靠条（§4.5 统一工作空间）：状态联动 + 等待确认引导 -->
+          <div class="char-dock collapsed" id="charDock" hidden>
+            <button class="cd-avatar" id="cdGlyph" title="角色状态">🤖</button>
+            <div class="cd-main">
+              <div class="cd-line1">
+                <span class="cd-state" id="cdState">连接中…</span>
+                <span class="badge b-muted cd-tool" id="cdTool" hidden></span>
+              </div>
+              <div class="cd-msg" id="cdMsg">正在同步角色状态…</div>
+            </div>
+            <button class="cd-collapse img-btn" id="cdToggle" title="收起/展开角色条">▾</button>
+          </div>
+
           <div class="wb-bottom">
             <div class="wb-panel">
               <div class="panel-title">工作流程 <span class="tail" id="flowTag"><span class="badge b-muted">Plan 待生成</span></span></div>
@@ -120,8 +133,10 @@ import { createAgentConsole } from '/v5/js/agent_console.js';
 import { fetchStats } from '/v5/js/data/stats.js';
 import { sparkline, mountCharts } from '/v5/js/charts.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
+import { mountCharDock } from '/v5/js/char_dock.js';
 
 mountShell({ active: 'workbench', title: '工作台', parent: '临床工作', showWidget: false });
+mountCharDock();
 document.getElementById('caseSelIcon').innerHTML = icon('cases', '', 15);
 document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
 
