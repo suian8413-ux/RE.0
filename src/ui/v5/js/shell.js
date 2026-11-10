@@ -1,7 +1,7 @@
 // RE.0 应用外壳：左侧导航 + 顶部工具栏 + 全局连接状态 + Character 浮层。
 // 所有工作站页面统一由此渲染，避免各页复制导航。
 import { api } from './api_client.js';
-import { icon, esc, toast, hydrateIcons } from './ui.js';
+import { icon, esc, toast, hydrateIcons, initNumberTicker, prefersReducedMotion } from './ui.js';
 
 export const NAV_GROUPS = [
   {
@@ -121,7 +121,46 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
     import('./character_widget.js').catch(() => { /* 旁路组件失败不影响主站 */ });
   }
   hydrateIcons(document);
+  initChrome();
   startHealthPolling();
+}
+
+// ── 全站动效外壳：页面过渡 / 顶栏滚动态 / 隐藏暂停 / 数字滚动 ──
+let chromeReady = false;
+function initChrome() {
+  if (chromeReady) return;
+  chromeReady = true;
+  initNumberTicker(document);
+
+  const topbar = document.getElementById('topbar');
+  const onScroll = () => topbar?.classList.toggle('scrolled', window.scrollY > 4);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  const syncHidden = () => document.documentElement.classList.toggle('is-hidden', document.hidden);
+  document.addEventListener('visibilitychange', syncHidden);
+  syncHidden();
+
+  window.addEventListener('pageshow', () => { delete document.documentElement.dataset.leaving; });
+  if (prefersReducedMotion()) return;
+
+  // MPA 导航：短暂收束当前页面再跳转；外链/下载/新标签页/同页参数不拦截
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (document.documentElement.dataset.leaving === '1') return;
+    const a = e.target.closest?.('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const href = a.getAttribute('href') || '';
+    if (!href || href.startsWith('#')) return;
+    let url;
+    try { url = new URL(a.href, location.href); } catch { return; }
+    if (!/^https?:$/.test(url.protocol) || url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && url.search === location.search) return;
+    if (/\.(stl|glb|obj|ply|zip|png|jpe?g|svg|json|pdf|csv)$/i.test(url.pathname)) return;
+    e.preventDefault();
+    document.documentElement.dataset.leaving = '1';
+    setTimeout(() => { location.href = url.href; }, 150);
+  });
 }
 
 export function startHealthPolling() {

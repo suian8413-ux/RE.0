@@ -33,7 +33,12 @@ function stageRender(stageEl, snap) {
   const glyph = stageEl.querySelector('.glyph span');
   const bubble = stageEl.querySelector('.bubble');
   stageEl.classList.toggle('executing', snap?.state === 'EXECUTING');
-  if (glyph) glyph.textContent = cs.glyph;
+  if (glyph && glyph.textContent !== cs.glyph) {
+    glyph.textContent = cs.glyph;
+    glyph.classList.remove('pop');
+    void glyph.offsetWidth;
+    glyph.classList.add('pop');
+  }
   if (bubble) {
     const tool = snap?.state === 'EXECUTING' && snap?.tool ? `（工具：${esc(snap.tool)}）` : '';
     const deg = snap?.is_degraded ? `<br><span style="color:var(--st-danger)">${icon('alert', '', 12)} 运行时曾降级</span>` : '';

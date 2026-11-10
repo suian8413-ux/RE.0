@@ -82,6 +82,7 @@
 import { api } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
 import { icon, esc, toast, errorMessage } from '/v5/js/ui.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'settings', title: '系统设置', parent: '系统' });
 
@@ -225,10 +226,13 @@ async function loadCharacter() {
   }
 }
 
-function loadAll() {
-  loadHealth(); loadIdentity(); loadCapabilities(); loadMcp(); loadVlm(); loadCharacter();
+async function loadAll() {
+  await Promise.allSettled([loadHealth(), loadIdentity(), loadCapabilities(), loadMcp(), loadVlm(), loadCharacter()]);
 }
-$('refreshAll').onclick = () => { loadAll(); toast('正在刷新全部真实状态', 'info'); };
+bindRefreshMorph($('refreshAll'), async () => {
+  toast('正在刷新全部真实状态', 'info');
+  await loadAll();
+});
 loadAll();
 </script>
 </body>

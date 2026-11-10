@@ -69,6 +69,7 @@ import {
   icon, esc, toast, taskBadge, taskLabel, stepBadge, qcBadge, jawLabel, modeLabel,
   fmtDate, relTime, errorMessage, emptyState, skeleton, confirmDialog,
 } from '/v5/js/ui.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'tasks', title: '任务中心', parent: '质量与交付' });
 
@@ -210,7 +211,7 @@ function renderDetail(p) {
       <div>${taskBadge(p.status)}</div>
       <div class="row" style="gap:6px">
         ${isActive(p.status) ? `<button class="btn btn-sm btn-danger" id="cancelBtn">${icon('stop', '', 12)} 取消任务</button>` : ''}
-        <button class="btn btn-sm btn-quiet" id="reloadDetail">${icon('refresh', '', 12)}</button>
+        <button class="btn btn-sm btn-quiet" id="reloadDetail" title="重新读取任务详情" aria-label="重新读取任务详情"></button>
       </div>
     </div>
     <div class="small muted" style="margin-top:8px;line-height:1.6">${esc(p.goal || '')}</div>
@@ -273,7 +274,7 @@ function renderDetail(p) {
         </div>`;
       }).join('') : '<div class="small muted">暂无事件</div>'}
     </div>`;
-  $('reloadDetail').onclick = () => loadDetail(p.task_id);
+  bindRefreshMorph($('reloadDetail'), () => loadDetail(p.task_id), { size: 12 });
   $('cancelBtn')?.addEventListener('click', () => cancelTask(p.task_id));
 }
 
@@ -341,7 +342,7 @@ $('statusFilter').addEventListener('click', e => {
   [...$('statusFilter').children].forEach(x => x.classList.toggle('active', x === b));
   loadList();
 });
-$('refreshBtn').onclick = loadList;
+bindRefreshMorph($('refreshBtn'), () => loadList());
 
 loadList();
 window.__re0_tasks = { reload: loadList, loadDetail };

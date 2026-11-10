@@ -116,6 +116,7 @@ import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js';
 import { createAgentConsole } from '/v5/js/agent_console.js';
 import { fetchStats } from '/v5/js/data/stats.js';
 import { sparkline, mountCharts } from '/v5/js/charts.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'workbench', title: '工作台', parent: '临床工作' });
 document.getElementById('caseSelIcon').innerHTML = icon('cases', '', 15);
@@ -351,20 +352,26 @@ $('caseSelect').addEventListener('change', e => {
     loadCase(hit, { announce: false });
   }
 });
-$('reloadCase').onclick = async () => {
+bindRefreshMorph($('reloadCase'), async () => {
   const hit = allCases.find(c => c.name === $('caseSelect').value);
   if (!hit) return;
   const fresh = await listCases({ limit: 80, force: true });
   allCases = sortCases(fresh, 'new');
   const again = allCases.find(c => c.name === hit.name) || hit;
-  loadCase(again, { announce: false });
-};
+  await loadCase(again, { announce: false });
+});
 
 // ── 视口工具 ────────────────────────────────────────────────
+const flashTool = btn => {
+  btn.classList.remove('ok-flash');
+  void btn.offsetWidth;
+  btn.classList.add('ok-flash');
+};
 document.querySelectorAll('[data-tool]').forEach(btn => {
   btn.addEventListener('click', () => {
     const tool = btn.dataset.tool;
     if (!viewport) { toast('视口尚未加载病例', 'error'); return; }
+    flashTool(btn);
     if (tool === 'fit' || tool === 'reset') { viewport.resetView(); }
     if (tool === 'wire') {
       const on = !btn.classList.contains('active');
@@ -390,6 +397,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
       a.download = `${currentCase?.name || 're0'}_viewport.png`;
       a.click();
     }
+
   });
 });
 

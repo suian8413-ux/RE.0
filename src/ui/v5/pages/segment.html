@@ -74,9 +74,9 @@
 <script type="module">
 import { api } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, taskBadge, taskLabel, fmtDate, relTime, errorMessage, emptyState } from '/v5/js/ui.js';
+import { icon, esc, toast, taskBadge, taskLabel, fmtDate, relTime, errorMessage, emptyState, setBusy } from '/v5/js/ui.js';
 import { createAgentConsole } from '/v5/js/agent_console.js';
-import { morphMarkup, hydrateMorphIcons, morphTo } from '/v5/js/morphicon.js';
+import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'segment', title: '分割工作区', parent: '智能协作' });
 // 上传区动态图标：upload ⇄ check 由真实文件事件驱动（就绪/清空），smooth 无过冲
@@ -137,12 +137,19 @@ $('clearFiles').onclick = () => { pending = []; renderChips(); };
 
 $('planBtn').onclick = async () => {
   if (!pending.length) return;
+  const btn = $('planBtn');
   const files = [...pending];
   pending = [];
   renderChips();
   agent.attachFiles(files);
-  await agent.submit('先检查这个文件的完整性，再分割并检查质量');
-  toast('已提交规划请求；请在右侧确认执行凭据', 'info');
+  setBusy(btn, true, '规划中…');
+  try {
+    await agent.submit('先检查这个文件的完整性，再分割并检查质量');
+    toast('已提交规划请求；请在右侧确认执行凭据', 'info');
+  } finally {
+    setBusy(btn, false);
+    btn.disabled = !pending.length;
+  }
 };
 
 async function loadRecentTasks() {
@@ -165,7 +172,7 @@ async function loadRecentTasks() {
     $('recentTasks').innerHTML = emptyState({ title: '任务列表读取失败', desc: errorMessage(e), iconName: 'alert' });
   }
 }
-$('reloadTasks').onclick = loadRecentTasks;
+bindRefreshMorph($('reloadTasks'), () => loadRecentTasks(), { size: 11 });
 
 renderChips();
 loadRecentTasks();

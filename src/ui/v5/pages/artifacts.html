@@ -88,6 +88,7 @@
 import { api } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
 import { icon, esc, toast, jawLabel, modeLabel, fmtBytes, errorMessage, emptyState } from '/v5/js/ui.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
 import { getManifest, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
 
 mountShell({ active: 'artifacts', title: '文件与产物', parent: '质量与交付' });
@@ -236,7 +237,10 @@ $('typeFilter').addEventListener('click', e => {
   render();
 });
 $('searchInput').addEventListener('input', render);
-$('refreshBtn').onclick = () => { if ($('sampleSelect').value) loadSample($('sampleSelect').value); loadSessionFiles(); };
+bindRefreshMorph($('refreshBtn'), async () => {
+  if ($('sampleSelect').value) await loadSample($('sampleSelect').value);
+  await loadSessionFiles();
+});
 $('downloadSelected').onclick = () => {
   const urls = [...selected];
   urls.forEach((url, i) => setTimeout(() => {

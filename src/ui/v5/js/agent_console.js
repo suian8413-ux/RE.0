@@ -61,9 +61,9 @@ export function createAgentConsole({
     <div class="ac-compose">
       <div class="ac-chips">${chips.map(c => `<button class="chip" data-fill="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       <div class="ac-box">
-        <button class="ac-attach-btn" data-pick title="添加病例文件（.obj / .stl / .ply）">${icon('paperclip', '', 16)}</button>
+        <button class="ac-attach-btn" data-pick title="添加病例文件（.obj / .stl / .ply）">${morphMarkup('plus', { size: 16, spring: 'snappy', sw: 1.8 })}</button>
         <textarea data-input rows="1" maxlength="4000" placeholder="描述目标，或拖入病例文件交给 Agent 执行…" aria-label="消息输入"></textarea>
-        <button class="ac-send" data-send title="发送">${icon('send', '', 16)}</button>
+        <button class="ac-send" data-send title="发送">${morphMarkup('arrow-right', { size: 16, spring: 'snappy', sw: 1.9 })}</button>
       </div>
       <div class="ac-foot"><span>Enter 发送 · Shift+Enter 换行</span><span data-taskhint></span></div>
       <input type="file" data-file multiple accept=".obj,.stl,.ply" hidden>
@@ -74,8 +74,12 @@ export function createAgentConsole({
   const log = $('[data-log]');
   const input = $('[data-input]');
   const sendBtn = $('[data-send]');
+  const attachBtn = $('[data-pick]');
   const attachBox = $('[data-attach]');
   const connEl = $('[data-conn]');
+  const sendSlot = () => sendBtn.querySelector('.mico');
+  const attachSlot = () => attachBtn.querySelector('.mico');
+  hydrateMorphIcons(root);
 
   // ── 连接状态 ─────────────────────────────────────────────
   api.health().then(d => {
@@ -115,7 +119,30 @@ export function createAgentConsole({
 
   function clearNode(sel) { root.querySelectorAll(sel).forEach(n => n.remove()); }
 
+  // ── 真实等待态：API 请求在途时才显示思考指示，响应到达立即移除 ──
+  let thinkingEl = null;
+  function showThinking() {
+    if (thinkingEl) return;
+    thinkingEl = document.createElement('div');
+    thinkingEl.className = 'ac-thinking';
+    thinkingEl.setAttribute('role', 'status');
+    thinkingEl.setAttribute('aria-label', '等待服务端响应');
+    thinkingEl.innerHTML = '<i></i><i></i><i></i>';
+    log.appendChild(thinkingEl);
+    scroll();
+  }
+  function hideThinking() {
+    if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; }
+  }
+
   // ── 文件附件 ─────────────────────────────────────────────
+  function syncAttachIcon() {
+    morphTo(attachSlot(), state.pendingFiles.length ? 'check' : 'plus');
+    attachBtn.title = state.pendingFiles.length
+      ? `已添加 ${state.pendingFiles.length} 个文件，点击继续添加`
+      : '添加病例文件（.obj / .stl / .ply）';
+  }
+
   function addFiles(files) {
     for (const file of files) {
       const ext = '.' + (file.name.split('.').pop() || '').toLowerCase();
@@ -127,10 +154,12 @@ export function createAgentConsole({
       chip.querySelector('.att-x').onclick = () => {
         state.pendingFiles = state.pendingFiles.filter(p => p.file !== file);
         chip.remove();
+        syncAttachIcon();
       };
       attachBox.appendChild(chip);
       state.pendingFiles.push({ file, chip });
     }
+    syncAttachIcon();
   }
 
   async function uploadPending() {
@@ -157,6 +186,7 @@ export function createAgentConsole({
   function clearAttachments() {
     state.pendingFiles.forEach(p => p.chip.remove());
     state.pendingFiles = [];
+    syncAttachIcon();
   }
 
   // ── 计划卡片 ─────────────────────────────────────────────
@@ -260,6 +290,9 @@ export function createAgentConsole({
   function syncPlanStatus(status) {
     const card = root.querySelector('.ac-plan');
     if (!card || !status) return;
+    const raw = String(status).toUpperCase();
+    card.dataset.state = ['RUNNING', 'PLANNING'].includes(raw) ? 'running'
+      : raw === 'COMPLETED' ? 'done' : '';
     const slot = card.querySelector('[data-plan-status]');
     if (slot) slot.innerHTML = taskBadge(status);
     const hint = root.querySelector('[data-taskhint]');
@@ -582,18 +615,26 @@ export function createAgentConsole({
     if (state.sending) return;
     state.sending = true;
     sendBtn.disabled = true;
+    root.dataset.busy = '1';
+    morphTo(sendSlot(), 'sparkle');
+    showThinking();
     try {
       const d = await api.chat({
         sessionId: state.sessionId, message: text, clientMsgId: newClientMsgId(),
         action, confirmationToken: token, fileIds,
       });
+      hideThinking();
       handleReply(d, { silentUser });
     } catch (e) {
+      hideThinking();
       appendAgent(errorMessage(e), 'error');
       toast(errorMessage(e), 'error');
     } finally {
+      hideThinking();
       state.sending = false;
       sendBtn.disabled = false;
+      delete root.dataset.busy;
+      morphTo(sendSlot(), 'arrow-right');
       input.focus();
     }
   }

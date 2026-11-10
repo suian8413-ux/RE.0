@@ -42,6 +42,7 @@ import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, errorMessage, 
 import { getQc, getManifest, getMetrics, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
 import { archHTML } from '/v5/js/fdi.js';
 import { donutChart, hbarChart, mountCharts } from '/v5/js/charts.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'qc', title: 'QC 质控', parent: '质量与交付' });
 
@@ -209,7 +210,9 @@ $('sampleSelect').addEventListener('change', e => {
   history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
   load(e.target.value);
 });
-$('refreshBtn').onclick = () => { if (currentName) load(currentName, { force: true }); };
+bindRefreshMorph($('refreshBtn'), () => {
+  if (currentName) return load(currentName, { force: true });
+});
 window.__re0_qc = { get cache() { return cache; } };
 </script>
 </body>

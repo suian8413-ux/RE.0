@@ -87,9 +87,12 @@
 import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
 import { icon, esc, toast, errorMessage, emptyState } from '/v5/js/ui.js';
+import { morphMarkup, hydrateMorphIcons, morphTo } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'knowledge', title: '知识库', parent: '系统' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
+document.getElementById('searchBtn').innerHTML = `${morphMarkup('sparkle', { size: 15, spring: 'snappy', sw: 1.8 })}<span>检索</span>`;
+hydrateMorphIcons(document.getElementById('searchBtn'));
 
 const $ = id => document.getElementById(id);
 const SESSION_KEY = 'v5_session_knowledge';
@@ -143,29 +146,42 @@ function renderHits(query, payload) {
     </article>`).join('')}
     ${note ? `<div class="kb-note" style="margin-top:10px">${esc(note)}</div>` : ''}`;
   $('results').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); toast('路径已复制', 'success'); }
-    catch { toast(b.dataset.copy, 'info'); }
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      toast('路径已复制', 'success');
+      b.classList.remove('ok-flash'); void b.offsetWidth; b.classList.add('ok-flash');
+    } catch { toast(b.dataset.copy, 'info'); }
   });
 }
 
+let searchSeq = 0;
 async function search() {
   const q = $('queryInput').value.trim();
   if (!q || busy) return;
   busy = true;
+  const seq = ++searchSeq;
   const btn = $('searchBtn');
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 检索中';
+  const slot = btn.querySelector('.mico');
+  btn.disabled = true;
+  btn.classList.add('searching');
+  btn.lastElementChild.textContent = '检索中';
+  morphTo(slot, 'loader-circle');
   $('results').innerHTML = '<div class="panel"><div class="empty-inline">正在经 Agent 调用项目文档检索…</div></div>';
   try {
     const d = await api.chat({ sessionId, message: `文档检索：${q}`, clientMsgId: newClientMsgId() });
     if (d.ok === false) throw new Error(d.error_message || '检索失败');
     pushHistory(q);
     renderHits(q, d);
+    if (seq === searchSeq) morphTo(slot, 'check');
   } catch (e) {
     $('results').innerHTML = `<div class="panel">${emptyState({ title: '检索失败', desc: errorMessage(e), iconName: 'alert' })}</div>`;
     toast(errorMessage(e), 'error');
   } finally {
     busy = false;
-    btn.disabled = false; btn.innerHTML = '检索';
+    btn.disabled = false;
+    btn.classList.remove('searching');
+    btn.lastElementChild.textContent = '检索';
+    if (seq === searchSeq) setTimeout(() => { if (seq === searchSeq) morphTo(slot, 'sparkle'); }, 1200);
   }
 }
 

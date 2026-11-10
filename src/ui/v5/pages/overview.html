@@ -235,7 +235,13 @@ async function pollAgent() {
     const snap = d.snapshot || {};
     const cs = characterState(snap.state);
     $('ovAgent').hidden = false;
-    $('ovaState').textContent = cs.label;
+    const stateEl = $('ovaState');
+    if (stateEl.textContent !== cs.label) {
+      stateEl.textContent = cs.label;
+      stateEl.classList.remove('pop');
+      void stateEl.offsetWidth;
+      stateEl.classList.add('pop');
+    }
     $('ovaTask').textContent = snap.task_id ? String(snap.task_id).slice(-12) : '—';
     $('ovaWaiting').textContent = waitingHint || '0';
     $('ovaDesc').innerHTML = waitingHint > 0

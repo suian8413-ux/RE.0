@@ -84,6 +84,7 @@ import { listCases, sortCases, getMetrics, getQc, reportImages, artifactsOf } fr
 import { archHTML } from '/v5/js/fdi.js';
 import { fetchStats, caseJawItems, caseDailySeries, toothBucketItems } from '/v5/js/data/stats.js';
 import { donutChart, trendChart, barChart, mountCharts } from '/v5/js/charts.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'cases', title: '病例管理', parent: '临床工作' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
@@ -128,9 +129,11 @@ function parseTime(name) {
 
 function load() {
   loading = true;
-  $('tableLoading').innerHTML = skeleton(8, 18);
+  // 列表会在首次渲染后替换 tableWrap 的内容（#tableLoading 随之销毁），
+  // 因此刷新时统一重建表格容器，避免二次加载访问已移除的节点。
+  $('tableWrap').innerHTML = `<div style="padding:28px">${skeleton(8, 18)}</div>`;
   $('listSub').textContent = '正在读取真实目录与 manifest…';
-  listCases({ limit: 80, force: true }).then(rows => {
+  return listCases({ limit: 80, force: true }).then(rows => {
     cases = sortCases(rows, filters.sort);
     $('statTotal').textContent = rows.length;
     $('statManifest').textContent = rows.filter(c => c.has_manifest).length;
@@ -145,7 +148,7 @@ function load() {
     }
   }).catch(e => {
     loading = false;
-    $('tableLoading').innerHTML = emptyState({ title: '病例目录读取失败', desc: errorMessage(e), iconName: 'alert' });
+    $('tableWrap').innerHTML = emptyState({ title: '病例目录读取失败', desc: errorMessage(e), iconName: 'alert' });
     $('listSub').textContent = '读取失败';
     toast(errorMessage(e), 'error');
   });
@@ -288,7 +291,7 @@ $('sortFilter').addEventListener('click', e => {
   cases = sortCases(cases, filters.sort);
   applyFilters();
 });
-$('refreshBtn').onclick = load;
+bindRefreshMorph($('refreshBtn'), () => load());
 
 load();
 </script>

@@ -188,6 +188,12 @@ export function toast(message, type = 'info') {
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 180); }, 3400);
 }
 
+// ── 动效工具 ─────────────────────────────────────────────────
+export function prefersReducedMotion() {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+}
+function motionMs(ms = 160) { return prefersReducedMotion() ? 0 : ms; }
+
 // ── 模态 ─────────────────────────────────────────────────────
 export function modal({ title, subtitle = '', body = '', actions = [], width = 520, danger = false, dismissible = true }) {
   return new Promise(resolve => {
@@ -207,7 +213,13 @@ export function modal({ title, subtitle = '', body = '', actions = [], width = 5
           ${actions.map((a, i) => `<button class="btn ${a.className || ''}" data-idx="${i}">${esc(a.label)}</button>`).join('')}
         </div>
       </div>`;
-    const close = value => { mask.remove(); document.removeEventListener('keydown', onKey); resolve(value); };
+    const close = value => {
+      if (mask.dataset.closing === '1') return;
+      mask.dataset.closing = '1';
+      document.removeEventListener('keydown', onKey);
+      mask.classList.add('closing');
+      setTimeout(() => { mask.remove(); resolve(value); }, motionMs());
+    };
     const onKey = e => {
       if (e.key === 'Escape' && dismissible) close(null);
     };
@@ -455,7 +467,13 @@ export function openModal({
       </div>
     </div>`;
 
-  const close = () => { mask.remove(); document.removeEventListener('keydown', onKey); };
+  const close = () => {
+    if (mask.dataset.closing === '1') return;
+    mask.dataset.closing = '1';
+    document.removeEventListener('keydown', onKey);
+    mask.classList.add('closing');
+    setTimeout(() => mask.remove(), motionMs());
+  };
   const onKey = e => { if (e.key === 'Escape' && dismissible) close(); };
 
   mask.addEventListener('click', async e => {
@@ -485,6 +503,70 @@ export function openModal({
   document.body.appendChild(mask);
   mask.querySelector('[data-ok]')?.focus();
   return { el: mask, close };
+}
+
+// ── 数字滚动：真实数值更新时从旧值过渡到新值（不伪造数据） ──
+// 只观察统计卡数值节点；reduced-motion 下直接显示终值。
+export function initNumberTicker(root = document) {
+  if (window.__re0NumTicker) return;
+  window.__re0NumTicker = true;
+  if (prefersReducedMotion() || typeof MutationObserver === 'undefined') return;
+  const scope = root.querySelector?.('.page, .wb-page, .viewer-page') || root.body || root;
+  if (!scope) return;
+  const SEL = '.stat .value, .mini-stat .v, .ov-qc-side .n b';
+  const numOf = text => {
+    const m = String(text ?? '').match(/-?\d[\d,]*(?:\.\d+)?/);
+    return m ? Number(m[0].replace(/,/g, '')) : null;
+  };
+  scope.querySelectorAll(SEL).forEach(el => {
+    el.dataset.numPrev = String(numOf(el.textContent) ?? 0);
+  });
+
+  function tick(el) {
+    const text = el.textContent;
+    const m = String(text).match(/-?\d[\d,]*(?:\.\d+)?/);
+    if (!m) return;
+    const target = Number(m[0].replace(/,/g, ''));
+    const prev = Number(el.dataset.numPrev);
+    el.dataset.numPrev = String(target);
+    if (!Number.isFinite(target) || !Number.isFinite(prev) || prev === target) return;
+    if (Math.abs(target - prev) > 100000) return;
+    const prefix = text.slice(0, m.index);
+    const suffix = text.slice(m.index + m[0].length);
+    const decimals = (m[0].split('.')[1] || '').length;
+    const fmt = v => {
+      const fixed = v.toFixed(decimals);
+      const [i, f] = fixed.split('.');
+      const grouped = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return f ? `${grouped}.${f}` : grouped;
+    };
+    const start = performance.now();
+    const dur = Math.min(760, 340 + Math.abs(target - prev) * 10);
+    el.dataset.ticking = '1';
+    const step = now => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = prefix + fmt(prev + (target - prev) * eased) + suffix;
+      if (p < 1) { requestAnimationFrame(step); return; }
+      el.dataset.ticking = '0';
+      el.textContent = text;
+      const next = el.dataset.tickNext;
+      delete el.dataset.tickNext;
+      if (next != null && next !== text) { el.textContent = next; tick(el); }
+    };
+    requestAnimationFrame(step);
+  }
+
+  const obs = new MutationObserver(muts => {
+    for (const m of muts) {
+      const host = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      const el = host?.closest?.(SEL);
+      if (!el) continue;
+      if (el.dataset.ticking === '1') { el.dataset.tickNext = el.textContent; continue; }
+      tick(el);
+    }
+  });
+  obs.observe(scope, { childList: true, characterData: true, subtree: true });
 }
 
 // ── 按钮忙碌态（保留原 disabled 语义） ───────────────────────

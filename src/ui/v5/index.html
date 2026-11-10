@@ -17,7 +17,10 @@
   background:var(--surface); border:1px solid var(--line);
   border-radius:var(--r-2xl); box-shadow:var(--shadow-float);
   overflow:hidden;
+  animation:mPop .55s var(--ease-out) both;
 }
+.entry-hero h1 { animation:mRise .55s .07s var(--ease-out) both; }
+.entry-hero p, .entry-actions, .entry-badge { animation:mRise .5s .12s var(--ease-out) both; }
 .entry-hero { padding:38px 40px 30px; background:
   radial-gradient(90% 120% at 0% 0%, rgba(64,196,161,.14), transparent 55%),
   radial-gradient(80% 100% at 100% 0%, rgba(56,189,248,.12), transparent 55%),
@@ -31,10 +34,22 @@
 .entry-hero p { color:var(--ink-2); max-width:660px; line-height:1.75; font-size:var(--fs-sm); }
 .entry-actions { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; }
 .entry-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0; }
-.entry-item { padding:18px 24px; display:flex; gap:13px; align-items:flex-start; border-right:1px solid var(--line); border-bottom:1px solid var(--line); color:inherit; transition:background var(--dur) var(--ease); }
+.entry-item { padding:18px 24px; display:flex; gap:13px; align-items:flex-start; border-right:1px solid var(--line); border-bottom:1px solid var(--line); color:inherit;
+  transition:background var(--dur-2) var(--ease-out), box-shadow var(--dur-3) var(--ease-out);
+  animation:mRise .5s var(--ease-out) both; }
+.entry-item:nth-child(1) { animation-delay:.08s; }
+.entry-item:nth-child(2) { animation-delay:.12s; }
+.entry-item:nth-child(3) { animation-delay:.16s; }
+.entry-item:nth-child(4) { animation-delay:.2s; }
+.entry-item:nth-child(5) { animation-delay:.24s; }
+.entry-item:nth-child(6) { animation-delay:.28s; }
+.entry-item:nth-child(7) { animation-delay:.32s; }
+.entry-item:nth-child(8) { animation-delay:.36s; }
 .entry-item:nth-child(2n) { border-right:none; }
-.entry-item:hover { background:var(--surface-2); }
-.entry-ico { width:40px; height:40px; border-radius:12px; flex:none; display:grid; place-items:center; font-size:20px; line-height:1; }
+.entry-item:hover { background:linear-gradient(90deg, var(--surface-2), rgba(255,255,255,.2)); box-shadow:inset 2px 0 0 var(--teal-line); }
+.entry-ico { width:40px; height:40px; border-radius:12px; flex:none; display:grid; place-items:center; font-size:20px; line-height:1;
+  transition:transform var(--dur-3) var(--ease-spring), box-shadow var(--dur-3); }
+.entry-item:hover .entry-ico { transform:rotate(-4deg) scale(1.08); box-shadow:0 10px 20px -14px currentColor; }
 .entry-ico.mint { background:var(--aux-mint-soft); border:1px solid var(--aux-mint-line); color:var(--aux-mint-deep); }
 .entry-ico.cyan { background:var(--aux-cyan-soft); border:1px solid var(--aux-cyan-line); color:var(--aux-cyan-deep); }
 .entry-ico.violet { background:var(--aux-violet-soft); border:1px solid var(--aux-violet-line); color:var(--aux-violet-deep); }
@@ -125,6 +140,9 @@
 import { api } from '/v5/js/api_client.js';
 import { hydrateIcons } from '/v5/js/ui.js';
 hydrateIcons();
+document.addEventListener('visibilitychange', () => {
+  document.documentElement.classList.toggle('is-hidden', document.hidden);
+});
 const pill = document.getElementById('connPill');
 try {
   const d = await api.health();

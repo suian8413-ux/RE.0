@@ -107,7 +107,7 @@ import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, errorMessage
 import { getManifest, getQc, getMetrics, enrichSample, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
 import { archHTML, fdiName } from '/v5/js/fdi.js';
 import { ToothViewport, supportsWebGL, toothColorCss } from '/v5/js/viewport.js';
-import { morphMarkup, hydrateMorphIcons, morphTo } from '/v5/js/morphicon.js';
+import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js';
 
 mountShell({ active: 'viewer', title: '三维工作站', parent: '临床工作' });
 document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
@@ -367,7 +367,12 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
   btn.addEventListener('click', () => {
     const tool = btn.dataset.tool;
     if (!viewport) { toast('视口尚未加载病例', 'error'); return; }
-    if (tool === 'fit' || tool === 'reset') viewport.resetView();
+    if (tool === 'fit' || tool === 'reset') {
+      viewport.resetView();
+      btn.classList.remove('ok-flash');
+      void btn.offsetWidth;
+      btn.classList.add('ok-flash');
+    }
     if (tool === 'wire') {
       const on = !btn.classList.contains('active');
       document.querySelectorAll('[data-tool="wire"]').forEach(b => b.classList.toggle('active', on));
@@ -393,6 +398,9 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
       a.href = viewport.snapshot();
       a.download = `${sample?.name || 're0'}_viewport.png`;
       a.click();
+      btn.classList.remove('ok-flash');
+      void btn.offsetWidth;
+      btn.classList.add('ok-flash');
     }
   });
 });
@@ -421,7 +429,7 @@ $('sampleSelect').addEventListener('change', e => {
   history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
   loadSample(e.target.value);
 });
-$('reloadBtn').onclick = () => { if (sample) loadSample(sample.name); };
+bindRefreshMorph($('reloadBtn'), () => { if (sample) return loadSample(sample.name); });
 window.__re0_viewer = { get viewport() { return viewport; }, get sample() { return sample; } };
 </script>
 </body>

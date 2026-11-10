@@ -92,7 +92,45 @@ export function morphTo(el, name, opts = {}) {
   ensure().then(ok => {
     if (!slot.isConnected) return;        // 槽位已被重绘销毁：放弃本次飞行
     const child = slot.querySelector('morph-icon');
-    if (ok && child) child.morphTo(NODES[name], opts.spring);
+    if (ok && child && NODES[name]) child.morphTo(NODES[name], opts.spring);
     else { slot.dataset.ready = '1'; slot.innerHTML = staticSvg(name, slot.dataset.size || 16, slot.dataset.sw || 2); }
+  });
+}
+
+/**
+ * 给按钮绑定“刷新 → 完成”的真实动作反馈。
+ * - 点击开始：图标回到 refresh（若已是 check）
+ * - async run 成功：morph 到 check；失败：回到 refresh
+ * 不使用定时器伪造进度，不替换按钮 innerHTML。
+ */
+export function bindRefreshMorph(button, run, { idle = 'refresh-cw', done = 'check', size = 13 } = {}) {
+  if (!button) return;
+  let slot = button.querySelector('.mico');
+  if (!slot) {
+    button.insertAdjacentHTML('afterbegin', morphMarkup(idle, { size, spring: 'snappy', sw: 1.8 }));
+    slot = button.querySelector('.mico');
+    hydrateMorphIcons(button);
+  }
+  let busy = false;
+  let resetTimer = 0;
+  button.addEventListener('click', async (event) => {
+    if (busy) return;
+    busy = true;
+    clearTimeout(resetTimer);
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    morphTo(slot, idle);
+    try {
+      await run(event);
+      morphTo(slot, done);
+      // 完成反馈停留片刻后回到 idle，避免刷新按钮永久显示“已完成”
+      resetTimer = setTimeout(() => { if (!busy) morphTo(slot, idle); }, 1500);
+    } catch {
+      morphTo(slot, idle);
+    } finally {
+      busy = false;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
   });
 }

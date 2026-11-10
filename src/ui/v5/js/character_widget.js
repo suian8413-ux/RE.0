@@ -25,7 +25,13 @@ createCharacterPoller({
     const snap = data.snapshot || {};
     const cs = characterState(snap.state);
     widget.style.display = '';
-    $('gwGlyph').textContent = cs.glyph;
+    const glyphEl = $('gwGlyph');
+    if (glyphEl.textContent !== cs.glyph) {
+      glyphEl.textContent = cs.glyph;
+      glyphEl.classList.remove('pop');
+      void glyphEl.offsetWidth;
+      glyphEl.classList.add('pop');
+    }
     $('gwDot').style.background = cs.dot;
     $('gwState2').textContent = cs.label;
     $('gwState').textContent = `${cs.label}${snap.is_degraded ? '（曾降级）' : ''}`;

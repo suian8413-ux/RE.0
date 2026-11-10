@@ -137,7 +137,8 @@ export function trendChart({ title, unit = '', labels, series, note = '', height
       body2 += `<path d="M${pts.join(' L')} L${x(n - 1).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z"
         fill="url(#${gid})" stroke="none"/>`;
     }
-    body2 += `<polyline points="${pts.join(' ')}" fill="none" style="stroke:${color}"
+    body2 += `<polyline class="c-line" points="${pts.join(' ')}" fill="none"
+      style="stroke:${color};animation-delay:${si * 90}ms"
       stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     s.values.forEach((v, i) => {
       body2 += `<circle class="c-dot" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6"
@@ -253,7 +254,7 @@ export function sparkline({ values, color = 'var(--aux-mint)', width = 132, heig
     </linearGradient></defs>
     <path d="M${pts.join(' L')} L${lastX},${height - 2} L${x(0).toFixed(1)},${height - 2} Z"
       fill="url(#${gid})" stroke="none"/>
-    <polyline points="${pts.join(' ')}" fill="none" style="stroke:${color}"
+    <polyline class="c-line" points="${pts.join(' ')}" fill="none" style="stroke:${color}"
       stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${lastX}" cy="${lastY}" r="2.4" style="fill:${color}"/>
   </svg>`;
@@ -271,11 +272,19 @@ export function mountCharts(root) {
     tip.hidden = true;
     document.body.appendChild(tip);
   }
+  let lastHit = null;
   root.addEventListener('mousemove', e => {
     const target = e.target instanceof Element ? e.target.closest('[data-tip]') : null;
-    if (!target) { tip.hidden = true; return; }
-    tip.innerHTML = target.getAttribute('data-tip') || '';
-    tip.hidden = false;
+    if (!target) { tip.hidden = true; lastHit = null; return; }
+    if (target !== lastHit) {
+      lastHit = target;
+      tip.innerHTML = target.getAttribute('data-tip') || '';
+      tip.hidden = false;
+      // 换到新的数据点才重播入场动画，避免每次 mousemove 强制重排
+      tip.classList.remove('on');
+      void tip.offsetWidth;
+      tip.classList.add('on');
+    }
     const pad = 12;
     let px = e.clientX + pad, py = e.clientY + pad;
     const rect = tip.getBoundingClientRect();
@@ -284,6 +293,6 @@ export function mountCharts(root) {
     tip.style.left = `${px}px`;
     tip.style.top = `${py}px`;
   });
-  root.addEventListener('mouseleave', () => { tip.hidden = true; });
+  root.addEventListener('mouseleave', () => { tip.hidden = true; lastHit = null; });
   root.addEventListener('scroll', () => { tip.hidden = true; }, true);
 }
