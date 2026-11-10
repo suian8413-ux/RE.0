@@ -1,0 +1,2237 @@
+{
+  "chromium": {
+    "desktop": [
+      {
+        "name": "entry",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "h1": "口腔影像 AI 工作站导航与内容，自然融合",
+          "page": "",
+          "active": [],
+          "overflowX": 0,
+          "docH": 1093,
+          "supportsBackdrop": true,
+          "railBlur": "",
+          "mainBg": "",
+          "morphEls": 0,
+          "navIcons": [],
+          "neck": null,
+          "pill": null,
+          "panels": 0,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "h1": "工作台总览",
+          "page": "overview",
+          "active": [
+            "overview"
+          ],
+          "overflowX": 0,
+          "docH": 1262,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-dashboard",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 123.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(11, 125, 105), rgb(31, 111, 184)",
+            "top": 124.75
+          },
+          "panels": 1,
+          "charts": 2,
+          "chartSvgs": 2,
+          "statValues": [
+            "2",
+            "59",
+            "14",
+            "0%"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "h1": "智能工作台",
+          "page": "workbench",
+          "active": [
+            "workbench"
+          ],
+          "overflowX": 0,
+          "docH": 977,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-top",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 175.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(31, 111, 184), rgb(106, 91, 192)",
+            "top": 176.75
+          },
+          "panels": 0,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "h1": "病例管理",
+          "page": "cases",
+          "active": [
+            "cases"
+          ],
+          "overflowX": 0,
+          "docH": 2234,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder-open",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 227.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(180, 106, 28)",
+            "top": 228.75
+          },
+          "panels": 2,
+          "charts": 3,
+          "chartSvgs": 3,
+          "statValues": [
+            "2",
+            "2",
+            "1",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "h1": "三维工作站",
+          "page": "viewer",
+          "active": [
+            "viewer"
+          ],
+          "overflowX": 0,
+          "docH": 962,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "scan",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 279.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(106, 91, 192), rgb(37, 111, 196)",
+            "top": 280.75
+          },
+          "panels": 5,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "h1": "Agent 工作区",
+          "page": "agent",
+          "active": [
+            "agent"
+          ],
+          "overflowX": 0,
+          "docH": 960,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "sparkles",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 367.5)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(106, 91, 192), rgb(168, 78, 113)",
+            "top": 368.5
+          },
+          "panels": 4,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "h1": "分割工作区",
+          "page": "segment",
+          "active": [
+            "segment"
+          ],
+          "overflowX": 0,
+          "docH": 2096,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "scan-line",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 419.5)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(180, 106, 28), rgb(168, 78, 113)",
+            "top": 420.5
+          },
+          "panels": 3,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "h1": "任务中心",
+          "page": "tasks",
+          "active": [
+            "tasks"
+          ],
+          "overflowX": 0,
+          "docH": 4638,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "clipboard-check",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 507.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(106, 91, 192)",
+            "top": 508.25
+          },
+          "panels": 2,
+          "charts": 2,
+          "chartSvgs": 2,
+          "statValues": [
+            "59",
+            "0",
+            "27",
+            "14",
+            "10"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "h1": "QC 质控",
+          "page": "qc",
+          "active": [
+            "qc"
+          ],
+          "overflowX": 0,
+          "docH": 2450,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield-check",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 559.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(11, 125, 105), rgb(42, 143, 134)",
+            "top": 560.25
+          },
+          "panels": 3,
+          "charts": 2,
+          "chartSvgs": 1,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "h1": "文件与产物",
+          "page": "artifacts",
+          "active": [
+            "artifacts"
+          ],
+          "overflowX": 0,
+          "docH": 1232,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "package-check",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 611.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(180, 106, 28), rgb(11, 125, 105)",
+            "top": 612.25
+          },
+          "panels": 4,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": [
+            "9",
+            "4",
+            "4",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "h1": "知识库",
+          "page": "knowledge",
+          "active": [
+            "knowledge"
+          ],
+          "overflowX": 0,
+          "docH": 960,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-marked",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 699)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(37, 111, 196), rgb(11, 125, 105)",
+            "top": 700
+          },
+          "panels": 5,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "h1": "系统设置",
+          "page": "settings",
+          "active": [
+            "settings"
+          ],
+          "overflowX": 0,
+          "docH": 2163,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "sliders-horizontal",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 751)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(74, 90, 84), rgb(106, 91, 192))",
+            "top": 752
+          },
+          "panels": 7,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": [
+            "4/6",
+            "14",
+            "11",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "title": "Character · RE.0",
+          "h1": "Character 工作台",
+          "page": "character",
+          "active": [
+            "character"
+          ],
+          "overflowX": 0,
+          "docH": 1238,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile-plus"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 803)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(106, 91, 192)",
+            "top": 804
+          },
+          "panels": 0,
+          "charts": 1,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      }
+    ],
+    "mobile": [
+      {
+        "name": "entry",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1943,
+          "railW": 0,
+          "mainW": 0,
+          "topbarH": 0,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2847,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2049,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "overflowX": 0,
+          "docH": 3732,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1047,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "overflowX": 0,
+          "docH": 930,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "overflowX": 0,
+          "docH": 4446,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "overflowX": 0,
+          "docH": 9765,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "overflowX": 0,
+          "docH": 3852,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2569,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1274,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "overflowX": 0,
+          "docH": 4387,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2881,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      }
+    ],
+    "reducedMotion": {
+      "mainAnimation": "none",
+      "mainDuration": "1e-06s",
+      "pillTransition": "0s",
+      "pageChildAnimation": "none 1e-06s"
+    }
+  },
+  "firefox": {
+    "desktop": [
+      {
+        "name": "entry",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "h1": "口腔影像 AI 工作站导航与内容，自然融合",
+          "page": "",
+          "active": [],
+          "overflowX": 0,
+          "docH": 1090,
+          "supportsBackdrop": true,
+          "railBlur": "",
+          "mainBg": "",
+          "morphEls": 0,
+          "navIcons": [],
+          "neck": null,
+          "pill": null,
+          "panels": 0,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "h1": "工作台总览",
+          "page": "overview",
+          "active": [
+            "overview"
+          ],
+          "overflowX": 0,
+          "docH": 1262,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-dashboard",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 123.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(11, 125, 105), rgb(31, 111, 184)",
+            "top": 124.75
+          },
+          "panels": 1,
+          "charts": 2,
+          "chartSvgs": 2,
+          "statValues": [
+            "2",
+            "59",
+            "12",
+            "0%"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "h1": "智能工作台",
+          "page": "workbench",
+          "active": [
+            "workbench"
+          ],
+          "overflowX": 0,
+          "docH": 977,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-top",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 175.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(31, 111, 184), rgb(106, 91, 192)",
+            "top": 176.75
+          },
+          "panels": 0,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "h1": "病例管理",
+          "page": "cases",
+          "active": [
+            "cases"
+          ],
+          "overflowX": 0,
+          "docH": 2235,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder-open",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 227.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(180, 106, 28)",
+            "top": 228.75
+          },
+          "panels": 2,
+          "charts": 3,
+          "chartSvgs": 3,
+          "statValues": [
+            "1",
+            "1",
+            "1",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "h1": "三维工作站",
+          "page": "viewer",
+          "active": [
+            "viewer"
+          ],
+          "overflowX": 0,
+          "docH": 962,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "scan",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 279.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(106, 91, 192), rgb(37, 111, 196)",
+            "top": 280.75
+          },
+          "panels": 5,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "h1": "Agent 工作区",
+          "page": "agent",
+          "active": [
+            "agent"
+          ],
+          "overflowX": 0,
+          "docH": 960,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "sparkles",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 367.5)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(106, 91, 192), rgb(168, 78, 113)",
+            "top": 368.5
+          },
+          "panels": 4,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "h1": "分割工作区",
+          "page": "segment",
+          "active": [
+            "segment"
+          ],
+          "overflowX": 0,
+          "docH": 2096,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "scan-line",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 419.5)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(180, 106, 28), rgb(168, 78, 113)",
+            "top": 420.5
+          },
+          "panels": 3,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "h1": "任务中心",
+          "page": "tasks",
+          "active": [
+            "tasks"
+          ],
+          "overflowX": 0,
+          "docH": 4638,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "clipboard-check",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 507.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(106, 91, 192)",
+            "top": 508.25
+          },
+          "panels": 2,
+          "charts": 2,
+          "chartSvgs": 2,
+          "statValues": [
+            "59",
+            "0",
+            "27",
+            "14",
+            "10"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "h1": "QC 质控",
+          "page": "qc",
+          "active": [
+            "qc"
+          ],
+          "overflowX": 0,
+          "docH": 2450,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield-check",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 559.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(11, 125, 105), rgb(42, 143, 134)",
+            "top": 560.25
+          },
+          "panels": 3,
+          "charts": 2,
+          "chartSvgs": 1,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "h1": "文件与产物",
+          "page": "artifacts",
+          "active": [
+            "artifacts"
+          ],
+          "overflowX": 0,
+          "docH": 1238,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "package-check",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 611.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(180, 106, 28), rgb(11, 125, 105)",
+            "top": 612.25
+          },
+          "panels": 4,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": [
+            "7",
+            "4",
+            "3",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "h1": "知识库",
+          "page": "knowledge",
+          "active": [
+            "knowledge"
+          ],
+          "overflowX": 0,
+          "docH": 960,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-marked",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 699)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(37, 111, 196), rgb(11, 125, 105)",
+            "top": 700
+          },
+          "panels": 5,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "h1": "系统设置",
+          "page": "settings",
+          "active": [
+            "settings"
+          ],
+          "overflowX": 0,
+          "docH": 2163,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "sliders-horizontal",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 751)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(74, 90, 84), rgb(106, 91, 192))",
+            "top": 752
+          },
+          "panels": 7,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": [
+            "3/6",
+            "11",
+            "9",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "title": "Character · RE.0",
+          "h1": "Character 工作台",
+          "page": "character",
+          "active": [
+            "character"
+          ],
+          "overflowX": 0,
+          "docH": 1237,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile-plus"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 803)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(106, 91, 192)",
+            "top": 804
+          },
+          "panels": 0,
+          "charts": 1,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      }
+    ],
+    "mobile": [
+      {
+        "name": "entry",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1934,
+          "railW": 0,
+          "mainW": 0,
+          "topbarH": 0,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2848,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2049,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "overflowX": 0,
+          "docH": 3530,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1047,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "overflowX": 0,
+          "docH": 930,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "overflowX": 0,
+          "docH": 4446,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "overflowX": 0,
+          "docH": 9764,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "overflowX": 0,
+          "docH": 3852,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2403,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1277,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "overflowX": 0,
+          "docH": 4387,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2881,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      }
+    ],
+    "reducedMotion": {
+      "mainAnimation": "none",
+      "mainDuration": "0.000001s",
+      "pillTransition": "0s",
+      "pageChildAnimation": "none 0.000001s"
+    }
+  },
+  "webkit": {
+    "desktop": [
+      {
+        "name": "entry",
+        "diag": {
+          "title": "RE.0 · 医学影像 AI 工作站",
+          "h1": "口腔影像 AI 工作站导航与内容，自然融合",
+          "page": "",
+          "active": [],
+          "overflowX": 0,
+          "docH": 1090,
+          "supportsBackdrop": true,
+          "railBlur": "",
+          "mainBg": "",
+          "morphEls": 0,
+          "navIcons": [],
+          "neck": null,
+          "pill": null,
+          "panels": 0,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "title": "工作台总览 · RE.0",
+          "h1": "工作台总览",
+          "page": "overview",
+          "active": [
+            "overview"
+          ],
+          "overflowX": 0,
+          "docH": 1262,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-dashboard",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 123.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(11, 125, 105), rgb(31, 111, 184)",
+            "top": 124.75
+          },
+          "panels": 1,
+          "charts": 2,
+          "chartSvgs": 2,
+          "statValues": [
+            "2",
+            "58",
+            "12",
+            "0%"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "title": "工作台 · RE.0",
+          "h1": "智能工作台",
+          "page": "workbench",
+          "active": [
+            "workbench"
+          ],
+          "overflowX": 0,
+          "docH": 977,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-top",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 175.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(31, 111, 184), rgb(106, 91, 192)",
+            "top": 176.75
+          },
+          "panels": 0,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "title": "病例管理 · RE.0",
+          "h1": "病例管理",
+          "page": "cases",
+          "active": [
+            "cases"
+          ],
+          "overflowX": 0,
+          "docH": 2235,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder-open",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 227.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(180, 106, 28)",
+            "top": 228.75
+          },
+          "panels": 2,
+          "charts": 3,
+          "chartSvgs": 3,
+          "statValues": [
+            "2",
+            "2",
+            "1",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "title": "三维工作站 · RE.0",
+          "h1": "三维工作站",
+          "page": "viewer",
+          "active": [
+            "viewer"
+          ],
+          "overflowX": 0,
+          "docH": 962,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "scan",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 279.75)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(106, 91, 192), rgb(37, 111, 196)",
+            "top": 280.75
+          },
+          "panels": 5,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "title": "Agent 工作区 · RE.0",
+          "h1": "Agent 工作区",
+          "page": "agent",
+          "active": [
+            "agent"
+          ],
+          "overflowX": 0,
+          "docH": 960,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "sparkles",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 367.5)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(106, 91, 192), rgb(168, 78, 113)",
+            "top": 368.5
+          },
+          "panels": 4,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "title": "分割工作区 · RE.0",
+          "h1": "分割工作区",
+          "page": "segment",
+          "active": [
+            "segment"
+          ],
+          "overflowX": 0,
+          "docH": 2096,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "scan-line",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 419.5)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(180, 106, 28), rgb(168, 78, 113)",
+            "top": 420.5
+          },
+          "panels": 3,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "title": "任务中心 · RE.0",
+          "h1": "任务中心",
+          "page": "tasks",
+          "active": [
+            "tasks"
+          ],
+          "overflowX": 0,
+          "docH": 4638,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "clipboard-check",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 507.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(106, 91, 192)",
+            "top": 508.25
+          },
+          "panels": 2,
+          "charts": 2,
+          "chartSvgs": 2,
+          "statValues": [
+            "59",
+            "0",
+            "27",
+            "14",
+            "10"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "title": "QC 质控 · RE.0",
+          "h1": "QC 质控",
+          "page": "qc",
+          "active": [
+            "qc"
+          ],
+          "overflowX": 0,
+          "docH": 2385,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield-check",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 559.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(11, 125, 105), rgb(42, 143, 134)",
+            "top": 560.25
+          },
+          "panels": 3,
+          "charts": 2,
+          "chartSvgs": 1,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "title": "文件与产物 · RE.0",
+          "h1": "文件与产物",
+          "page": "artifacts",
+          "active": [
+            "artifacts"
+          ],
+          "overflowX": 0,
+          "docH": 1228,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "package-check",
+            "book-open",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 611.25)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(180, 106, 28), rgb(11, 125, 105)",
+            "top": 612.25
+          },
+          "panels": 4,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": [
+            "8",
+            "4",
+            "4",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "title": "知识库 · RE.0",
+          "h1": "知识库",
+          "page": "knowledge",
+          "active": [
+            "knowledge"
+          ],
+          "overflowX": 0,
+          "docH": 960,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-marked",
+            "settings",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 699)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(37, 111, 196), rgb(11, 125, 105)",
+            "top": 700
+          },
+          "panels": 5,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "title": "系统设置 · RE.0",
+          "h1": "系统设置",
+          "page": "settings",
+          "active": [
+            "settings"
+          ],
+          "overflowX": 0,
+          "docH": 2163,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "sliders-horizontal",
+            "smile"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 751)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(74, 90, 84), rgb(106, 91, 192))",
+            "top": 752
+          },
+          "panels": 7,
+          "charts": 0,
+          "chartSvgs": 0,
+          "statValues": [
+            "3/6",
+            "9",
+            "7",
+            "1"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "title": "Character · RE.0",
+          "h1": "Character 工作台",
+          "page": "character",
+          "active": [
+            "character"
+          ],
+          "overflowX": 0,
+          "docH": 1237,
+          "supportsBackdrop": true,
+          "railBlur": "blur(40px) saturate(1.8)",
+          "mainBg": "linear-gradient(158deg, rgba(255, 255, 2",
+          "morphEls": 12,
+          "navIcons": [
+            "layout-grid",
+            "layout-panel-left",
+            "folder",
+            "box",
+            "bot",
+            "sparkle",
+            "list-checks",
+            "shield",
+            "folder-archive",
+            "book-open",
+            "settings",
+            "smile-plus"
+          ],
+          "neck": {
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 803)"
+          },
+          "pill": {
+            "bg": "linear-gradient(132deg, rgb(168, 78, 113), rgb(106, 91, 192)",
+            "top": 804
+          },
+          "panels": 0,
+          "charts": 1,
+          "chartSvgs": 0,
+          "statValues": []
+        },
+        "errors": []
+      }
+    ],
+    "mobile": [
+      {
+        "name": "entry",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1934,
+          "railW": 0,
+          "mainW": 0,
+          "topbarH": 0,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "overview",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2847,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "workbench",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2049,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "cases",
+        "diag": {
+          "overflowX": 0,
+          "docH": 3568,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "viewer",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1047,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "agent",
+        "diag": {
+          "overflowX": 0,
+          "docH": 930,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "segment",
+        "diag": {
+          "overflowX": 0,
+          "docH": 4446,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "tasks",
+        "diag": {
+          "overflowX": 0,
+          "docH": 9764,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "qc",
+        "diag": {
+          "overflowX": 0,
+          "docH": 3852,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "artifacts",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2385,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "knowledge",
+        "diag": {
+          "overflowX": 0,
+          "docH": 1275,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "settings",
+        "diag": {
+          "overflowX": 0,
+          "docH": 4387,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      },
+      {
+        "name": "character",
+        "diag": {
+          "overflowX": 0,
+          "docH": 2881,
+          "railW": 68,
+          "mainW": 277,
+          "topbarH": 58,
+          "navLabels": false
+        },
+        "errors": []
+      }
+    ],
+    "reducedMotion": {
+      "mainAnimation": "none",
+      "mainDuration": "0.000001s",
+      "pillTransition": "0s",
+      "pageChildAnimation": "none 0.000001s"
+    }
+  }
+}

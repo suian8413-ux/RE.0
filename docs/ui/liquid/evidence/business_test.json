@@ -1,0 +1,252 @@
+{
+  "results": [
+    {
+      "name": "总览：真实统计 + 图表 + Tooltip",
+      "ok": true,
+      "ms": 5393,
+      "detail": {
+        "stats": [
+          "2",
+          "58",
+          "13",
+          "0%"
+        ],
+        "svgCount": 2,
+        "tip": {
+          "text": "11-05 · 新建：38个",
+          "cls": "chart-tip on"
+        }
+      }
+    },
+    {
+      "name": "病例：列表 + 选择 + 详情 + 表格宽度",
+      "ok": true,
+      "ms": 7931,
+      "detail": {
+        "rowCount": 2,
+        "detail": {
+          "name": "8162968b_e2e_mico_tooth32_v431_20261110_005950",
+          "bodyLen": 464,
+          "img": true,
+          "wrap": {
+            "sw": 662,
+            "cw": 662
+          }
+        }
+      }
+    },
+    {
+      "name": "三维工作站：STL 网格 + 线框 + 牙位显隐 Morphicons",
+      "ok": true,
+      "ms": 7858,
+      "detail": {
+        "before": {
+          "meshes": 2,
+          "canvas": true,
+          "teethRows": 2,
+          "sample": {
+            "name": "8162968b_e2e_mico_tooth32_v431_20261110_005950",
+            "jaw": "upper",
+            "mode": "no_cut",
+            "status": "success",
+            "fdi_ids": [
+              11,
+              17
+            ],
+            "tooth_count": 2,
+            "warnings": [
+              "no_annotation"
+            ],
+            "detected": {
+              "jaw": "upper",
+              "jaw_confidence": 0.99788,
+              "jaw_probabilities": {
+                "lower": 0.00212,
+                "upper": 0.99788
+              },
+              "jaw_source": "classifier",
+              "mode": "no_cut",
+              "mode_source": "no_annotation",
+              "low_confidence": false
+            },
+            "input_path": "D:\\RE.0\\data\\processed\\v5_uploads\\s_c41e07fe\\8162968b_e2e_mico_tooth32.stl",
+            "model_path": "D:\\RE.0\\models\\finetuned\\upper_unet_best.pth",
+            "re0_git": "474b780"
+          }
+        },
+        "wire": true,
+        "fdi": 11,
+        "visBefore": true,
+        "visAfter": false,
+        "eyeLabel": "显示牙位 11"
+      }
+    },
+    {
+      "name": "Agent：发送消息并收到真实响应",
+      "ok": true,
+      "ms": 4850,
+      "detail": {
+        "agentMsgs": 2,
+        "last": "回答\n- check_mesh：可用\n- detect_jaw：可用\n- explain_fdi：可用\n- export_report：可用\n- get_metrics：可用\n- get_render_summary：可用\n- get_sample_info：可用\n- list_samples：可用\n- prepare",
+        "plan": false,
+        "confirm": false,
+        "thinking": false
+      }
+    },
+    {
+      "name": "分割：上传 STL + 文件 chip + 生成计划请求",
+      "ok": true,
+      "ms": 5288,
+      "detail": {
+        "uploaded": {
+          "chips": 1,
+          "count": "1 个文件",
+          "hint": "待规划：liquid_cube.stl",
+          "planDisabled": false,
+          "dzMi": "check"
+        },
+        "planned": {
+          "plan": true,
+          "confirm": true,
+          "steps": 2,
+          "err": "",
+          "last": "执行计划\n步骤 segment 需要您确认后执行：执行牙齿分割（需确认）"
+        }
+      }
+    },
+    {
+      "name": "QC：真实报告 + 图表 + 牙位图谱",
+      "ok": true,
+      "ms": 2242,
+      "detail": {
+        "overall": "WARNING",
+        "reports": 3,
+        "checks": 15,
+        "tiles": 28,
+        "charts": 2,
+        "panelTint": "panel qc-panel warn",
+        "sample": "8162968b_e2e_mico_tooth32_v431_20261110_005950"
+      }
+    },
+    {
+      "name": "任务：列表 + 详情 + 时间线",
+      "ok": true,
+      "ms": 5469,
+      "detail": {
+        "rows": 50,
+        "detail": {
+          "id": "task_20261110_123928_4233ffc6",
+          "bodyLen": 364,
+          "timeline": 2,
+          "steps": 2
+        }
+      }
+    },
+    {
+      "name": "产物：文件网格 + 选择 + 下载按钮",
+      "ok": true,
+      "ms": 6022,
+      "detail": {
+        "files": 9,
+        "imgs": 4,
+        "enabled": true,
+        "counts": {
+          "total": "9",
+          "images": "3"
+        }
+      }
+    },
+    {
+      "name": "知识库：真实检索",
+      "ok": true,
+      "ms": 5951,
+      "detail": {
+        "hits": 5,
+        "meta": "查询：QC 四态是什么\n5 条引用 · 索引 1483 篇",
+        "btnMi": "check"
+      }
+    },
+    {
+      "name": "Character：标签切换 + 数据",
+      "ok": true,
+      "ms": 6416,
+      "detail": {
+        "activeTab": "timeline",
+        "activePanel": "timeline",
+        "timelineRows": 80,
+        "runtime": "运行时在线"
+      }
+    },
+    {
+      "name": "设置：六层健康 + 工具能力",
+      "ok": true,
+      "ms": 5610,
+      "detail": {
+        "health": "3/6",
+        "tools": "13",
+        "caps": 14,
+        "layers": 6,
+        "char": "状态\nWAITING_CONFIRMATION\n任务\ntask_20261105_084510_334b8544\n工具\n—\n适配器\npet_jsonl（已启动）"
+      }
+    },
+    {
+      "name": "入口：12 个入口链接全部可达",
+      "ok": true,
+      "ms": 1048,
+      "detail": {
+        "links": 12,
+        "statuses": [
+          {
+            "href": "/v5/pages/overview.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/workbench.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/viewer.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/cases.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/segment.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/agent.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/tasks.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/qc.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/artifacts.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/knowledge.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/settings.html",
+            "status": 200
+          },
+          {
+            "href": "/v5/pages/character.html",
+            "status": 200
+          }
+        ]
+      }
+    }
+  ],
+  "errors": []
+}
