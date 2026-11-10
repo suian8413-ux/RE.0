@@ -14,8 +14,8 @@
 | 1 | `165c480` | feat(ui) | 液态融合外壳、玻璃材质与导航 Morphicons 联动 |
 | 2 | `3cafc3d` | feat(ui) | 13 页液态视觉、舒展布局与语义色彩升级 |
 | 3 | `19272d8` | test(ui) | Liquid Fusion 静态守卫与真实浏览器验收证据 |
-| 4 | `<docs-commit>` | docs(ui) | Liquid Fusion 设计规范、升级报告与验收清单 |
-| 5 | `<record-commit>` | docs(ui) | 补全 Git 提交记录哈希 |
+| 4 | `ebc5923` | docs(ui) | Liquid Fusion 设计规范、升级报告与验收清单 |
+| 5 | 本记录提交（`git log -1`） | docs(ui) | 补全 Git 提交记录哈希 |
 
 ---
 
