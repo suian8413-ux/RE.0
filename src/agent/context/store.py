@@ -82,7 +82,9 @@ def now_text() -> str:
 class _BaseStore:
     def __init__(self, root_dir: str | Path) -> None:
         self.root = Path(root_dir).resolve()
-        self.db_path = self.root / "output" / "agent" / "agent_context.db"
+        from src.utils.paths import effective_data_root
+        self.data_root = Path(effective_data_root(self.root)).resolve()
+        self.db_path = self.data_root / "output" / "agent" / "agent_context.db"
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_lock = threading.Lock()
         self._ensure_schema()

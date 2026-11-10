@@ -21,6 +21,8 @@ def main() -> int:
     td = tempfile.mkdtemp(prefix="re0_ws_api_")
     os.environ["RE0_COMPANION_EVENTS_DIR"] = str(Path(td) / "pet")
     os.environ["RE0_COMPANION_DISABLE"] = "0"
+    # 数据根隔离：任务库/上传/产物写入临时目录，不污染正式 output。
+    os.environ["RE0_DATA_ROOT"] = str(Path(td) / "data_root")
     import src.server.app as appmod
     from src.server.app import create_app, _get_task_service
     app = create_app()

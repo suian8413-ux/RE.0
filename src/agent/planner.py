@@ -110,7 +110,8 @@ def unique_output_dir(input_path: str | Path,
         if base.endswith(suffix):
             base = base[: -len(suffix)]
     stamp = time.strftime("%Y%m%d_%H%M%S")
-    out_root = Path(root_dir) / "output"
+    from src.utils.paths import effective_data_root
+    out_root = Path(effective_data_root(root_dir)) / "output"
     candidate = out_root / f"{base}_v431_{stamp}"
     index = 1
     while candidate.exists():
@@ -393,7 +394,8 @@ def execute_plan(plan: TaskPlan, registry: Any,
 
 
 def save_plan(plan: TaskPlan, root_dir: str | Path) -> Path:
-    out_dir = Path(root_dir) / "output" / "agent" / "plans"
+    from src.utils.paths import effective_data_root
+    out_dir = Path(effective_data_root(root_dir)) / "output" / "agent" / "plans"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{plan.plan_id}.json"
     path.write_text(json.dumps(plan.to_dict(), ensure_ascii=False,

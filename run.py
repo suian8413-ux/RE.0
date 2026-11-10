@@ -72,11 +72,10 @@ def _check_runtime() -> None:
 
 
 PORT = 8000
-# V5 Phase 3（D7 渐进替代）：默认打开新工作站；旧行为可用
-# RE0_ENTRY_URL=http://localhost:8000/viewer 覆盖，旧查看器路径保持不变。
-URL = os.environ.get(
-    "RE0_ENTRY_URL",
-    f"http://localhost:{PORT}/v5/pages/workbench.html")
+# V5 默认接管：从根路径进入，服务端负责 302 到 V5 overview；
+# V4 保留 /v4 与 /viewer 显式回退入口。
+# RE0_ENTRY_URL 可覆盖浏览器打开地址；RE0_DEFAULT_UI=v4 可整体回退。
+URL = os.environ.get("RE0_ENTRY_URL", f"http://localhost:{PORT}/")
 
 # VLM 独立环境（Day 1 的 spike venv），主服务不依赖 transformers。
 VLM_PYTHON = os.environ.get(
@@ -153,12 +152,17 @@ def start_vlm_service():
 def main():
     _check_runtime()
     from server.app import create_app, get_model
+    from server.ui_switch import ui_info
 
+    info = ui_info()
     print("=" * 55)
     print("  牙齿 3D 分割系统")
     print("=" * 55)
     print(f"  项目根目录: {PROJECT_ROOT}")
     print(f"  Python    : {sys.executable}")
+    print(f"  UI 默认版本: {info['default'].upper()}（入口 {info['v5_entry']}）")
+    print(f"  V4 回退入口: {info['v4_fallback']}（或 /viewer）")
+    print(f"  回退开关  : {info['switch_env']}")
     print(f"  工作站地址: {URL}")
     print(f"  按 Ctrl+C 停止服务器")
     print("=" * 55)
@@ -189,7 +193,7 @@ def main():
     # VLM 在自己的 venv 里作为独立进程启动；失败不影响规则版。
     vlm_process = start_vlm_service()
 
-    # 创建应用
+    # 创建应用 
     app = create_app()
 
     # 后台打开浏览器

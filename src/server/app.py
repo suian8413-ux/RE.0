@@ -18,8 +18,8 @@ import time
 import uuid
 
 import numpy as np
-from flask import (Flask, Response, request, jsonify, send_from_directory,
-                   send_file, stream_with_context)
+from flask import (Flask, Response, request, jsonify, redirect,
+                   send_from_directory, send_file, stream_with_context)
 from werkzeug.utils import secure_filename
 
 # ── 路径设置 ─────────────────────────────────────────────
@@ -30,8 +30,10 @@ for _p in (_PROJECT_ROOT, _SRC_DIR):
     if _p and _p not in sys.path:
         sys.path.insert(0, _p)
 
+from src.server.ui_switch import default_ui, ui_info
 from utils.paths import (ANNOTATIONS_LOWER_DIR, ANNOTATIONS_UPPER_DIR,
-                         OUTPUT_DIR, SRC_DIR, find_annotation)
+                         OUTPUT_DIR, SRC_DIR, effective_data_root,
+                         find_annotation)
 from inference.predictor import (predict_single, predict_single_enhanced,
                                  load_model, preprocess_mesh, run_inference,
                                  weld_mesh_vertices, CrownInputError,
@@ -429,7 +431,8 @@ def agent_chat():
         if not safe_name or not safe_name.lower().endswith(extension):
             safe_name = f"upload_{uuid.uuid4().hex[:8]}{extension}"
         upload_dir = os.path.join(
-            _PROJECT_ROOT, "data", "processed", "agent_uploads",
+            effective_data_root(_PROJECT_ROOT), "data", "processed",
+            "agent_uploads",
             secure_filename(session_id) or "session",
             uuid.uuid4().hex[:8])
         os.makedirs(upload_dir, exist_ok=True)
@@ -763,8 +766,7 @@ def api_mcp_status():
     mcp_tools = asyncio.run(_collect())
 
     # 本地工具最近调用（AuditLogger 真实日志，output/_agent/audit.jsonl）
-    audit_path = os.path.join(_PROJECT_ROOT, "output", "_agent",
-                              "audit.jsonl")
+    audit_path = os.path.join(OUTPUT_DIR, "_agent", "audit.jsonl")
     recent: dict[str, dict] = {}
     if os.path.isfile(audit_path):
         with open(audit_path, encoding="utf-8") as fh:
@@ -901,17 +903,40 @@ def agent_vlm_status():
 
 @app.route("/")
 def index():
-    """健康检查 + 重定向到查看器。"""
-    return jsonify({"status": "ok", "message": "Teeth Segmentation Server"})
+    """默认入口：V5 接管；RE0_DEFAULT_UI=v4 时回退到 V4。"""
+    if default_ui() == "v4":
+        return redirect("/v4")
+    return redirect("/v5/pages/overview.html")
 
 
-@app.route("/viewer")
-def viewer():
-    """返回 3D 查看器页面。"""
+@app.route("/health")
+def health():
+    """保留原 `/` 的 JSON 健康信息，并附加当前 UI 版本与回退入口。"""
+    return jsonify({
+        "status": "ok",
+        "message": "Teeth Segmentation Server",
+        "ui": ui_info(),
+    })
+
+
+def _serve_v4_viewer():
+    """V4 查看器页面（legacy）；V5 默认接管后作为显式回退入口。"""
     html_path = os.path.join(SRC_DIR, "ui", "teeth_viewer_web.html")
     if not os.path.exists(html_path):
         return "HTML 文件不存在", 404
     return send_file(html_path, mimetype="text/html")
+
+
+@app.route("/viewer")
+def viewer():
+    """返回 3D 查看器页面（V4 legacy，保留兼容）。"""
+    return _serve_v4_viewer()
+
+
+@app.route("/v4")
+def viewer_v4():
+    """显式 V4 回退入口。"""
+    return _serve_v4_viewer()
 
 
 # ══════════════════════════════════════════════════════════

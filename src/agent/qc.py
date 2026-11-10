@@ -16,6 +16,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from src.utils.paths import effective_data_root
+
 PASS, WARNING, FAIL, NOT_EVALUATED = ("PASS", "WARNING", "FAIL",
                                       "NOT_EVALUATED")
 _OVERALL_ORDER = {FAIL: 0, WARNING: 1, NOT_EVALUATED: 2, PASS: 3}
@@ -110,7 +112,7 @@ def run_result_qc(sample_id: str, root_dir: str | Path) -> QCReport:
     report = QCReport(target=sample_id, qc_type="result",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    sample_dir = Path(root_dir) / "output" / sample_id
+    sample_dir = Path(effective_data_root(root_dir)) / "output" / sample_id
     manifest = _manifest(sample_dir)
     stls = sorted(sample_dir.glob("tooth_*.stl"))
     glbs = sorted(sample_dir.glob("tooth_*.glb"))
@@ -176,7 +178,7 @@ def run_output_qc(sample_id: str, root_dir: str | Path) -> QCReport:
     report = QCReport(target=sample_id, qc_type="output",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    sample_dir = Path(root_dir) / "output" / sample_id
+    sample_dir = Path(effective_data_root(root_dir)) / "output" / sample_id
     agent_dir = sample_dir / "agent"
     checks = [
         ("output_dir", sample_dir.is_dir()),
@@ -208,7 +210,7 @@ def run_task_qc(sample_id: str, root_dir: str | Path) -> QCReport:
     report = QCReport(target=sample_id, qc_type="task",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    sample_dir = Path(root_dir) / "output" / sample_id
+    sample_dir = Path(effective_data_root(root_dir)) / "output" / sample_id
     manifest = _manifest(sample_dir)
     if manifest is None:
         report.checks.append(Check(

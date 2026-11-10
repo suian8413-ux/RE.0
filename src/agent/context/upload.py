@@ -76,8 +76,10 @@ def save_uploaded_file(uploaded: FileStorage, conversation_id: str,
                           f"仅支持 {', '.join(sorted(_ALLOWED))}")
 
     root = Path(root_dir).resolve()
+    from src.utils.paths import effective_data_root
+    data_root = Path(effective_data_root(root)).resolve()
     token = uuid.uuid4().hex[:12]
-    upload_dir = root / "data" / "processed" / "agent_uploads" / "v431" / token
+    upload_dir = data_root / "data" / "processed" / "agent_uploads" / "v431" / token
     upload_dir.mkdir(parents=True, exist_ok=True)
     stored_name = f"{_safe_stem(original)}{extension}"
     target = upload_dir / stored_name

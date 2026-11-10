@@ -19,6 +19,9 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, request, send_from_directory
 
+from src.server.ui_switch import ui_info
+from src.utils.paths import effective_data_root
+
 _UI_V5_DIR = os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "ui", "v5")
 
@@ -189,7 +192,7 @@ def _collect_db_stats(connection, day_keys: list[str]) -> tuple[dict, dict, dict
 
 def _collect_case_stats(root: str, day_keys: list[str]) -> dict:
     """扫描 output/ 真实病例目录（与 /api/samples 同口径：目录含 *.stl）。"""
-    output_dir = Path(root) / "output"
+    output_dir = Path(effective_data_root(root)) / "output"
     total = with_manifest = tooth_total = 0
     jaw = {"upper": 0, "lower": 0, "unknown": 0}
     mode = {"cut": 0, "no_cut": 0, "unknown": 0}
@@ -248,7 +251,7 @@ def _collect_case_stats(root: str, day_keys: list[str]) -> dict:
 
 def _legacy_task_fallback(root: str, day_keys: list[str]) -> dict | None:
     """DB 无任务时回退 output/agent/tasks.jsonl（与 /api/tasks 同口径）。"""
-    path = Path(root) / "output" / "agent" / "tasks.jsonl"
+    path = Path(effective_data_root(root)) / "output" / "agent" / "tasks.jsonl"
     if not path.is_file():
         return None
     try:
@@ -451,7 +454,7 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                                         f"（仅 .obj/.stl/.ply）"})
                 continue
             upload_dir = os.path.join(
-                root, "data", "processed", "v5_uploads",
+                effective_data_root(root), "data", "processed", "v5_uploads",
                 "".join(ch if ch.isalnum() or ch in "._-"
                         else "_" for ch in session_id) or "session")
             os.makedirs(upload_dir, exist_ok=True)
@@ -537,7 +540,7 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
         except Exception as exc:  # noqa: BLE001
             layers["agent_core"] = {"status": "degraded",
                                     "reason": str(exc)[:200]}
-        return jsonify({"ok": True, "layers": layers})
+        return jsonify({"ok": True, "layers": layers, "ui": ui_info()})
 
     # ── GET /api/v5/stats ─────────────────────────────────────────
     @bp.route("/api/v5/stats")
