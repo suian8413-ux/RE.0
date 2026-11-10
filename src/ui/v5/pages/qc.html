@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
 </head>
 <body class="app-bg">
@@ -86,7 +87,7 @@ function render({ name, manifest, metrics, qc }) {
       })}
     </div>` : '';
   $('qcContent').innerHTML = `
-    <div class="panel" style="margin-bottom:14px">
+    <div class="panel qc-panel ${bigClass(qc.overall)}" style="margin-bottom:18px">
       <div class="qc-hero">
         <div class="big ${bigClass(qc.overall)}">${esc(qc.overall)}</div>
         <div style="flex:1;min-width:0">
@@ -199,9 +200,22 @@ async function load(name, { force = false } = {}) {
     $('sampleSelect').innerHTML = rows.map(r => `<option value="${esc(r.name)}">${esc(r.name)} · ${r.tooth_count} 颗</option>`).join('') || '<option value="">暂无病例</option>';
     const urlSample = new URLSearchParams(location.search).get('sample');
     const initial = (urlSample && rows.find(r => r.name === urlSample)) || pickPreferred(rows);
-    if (initial) { $('sampleSelect').value = initial.name; load(initial.name); }
+    if (initial) {
+      $('sampleSelect').value = initial.name;
+      load(initial.name);
+    } else {
+      $('qcContent').innerHTML = `<div class="panel">${emptyState({
+        title: '暂无可质检病例',
+        desc: 'output/ 下还没有分割产物。先到分割工作区创建任务，完成后这里会显示真实 QC 报告。',
+        iconName: 'qc',
+        action: '<a class="btn btn-primary" href="/v5/pages/segment.html">新建分割</a>',
+      })}</div>`;
+    }
   } catch (e) {
     $('sampleSelect').innerHTML = '<option value="">病例目录不可用</option>';
+    $('qcContent').innerHTML = `<div class="panel">${emptyState({
+      title: '病例目录不可用', desc: errorMessage(e), iconName: 'alert',
+    })}</div>`;
     toast(errorMessage(e), 'error');
   }
 })();

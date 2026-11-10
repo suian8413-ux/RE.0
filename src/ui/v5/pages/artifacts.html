@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
 </head>
 <body class="app-bg">
@@ -62,7 +63,7 @@
 
           <section class="panel">
             <div class="panel-head"><h3>报告图像</h3><span class="sub">agent/renders/overview</span></div>
-            <div class="panel-body"><div class="report-strip" id="reportStrip" style="grid-template-columns:repeat(4,1fr)"></div></div>
+            <div class="panel-body"><div class="report-strip report-strip-4" id="reportStrip"></div></div>
           </section>
         </div>
 
@@ -157,6 +158,10 @@ async function loadSample(name) {
     $('sampleSub').textContent = `${name} · ${jawLabel(m?.jaw)} · ${modeLabel(m?.mode)} · ${all.length} 个文件`;
     render();
     const imgs = reportImages(name);
+    $('asImages').textContent = imgs.length;
+    $('asImagesMeta').textContent = `报告图像 ${imgs.length} 张`;
+    $('asTotal').textContent = models + manifests + imgs.length;
+    $('asTotalMeta').textContent = '清单 + 模型 + 报告图';
     $('reportStrip').innerHTML = imgs.map(img => `
       <div><img src="${img.url}" alt="${esc(img.name)}" loading="lazy" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#0d1417" data-url="${img.url}">
       <div class="small muted" style="text-align:center;margin-top:2px">${esc(img.name)}</div></div>`).join('');
@@ -164,10 +169,7 @@ async function loadSample(name) {
     $('reportStrip').querySelectorAll('img').forEach(img => {
       img.onload = () => {
         loaded++;
-        $('asImages').textContent = loaded;
-        $('asImagesMeta').textContent = `已就绪 ${loaded} / ${imgs.length}`;
-        $('asTotal').textContent = models + manifests + loaded;
-        $('asTotalMeta').textContent = '清单 + 模型 + 可用报告图';
+        $('asImagesMeta').textContent = `已加载 ${loaded} / ${imgs.length}`;
       };
       img.onerror = () => { img.parentElement.style.display = 'none'; };
       img.onclick = () => {
@@ -219,9 +221,28 @@ async function loadSessionFiles() {
     $('sampleSelect').innerHTML = rows.map(r => `<option value="${esc(r.name)}">${esc(r.name)} · ${r.tooth_count} 颗</option>`).join('') || '<option value="">暂无病例</option>';
     const urlSample = new URLSearchParams(location.search).get('sample');
     const initial = (urlSample && rows.find(r => r.name === urlSample)) || pickPreferred(rows);
-    if (initial) { $('sampleSelect').value = initial.name; loadSample(initial.name); }
+    if (initial) {
+      $('sampleSelect').value = initial.name;
+      loadSample(initial.name);
+    } else {
+      ['asTotal', 'asTeeth', 'asImages', 'asManifest'].forEach(id => { $(id).textContent = '0'; });
+      $('asTotalMeta').textContent = 'output/ 暂无产物目录';
+      $('asTeethMeta').textContent = '尚无逐牙模型';
+      $('asImagesMeta').textContent = '尚无报告图像';
+      $('asManifestMeta').textContent = '尚无 manifest';
+      $('sampleSub').textContent = '暂无病例';
+      $('artifactMeta').textContent = '0 / 0 个文件';
+      $('artifactGrid').innerHTML = emptyState({
+        title: '暂无病例产物',
+        desc: 'output/ 下还没有分割产物。先到分割工作区创建任务，完成后逐牙 STL 与 manifest 会出现在这里。',
+        iconName: 'artifacts',
+        action: '<a class="btn btn-primary" href="/v5/pages/segment.html">新建分割</a>',
+      });
+      $('reportStrip').innerHTML = '<div class="empty-inline" style="grid-column:1/-1">暂无报告图像</div>';
+    }
   } catch (e) {
     $('sampleSelect').innerHTML = '<option value="">病例目录不可用</option>';
+    $('artifactGrid').innerHTML = emptyState({ title: '病例目录不可用', desc: errorMessage(e), iconName: 'alert' });
   }
 })();
 

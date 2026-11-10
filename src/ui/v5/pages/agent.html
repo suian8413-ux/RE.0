@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
 </head>
 <body class="app-bg">
@@ -26,7 +27,7 @@
         </div>
       </div>
 
-      <div class="agent-layout" style="height:calc(100vh - 200px);min-height:540px">
+      <div class="agent-layout" style="height:clamp(620px, calc(100vh - 260px), 900px);min-height:620px">
         <div class="agent-console" id="agentConsole"></div>
         <aside class="agent-side">
           <section class="panel">
@@ -58,7 +59,7 @@ import { icon, esc, toast, taskBadge, relTime, errorMessage } from '/v5/js/ui.js
 import { createAgentConsole } from '/v5/js/agent_console.js';
 import { donutFigure, mountCharts } from '/v5/js/charts.js';
 
-mountShell({ active: 'agent', title: 'Agent 工作区', parent: '智能协作' });
+mountShell({ active: 'agent', title: 'Agent 工作区', parent: '智能协作', showWidget: false });
 
 const $ = id => document.getElementById(id);
 const sampleParam = new URLSearchParams(location.search).get('sample');

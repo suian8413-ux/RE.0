@@ -62,7 +62,7 @@ export function createAgentConsole({
       <div class="ac-chips">${chips.map(c => `<button class="chip" data-fill="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       <div class="ac-box">
         <button class="ac-attach-btn" data-pick title="添加病例文件（.obj / .stl / .ply）">${morphMarkup('plus', { size: 16, spring: 'snappy', sw: 1.8 })}</button>
-        <textarea data-input rows="1" maxlength="4000" placeholder="描述目标，或拖入病例文件交给 Agent 执行…" aria-label="消息输入"></textarea>
+        <textarea data-input rows="1" maxlength="4000" placeholder="描述目标，或拖入病例文件…" aria-label="消息输入"></textarea>
         <button class="ac-send" data-send title="发送">${morphMarkup('arrow-right', { size: 16, spring: 'snappy', sw: 1.9 })}</button>
       </div>
       <div class="ac-foot"><span>Enter 发送 · Shift+Enter 换行</span><span data-taskhint></span></div>

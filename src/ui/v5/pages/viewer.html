@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
 <script type="importmap">
 { "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
@@ -77,7 +78,7 @@
           <div class="viewer-bottom panel" style="display:flex;flex-direction:column">
             <div class="panel-head"><h3>报告视图</h3><span class="sub">agent/renders/overview</span><span class="tail small muted">点击放大</span></div>
             <div class="panel-body" style="flex:1;overflow:auto">
-              <div class="report-strip" id="reportStrip" style="grid-template-columns:repeat(4,1fr)"></div>
+              <div class="report-strip report-strip-4" id="reportStrip"></div>
             </div>
           </div>
         </div>
@@ -109,7 +110,7 @@ import { archHTML, fdiName } from '/v5/js/fdi.js';
 import { ToothViewport, supportsWebGL, toothColorCss } from '/v5/js/viewport.js';
 import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'viewer', title: '三维工作站', parent: '临床工作' });
+mountShell({ active: 'viewer', title: '三维工作站', parent: '临床工作', showWidget: false });
 document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
 
 const $ = id => document.getElementById(id);

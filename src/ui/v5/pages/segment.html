@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
 </head>
 <body class="app-bg">
@@ -78,7 +79,7 @@ import { icon, esc, toast, taskBadge, taskLabel, fmtDate, relTime, errorMessage,
 import { createAgentConsole } from '/v5/js/agent_console.js';
 import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'segment', title: '分割工作区', parent: '智能协作' });
+mountShell({ active: 'segment', title: '分割工作区', parent: '智能协作', showWidget: false });
 // 上传区动态图标：upload ⇄ check 由真实文件事件驱动（就绪/清空），smooth 无过冲
 document.getElementById('dzIcon').innerHTML = morphMarkup('upload', { size: 26, spring: 'smooth', sw: 1.8 });
 hydrateMorphIcons(document.getElementById('dzIcon'));
