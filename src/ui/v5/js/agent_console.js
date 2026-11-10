@@ -123,7 +123,7 @@ export function createAgentConsole({
       if (state.pendingFiles.some(p => p.file === file)) continue;
       const chip = document.createElement('span');
       chip.className = 'att-chip';
-      chip.innerHTML = `${icon('file', '', 13)}<span class="att-name">${esc(file.name)}</span><button class="att-x" title="移除" aria-label="移除">✕</button>`;
+      chip.innerHTML = `${icon('file', '', 13)}<span class="att-name">${esc(file.name)}</span><button class="att-x" title="移除" aria-label="移除">${icon('close', '', 11)}</button>`;
       chip.querySelector('.att-x').onclick = () => {
         state.pendingFiles = state.pendingFiles.filter(p => p.file !== file);
         chip.remove();
@@ -496,6 +496,8 @@ export function createAgentConsole({
     const card = document.createElement('div');
     card.className = `ac-result ${status === 'COMPLETED' ? 'ok' : status === 'FAILED' ? 'fail' : ''}${warning ? ' warn' : ''}`;
     const sampleId = result.sample_id || '';
+    // 部分任务快照顶层 tooth_count 未回填（为 0），用真实 FDI 数兜底
+    const toothCount = Number(result.tooth_count) || (result.fdi_ids || []).length || null;
     const qc = result.qc_overall || result.qc?.overall;
     const kindLabel = INTENT_LABEL[plan.kind] || '';
     card.innerHTML = `
@@ -508,7 +510,7 @@ export function createAgentConsole({
       ${sampleId ? `
         <div class="ac-result-grid">
           <div><span class="k">病例</span><b class="mono">${esc(sampleId)}</b></div>
-          <div><span class="k">牙数</span><b>${esc(result.tooth_count ?? '—')}</b></div>
+          <div><span class="k">牙数</span><b>${toothCount ?? '—'}</b></div>
           <div><span class="k">判颌</span><b>${esc(jawLabel(result.jaw))}</b></div>
           <div><span class="k">模式</span><b>${esc(modeLabel(result.mode))}</b></div>
         </div>

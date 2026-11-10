@@ -23,6 +23,13 @@
         <div class="actions"><button class="btn btn-sm" id="refreshAll">刷新全部</button></div>
       </div>
 
+      <div class="stat-row" id="setStats">
+        <div class="stat tint-mint"><span class="stat-ring">🩺</span><span class="label">六层健康</span><span class="value" id="setHealth">—</span><span class="meta" id="setHealthMeta">读取中…</span></div>
+        <div class="stat tint-cyan"><span class="stat-ring">🧰</span><span class="label">可用工具</span><span class="value" id="setTools">—</span><span class="meta" id="setToolsMeta">读取中…</span></div>
+        <div class="stat tint-violet"><span class="stat-ring">🔌</span><span class="label">MCP 工具</span><span class="value" id="setMcp">—</span><span class="meta" id="setMcpMeta">读取中…</span></div>
+        <div class="stat tint-orange"><span class="stat-ring">🐾</span><span class="label">Character 适配器</span><span class="value" id="setAdapters">—</span><span class="meta" id="setAdaptersMeta">读取中…</span></div>
+      </div>
+
       <div class="settings-grid">
         <section class="panel">
           <div class="panel-head"><h3>六层健康检查</h3><span class="sub">GET /api/v5/health</span><span class="tail" id="healthBadge"><span class="badge b-muted">读取中</span></span></div>
@@ -57,9 +64,11 @@
         <section class="panel">
           <div class="panel-head"><h3>入口与兼容</h3><span class="sub">保留真实可用入口</span></div>
           <div class="panel-body">
+            <div class="layer-row"><span>默认入口（V5 接管）</span><a class="small" href="/" target="_blank" rel="noopener">/ → V5 工作台总览</a></div>
+            <div class="layer-row"><span>V5 工作台总览</span><a class="small" href="/v5/pages/overview.html">/v5/pages/overview.html</a></div>
             <div class="layer-row"><span>V5 工作台</span><a class="small" href="/v5/pages/workbench.html">/v5/pages/workbench.html</a></div>
-            <div class="layer-row"><span>旧版查看器（V4 遗留）<div class="small muted">深色旧界面，不属 V5 新 UI；路由保留</div></span><span class="small muted mono">/viewer</span></div>
-            <div class="layer-row"><span>后端健康 JSON</span><a class="small" href="/" target="_blank" rel="noopener">/</a></div>
+            <div class="layer-row"><span>旧版查看器（V4 遗留）<div class="small muted">深色旧界面，不属 V5 新 UI；保留显式回退入口</div></span><span class="small mono"><a href="/v4" target="_blank" rel="noopener">/v4</a> · <span class="muted">/viewer</span></span></div>
+            <div class="layer-row"><span>后端健康 JSON</span><a class="small" href="/health" target="_blank" rel="noopener">/health</a></div>
             <div class="layer-row"><span>产物静态目录</span><span class="small muted mono">/output/&lt;sample&gt;/</span></div>
             <div class="notice warn" style="margin-top:10px"><span class="i">!</span><span>本机单用户工作区：没有账户、角色权限或登录体系，界面不宣称这些能力。确认授权由任务级一次性凭据保障。</span></div>
           </div>
@@ -93,6 +102,8 @@ async function loadHealth() {
     const d = await api.health();
     const layers = d.layers || {};
     const okCount = Object.values(layers).filter(l => l.status === 'ok').length;
+    $('setHealth').textContent = `${okCount}/6`;
+    $('setHealthMeta').textContent = okCount === 6 ? '全部正常' : `${6 - okCount} 层需关注`;
     $('healthBadge').innerHTML = `<span class="badge b-success">${okCount}/6 正常</span>`;
     $('healthBody').innerHTML = Object.entries(LAYERS).map(([k, label]) => {
       const l = layers[k] || { status: 'unknown' };
@@ -127,6 +138,8 @@ async function loadCapabilities() {
     const d = await api.capabilities();
     const rows = d.capabilities || [];
     const available = rows.filter(c => c.status === 'AVAILABLE').length;
+    $('setTools').textContent = available;
+    $('setToolsMeta').textContent = `${rows.length} 个注册工具`;
     $('capStat').innerHTML = `<span class="badge b-success">${available} 可用</span><span class="badge b-muted">${rows.length} 总计</span>`;
     $('capBody').innerHTML = `<table class="table compact">
       <thead><tr><th>工具</th><th>权限</th><th>确认</th><th>超时</th><th>状态</th><th>说明</th></tr></thead>
@@ -148,6 +161,8 @@ async function loadMcp() {
     const d = await api.mcpStatus();
     const tools = d.mcp_registered_tools || [];
     const recent = d.local_tools_recent_calls || {};
+    $('setMcp').textContent = tools.length;
+    $('setMcpMeta').textContent = d.connection_state || 'stdio 按需';
     $('mcpBadge').innerHTML = '<span class="badge b-neutral">stdio 按需</span>';
     $('mcpBody').innerHTML = `
       <div class="kv">
@@ -193,6 +208,9 @@ async function loadCharacter() {
     const d = await api.character();
     const snap = d.snapshot || {};
     const adapters = d.adapters || [];
+    const started = adapters.filter(a => a.started).length;
+    $('setAdapters').textContent = started;
+    $('setAdaptersMeta').textContent = `${adapters.length} 个适配器 · ${d.runtime_attached ? '运行时已挂接' : '运行时未挂接'}`;
     $('charBadge').innerHTML = d.runtime_attached ? '<span class="badge b-success">已挂接</span>' : '<span class="badge b-muted">未挂接</span>';
     $('charBody').innerHTML = `<div class="kv">
       <span class="k">状态</span><span class="v">${esc(snap.state || '—')}</span>

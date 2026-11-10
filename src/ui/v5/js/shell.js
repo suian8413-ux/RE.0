@@ -41,7 +41,7 @@ export const NAV_GROUPS = [
 const CHAR_WIDGET_HTML = `
 <div class="char-widget" id="charWidget" style="display:none">
   <div class="char-widget-card">
-    <button class="char-widget-hide" id="cwHide" aria-label="隐藏角色浮层">✕</button>
+    <button class="char-widget-hide" id="cwHide" aria-label="隐藏角色浮层">${icon('close', '', 12)}</button>
     <div class="row"><span>状态</span><b id="gwState">—</b></div>
     <div class="row"><span>当前任务</span><b id="gwTask">—</b></div>
     <div class="row"><span>当前工具</span><b id="gwTool">—</b></div>
@@ -104,7 +104,7 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
 
   topbar.innerHTML = `
     <div class="crumb">
-      <a href="/v5/pages/workbench.html">RE.0</a>
+      <a href="/v5/pages/overview.html">RE.0</a>
       ${parentLabel ? `<span class="sep">/</span><span>${esc(parentLabel)}</span>` : ''}
       <span class="sep">/</span><b>${esc(title || '')}</b>
     </div>

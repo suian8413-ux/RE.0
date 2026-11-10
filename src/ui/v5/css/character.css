@@ -53,9 +53,10 @@
 .cw-panel { display: none; }
 .cw-panel.active { display: block; }
 .cw-grid3 { display: grid; grid-template-columns: 240px 1fr 320px; gap: var(--sp-4); }
+.cw-grid3 > * { min-width: 0; }
 @media (max-width: 980px) { .cw-grid3 { grid-template-columns: 1fr; } }
 .cw-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card); padding: var(--sp-4); margin-bottom: var(--sp-4); }
+  box-shadow: var(--shadow-card); padding: var(--sp-4); margin-bottom: var(--sp-4); min-width: 0; }
 .cw-card h3 { font-size: var(--fs-sm); font-weight: 650; margin-bottom: var(--sp-3);
   display: flex; align-items: center; gap: var(--sp-2); }
 /* 角色展示区：浅色舞台，不使用整块深色 */
@@ -85,7 +86,7 @@
 .tl-row:last-child { border-bottom: none; }
 .tl-row .t { color: var(--ink-3); font-size: var(--fs-xs); flex-shrink: 0; width: 70px; }
 .tl-row .tag { flex-shrink: 0; }
-.tl-row .txt { color: var(--ink); }
+.tl-row .txt { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .tl-row.error .txt { color: var(--st-danger); }
 .tl-row.warn .txt { color: var(--st-warning); }
 .tl-row.success .txt { color: var(--st-success); }

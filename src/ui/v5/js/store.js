@@ -74,13 +74,3 @@ export function pollTask(taskId, onUpdate) {
     if (['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'].includes(status)) stopPolling(`task:${taskId}`);
   }, 2000);
 }
-
-export function toast(message, isError = false) {
-  let wrap = document.querySelector('.v5-toast-wrap');
-  if (!wrap) { wrap = document.createElement('div'); wrap.className = 'v5-toast-wrap'; document.body.appendChild(wrap); }
-  const el = document.createElement('div');
-  el.className = 'v5-toast' + (isError ? ' t-error' : '');
-  el.textContent = message;
-  wrap.appendChild(el);
-  setTimeout(() => el.remove(), 3200);
-}

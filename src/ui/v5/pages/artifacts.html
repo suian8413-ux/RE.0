@@ -21,9 +21,16 @@
           <div class="sub">产物直连 <span class="mono">/output/&lt;sample&gt;</span> 真实文件；上传源文件目前没有列表/下载端点，仅展示会话元信息</div>
         </div>
         <div class="actions">
-          <select class="select" id="sampleSelect" style="height:34px;min-width:300px" aria-label="选择病例"></select>
+          <select class="select" id="sampleSelect" style="height:34px;min-width:min(300px,100%)" aria-label="选择病例"></select>
           <button class="btn btn-sm" id="refreshBtn">刷新</button>
         </div>
+      </div>
+
+      <div class="stat-row" id="artifactStats">
+        <div class="stat tint-mint"><span class="stat-ring">📦</span><span class="label">产物总数</span><span class="value" id="asTotal">—</span><span class="meta" id="asTotalMeta">读取中…</span></div>
+        <div class="stat tint-cyan"><span class="stat-ring">🦷</span><span class="label">逐牙模型</span><span class="value" id="asTeeth">—</span><span class="meta" id="asTeethMeta">STL / GLB 文件</span></div>
+        <div class="stat tint-violet"><span class="stat-ring">🖼️</span><span class="label">报告图像</span><span class="value" id="asImages">—</span><span class="meta" id="asImagesMeta">agent/renders/overview</span></div>
+        <div class="stat tint-orange"><span class="stat-ring">📄</span><span class="label">清单文件</span><span class="value" id="asManifest">—</span><span class="meta" id="asManifestMeta">manifest.json</span></div>
       </div>
 
       <div class="split">
@@ -138,18 +145,37 @@ async function loadSample(name) {
     const m = await getManifest(name);
     meta = m;
     all = buildList(m, name);
+    const models = all.filter(a => a.kind === 'stl' || a.kind === 'glb').length;
+    const manifests = all.filter(a => a.kind === 'manifest').length;
+    $('asTeeth').textContent = models;
+    $('asManifest').textContent = manifests;
+    $('asImages').textContent = '—';
+    $('asImagesMeta').textContent = '加载中…';
+    $('asTotal').textContent = models + manifests;
+    $('asTotalMeta').textContent = '清单 + 逐牙模型';
     $('sampleSub').textContent = `${name} · ${jawLabel(m?.jaw)} · ${modeLabel(m?.mode)} · ${all.length} 个文件`;
     render();
     const imgs = reportImages(name);
     $('reportStrip').innerHTML = imgs.map(img => `
-      <div><img src="${img.url}" alt="${esc(img.name)}" loading="lazy" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#0d1417" onerror="this.parentElement.style.display='none'" data-url="${img.url}">
+      <div><img src="${img.url}" alt="${esc(img.name)}" loading="lazy" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#0d1417" data-url="${img.url}">
       <div class="small muted" style="text-align:center;margin-top:2px">${esc(img.name)}</div></div>`).join('');
-    $('reportStrip').querySelectorAll('img').forEach(img => img.onclick = () => {
-      const mask = document.createElement('div');
-      mask.className = 'preview-mask';
-      mask.innerHTML = `<img src="${img.dataset.url}" alt="报告预览">`;
-      mask.onclick = () => mask.remove();
-      document.body.appendChild(mask);
+    let loaded = 0;
+    $('reportStrip').querySelectorAll('img').forEach(img => {
+      img.onload = () => {
+        loaded++;
+        $('asImages').textContent = loaded;
+        $('asImagesMeta').textContent = `已就绪 ${loaded} / ${imgs.length}`;
+        $('asTotal').textContent = models + manifests + loaded;
+        $('asTotalMeta').textContent = '清单 + 模型 + 可用报告图';
+      };
+      img.onerror = () => { img.parentElement.style.display = 'none'; };
+      img.onclick = () => {
+        const mask = document.createElement('div');
+        mask.className = 'preview-mask';
+        mask.innerHTML = `<img src="${img.dataset.url}" alt="报告预览">`;
+        mask.onclick = () => mask.remove();
+        document.body.appendChild(mask);
+      };
     });
   } catch (e) {
     $('sampleSub').textContent = `${name} · 读取失败`;

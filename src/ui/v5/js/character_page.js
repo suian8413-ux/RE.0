@@ -1,7 +1,7 @@
 // RE.0 V5 Character 工作台页逻辑（CHAR-AUTO-002.1 Phase 5/6）
 // 状态来源唯一：/api/v5/character（CharacterRuntime 快照 + task_events 事实源）。
 import { createCharacterPoller, mapEventToMessage, characterState } from './character_client.js';
-import { toast } from './store.js';
+import { toast } from './ui.js';
 import { hbarChart, mountCharts } from './charts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -218,12 +218,12 @@ document.querySelectorAll('.test-grid [data-t]').forEach(btn => {
   btn.onclick = async () => {
     try {
       await api_char.characterTest({ target: btn.dataset.t, tool: $('testTool').value.trim() });
-    } catch (e) { toast(e.message || '测试失败', true); }
+    } catch (e) { toast(e.message || '测试失败', 'error'); }
   };
 });
 document.querySelector('.test-grid [data-action="reset"]').onclick = async () => {
   try { await api_char.characterTest({ action: 'reset' }); }
-  catch (e) { toast(e.message || '重置失败', true); }
+  catch (e) { toast(e.message || '重置失败', 'error'); }
 };
 
 // api_char 引用（api_client 的 character 端点）

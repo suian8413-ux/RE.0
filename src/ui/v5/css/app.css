@@ -919,3 +919,32 @@ body.app-bg {
   .case-stats { grid-template-columns: 1fr; }
   .page { padding: 14px 12px 40px; }
 }
+
+/* ── 375px 窄屏加固（RE0-V5-UI-FINALIZATION-002；追加块，不改动上方既有规则） ──
+   目标：表格可横向滚动、图表不裁切、面板头与徽标可换行、快捷 chips 不溢出。 */
+@media (max-width: 720px) {
+  .charts-row { grid-template-columns: minmax(0, 1fr); }
+  .chart-card { min-width: 0; }
+  .panel-body { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .panel-head { flex-wrap: wrap; row-gap: 6px; }
+  .panel-head .tail { margin-left: 0; max-width: 100%; flex-wrap: wrap; }
+  .search-box { min-width: 0; }
+  .segmented { max-width: 100%; overflow-x: auto; }
+  .ac-chips .chip { white-space: normal; height: auto; max-width: 100%; padding: 5px 9px; line-height: 1.45; text-align: left; }
+  .row { flex-wrap: wrap; }
+  .mono { overflow-wrap: anywhere; }
+  .qc-hero { flex-wrap: wrap; }
+  .cap-row { flex-wrap: wrap; }
+  .cap-row .nm { min-width: 0; }
+  .page-head .actions, .wb-head .actions, .viewer-head .actions { width: 100%; margin-left: 0; }
+  .wb-head .actions .search-box { flex: 1; }
+  .wb-insight { flex-wrap: wrap; }
+  .wb-insight .mini-stat { flex: 1 1 calc(50% - 5px); }
+  .mini-stat { min-width: 0; }
+  .mini-stat .col { min-width: 0; }
+  .qc-hero > div { flex: 1 1 100% !important; }
+  .qc-hero .big { flex: 0 0 auto !important; }
+  .qc-check { flex-wrap: wrap; }
+  .qc-check .nm { min-width: 0; }
+  .layer-row { flex-wrap: wrap; }
+}

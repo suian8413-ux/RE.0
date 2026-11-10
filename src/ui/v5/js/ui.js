@@ -435,7 +435,7 @@ export function openModal({
     <div class="modal ${danger ? 'modal-danger' : ''}" style="width:min(${Number(width)}px,100%)" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="modal-head">
         <div><h3>${esc(title)}</h3>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
-        ${dismissible ? '<button class="modal-x" data-x aria-label="关闭">✕</button>' : ''}
+        ${dismissible ? `<button class="modal-x" data-x aria-label="关闭">${icon('close', '', 14)}</button>` : ''}
       </div>
       <div class="modal-body">${body}</div>
       <div class="modal-foot">

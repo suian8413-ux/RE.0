@@ -87,7 +87,6 @@ import { donutChart, trendChart, barChart, mountCharts } from '/v5/js/charts.js'
 
 mountShell({ active: 'cases', title: '病例管理', parent: '临床工作' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
-document.querySelectorAll('#caseStats .stat-ico').forEach(el => { el.innerHTML = icon(el.dataset.ico, '', 17); });
 
 // 统计图表：全部来自 /api/v5/stats 真实聚合，失败整块隐藏不阻塞列表
 fetchStats().then(stats => {

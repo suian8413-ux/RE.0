@@ -199,6 +199,8 @@ function renderDetail(p) {
   const done = steps.filter(s => ['succeeded', 'skipped'].includes(s.status)).length;
   const pct = steps.length ? Math.round(done / steps.length * 100) : 0;
   const result = p.result || {};
+  // tooth_count 在部分任务快照中为 0（后端顶层 result 未回填），以真实 FDI 数兜底
+  const toothCount = Number(result.tooth_count) || (result.fdi_ids || []).length || null;
   const rescued = sampleFromTask(p);
   const artifactSample = rescued?.source === 'plan_args' ? rescued.sampleId : '';
   const events = p.events || [];
@@ -222,7 +224,7 @@ function renderDetail(p) {
     <div class="section-title">计划步骤</div>
     <div class="steps">${steps.map((s, i) => `
       <div class="step ${s.status === 'succeeded' || s.status === 'skipped' ? 'done' : ''} ${s.status === 'running' ? 'running' : ''} ${s.status === 'needs_confirmation' ? 'waiting' : ''} ${s.status === 'failed' ? 'failed' : ''}">
-        <span class="idx">${s.status === 'succeeded' || s.status === 'skipped' ? '✓' : i + 1}</span>
+        <span class="idx">${s.status === 'succeeded' || s.status === 'skipped' ? icon('check', '', 11) : i + 1}</span>
         <div class="body">
           <div class="row" style="gap:8px"><span class="name">${esc(s.description || s.action)}</span>${stepBadge(s.status)}</div>
           <div class="desc"><span class="tool-tag">${esc(s.action)}</span>${s.depends_on?.length ? ` · 依赖 ${esc(s.depends_on.join(', '))}` : ''}${s.optional ? ' · 可选' : ''}</div>
@@ -234,7 +236,7 @@ function renderDetail(p) {
       <div class="section-title">任务结果</div>
       <div class="kv">
         <span class="k">病例</span><span class="v mono">${esc(result.sample_id)}</span>
-        <span class="k">牙数 / 颌</span><span class="v">${esc(result.tooth_count ?? '—')} 颗 · ${esc(jawLabel(result.jaw))}</span>
+        <span class="k">牙数 / 颌</span><span class="v">${toothCount ?? '—'} 颗 · ${esc(jawLabel(result.jaw))}</span>
         <span class="k">模式</span><span class="v">${esc(modeLabel(result.mode))}</span>
         <span class="k">QC</span><span class="v">${result.qc_overall ? qcBadge(result.qc_overall) : '—'}</span>
       </div>

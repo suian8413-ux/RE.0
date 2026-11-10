@@ -173,11 +173,11 @@ p { margin: 0; }
 @keyframes indeterminate { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
 
 /* ── Toast ── */
-.toast-wrap, .v5-toast-wrap {
+.toast-wrap {
   position: fixed; right: 20px; bottom: 20px; z-index: 1200;
   display: flex; flex-direction: column; gap: 8px; pointer-events: none;
 }
-.toast, .v5-toast {
+.toast {
   min-width: 220px; max-width: 380px;
   padding: 11px 14px;
   background: rgba(24, 34, 30, 0.92); color: #f4f7f6;
@@ -188,7 +188,7 @@ p { margin: 0; }
   animation: toastIn .18s var(--ease);
   pointer-events: auto;
 }
-.toast.error, .v5-toast.t-error { background: rgba(122, 38, 34, 0.94); }
+.toast.error { background: rgba(122, 38, 34, 0.94); }
 .toast.success { background: rgba(12, 92, 74, 0.94); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 

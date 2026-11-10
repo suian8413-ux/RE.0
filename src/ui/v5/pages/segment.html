@@ -90,7 +90,7 @@ const EXT = ['.obj', '.stl', '.ply'];
 function renderChips() {
   $('fileChips').innerHTML = pending.map((f, i) => `
     <span class="att-chip"><span>${icon('file', '', 12)}</span><span class="att-name">${esc(f.name)}</span>
-      <button class="att-x" data-rm="${i}" title="移除">✕</button></span>`).join('');
+      <button class="att-x" data-rm="${i}" title="移除">${icon('close', '', 11)}</button></span>`).join('');
   $('fileChips').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
     pending.splice(Number(b.dataset.rm), 1);
     renderChips();
