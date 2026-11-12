@@ -300,6 +300,33 @@ def register_v5_artifacts_blueprint(app, *, root_dir: str,
         state, _record = _index_state(sample_id)
         return jsonify({"ok": True, "index_state": state, **payload})
 
+    # ── 4.5 缺牙分析报告（Phase 7 只读） ──────────────────────────
+    @bp.route("/api/v5/samples/<sample_id>/missing")
+    def sample_missing(sample_id: str):
+        """缺牙分析报告（只读）。
+
+        诚实语义：报告不存在 → 404 not_analyzed（该样本尚未执行缺牙
+        分析）；绝不返回编造数据。报告由 missing_tooth_analysis 工具
+        （v1 几何证据引擎）落盘 output/<sample>/missing/。
+        """
+        import json as _json
+        try:
+            _check_sample_id(sample_id)
+        except _BadParam as exc:
+            return _err("INVALID_PARAM", str(exc), 400)
+        root = Path(_state["root_dir"])
+        path = (root / "output" / sample_id / "missing"
+                / "missing_analysis.json")
+        if not path.is_file():
+            return _err("not_analyzed",
+                        "该样本尚未执行缺牙分析", 404)
+        try:
+            report = _json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return _err("report_corrupt", f"缺牙报告解析失败：{exc}", 409)
+        return jsonify({"ok": True, "sample_id": sample_id,
+                        "report": report})
+
     # ── 5. 视口 manifest ──────────────────────────────────────────
     @bp.route("/api/v5/samples/<sample_id>/viewport-manifest")
     def sample_viewport_manifest(sample_id: str):

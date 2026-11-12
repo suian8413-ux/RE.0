@@ -99,6 +99,9 @@ export const api = {
   sampleQc(sampleId, overall) {
     return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/qc`, { params: overall ? { overall } : undefined });
   },
+  sampleMissing(sampleId) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/missing`);
+  },
   viewportManifest(sampleId) {
     return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/viewport-manifest`);
   },
