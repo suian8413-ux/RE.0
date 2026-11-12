@@ -155,7 +155,9 @@ def build_decision_user_message(
         parts.append("【已执行步骤的真实观察】\n" + "\n".join(obs_lines))
     instruction = {
         "plan": "请决定：为达成用户目标，给出完整计划（action=plan）或"
-                "单步调用（action=call_tool）；若信息不足则 action=ask_user。",
+                "单步调用（action=call_tool）；若信息不足则 action=ask_user。"
+                "当目标包含多个先后子任务（如先A再B、若X则Y）时优先"
+                " action=plan 分步表达，除非单个工具确实覆盖全部目标。",
         "next": "请基于真实观察决定下一步：继续调用工具 / 重新规划 / "
                 "向用户提问 / 交付总结（action 四选一）。",
         "observe_deliver": "执行阶段已结束。请决定：交付总结（deliver）"

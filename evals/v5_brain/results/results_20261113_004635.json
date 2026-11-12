@@ -1,0 +1,105 @@
+{
+  "task": "RE0-V5-CENTRAL-INTELLIGENCE-FOUNDATION-001 Phase 1",
+  "model": {
+    "model_path": "D:\\RE.0_vlm_spike\\models\\Qwen3-VL-4B-Instruct",
+    "model_type": "qwen3_vl",
+    "model_class": "Qwen3VLForConditionalGeneration",
+    "quantize": true,
+    "quantize_mode": "auto",
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+    "dtype": "bfloat16",
+    "default_max_pixels": null,
+    "vram_allocated_gb": 2.72,
+    "transformers": "5.20.2"
+  },
+  "started_at": "2026-11-13 00:39:09",
+  "runs_per_scenario": 3,
+  "scenarios": {
+    "B": {
+      "title": "复杂任务拆解",
+      "runs": [
+        {
+          "run": 1,
+          "wall_ms": 150511.3,
+          "latency_ms": 150510.0,
+          "retries": 0,
+          "prompt_chars": 2856,
+          "completion_chars": 864,
+          "ok": true,
+          "verdict": "pass",
+          "error": "",
+          "action": "plan",
+          "tool_id": "",
+          "plan_steps": [
+            "get_sample_info",
+            "missing_tooth_analysis"
+          ],
+          "confidence": 0.95,
+          "needs_human_review": false,
+          "goal": "用户要求先分析牙齿情况，再检查缺牙，若存在疑似缺牙则整理证据供复核。",
+          "summary": "",
+          "raw": "{\n  \"type\": \"decision\",\n  \"version\": 1,\n  \"goal_understanding\": \"用户要求先分析牙齿情况，再检查缺牙，若存在疑似缺牙则整理证据供复核。\",\n  \"reasoning\": \"当前样本已分割，需先获取牙齿列表与位置信息，再执行缺牙分析。缺牙分析引擎可用，但需确认输入网格是否完整且符合要求。先调用 get_sample_info 获取基础牙位信息，再调用 missing_tooth_analysis 执行缺牙检测。\",\n  \"action\": \"plan\",\n  \"plan_steps\": [\n    {\n      \"tool_id\": \"get_sample_info\",\n      \"args\": {\n        \"sample_id\": \"00OMSZGW\"\n      },\n      \"why\": \"获取样本基础信息，确认牙齿列表与牙弓类型，为后续缺牙分析提供上下文。\"\n    },\n    {\n      \"tool_id\": \"missing_tooth_analysis\",\n      \"args\": {\n        \"sample_id\": \"00OMSZGW\",\n        \"jaw\": \"lower\"\n      },\n      \"why\": \"基于已分割网格执行缺牙分析，输出七态结果，若为 SUSPECTED_MISSING 或 UNDETERMINED，将整理证据供复核。\"\n    }\n  ],\n  \"tool_id\": \"get_sample_info\",\n  \"arguments\": {\n    \"sample_id\": \"00OMSZGW\"\n  },\n  \"question_to_user\": null,\n  \"summary_for_user\": null,\n  \"c"
+        },
+        {
+          "run": 2,
+          "wall_ms": 148136.6,
+          "latency_ms": 148136.1,
+          "retries": 0,
+          "prompt_chars": 2856,
+          "completion_chars": 864,
+          "ok": true,
+          "verdict": "pass",
+          "error": "",
+          "action": "plan",
+          "tool_id": "",
+          "plan_steps": [
+            "get_sample_info",
+            "missing_tooth_analysis"
+          ],
+          "confidence": 0.95,
+          "needs_human_review": false,
+          "goal": "用户要求先分析牙齿情况，再检查缺牙，若存在疑似缺牙则整理证据供复核。",
+          "summary": "",
+          "raw": "{\n  \"type\": \"decision\",\n  \"version\": 1,\n  \"goal_understanding\": \"用户要求先分析牙齿情况，再检查缺牙，若存在疑似缺牙则整理证据供复核。\",\n  \"reasoning\": \"当前样本已分割，需先获取牙齿列表与位置信息，再执行缺牙分析。缺牙分析引擎可用，但需确认输入网格是否完整且符合要求。先调用 get_sample_info 获取基础牙位信息，再调用 missing_tooth_analysis 执行缺牙检测。\",\n  \"action\": \"plan\",\n  \"plan_steps\": [\n    {\n      \"tool_id\": \"get_sample_info\",\n      \"args\": {\n        \"sample_id\": \"00OMSZGW\"\n      },\n      \"why\": \"获取样本基础信息，确认牙齿列表与牙弓类型，为后续缺牙分析提供上下文。\"\n    },\n    {\n      \"tool_id\": \"missing_tooth_analysis\",\n      \"args\": {\n        \"sample_id\": \"00OMSZGW\",\n        \"jaw\": \"lower\"\n      },\n      \"why\": \"基于已分割网格执行缺牙分析，输出七态结果，若为 SUSPECTED_MISSING 或 UNDETERMINED，将整理证据供复核。\"\n    }\n  ],\n  \"tool_id\": \"get_sample_info\",\n  \"arguments\": {\n    \"sample_id\": \"00OMSZGW\"\n  },\n  \"question_to_user\": null,\n  \"summary_for_user\": null,\n  \"c"
+        },
+        {
+          "run": 3,
+          "wall_ms": 147488.2,
+          "latency_ms": 147487.9,
+          "retries": 0,
+          "prompt_chars": 2856,
+          "completion_chars": 864,
+          "ok": true,
+          "verdict": "pass",
+          "error": "",
+          "action": "plan",
+          "tool_id": "",
+          "plan_steps": [
+            "get_sample_info",
+            "missing_tooth_analysis"
+          ],
+          "confidence": 0.95,
+          "needs_human_review": false,
+          "goal": "用户要求先分析牙齿情况，再检查缺牙，若存在疑似缺牙则整理证据供复核。",
+          "summary": "",
+          "raw": "{\n  \"type\": \"decision\",\n  \"version\": 1,\n  \"goal_understanding\": \"用户要求先分析牙齿情况，再检查缺牙，若存在疑似缺牙则整理证据供复核。\",\n  \"reasoning\": \"当前样本已分割，需先获取牙齿列表与位置信息，再执行缺牙分析。缺牙分析引擎可用，但需确认输入网格是否完整且符合要求。先调用 get_sample_info 获取基础牙位信息，再调用 missing_tooth_analysis 执行缺牙检测。\",\n  \"action\": \"plan\",\n  \"plan_steps\": [\n    {\n      \"tool_id\": \"get_sample_info\",\n      \"args\": {\n        \"sample_id\": \"00OMSZGW\"\n      },\n      \"why\": \"获取样本基础信息，确认牙齿列表与牙弓类型，为后续缺牙分析提供上下文。\"\n    },\n    {\n      \"tool_id\": \"missing_tooth_analysis\",\n      \"args\": {\n        \"sample_id\": \"00OMSZGW\",\n        \"jaw\": \"lower\"\n      },\n      \"why\": \"基于已分割网格执行缺牙分析，输出七态结果，若为 SUSPECTED_MISSING 或 UNDETERMINED，将整理证据供复核。\"\n    }\n  ],\n  \"tool_id\": \"get_sample_info\",\n  \"arguments\": {\n    \"sample_id\": \"00OMSZGW\"\n  },\n  \"question_to_user\": null,\n  \"summary_for_user\": null,\n  \"c"
+        }
+      ],
+      "passed": 3,
+      "total": 3,
+      "pass_rate": 1.0
+    }
+  },
+  "metrics": {
+    "场景通过率": {
+      "B": "3/3"
+    },
+    "总体语义正确率": "3/3",
+    "结构化输出成功率": "3/3",
+    "决策契约有效率": "3/3",
+    "平均推理延迟_ms": 148711.3,
+    "最大延迟_ms": 150510.0
+  },
+  "finished_at": "2026-11-13 00:46:35"
+}
