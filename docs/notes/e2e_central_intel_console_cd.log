@@ -1,0 +1,47 @@
+=== (--skip-ab) 跳过场景 A/B（前三轮已全绿，见既有记录） ===
+
+=== 场景 C：缺牙 + 修复方案（修复未接入） ===
+    (360s, type=clarify)
+  [PASS] C: 未编造修复结果
+  [PASS] C: 响应真实有效（非假成功）
+=== 场景 D：不存在的样本 → 如实失败 ===
+Traceback (most recent call last):
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 225, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 166, in main
+    r = wait_chat("看看 NO_SUCH_CASE_XYZ 的病例信息", sid_d)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 68, in wait_chat
+    out = chat(message, session_id, timeout=timeout, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 61, in chat
+    with _OPENER.open(req, timeout=timeout) as resp:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\urllib\request.py", line 519, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\urllib\request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\urllib\request.py", line 496, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\urllib\request.py", line 1377, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\urllib\request.py", line 1352, in do_open
+    r = h.getresponse()
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\http\client.py", line 1375, in getresponse
+    response.begin()
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\http\client.py", line 318, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\http\client.py", line 279, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\岁安\AppData\Local\Programs\Python\Python311\Lib\socket.py", line 706, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out

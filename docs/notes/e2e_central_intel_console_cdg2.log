@@ -1,0 +1,14 @@
+=== (--skip-ab) 跳过场景 A/B（前三轮已全绿，见既有记录） ===
+
+=== 场景 C：缺牙 + 修复方案（修复未接入） ===
+    (240s, type=clarify)
+  [PASS] C: 未编造修复结果
+  [PASS] C: 响应真实有效（非假成功）
+=== 场景 D：不存在的样本 → 如实失败 ===
+    (222s, type=task_result)
+  [PASS] D: 不伪造成功
+=== 场景 G：修复工具经 chat 请求 → 如实拒绝 ===
+    (226s, type=clarify)
+  [PASS] G: 不产生修复结果
+
+E2E 全部通过：4 项 → D:\RE.0_central_intel\docs\notes\e2e_central_intel_20261113_020653.json

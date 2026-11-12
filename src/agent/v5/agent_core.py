@@ -23,6 +23,7 @@ from src.agent.v5.intent import (
     CLARIFICATION,
     IDENTITY,
     KNOWLEDGE,
+    RESTORATION,
     classify,
 )
 from src.agent.v5.planner_v5 import PlanningError, V5Planner
@@ -159,6 +160,17 @@ class V5Agent:
                                 data={"capabilities": self.resolver.report()})
         if intent.kind == KNOWLEDGE:
             return self._knowledge(intent, context)
+        if intent.kind == RESTORATION:
+            # 牙齿修复能力未接入（dental_restoration=NOT_IMPLEMENTED）：
+            # 确定性诚实答复——明确说明未接入、不产生任何修复结果
+            return self._answer(
+                "capability_unavailable",
+                "牙齿修复能力尚未接入：修复方向的模型还在研发中"
+                "（dental_restoration 工具当前只是契约预留，状态"
+                " NOT_IMPLEMENTED），我不能生成任何修复方案或修复体设计。\n"
+                "当前可以做的：牙齿分割、质量检查、产物查看/导出、"
+                "以及基于几何证据的缺牙分析（缺牙分析对已完成分割的病例可用）。\n"
+                "修复模型完成研发后将按既有工具契约接入，届时本功能自动可用。")
 
         # ---- 中央智能决策（Phase 3）：4B 先行，规则回退 ----
         # 规则分类器不认识的消息同样交给 brain——这正是中央智能的意义。

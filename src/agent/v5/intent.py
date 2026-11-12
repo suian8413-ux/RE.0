@@ -35,6 +35,7 @@ ARTIFACT_QUERY = "artifact_query"      # 查询单牙产物列表
 QC_REPORT = "qc_report"                # 查询持久化 QC 报告（≠ 即时 QC）
 TASK_STATUS = "task_status"            # 任务状态 / 历史任务
 COLLECT = "imaging_collect"            # 登记已存在的分割产物（≠ 执行分割）
+RESTORATION = "restoration"            # 牙齿修复：能力未接入，诚实直答
 
 _IDENTITY_PAT = re.compile(r"你是谁|你叫什么|介绍一下自己|你能做什么|自我介绍")
 _GREETING_PAT = re.compile(r"^(你好|您好|hi|hello|嗨|早上好|晚上好)[\s！!。.~]*$", re.IGNORECASE)
@@ -88,6 +89,10 @@ _COLLECT_PAT = re.compile(
     r"收集.*(结果|产物|分割)|登记.*(结果|产物|分割)|采集.*(结果|产物)"
     r"|归档.*(结果|产物)|collect\b", re.IGNORECASE)
 _INSPECT_PAT = re.compile(r"(查看|检查|读取|看看).*(信息|manifest|病例|模型|牙数)|(病例|模型)信息", re.IGNORECASE)
+# 牙齿修复（RESTORATION）：能力未接入——确定性诚实答复（不进模型循环）
+_RESTORATION_PAT = re.compile(
+    r"补牙|牙冠|牙桥|固定桥|种植|义齿|修复体|嵌体|贴面"
+    r"|修复方案|修复设计|做修复|牙齿修复")
 
 
 @dataclass
@@ -190,6 +195,11 @@ def classify(text: str, root_dir: str | Path,
         return Intent(CAPABILITY, 0.85, goal=raw, sample_id=sample, raw=raw)
     if _KNOWLEDGE_PAT.search(raw):
         return Intent(KNOWLEDGE, 0.8, goal=raw, sample_id=sample, raw=raw)
+
+    # 牙齿修复：能力未接入（dental_restoration=NOT_IMPLEMENTED）——
+    # 确定性诚实答复，优先于一切任务意图（避免修复请求被误派分割/QC）
+    if _RESTORATION_PAT.search(raw):
+        return Intent(RESTORATION, 0.9, goal=raw, sample_id=sample, raw=raw)
 
     # 任务类：按特异性排序
     # 1) 任务状态 / 历史（避免被"检查"等泛化词吃掉）

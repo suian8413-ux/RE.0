@@ -132,6 +132,9 @@ def _map_answer(result: dict) -> tuple[str, dict | None]:
         "knowledge": "chat", "clarification": "clarify",
         "waiting_confirmation": "plan", "task_result": "task_result",
         "plan_rejected": "error",
+        # 能力未接入的诚实直答：文本承载明确说明，type 走兼容 chat
+        # （前端零改动即可展示；语义由文本与 brain_notes 承载）
+        "capability_unavailable": "chat",
         # B005-R02（CORE-CONTRACT-FUSION-001 P4/P6）：授权拒绝必须以
         # error 型暴露——不得伪装成正常 chat 让前端/监控无法识别
         # 伪造/重放/过期/终态作废（main 侧 confirmation_invalid 映射

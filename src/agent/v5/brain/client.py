@@ -31,7 +31,7 @@ class BrainCallMeta:
 
 class BrainClient:
     def __init__(self, base_url: str | None = None,
-                 timeout: float = 180.0,
+                 timeout: float = 300.0,
                  max_new_tokens: int = 512) -> None:
         self.base_url = (base_url
                          or os.environ.get("RE0_VLM_URL")
