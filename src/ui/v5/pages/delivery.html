@@ -86,9 +86,15 @@ async function show(view) {
     if (seq !== switching) { try { dis(); } catch { /* 已被新视图接管 */ } return; }
     disembed = dis;
     if (view === 'recovery') {
-      // 异常与恢复：预设失败筛选，聚焦失败/中断任务与重规划入口。
-      const failedBtn = stage.querySelector('#statusFilter [data-status="failed"]');
-      failedBtn?.click();
+      // 异常与恢复：预设失败筛选。嵌入脚本异步挂载监听器，轮询重试直到生效。
+      const iv = setInterval(() => {
+        const btn = stage.querySelector('#statusFilter [data-status="failed"]');
+        if (!btn) return;
+        if (!btn.classList.contains('active')) btn.click();
+        clearInterval(iv);
+      }, 150);
+      setTimeout(() => clearInterval(iv), 6000);
+      registerCleanup(() => clearInterval(iv));
     }
   } catch (e) {
     stage.innerHTML = `<div class="empty-inline" style="padding:32px 0">装载失败：${String(e?.message || e)}</div>`;

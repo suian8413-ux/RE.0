@@ -251,7 +251,7 @@ async function loadSessionFiles() {
 
 $('sampleSelect').addEventListener('change', e => {
   if (!e.target.value) return;
-  history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
+  if (location.pathname.endsWith('/artifacts.html')) history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);  // 嵌入模式下不覆写工作空间 URL
   loadSample(e.target.value);
 });
 $('typeFilter').addEventListener('click', e => {

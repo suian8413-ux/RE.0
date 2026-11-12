@@ -433,7 +433,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 })();
 $('sampleSelect').addEventListener('change', e => {
   if (!e.target.value) return;
-  history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
+  if (location.pathname.endsWith('/viewer.html')) history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);  // 嵌入模式下不覆写工作空间 URL
   loadSample(e.target.value);
 });
 bindRefreshMorph($('reloadBtn'), () => { if (sample) return loadSample(sample.name); });

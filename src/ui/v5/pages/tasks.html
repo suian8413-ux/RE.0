@@ -193,7 +193,7 @@ async function loadDetail(taskId) {
     current = payload;
     renderDetail(payload);
     if (isActive(payload.status)) watch(taskId);
-    history.replaceState(null, '', `?task=${encodeURIComponent(taskId)}`);
+    if (location.pathname.endsWith('/tasks.html')) history.replaceState(null, '', `?task=${encodeURIComponent(taskId)}`);  // 嵌入模式下不覆写工作空间 URL
     renderTable();
   } catch (e) {
     $('detailBody').innerHTML = emptyState({ title: '任务详情读取失败', desc: errorMessage(e), iconName: 'alert' });
