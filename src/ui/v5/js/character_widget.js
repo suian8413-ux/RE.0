@@ -1,7 +1,7 @@
 // 全局 Character 组件（CHAR-AUTO-002.1 Phase 4）
 // 与 Character 工作台共享同一状态来源（/api/v5/character，2s 轮询）。
 // 可收纳（pill ⇄ 卡片）、可隐藏（localStorage 记忆）。
-import { createCharacterPoller, characterState, mapEventToMessage } from './character_client.js';
+import { createCharacterPoller, characterState, mapEventToMessage } from './character_client.js?v=perf1';
 
 const $ = (id) => document.getElementById(id);
 const LS_HIDE = 'v5_char_widget_hidden';

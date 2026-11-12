@@ -583,7 +583,21 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
     @bp.route("/v5/<path:filename>")
     def v5_static(filename):
-        return send_from_directory(_UI_V5_DIR, filename)
+        resp = send_from_directory(_UI_V5_DIR, filename)
+        # 缓存策略（RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001）：
+        #   vendor/ 不可变第三方库 → 7 天强缓存；
+        #   js/css/HTML → no-store（IAB/浏览器对 no-cache 的重验证不彻底，
+        #     曾出现陈旧模块与新鲜文档混搭导致的静默失效；本机文件读取亚毫秒级，
+        #     no-store 的正确性收益远大于流量成本。SPA 化后整页加载本身已稀少）；
+        #   HTML 文档 → no-store（SPA 内容源必须每次最新）。
+        lowered = filename.lower()
+        if lowered.startswith("vendor/") or "/vendor/" in lowered.replace("\\", "/"):
+            resp.headers["Cache-Control"] = "public, max-age=604800"
+        elif lowered.endswith((".js", ".css")):
+            resp.headers["Cache-Control"] = "no-store"
+        elif lowered.endswith(".html"):
+            resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     app.register_blueprint(bp)
     return bp

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/v5/css/app.css">
 <link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
-<script src="/v5/js/boot-transition.js"></script>
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
 </head>
 <body class="app-bg">
 <div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
@@ -70,13 +70,13 @@
 </div>
 
 <script type="module">
-import { mountShell } from '/v5/js/shell.js';
-import { api } from '/v5/js/api_client.js';
-import { esc, taskBadge, jawLabel, errorMessage, emptyState, modal, relTime } from '/v5/js/ui.js';
-import { listCases } from '/v5/js/data/cases.js';
-import { fetchStats } from '/v5/js/data/stats.js';
-import { barChart, donutFigure, mountCharts } from '/v5/js/charts.js';
-import { characterState } from '/v5/js/character_client.js';
+import { mountShell } from '/v5/js/shell.js?v=perf1';
+import { api } from '/v5/js/api_client.js?v=perf1';
+import { esc, taskBadge, jawLabel, errorMessage, emptyState, modal, relTime, registerCleanup } from '/v5/js/ui.js?v=perf1';
+import { listCases } from '/v5/js/data/cases.js?v=perf1';
+import { fetchStats } from '/v5/js/data/stats.js?v=perf1';
+import { barChart, donutFigure, mountCharts } from '/v5/js/charts.js?v=perf1';
+import { characterState } from '/v5/js/character_client.js?v=perf1';
 
 mountShell({ active: 'overview', title: '工作台总览', parent: '智能工作台', showWidget: false });
 
@@ -293,7 +293,8 @@ async function pollAgent() {
     });
   };
   pollAgent();
-  setInterval(pollAgent, 5000);
+  const agentTimer = setInterval(() => { if (!document.hidden) pollAgent(); }, 5000);
+  registerCleanup(() => clearInterval(agentTimer));
   renderRecent();
 })();
 </script>

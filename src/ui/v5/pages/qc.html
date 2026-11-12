@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/v5/css/app.css">
 <link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
-<script src="/v5/js/boot-transition.js"></script>
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
 </head>
 <body class="app-bg">
 <div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
@@ -39,15 +39,15 @@
 </div>
 
 <script type="module">
-import { api } from '/v5/js/api_client.js';
-import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, errorMessage, emptyState } from '/v5/js/ui.js';
-import { getQc, getManifest, getMetrics, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
-import { archHTML } from '/v5/js/fdi.js';
-import { donutChart, hbarChart, mountCharts } from '/v5/js/charts.js';
-import { bindRefreshMorph } from '/v5/js/morphicon.js';
+import { api } from '/v5/js/api_client.js?v=perf1';
+import { mountShell } from '/v5/js/shell.js?v=perf1';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, errorMessage, emptyState } from '/v5/js/ui.js?v=perf1';
+import { getQc, getManifest, getMetrics, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js?v=perf1';
+import { archHTML } from '/v5/js/fdi.js?v=perf1';
+import { donutChart, hbarChart, mountCharts } from '/v5/js/charts.js?v=perf1';
+import { bindRefreshMorph } from '/v5/js/morphicon.js?v=perf1';
 
-mountShell({ active: 'qc', title: 'QC 质控', parent: '任务与质控' });
+mountShell({ active: 'qc', title: '质量控制', parent: '质量与交付' });
 
 const $ = id => document.getElementById(id);
 let currentName = '';

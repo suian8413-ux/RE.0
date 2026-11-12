@@ -1,6 +1,6 @@
 // RE.0 UI 基础工具：转义、时间、图标、状态徽标、模态、Toast、空/错状态。
 // 无构建，供全部页面复用；仅依赖静态 FDI 领域知识。
-import { fdiName } from './fdi.js';
+import { fdiName } from './fdi.js?v=perf1';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -587,4 +587,17 @@ export function setBusy(btn, busy, label = '处理中…') {
     delete btn.dataset.busyHtml;
     delete btn.dataset.busyWasDisabled;
   }
+}
+
+// ── SPA 离场清理协议（RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001） ──
+// 页面/组件在初始化时注册清理函数；router 在每次路由离开前统一执行。
+// 兼容旧约定：window.__re0PageCleanup 单函数仍被 router 读取。
+export function registerCleanup(fn) {
+  if (typeof fn !== 'function') return () => {};
+  (window.__re0PageCleanups = window.__re0PageCleanups || []).push(fn);
+  return () => {
+    const list = window.__re0PageCleanups || [];
+    const i = list.indexOf(fn);
+    if (i >= 0) list.splice(i, 1);
+  };
 }

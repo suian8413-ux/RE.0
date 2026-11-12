@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>质量与交付 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page" style="max-width:none">
+      <div class="page-head">
+        <div>
+          <h1>质量与交付</h1>
+          <div class="sub">任务生命周期 · 质量检查 · 文件产物 · 异常恢复的统一工作空间；数据层保持 TaskService / QC / output 独立模型</div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-sm btn-primary" href="/v5/pages/segment.html">新建分割任务</a>
+        </div>
+      </div>
+
+      <div class="cw-tabs" id="dlvTabs">
+        <button class="cw-tab" data-view="tasks">任务管理</button>
+        <button class="cw-tab" data-view="qc">质量控制</button>
+        <button class="cw-tab" data-view="artifacts">文件与产物</button>
+        <button class="cw-tab" data-view="recovery">异常与恢复</button>
+      </div>
+
+      <div id="dlvStage" style="min-height:60vh">
+        <div class="empty-inline" style="padding:32px 0">正在装载工作空间…</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { mountShell } from '/v5/js/shell.js?v=perf1';
+import { embedPageContent } from '/v5/js/router.js?v=perf1';
+import { registerCleanup } from '/v5/js/ui.js?v=perf1';
+
+mountShell({ active: 'tasks', title: '质量与交付', parent: '', showWidget: false });
+
+const $ = id => document.getElementById(id);
+const stage = $('dlvStage');
+
+// view = URL ?view= 参数（导航二级项 recovery 会带 view=recovery），默认任务管理。
+const params = new URLSearchParams(location.search);
+const VIEWS = ['tasks', 'qc', 'artifacts', 'recovery'];
+const initial = VIEWS.includes(params.get('view')) ? params.get('view') : 'tasks';
+
+// 深链透传：?sample= / ?task= 传给被嵌入的子页面。
+const forward = [];
+if (params.get('sample')) forward.push(`sample=${encodeURIComponent(params.get('sample'))}`);
+if (params.get('task')) forward.push(`task=${encodeURIComponent(params.get('task'))}`);
+const forwardQ = forward.length ? '?' + forward.join('&') : '';
+
+// 任务历史 / 下载与交付的承载说明（不重复造列表）：
+//   任务历史 = 任务管理页的全量列表 + 7 态筛选（筛选器即历史视图）；
+//   下载与交付 = 文件与产物页的下载区（多选下载 / 报告图预览）。
+const SOURCES = {
+  tasks: `/v5/pages/tasks.html${forwardQ}`,
+  qc: `/v5/pages/qc.html${forwardQ}`,
+  artifacts: `/v5/pages/artifacts.html${forwardQ}`,
+  recovery: '/v5/pages/tasks.html',
+};
+
+let disembed = null;
+let switching = 0;
+
+async function show(view) {
+  const seq = ++switching;
+  document.querySelectorAll('#dlvTabs .cw-tab').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  if (disembed) { try { disembed(); } catch { /* 已清理 */ } disembed = null; }
+  stage.innerHTML = '<div class="empty-inline" style="padding:32px 0">正在装载…</div>';
+  try {
+    const dis = await embedPageContent(SOURCES[view], stage);
+    if (seq !== switching) { try { dis(); } catch { /* 已被新视图接管 */ } return; }
+    disembed = dis;
+    if (view === 'recovery') {
+      // 异常与恢复：预设失败筛选，聚焦失败/中断任务与重规划入口。
+      const failedBtn = stage.querySelector('#statusFilter [data-status="failed"]');
+      failedBtn?.click();
+    }
+  } catch (e) {
+    stage.innerHTML = `<div class="empty-inline" style="padding:32px 0">装载失败：${String(e?.message || e)}</div>`;
+  }
+}
+
+document.querySelectorAll('#dlvTabs .cw-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    history.replaceState(history.state, '', `/v5/pages/delivery.html?view=${btn.dataset.view}`);
+    show(btn.dataset.view);
+  });
+});
+
+registerCleanup(() => { if (disembed) { try { disembed(); } catch { /* 已清理 */ } disembed = null; } });
+
+show(initial);
+</script>
+</body>
+</html>

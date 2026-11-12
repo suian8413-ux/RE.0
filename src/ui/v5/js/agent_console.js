@@ -1,12 +1,12 @@
 // RE.0 Agent 控制台：真实会话 / 计划 / 工具步骤 / 授权凭据 / 任务进度 / 结果。
 // 供工作台、Agent 工作区、分割工作区、三维工作站复用；不做“万能聊天框”。
-import { api, newClientMsgId, newSessionId, CONFIRM_TIMEOUT } from './api_client.js';
-import { sampleFromTask } from './data/cases.js';
+import { api, newClientMsgId, newSessionId, CONFIRM_TIMEOUT } from './api_client.js?v=perf1';
+import { sampleFromTask } from './data/cases.js?v=perf1';
 import {
   icon, esc, taskBadge, taskLabel, stepBadge, qcBadge, jawLabel, modeLabel,
   toast, modal, errorMessage, fmtDate, fmtBytes,
-} from './ui.js';
-import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js';
+} from './ui.js?v=perf1';
+import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js?v=perf1';
 
 const ALLOWED_EXT = ['.obj', '.stl', '.ply'];
 const TYPE_LABEL = {

@@ -1,8 +1,9 @@
 // 病例（= output/<sample_id> 目录）真实数据层：目录扫描 + manifest 聚合。
 // 后端没有患者主数据/病例 CRUD；本层不伪造任何字段。
-import { api } from '../api_client.js';
+import { api } from '../api_client.js?v=perf1';
 
 const manifestCache = new Map();
+const manifestNegAt = new Map();
 const qcCache = new Map();
 let samplesCache = { at: 0, rows: [] };
 
@@ -16,14 +17,23 @@ export async function listSamples({ force = false } = {}) {
   return rows;
 }
 
+// 修复历史缺陷：失败结果曾永久缓存 null（刷新页面前无法恢复）。
+// 负缓存只保留 20s（与 samplesCache TTL 一致），到期自动重试。
+const NEG_TTL = 20000;
+
 export async function getManifest(sampleId, { force = false } = {}) {
-  if (!force && manifestCache.has(sampleId)) return manifestCache.get(sampleId);
+  if (!force && manifestCache.has(sampleId)) {
+    const hit = manifestCache.get(sampleId);
+    if (hit !== null) return hit;   // 正缓存：manifest 产物不可变，保持原语义
+    if (Date.now() - (manifestNegAt.get(sampleId) || 0) < NEG_TTL) return null;   // 负缓存 20s 内直接短路
+  }
   try {
     const m = await api.manifest(sampleId);
     manifestCache.set(sampleId, m);
     return m;
   } catch {
     manifestCache.set(sampleId, null);
+    manifestNegAt.set(sampleId, Date.now());
     return null;
   }
 }

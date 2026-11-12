@@ -1,6 +1,6 @@
 // RE.0 V5 轻量单例 store + 统一轮询（frontend_technology_contract §4/§5）
-import { api } from './api_client.js';
-import { taskState, STEP_STATES } from './states.js';
+import { api } from './api_client.js?v=perf1';
+import { taskState, STEP_STATES } from './states.js?v=perf1';
 
 const LS_CASE = 'v5_current_case';
 
@@ -57,11 +57,13 @@ export function stopPolling(key) {
   const p = pollers.get(key);
   if (p) { p.stopped = true; clearTimeout(p.timer); pollers.delete(key); }
 }
-// 页面隐藏时暂停全部轮询（api_contract_final §6）
+// 页面隐藏时暂停全部轮询（api_contract_final §6）。
+// 修复历史 bug：恢复时曾把 poller 对象传给 schedule（应为 key），
+// 导致页面隐藏过一次后所有轮询永久停摆。
 document.addEventListener('visibilitychange', () => {
-  pollers.forEach(p => {
+  pollers.forEach((p, key) => {
     if (document.hidden) { clearTimeout(p.timer); p._hidden = true; }
-    else if (p._hidden) { p._hidden = false; schedule(p._key || p); }
+    else if (p._hidden) { p._hidden = false; schedule(key); }
   });
 });
 

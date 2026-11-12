@@ -12,7 +12,7 @@
 <script type="importmap">
 { "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
 </script>
-<script src="/v5/js/boot-transition.js"></script>
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
 </head>
 <body class="app-bg">
 <div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
@@ -20,6 +20,7 @@
   <aside class="rail" id="rail"></aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
+    <main class="page" style="max-width:none;padding-top:18px">
     <div class="wb-page">
       <div class="wb-head">
         <div>
@@ -106,20 +107,21 @@
         <div class="agent-console" id="agentConsole"></div>
       </div>
     </div>
+    </main>
   </div>
 </div>
 
 <script type="module">
-import { api } from '/v5/js/api_client.js';
-import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, taskLabel, errorMessage } from '/v5/js/ui.js';
-import { listCases, sortCases, getMetrics, getQc, getManifest, sampleFromTask } from '/v5/js/data/cases.js';
-import { archHTML, fdiName, teethState } from '/v5/js/fdi.js';
-import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js';
-import { createAgentConsole } from '/v5/js/agent_console.js';
-import { fetchStats } from '/v5/js/data/stats.js';
-import { sparkline, mountCharts } from '/v5/js/charts.js';
-import { bindRefreshMorph } from '/v5/js/morphicon.js';
+import { api } from '/v5/js/api_client.js?v=perf1';
+import { mountShell } from '/v5/js/shell.js?v=perf1';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, taskLabel, errorMessage, registerCleanup } from '/v5/js/ui.js?v=perf1';
+import { listCases, sortCases, getMetrics, getQc, getManifest, sampleFromTask } from '/v5/js/data/cases.js?v=perf1';
+import { archHTML, fdiName, teethState } from '/v5/js/fdi.js?v=perf1';
+import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js?v=perf1';
+import { createAgentConsole } from '/v5/js/agent_console.js?v=perf1';
+import { fetchStats } from '/v5/js/data/stats.js?v=perf1';
+import { sparkline, mountCharts } from '/v5/js/charts.js?v=perf1';
+import { bindRefreshMorph } from '/v5/js/morphicon.js?v=perf1';
 
 mountShell({ active: 'workbench', title: '工作台', parent: '智能工作台', showWidget: false });
 document.getElementById('caseSelIcon').innerHTML = icon('cases', '', 15);
@@ -128,6 +130,11 @@ document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
 const $ = id => document.getElementById(id);
 const stage = $('stage');
 let viewport = null;
+// SPA 离场清理：三维视口 dispose + Agent 控制台轮询/确认定时器停止。
+registerCleanup(() => {
+  viewport?.dispose?.(); viewport = null;
+  try { agent?.dispose?.(); } catch { /* 控制台尚未创建 */ }
+});
 let currentCase = null;
 let currentMetrics = null;
 let currentQc = null;

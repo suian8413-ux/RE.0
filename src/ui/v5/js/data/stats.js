@@ -1,8 +1,8 @@
 // 统计数据适配层：/api/v5/stats 唯一出口（模式对齐 data/cases.js）。
 // 全部来自后端真实聚合（任务库 + output/ 病例目录），不做任何前端补造。
 
-import { api } from '../api_client.js';
-import { TASK_STATES, LEGACY_STATES } from '../states.js';
+import { api } from '../api_client.js?v=perf1';
+import { TASK_STATES, LEGACY_STATES } from '../states.js?v=perf1';
 
 const TTL_MS = 60_000;
 let cache = { at: 0, data: null };

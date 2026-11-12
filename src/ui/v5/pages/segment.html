@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/v5/css/app.css">
 <link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
-<script src="/v5/js/boot-transition.js"></script>
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
 </head>
 <body class="app-bg">
 <div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
@@ -75,11 +75,11 @@
 </div>
 
 <script type="module">
-import { api } from '/v5/js/api_client.js';
-import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, taskBadge, taskLabel, fmtDate, relTime, errorMessage, emptyState, setBusy } from '/v5/js/ui.js';
-import { createAgentConsole } from '/v5/js/agent_console.js';
-import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js';
+import { api } from '/v5/js/api_client.js?v=perf1';
+import { mountShell } from '/v5/js/shell.js?v=perf1';
+import { icon, esc, toast, taskBadge, taskLabel, fmtDate, relTime, errorMessage, emptyState, setBusy, registerCleanup } from '/v5/js/ui.js?v=perf1';
+import { createAgentConsole } from '/v5/js/agent_console.js?v=perf1';
+import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js?v=perf1';
 
 mountShell({ active: 'segment', title: '分割工作区', parent: '影像分析', showWidget: false });
 // 上传区动态图标：upload ⇄ check 由真实文件事件驱动（就绪/清空），smooth 无过冲
@@ -125,6 +125,8 @@ const agent = createAgentConsole({
   onTask: payload => { if (['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'].includes(payload.status)) loadRecentTasks(); },
   onResult: () => loadRecentTasks(),
 });
+// SPA 离场清理：停止控制台轮询与授权倒计时。
+registerCleanup(() => { try { agent?.dispose?.(); } catch { /* 已清理 */ } });
 
 $('dropzone').onclick = () => $('fileInput').click();
 $('dropzone').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') $('fileInput').click(); });

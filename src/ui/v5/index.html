@@ -160,7 +160,7 @@
   .entry-hero::after { display:none; }
 }
 </style>
-<script src="/v5/js/boot-transition.js"></script>
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
 </head>
 <body class="app-bg">
 <div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
@@ -264,9 +264,9 @@
   </main>
 </div>
 <script type="module">
-import { api } from '/v5/js/api_client.js';
-import { hydrateIcons } from '/v5/js/ui.js';
-import { playEnter, startLeave, resetTransition } from '/v5/js/page_transition.js';
+import { api } from '/v5/js/api_client.js?v=perf1';
+import { hydrateIcons } from '/v5/js/ui.js?v=perf1';
+import { playEnter, startLeave, resetTransition } from '/v5/js/page_transition.js?v=perf1';
 hydrateIcons();
 document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('is-hidden', document.hidden);

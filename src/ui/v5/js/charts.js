@@ -5,7 +5,7 @@
 //   - 构成类图表按 CHART_PALETTE 取色，语义图表用状态四色。
 // 模式对齐 fdi.js / ui.js：纯函数返回 HTML 字符串，页面 innerHTML 渲染。
 
-import { esc } from './ui.js';
+import { esc } from './ui.js?v=perf1';
 
 // 构成类图表统一调色板（高彩模式：鲜艳胶囊柱用色，饱和度高于辅助五色）
 export const CHART_PALETTE = [

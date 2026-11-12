@@ -8,7 +8,7 @@
 // 依赖说明：vendor 走动态 import —— 本模块本身永远可加载，页面主流程不因
 //   morphicons 缺文件而中断（静态 import 会让整页脚本一起死掉，故不采用）。
 
-import { LUCIDE_SVG } from './icons.js';
+import { LUCIDE_SVG } from './icons.js?v=perf1';
 
 // ── 状态 ─────────────────────────────────────────────────────
 let initPromise = null;   // 单飞：vendor 加载 + 图标数据解析只做一次
@@ -19,8 +19,8 @@ const NODES = {};         // name -> IconNode（引用稳定，命中端点对 p
 function ensure() {
   if (!initPromise) {
     initPromise = Promise.all([
-      import('./vendor/morphicons/element.js'),
-      import('./vendor/morphicons/adapters.js'),
+      import('./vendor/morphicons/element.js?v=perf1'),
+      import('./vendor/morphicons/adapters.js?v=perf1'),
     ]).then(([elementMod, adapterMod]) => {
       elementMod.defineMorphIcon();
       let bad = 0;

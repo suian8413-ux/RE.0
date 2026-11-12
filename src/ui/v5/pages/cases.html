@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/v5/css/app.css">
 <link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
-<script src="/v5/js/boot-transition.js"></script>
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
 </head>
 <body class="app-bg">
 <div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
@@ -81,13 +81,13 @@
 </div>
 
 <script type="module">
-import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, relTime, errorMessage, skeleton, emptyState } from '/v5/js/ui.js';
-import { listCases, sortCases, getMetrics, getQc, reportImages, artifactsOf } from '/v5/js/data/cases.js';
-import { archHTML } from '/v5/js/fdi.js';
-import { fetchStats, caseJawItems, caseDailySeries, toothBucketItems } from '/v5/js/data/stats.js';
-import { donutChart, trendChart, barChart, mountCharts } from '/v5/js/charts.js';
-import { bindRefreshMorph } from '/v5/js/morphicon.js';
+import { mountShell } from '/v5/js/shell.js?v=perf1';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, relTime, errorMessage, skeleton, emptyState } from '/v5/js/ui.js?v=perf1';
+import { listCases, sortCases, getMetrics, getQc, reportImages, artifactsOf } from '/v5/js/data/cases.js?v=perf1';
+import { archHTML } from '/v5/js/fdi.js?v=perf1';
+import { fetchStats, caseJawItems, caseDailySeries, toothBucketItems } from '/v5/js/data/stats.js?v=perf1';
+import { donutChart, trendChart, barChart, mountCharts } from '/v5/js/charts.js?v=perf1';
+import { bindRefreshMorph } from '/v5/js/morphicon.js?v=perf1';
 
 mountShell({ active: 'cases', title: '病例管理', parent: '病例中心' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);

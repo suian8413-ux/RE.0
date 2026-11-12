@@ -14,11 +14,11 @@
  */
 
 export const TRANSITION_KEY = 're0.nav.transition';
-// 实测旧值 480ms + 620ms 叠加页面加载后，一次切换常达 1.5–2.3s。
-// 离场 300ms 时选中背景弹簧已完成约 95%，圆幕已覆盖主要视口；
-// 进入 420ms 足以看清液体收缩，同时把动画预算从 1100ms 降到 720ms。
-export const LEAVE_MS = 300;
-export const ENTER_MS = 420;
+// SPA 架构（RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001）下导航不再等待动画：
+// 圆幕只做与内容获取并行的视觉反馈（router 的 Promise.all 以先到者为准）。
+// 历史值：480/620 → 300/420（MPA 时代）→ 120/240（SPA 时代）。
+export const LEAVE_MS = 120;
+export const ENTER_MS = 240;
 
 let leaveStartedAt = 0;
 

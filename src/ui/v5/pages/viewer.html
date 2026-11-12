@@ -12,7 +12,7 @@
 <script type="importmap">
 { "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
 </script>
-<script src="/v5/js/boot-transition.js"></script>
+<script src="/v5/js/boot-transition.js?v=perf1"></script>
 </head>
 <body class="app-bg">
 <div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
@@ -20,6 +20,7 @@
   <aside class="rail" id="rail"></aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
+    <main class="page" style="max-width:none;padding-top:18px">
     <div class="viewer-page">
       <div class="viewer-head">
         <div>
@@ -100,23 +101,26 @@
         </div>
       </div>
     </div>
+    </main>
   </div>
 </div>
 
 <script type="module">
-import { api } from '/v5/js/api_client.js';
-import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, errorMessage, emptyState } from '/v5/js/ui.js';
-import { getManifest, getQc, getMetrics, enrichSample, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
-import { archHTML, fdiName } from '/v5/js/fdi.js';
-import { ToothViewport, supportsWebGL, toothColorCss } from '/v5/js/viewport.js';
-import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js';
+import { api } from '/v5/js/api_client.js?v=perf1';
+import { mountShell } from '/v5/js/shell.js?v=perf1';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, errorMessage, emptyState, registerCleanup } from '/v5/js/ui.js?v=perf1';
+import { getManifest, getQc, getMetrics, enrichSample, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js?v=perf1';
+import { archHTML, fdiName } from '/v5/js/fdi.js?v=perf1';
+import { ToothViewport, supportsWebGL, toothColorCss } from '/v5/js/viewport.js?v=perf1';
+import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js?v=perf1';
 
 mountShell({ active: 'viewer', title: '三维工作站', parent: '影像分析', showWidget: false });
 document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
 
 const $ = id => document.getElementById(id);
 let viewport = null;
+// SPA 离场清理：释放 WebGL 上下文与几何/材质（PoC 已验证 create/dispose 循环稳定）。
+registerCleanup(() => { viewport?.dispose?.(); viewport = null; });
 let sample = null;
 let manifest = null;
 let metrics = null;
