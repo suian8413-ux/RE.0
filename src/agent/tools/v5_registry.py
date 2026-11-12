@@ -33,9 +33,11 @@ def resolve_sample_kind() -> str:
 def build_v5_registry(root_dir: str | Path | None = None, *,
                       db_path: str | Path | None = None,
                       sample_kind: str | None = None) -> ToolRegistry:
-    """构建带 V4 工具 + 医学影像工具的 V5 注册表。"""
+    """构建带 V4 工具 + 医学影像工具 + 缺牙分析 + 预留契约的 V5 注册表。"""
     from src.agent.tools.imaging_tools import register_imaging_tools
+    from src.agent.tools.missing_tools import register_missing_tools
     from src.agent.tools.project_tools import ProjectToolbox
+    from src.agent.tools.reserved_tools import register_reserved_tools
 
     registry = ProjectToolbox(root_dir=root_dir).registry
     root = root_dir or Path(__file__).resolve().parents[3]
@@ -43,4 +45,6 @@ def build_v5_registry(root_dir: str | Path | None = None, *,
         registry, root,
         db_path=db_path,
         sample_kind=sample_kind or resolve_sample_kind())
+    register_missing_tools(registry, root)
+    register_reserved_tools(registry)
     return registry

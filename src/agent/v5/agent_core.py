@@ -48,6 +48,9 @@ class V5Agent:
         self._service = task_service
         # M3-A：统一服务端确认授权账本（票据签发/消费/撤销）
         self._authority = get_authority()
+        # 中央智能决策引擎（4B）：auto 模式下尽力决策、失败回退规则
+        from src.agent.v5.brain.engine import V5Brain
+        self.brain = V5Brain(root_dir, self._registry, self.resolver)
 
     @staticmethod
     def _default_registry(root_dir: str) -> ToolRegistry:
@@ -157,23 +160,116 @@ class V5Agent:
         if intent.kind == KNOWLEDGE:
             return self._knowledge(intent, context)
 
+        # ---- 中央智能决策（Phase 3）：4B 先行，规则回退 ----
+        # 规则分类器不认识的消息同样交给 brain——这正是中央智能的意义。
+        brain_plan: Any = None
+        brain_notes: list[str] = []
+        if self.brain.enabled():
+            brain_plan, brain_notes, brain_ask, brain_deliver = \
+                self._brain_initial_plan(text, context)
+            if brain_ask:
+                context.pending_question = brain_ask
+                return {"type": "clarification", "text": brain_ask,
+                        "intent": "brain_ask"}
+            if brain_plan is None and brain_deliver:
+                return self._answer("brain_deliver", brain_deliver,
+                                    data={"brain_notes": brain_notes})
+
         # ---- 任务类 ----
+        plan = brain_plan
         if intent.is_task:
             # 用户在本次指令里明确点名的病例成为「当前工作样本」，
             # 后续「查看结果 / 再检查一次」不必重复报 sample_id。
             if intent.sample_id:
                 context.sample_id = intent.sample_id
-            if intent.missing:
+            if plan is None and intent.missing:
                 context.pending_question = "；".join(intent.missing)
                 return self._clarify(context, intent)
-            try:
-                plan = self.planner.build_plan(intent, context)
-            except PlanningError as exc:
-                return self._answer("plan_rejected", str(exc),
-                                    data={"kind": intent.kind})
-            context.set_plan(plan.to_dict())
-            task_id = self._ensure_task(plan, context,
-                                        reason="plan_created")
+            if plan is None:
+                try:
+                    plan = self.planner.build_plan(intent, context)
+                except PlanningError as exc:
+                    return self._answer("plan_rejected", str(exc),
+                                        data={"kind": intent.kind,
+                                              "brain_notes": brain_notes})
+        elif plan is None:
+            # ---- 澄清（brain 未接管时的历史行为不变） ----
+            question = ("您想完成什么目标？可以要求：查看病例信息、判断上/下颌、"
+                        "牙齿分割、质量检查、导出报告。")
+            context.pending_question = question
+            return self._clarify(context, intent, question)
+
+        context.set_plan(plan.to_dict())
+        report, task_id, brain_notes2 = self._execute_plan_flow(
+            plan, context, text, grants, gctx, confirm_step,
+            should_cancel)
+        brain_notes.extend(brain_notes2)
+        data = {"plan": plan.to_dict(), "report": report.to_dict()}
+        if brain_notes:
+            data["brain_notes"] = brain_notes
+        if report.status == "waiting_confirmation":
+            return self._await_confirmation(plan, report, task_id,
+                                            session_id)
+        answer_text = self._summarize(plan, report)
+        for note in brain_notes:
+            if note.startswith("brain_deliver: "):
+                answer_text = note[len("brain_deliver: "):]
+                break
+            if note.startswith("brain_ask: "):
+                answer_text = note[len("brain_ask: "):]
+                break
+        return self._answer(
+            "task_result", answer_text, data=data)
+
+    # ------------------------------------------------------------------
+    # 中央智能决策（Phase 3）：4B 决策 + 有界观察循环
+    # Runtime 约束：模型只出决策；校验/授权/执行全部走既有链路；
+    # 循环有界（max_rounds）；失败不自动重执行。
+    # ------------------------------------------------------------------
+
+    def _brain_initial_plan(self, text: str, context: WorkspaceContext,
+                            ) -> tuple[Any, list[str], str, str]:
+        """4B 初始决策。返回 (plan|None, notes, ask_question, deliver_text)。
+
+        模型不可用/输出无效 → (None, notes, "", "")，调用方回退规则规划器；
+        回退原因保留在 notes 中随响应暴露（不静默降级）。
+        """
+        notes: list[str] = []
+        if not self.brain.enabled():
+            return None, notes, "", ""
+        try:
+            outcome = self.brain.decide_initial(text, context)
+        except Exception as exc:  # noqa: BLE001 — 决策层故障不阻断主链
+            notes.append(f"brain_error: {type(exc).__name__}: {exc}"[:200])
+            return None, notes, "", ""
+        notes.extend(outcome.notes)
+        if not outcome.used or outcome.decision is None:
+            return None, notes, "", ""
+        d = outcome.decision
+        if d.action == "ask_user":
+            return None, notes, (d.question_to_user or "请补充更多信息。"), ""
+        if d.action in ("deliver", "stop"):
+            return None, notes, "", (d.summary_for_user
+                                     or "该目标当前无法推进。")
+        if d.action not in ("plan", "call_tool") or (
+                d.action == "plan" and not d.plan_steps):
+            notes.append("brain_no actionable plan → 回退规则规划器")
+            return None, notes, "", ""
+        return outcome.plan, notes, "", ""
+
+    def _execute_plan_flow(self, plan, context: WorkspaceContext,
+                           user_text: str, grants, gctx,
+                           confirm_step: str | None,
+                           should_cancel) -> tuple[Any, str, list[str]]:
+        """执行 + 观察决策循环（有界）。返回 (report, task_id, notes)。"""
+        notes: list[str] = []
+        report: Any = None
+        task_id = ""
+        max_rounds = 2  # 任务书 §7.3：限制单次循环次数
+        for round_no in range(1, max_rounds + 1):
+            task_id = self._ensure_task(
+                plan, context,
+                reason="plan_created" if round_no == 1 else "brain_followup")
             if plan.status == "pending" and all(
                     s.status != "needs_confirmation" for s in plan.steps):
                 plan.status = "running"
@@ -184,21 +280,51 @@ class V5Agent:
                 step_grants=grants, grant_context=gctx)
             self._sync_plan(plan, report)
             self._sync_context_sample(plan, context, task_id)
-            context.current_plan = plan.to_dict()  # 执行后状态回写上下文
+            context.current_plan = plan.to_dict()
             self._persist_task_state(task_id, plan)
             if report.status == "waiting_confirmation":
-                return self._await_confirmation(plan, report, task_id,
-                                                session_id)
-            return self._answer(
-                "task_result",
-                self._summarize(plan, report),
-                data={"plan": plan.to_dict(), "report": report.to_dict()})
+                return report, task_id, notes  # 确认流程交既有链路
+            if not self.brain.enabled():
+                return report, task_id, notes
+            try:
+                outcome = self.brain.decide_next(user_text, context,
+                                                 report, plan)
+            except Exception as exc:  # noqa: BLE001
+                notes.append(
+                    f"brain_observe_error: {type(exc).__name__}"[:160])
+                return report, task_id, notes
+            notes.extend(outcome.notes)
+            d = outcome.decision
+            if d is None or not outcome.used:
+                return report, task_id, notes
+            if report.status == "completed":
+                if (d.action == "plan" and d.plan_steps
+                        and round_no < max_rounds):
+                    follow = self.brain.followup_plan(d, outcome)
+                    if follow is not None:
+                        notes.append(
+                            f"brain_followup: 观察后继续执行 "
+                            f"{len(follow.steps)} 步")
+                        plan = follow
+                        context.set_plan(plan.to_dict())
+                        confirm_step = None
+                        continue
+                notes.append(self._brain_deliver_note(d))
+                return report, task_id, notes
+            # failed/cancelled：不自动重执行——恢复建议只作为文本
+            rec = self.brain.recovery_note(d)
+            if rec:
+                notes.append(f"brain_recovery_suggestion: {rec[:400]}")
+            return report, task_id, notes
+        return report, task_id, notes
 
-        # ---- 澄清 ----
-        question = ("您想完成什么目标？可以要求：查看病例信息、判断上/下颌、"
-                    "牙齿分割、质量检查、导出报告。")
-        context.pending_question = question
-        return self._clarify(context, intent, question)
+    @staticmethod
+    def _brain_deliver_note(d) -> str:
+        if d.action == "ask_user" and d.question_to_user:
+            return f"brain_ask: {d.question_to_user[:500]}"
+        if d.summary_for_user:
+            return f"brain_deliver: {d.summary_for_user[:800]}"
+        return ""
 
     # ------------------------------------------------------------------
     # 等待确认的统一出口 / 重规划入口（2-F）
