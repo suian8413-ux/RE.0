@@ -33,3 +33,4 @@ tempCodeRunnerFile.py
 # ─── 系统 ───
 .DS_Store
 Thumbs.db
+docs/notes/*.log
