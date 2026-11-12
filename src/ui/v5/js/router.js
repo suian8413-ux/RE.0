@@ -145,10 +145,11 @@ export async function navigate(rawUrl, { push = true, veil = null } = {}) {
     await runCleanups();
     if (seq !== state.seq) return true;
 
-    const [content] = await Promise.all([
-      loadContent(targetPath, targetSearch),
-      veil ? veil.leave() : Promise.resolve(),
-    ]);
+    // 圆幕是纯装饰：只启动、不等待。换页临界路径（fetch+extract+swap）
+    // 不依赖任何 setTimeout——未聚焦窗口的定时器节流（实测可达 ~900ms）
+    // 不再影响导航速度，内容就绪即换。
+    if (veil) { try { veil.leave(); } catch { /* 装饰失败不阻断 */ } }
+    const content = await loadContent(targetPath, targetSearch);
     if (seq !== state.seq) return true;
 
     // 内容容器：V5 外壳结构为 .main > main.page（无 id）。
