@@ -148,6 +148,7 @@
 |---|---|
 | 工作树 | `D:/RE.0_ia_simplify`（新建） |
 | 分支 | `feature/v5-ia-simplification-001` |
+| **主提交 commit hash** | **`67a4d8d`**（23 个文件；本报告 hash 补记另见后续文档修订提交） |
 | 主仓分支 | `feature/v5-ui-morphicons-001`（**未改变**） |
 | 提交范围 | 前端 `shell.js` / `app.css` / 12 个页面 HTML、4 个基线同步文件、1 个新增 IA 守卫、5 份报告 |
 | 未提交 | `.screenshots/` 临时截图、主仓其他 AI 的未提交改动 |
