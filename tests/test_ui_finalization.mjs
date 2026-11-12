@@ -56,7 +56,7 @@ check("P7 viewer.css 已删除且无引用",
   !existsSync(join(root, "src/ui/v5/css/viewer.css")) &&
   !/viewer\.css/.test([...pages.map(([, c]) => c), index, shell, ui, components, appCss].join("\n")));
 check("P8 store.js 不再导出 Toast", !/export function toast/.test(store));
-check("P9 character 页统一使用 ui.js Toast", /import \{[^}]*toast[^}]*\} from '(\./|/v5/js/)ui\.js(\?v=[a-z0-9]+)?'/.test(characterPage) && !/v5-toast/.test(components));
+check("P9 character 页统一使用 ui.js Toast", /import \{[^}]*toast[^}]*\} from '(\.\/|\/v5\/js\/)ui\.js(\?v=[a-z0-9]+)?'/.test(characterPage) && !/v5-toast/.test(components));
 check("P10 全站 Toast 仅一套样式", (components.match(/\.toast(?:\s|\{|\.)/g) || []).length > 0 && !/\.v5-toast/.test(components));
 
 // 6. 响应式与图标
