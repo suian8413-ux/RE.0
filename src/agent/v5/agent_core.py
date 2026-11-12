@@ -27,6 +27,7 @@ from src.agent.v5.intent import (
 )
 from src.agent.v5.planner_v5 import PlanningError, V5Planner
 from src.agent.v5.authorization import GrantError, get_authority, session_principal
+from src.agent.state_vocab import PLAN_TO_TASK_V5
 
 
 class V5Agent:
@@ -365,15 +366,8 @@ class V5Agent:
     # A1：任务落库辅助（经 TaskService，不绕过统一入口）
     # ------------------------------------------------------------------
 
-    _PLAN_STATUS_TO_TASK = {
-        "pending": "CREATED",
-        "running": "RUNNING",
-        "needs_confirmation": "WAITING_FOR_CONFIRMATION",
-        "completed": "COMPLETED",
-        "failed": "FAILED",
-        "cancelled": "CANCELLED",
-        "interrupted": "INTERRUPTED",
-    }
+    # 状态词表单源：src/agent/state_vocab.py（V5 语义映射，拼写收敛）
+    _PLAN_STATUS_TO_TASK = PLAN_TO_TASK_V5
 
     def _ensure_task(self, plan, context, reason: str = "plan_created"
                      ) -> str:

@@ -16,6 +16,8 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, request, send_from_directory
 
+from src.agent.state_vocab import PLAN_TO_TASK_V5, PLAN_STATES, TASK_STATES
+
 _UI_V5_DIR = os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "ui", "v5")
 
@@ -269,12 +271,7 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
         task_status = None
         if plan:
-            task_status = {
-                "pending": "CREATED", "running": "RUNNING",
-                "needs_confirmation": "WAITING_CONFIRMATION",
-                "completed": "COMPLETED", "failed": "FAILED",
-                "cancelled": "CANCELLED",
-                "interrupted": "INTERRUPTED"}.get(plan.get("status"))
+            task_status = PLAN_TO_TASK_V5.get(plan.get("status"))
         return jsonify({
             "ok": True, "type": rtype, "session_id": session_id,
             "message": {"role": "agent", "text": reply_text,
@@ -384,7 +381,10 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
     @bp.route("/api/v5/capabilities")
     def v5_capabilities():
         report = _get_task_service().registry.capability_report()
+        # 状态词表单源下发（前端不得二次硬编码任务状态枚举）
         return jsonify({"ok": True, "capabilities": report,
+                        "states": {"task": list(TASK_STATES),
+                                   "plan": list(PLAN_STATES)},
                         "checked_at": None})
 
     # ── GET /api/v5/health ────────────────────────────────────────

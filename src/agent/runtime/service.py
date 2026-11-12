@@ -16,17 +16,7 @@ from typing import Any
 from src.agent.context.store import FileStore, TaskStore
 from src.agent.planner import TaskPlan, execute_plan, save_plan
 from src.agent.runtime.executor import TaskExecutor
-
-_PLAN_TO_TASK = {
-    "pending": "READY",
-    "needs_input": "WAITING_FOR_INPUT",
-    "running": "RUNNING",
-    "needs_confirmation": "WAITING_FOR_CONFIRMATION",
-    "completed": "COMPLETED",
-    "failed": "FAILED",
-    "cancelled": "CANCELLED",
-    "interrupted": "INTERRUPTED",
-}
+from src.agent.state_vocab import PLAN_TO_TASK_V4 as _PLAN_TO_TASK
 
 
 def _current_instance_id() -> str:
