@@ -65,9 +65,12 @@ check("C15 authorize 已移除仅靠 DOM 的禁用（旧实现）",
 const fnMatch = agentConsole.match(/async function authorize\(\) \{[\s\S]*?\n  \}/);
 let behaviorOk = false, behaviorDetail = "未提取到 authorize()";
 if (fnMatch) {
+  // authorize() 后续引入了发送按钮锁、root busy 标记与任务轮询；
+  // 行为级夹具需补齐这些依赖，否则会在执行期抛 ReferenceError。
   const makeAuthorize = new Function(
     "state", "api", "newClientMsgId", "setConfirmation", "renderConfirmBar",
     "handleReply", "toast", "errorMessage",
+    "sendBtn", "root", "startPolling", "CONFIRM_TIMEOUT",
     fnMatch[0] + "\nreturn authorize;");
   let resolveChat;
   const pending = new Promise(r => { resolveChat = r; });
@@ -81,7 +84,8 @@ if (fnMatch) {
   const api = { chat: (p) => { payloads.push(p); return pending; } };
   const authorize = makeAuthorize(
     state, api, () => "cm_1", () => { cleared++; }, () => {}, () => {},
-    () => {}, e => String(e));
+    () => {}, e => String(e),
+    { disabled: false }, { dataset: {} }, () => {}, 120000);
   const first = authorize();
   const second = authorize();
   const singleCall = payloads.length === 1;

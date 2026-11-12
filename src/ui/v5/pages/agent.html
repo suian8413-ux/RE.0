@@ -33,16 +33,15 @@
         <div class="agent-console" id="agentConsole"></div>
         <aside class="agent-side">
           <section class="panel">
-            <div class="panel-head"><h3>助手身份</h3><span class="tail"><span class="badge b-neutral" id="identityBadge">读取中</span></span></div>
-            <div class="panel-body" id="identityBody"><div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:75%"></div></div></div>
+            <div class="panel-head"><h3>系统信息</h3></div>
+            <div class="panel-body">
+              <div class="small muted" style="line-height:1.6">助手身份、工具能力、MCP 与 VLM 状态统一在系统设置中查看，不在本页重复展示。</div>
+              <a class="btn btn-sm btn-block" style="margin-top:8px" href="/v5/pages/settings.html">打开系统设置 →</a>
+            </div>
           </section>
           <section class="panel">
             <div class="panel-head"><h3>当前任务</h3><span class="tail" id="currentTaskBadge"><span class="badge b-muted">空闲</span></span></div>
             <div class="panel-body" id="currentTask"><div class="small muted">发送任务后显示真实执行状态。</div></div>
-          </section>
-          <section class="panel" style="max-height:270px;display:flex;flex-direction:column">
-            <div class="panel-head"><h3>工具能力</h3><span class="sub" id="capCount"></span></div>
-            <div class="panel-body" style="overflow:auto;padding-top:4px" id="capList"><div class="empty-inline">读取中…</div></div>
           </section>
           <section class="panel">
             <div class="panel-head"><h3>任务历史</h3><span class="tail"><a class="small" href="/v5/pages/tasks.html">全部</a></span></div>
@@ -61,14 +60,14 @@ import { icon, esc, toast, taskBadge, relTime, errorMessage } from '/v5/js/ui.js
 import { createAgentConsole } from '/v5/js/agent_console.js';
 import { donutFigure, mountCharts } from '/v5/js/charts.js';
 
-mountShell({ active: 'agent', title: 'Agent 工作区', parent: '智能协作', showWidget: false });
+mountShell({ active: 'agent', title: 'Agent 工作区', parent: '智能助手', showWidget: false });
 
 const $ = id => document.getElementById(id);
 const sampleParam = new URLSearchParams(location.search).get('sample');
 
 const agent = createAgentConsole({
   root: $('agentConsole'),
-  sessionKey: 'v5_session_agent',
+  sessionKey: 'v5_session_re0',
   greeting: '我是 RE.0 专业助手。可以查看病例、判颌、执行分割、质检、生成报告；写操作会生成计划并要求您授权。',
   chips: [
     sampleParam ? `查看病例 ${sampleParam} 的信息` : '查看病例信息',
@@ -97,48 +96,7 @@ if (sampleParam) {
     <a class="small" href="/v5/pages/viewer.html?sample=${encodeURIComponent(sampleParam)}">在三维工作站打开 →</a></div>`);
 }
 
-// 身份卡
-(async () => {
-  try {
-    const d = await api.identity();
-    const ident = d.identity || {};
-    const stats = d.by_status || {};
-    $('identityBadge').innerHTML = `<span class="badge b-success">${esc(ident.name || 'RE.0 专业助手')}</span>`;
-    // 能力状态环形图：颜色与徽标语义一致（可用=绿 / 降级=橙 / 不可用=红 / 未实现=灰）
-    const CAP_COLOR = { AVAILABLE: 'var(--st-success)', DEGRADED: 'var(--st-warning)', UNAVAILABLE: 'var(--st-danger)', NOT_IMPLEMENTED: 'var(--st-idle)' };
-    const CAP_LABEL = { AVAILABLE: '可用', DEGRADED: '降级', UNAVAILABLE: '不可用', NOT_IMPLEMENTED: '未实现' };
-    const capItems = Object.entries(stats).map(([k, v]) => ({
-      label: CAP_LABEL[k] || k, value: Number(v) || 0, color: CAP_COLOR[k] || 'var(--st-idle)',
-    }));
-    $('identityBody').innerHTML = `
-      <div class="small" style="line-height:1.65;color:var(--ink-2)">${esc(ident.role || '')}</div>
-      <div class="divider"></div>
-      <div class="identity-donut">${donutFigure({ unit: '个', items: capItems, centerLabel: '工具' })}</div>
-      <div class="small muted" style="line-height:1.6;margin-top:8px">${(ident.limitations || []).slice(0, 2).map(x => `· ${esc(x)}`).join('<br>')}</div>`;
-    mountCharts(document.body);
-  } catch (e) {
-    $('identityBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
-    $('identityBody').innerHTML = `<div class="small muted">身份读取失败：${esc(errorMessage(e))}</div>`;
-  }
-})();
-
-// 工具能力
-(async () => {
-  try {
-    const d = await api.capabilities();
-    const rows = d.capabilities || [];
-    $('capCount').textContent = `${rows.length} 个工具`;
-    $('capList').innerHTML = rows.map(c => `
-      <div class="cap-row">
-        <span class="status-dot ${c.status === 'AVAILABLE' ? 'ok' : c.status === 'DEGRADED' ? 'warn' : 'err'}"></span>
-        <span class="nm">${esc(c.tool_id)}</span>
-        <span class="meta">${esc(c.permission)}${c.requires_confirmation ? ' · 需确认' : ''}</span>
-        <span class="tail" style="margin-left:auto">${c.status === 'AVAILABLE' ? '<span class="badge b-success">可用</span>' : `<span class="badge b-muted">${esc(c.status)}</span>`}</span>
-      </div>`).join('') || '<div class="empty-inline">无工具</div>';
-  } catch (e) {
-    $('capList').innerHTML = `<div class="empty-inline">能力读取失败：${esc(errorMessage(e))}</div>`;
-  }
-})();
+// 助手身份与工具能力已统一到「系统管理 → 系统设置」，本页不再重复请求与渲染。
 
 async function loadHistory() {
   try {

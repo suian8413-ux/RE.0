@@ -81,7 +81,7 @@ import { icon, esc, toast, taskBadge, taskLabel, fmtDate, relTime, errorMessage,
 import { createAgentConsole } from '/v5/js/agent_console.js';
 import { morphMarkup, hydrateMorphIcons, morphTo, bindRefreshMorph } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'segment', title: '分割工作区', parent: '智能协作', showWidget: false });
+mountShell({ active: 'segment', title: '分割工作区', parent: '影像分析', showWidget: false });
 // 上传区动态图标：upload ⇄ check 由真实文件事件驱动（就绪/清空），smooth 无过冲
 document.getElementById('dzIcon').innerHTML = morphMarkup('upload', { size: 26, spring: 'smooth', sw: 1.8 });
 hydrateMorphIcons(document.getElementById('dzIcon'));
@@ -119,7 +119,7 @@ function addFiles(list) {
 
 const agent = createAgentConsole({
   root: $('agentConsole'),
-  sessionKey: 'v5_session_segment',
+  sessionKey: 'v5_session_re0',
   greeting: '分割工作区已就绪。请在左侧添加病例文件，我会先生成计划，写操作需要您在对话中授权后执行。',
   chips: ['先检查文件完整性，再分割并检查质量', '执行三维牙齿分割', '查看病例信息', '检查病例质量'],
   onTask: payload => { if (['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED'].includes(payload.status)) loadRecentTasks(); },
