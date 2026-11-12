@@ -997,6 +997,8 @@ body.app-bg::before {
   50% { transform: translate3d(1%, 1.2%, 0) scale(1.045); }
   100% { transform: translate3d(1.8%, -.6%, 0) scale(1.02); }
 }
+/* 页面隐藏（shell 同步 html.is-hidden）时冻结极光动画，省 GPU。 */
+html.is-hidden body.app-bg::before { animation-play-state: paused; }
 .shell { position: relative; z-index: 1; }
 
 /* ── 页面进入：主内容分块上浮，导航与顶栏轻滑入 ── */

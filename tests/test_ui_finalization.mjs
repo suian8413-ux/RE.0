@@ -24,20 +24,24 @@ function check(name, cond, detail = "") {
   else { failed++; console.log(`[FAIL] ${name}${detail ? " — " + detail : ""}`); }
 }
 
-// 1. 页面清单
-check("P1 12 个业务页面齐全", pageFiles.length === 12, `实际 ${pageFiles.length}`);
+// 1. 页面清单（12 个业务页 + delivery/resources 两个工作空间页 = 14）
+check("P1 14 个业务页面齐全（12 旧页 + 2 工作空间页）", pageFiles.length === 14, `实际 ${pageFiles.length}`);
 check("P2 入口页存在且使用 app-bg", /<body class="app-bg">/.test(index));
 
 // 2. 页面外壳与样式链
 const shellPages = pages.filter(([, c]) => /<aside class="rail" id="rail">/.test(c) && /<header class="topbar" id="topbar">/.test(c));
-check("P3 12 页均使用统一外壳 rail/topbar", shellPages.length === 12, `实际 ${shellPages.length}`);
+check("P3 14 页均使用统一外壳 rail/topbar", shellPages.length === 14, `实际 ${shellPages.length}`);
 const fourCss = pages.filter(([, c]) => ["tokens.css", "components.css", "app.css", "character.css"].every(x => c.includes(`/v5/css/${x}`)));
-check("P4 12 页均引用四段样式链", fourCss.length === 12, `实际 ${fourCss.length}`);
+check("P4 14 页均引用四段样式链", fourCss.length === 14, `实际 ${fourCss.length}`);
 
 // 3. 导航覆盖
-const navHrefs = [...shell.matchAll(/href: '\/v5\/pages\/([a-z]+)\.html'/g)].map(m => m[1]);
+const navHrefs = [...shell.matchAll(/href: '\/v5\/pages\/([a-z]+)\.html/g)].map(m => m[1]);
 const pageIds = pageFiles.map(f => f.replace(".html", ""));
-check("P5 导航覆盖全部 12 页", pageIds.every(id => navHrefs.includes(id)), `导航 ${navHrefs.join(",")}`);
+// agent.html 经路由别名归并进 character（SPA ALIASES），不再出现在导航；
+// knowledge.html 经系统设置内嵌承载。
+const navExempt = ["agent", "knowledge"];
+check("P5 导航覆盖全部业务页（agent/knowledge 走兼容归并除外）",
+  pageIds.filter(id => !navExempt.includes(id)).every(id => navHrefs.includes(id)), `导航 ${navHrefs.join(",")}`);
 
 // 4. 内部链接无断链（静态扫描）
 const allHrefs = new Set();
@@ -52,7 +56,7 @@ check("P7 viewer.css 已删除且无引用",
   !existsSync(join(root, "src/ui/v5/css/viewer.css")) &&
   !/viewer\.css/.test([...pages.map(([, c]) => c), index, shell, ui, components, appCss].join("\n")));
 check("P8 store.js 不再导出 Toast", !/export function toast/.test(store));
-check("P9 character 页统一使用 ui.js Toast", /import \{[^}]*toast[^}]*\} from '\.\/ui\.js'/.test(characterPage) && !/v5-toast/.test(components));
+check("P9 character 页统一使用 ui.js Toast", /import \{[^}]*toast[^}]*\} from '(\./|/v5/js/)ui\.js(\?v=[a-z0-9]+)?'/.test(characterPage) && !/v5-toast/.test(components));
 check("P10 全站 Toast 仅一套样式", (components.match(/\.toast(?:\s|\{|\.)/g) || []).length > 0 && !/\.v5-toast/.test(components));
 
 // 6. 响应式与图标
@@ -61,7 +65,7 @@ check("P12 功能性字符 ✕ 不再用于弹窗关闭", !/modal-x[^>]*>✕</.t
 
 // 7. Morphicons 生产接线
 check("P13 vendor 关键文件存在", existsSync(join(root, "src/ui/v5/js/vendor/morphicons/element.js")) && existsSync(join(root, "src/ui/v5/js/vendor/morphicons/adapters.js")));
-check("P14 morphicon.js 仍动态加载 vendor", /import\('\.\/vendor\/morphicons\/element\.js'\)/.test(read("src/ui/v5/js/morphicon.js")));
+check("P14 morphicon.js 仍动态加载 vendor", /import\('\.\/vendor\/morphicons\/element\.js(\?v=[a-z0-9]+)?'\)/.test(read("src/ui/v5/js/morphicon.js")));
 check("P15 viewer/segment 仍使用 morph 槽位", /morphMarkup/.test(read("src/ui/v5/pages/viewer.html")) && /morphMarkup/.test(read("src/ui/v5/pages/segment.html")));
 
 console.log("============================================================");
