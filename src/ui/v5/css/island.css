@@ -1,76 +1,83 @@
 /* ═══ island.css — RE0-DYNAMIC-ISLAND-001 灵动岛正式组件样式 ═══
    选型：混合方案（原型 1 克制骨架 × 原型 3 活动卡），零新依赖。
-   色彩契约（用户裁定：与项目相辅相成，不用纯黑）：
-     容器 = 项目白玻璃语言（--glass-* / --glass-sheen / --shadow-float），
-     文字 = --ink 系，状态色 = --st-* / --aux-* 语义令牌（浅底可读的深色调），
-     全部取自 tokens.css，不引入第二套配色。 */
+   液态玻璃契约（用户裁定）：
+     - 苹果式液态玻璃：背景模糊 + 饱和度/亮度增强、镜面顶部高光、
+       透镜内缘（状态染色 ring）、外圈细线 + 冷绿基调环境浮影；
+     - 无圆形徽章底（AI 符号直接站立，不套圆）；
+     - 文字 = --ink 系，状态色 = 项目语义令牌（st / aux 系列），零第二套配色。 */
 
-/* ── 容器：fixed 右上，全局常驻（避开 rail 与页面标题区） ── */
+/* ── 容器：液态玻璃胶囊（fixed 右上，全局常驻） ── */
 .agent-island {
   position: fixed;
   top: calc(var(--shell-inset, 14px) + 14px);
   right: calc(var(--shell-inset, 14px) + 18px);
   z-index: 70;
   height: 36px;
-  border-radius: 18px;
-  /* 白玻璃胶囊：sheen 高光层 + 玻璃底色（与顶栏/卡片同语言） */
-  background-color: rgba(255, 255, 255, .74);
-  background-image: var(--glass-sheen, none);
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, .86));
-  box-shadow: var(--glass-shadow,
-    0 2px 6px rgba(18, 32, 27, .06), 0 30px 64px -40px rgba(12, 48, 40, .42));
+  border-radius: 999px;
+  /* 玻璃体：垂直亮度渐变 × 对角 sheen（折射感） */
+  background-color: rgba(255, 255, 255, .5);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, .22) 52%, rgba(255, 255, 255, .42) 100%),
+    var(--glass-sheen, none);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, .55),                                          /* 外圈细线 */
+    0 1px 2px rgba(18, 32, 27, .07),                                             /* 接触影 */
+    0 10px 28px -12px rgba(12, 48, 40, .4),                                      /* 环境浮影（项目冷绿基调） */
+    inset 0 0 0 1px var(--island-ring, rgba(96, 114, 106, .28)),                 /* 透镜内缘：状态染色 */
+    inset 0 1.5px 1px rgba(255, 255, 255, .95),                                  /* 顶部镜面高光 */
+    inset 0 -1px 1px rgba(255, 255, 255, .38);                                   /* 底部反光 */
+  backdrop-filter: blur(22px) saturate(1.9) brightness(1.06);
+  -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.06);
   display: flex; align-items: center; gap: 9px;
-  padding: 0 14px;
+  padding: 0 15px;
   max-width: min(46vw, 560px);
   cursor: pointer; user-select: none;
+  -webkit-font-smoothing: antialiased;
   transition: width var(--dur-3) var(--ease-liquid),
               height var(--dur-3) var(--ease-liquid),
               border-radius var(--dur-3) var(--ease-liquid),
-              border-color var(--dur-3) var(--ease-out),
-              box-shadow var(--dur-3),
-              background var(--dur-3);
+              box-shadow var(--dur-3) var(--ease-out),
+              transform var(--dur-2) var(--ease-spring);
   overflow: hidden;
 }
 .agent-island * { white-space: nowrap; }
-.agent-island:hover {
-  border-color: var(--teal-line, #b9e3d7);
-  box-shadow: var(--glass-shadow,
-    0 2px 6px rgba(18, 32, 27, .06), 0 30px 64px -40px rgba(12, 48, 40, .42)),
-    0 0 0 3px rgba(13, 133, 113, .08);
-}
+.agent-island:hover { transform: translateY(-1px) scale(1.015); }
 .agent-island:focus-visible {
-  outline: 2px solid rgba(13, 133, 113, .55); outline-offset: 2px;
+  outline: 2px solid rgba(13, 133, 113, .55); outline-offset: 3px;
 }
 
-/* ── 状态 → 边框色（项目语义四态色，浅底可读） ── */
+/* ── 状态 → 透镜内缘染色（box-shadow 变量承载，浅底可读的项目语义色） ── */
 .agent-island[data-st="think"],
-.agent-island[data-st="plan"]   { border-color: rgba(106, 91, 192, .5); }   /* aux-violet */
+.agent-island[data-st="plan"]   { --island-ring: rgba(106, 91, 192, .38); }    /* aux-violet */
 .agent-island[data-st="run"],
-.agent-island[data-st="tool"]   { border-color: rgba(37, 111, 196, .5); }   /* st-running/cyan */
-.agent-island[data-st="confirm"]{ border-color: rgba(165, 106, 18, .62); }  /* st-warning */
-.agent-island[data-st="done"]   { border-color: rgba(11, 138, 104, .55); }  /* st-success/mint */
-.agent-island[data-st="fail"]   { border-color: rgba(184, 55, 48, .55); }   /* st-danger */
+.agent-island[data-st="tool"]   { --island-ring: rgba(37, 111, 196, .38); }    /* st-running/cyan */
+.agent-island[data-st="confirm"]{ --island-ring: rgba(165, 106, 18, .45); }    /* st-warning */
+.agent-island[data-st="done"]   { --island-ring: rgba(11, 138, 104, .4); }     /* st-success/mint */
+.agent-island[data-st="fail"]   { --island-ring: rgba(184, 55, 48, .4); }      /* st-danger */
 
-/* 等待确认：琥珀脉冲 1.6s ×2 后常亮（不过度催促） */
-.agent-island[data-st="confirm"] { animation: islandPulse 1.6s 2; }
+/* 等待确认：琥珀内透脉冲 1.6s ×2（::after 承载，不与主阴影栈打架） */
+.agent-island[data-st="confirm"]::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 0 rgba(165, 106, 18, 0);
+  animation: islandPulse 1.6s 2;
+}
 @keyframes islandPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(165, 106, 18, 0); }
-  50%      { box-shadow: 0 0 0 10px rgba(165, 106, 18, .14); }
+  0%, 100% { box-shadow: inset 0 0 0 0 rgba(165, 106, 18, 0); }
+  50%      { box-shadow: inset 0 0 0 16px rgba(165, 106, 18, .12); }
 }
 
-/* ── AI 标 / 状态符号（--island-c 由 JS 按状态注入，取 --st-*/--aux-* 令牌） ── */
+/* ── AI 标 / 状态符号：直接站立，无圆形底 ── */
 .island-ai {
-  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  width: 18px; height: 18px; flex: none;
   display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 800;
+  font-size: 12.5px; font-weight: 800; line-height: 1;
   color: var(--island-c, var(--st-idle, #60726a));
-  border: 1.4px solid var(--island-c, var(--st-idle, #60726a));
-  background: rgba(255, 255, 255, .55);
-  transition: color var(--dur-2), border-color var(--dur-2);
+  transition: color var(--dur-2);
 }
 .island-ring {
   width: 15px; height: 15px; border-radius: 50%; flex: none;
-  border: 2.2px solid rgba(18, 32, 27, .10);
+  border: 2.2px solid rgba(18, 32, 27, .1);
   border-top-color: var(--island-c, var(--st-running, #256fc4));
   animation: islandSpin 1s linear infinite;
 }
@@ -88,17 +95,28 @@
 .island-lbl { font-size: 12.5px; color: var(--ink, #12201b); overflow: hidden; text-overflow: ellipsis; }
 .island-sub { font-size: 10.5px; color: var(--ink-3, #60726a); }
 .island-kbd { margin-left: 2px; font-size: 9px; color: var(--ink-3, #60726a);
-  border: 1px solid var(--line, #dde6e1); border-radius: 5px; padding: 1px 5px; }
+  border-radius: 6px; padding: 2px 6px;
+  background: rgba(255, 255, 255, .5);
+  box-shadow: inset 0 0 0 1px rgba(18, 32, 27, .07), inset 0 1px 0 rgba(255, 255, 255, .8); }
 
-/* ── 展开态：活动卡（白玻璃加深一档） ── */
+/* ── 展开态：液态玻璃活动卡（模糊加深一档） ── */
 .agent-island[data-st="expand"] {
   height: 196px; width: min(46vw, 440px);
-  border-radius: 16px; align-items: flex-start; cursor: default;
-  padding: 12px 14px; flex-direction: column; gap: 9px;
-  background-color: rgba(255, 255, 255, .88);
-  background-image: var(--glass-sheen, none);
-  backdrop-filter: var(--glass-blur, blur(28px) saturate(1.65));
-  -webkit-backdrop-filter: var(--glass-blur, blur(28px) saturate(1.65));
+  border-radius: 24px; align-items: flex-start; cursor: default;
+  padding: 13px 15px; flex-direction: column; gap: 9px;
+  background-color: rgba(255, 255, 255, .62);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .2) 50%, rgba(255, 255, 255, .38) 100%),
+    var(--glass-sheen, none);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, .55),
+    0 2px 6px rgba(18, 32, 27, .07),
+    0 18px 44px -18px rgba(12, 48, 40, .45),
+    inset 0 0 0 1px var(--island-ring, rgba(96, 114, 106, .28)),
+    inset 0 1.5px 1px rgba(255, 255, 255, .95),
+    inset 0 -1px 1px rgba(255, 255, 255, .38);
+  backdrop-filter: blur(30px) saturate(1.9) brightness(1.06);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9) brightness(1.06);
 }
 .agent-island .island-exp { display: none; }
 .agent-island[data-st="expand"] .island-exp { display: flex; }
@@ -125,28 +143,36 @@
 .island-sum .v { color: var(--ink, #12201b); overflow: hidden; text-overflow: ellipsis; }
 .island-evs {
   display: flex; flex-direction: column; gap: 4px;
-  border-top: 1px solid var(--line, rgba(221, 230, 225, .7)); padding-top: 8px;
+  border-top: 1px solid rgba(18, 32, 27, .07); padding-top: 8px;
 }
 .island-ev { display: flex; gap: 8px; font-size: 10.5px; min-width: 0; }
 .island-ev b { color: var(--ink-2, #3a4b44); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .island-ev span { margin-left: auto; color: var(--ink-3, #60726a); flex: none; }
 .island-ops { display: flex; gap: 8px; }
 .island-op {
-  border-radius: 8px; padding: 3px 11px; font-size: 11px; cursor: pointer;
-  border: 1px solid var(--line, #dde6e1);
-  background: rgba(255, 255, 255, .72); color: var(--ink-2, #3a4b44);
-  transition: filter var(--dur-1), background var(--dur-1);
+  border-radius: 9px; padding: 3px 11px; font-size: 11px; cursor: pointer;
+  color: var(--ink-2, #3a4b44);
+  background: rgba(255, 255, 255, .55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .85),
+              inset 0 1px 0 rgba(255, 255, 255, .9),
+              0 1px 2px rgba(18, 32, 27, .06);
+  transition: background var(--dur-1), transform var(--dur-1) var(--ease-spring);
 }
-.island-op:hover { filter: brightness(.97); background: var(--surface, #ffffff); }
+.island-op:hover { background: rgba(255, 255, 255, .85); }
+.island-op:active { transform: scale(.97); }
 .island-op.pri {
-  background: var(--teal-soft, #e1f4ee);
-  border-color: var(--teal-line, #b9e3d7); color: var(--teal-deep, #0a6a59);
+  background: linear-gradient(180deg, rgba(225, 244, 238, .95), rgba(225, 244, 238, .6));
+  box-shadow: inset 0 0 0 1px rgba(185, 227, 215, .95),
+              inset 0 1px 0 rgba(255, 255, 255, .95),
+              0 1px 2px rgba(12, 106, 89, .1);
+  color: var(--teal-deep, #0a6a59);
 }
-.island-op.pri:hover { filter: brightness(.98); }
+.island-op.pri:hover { background: linear-gradient(180deg, rgba(225, 244, 238, 1), rgba(225, 244, 238, .75)); }
 
 /* ── 降级矩阵 ── */
 @media (prefers-reduced-motion: reduce) {
   .agent-island { transition: none; animation: none !important; }
+  .agent-island[data-st="confirm"]::after { animation: none !important; box-shadow: inset 0 0 0 2px rgba(165, 106, 18, .25); }
   .island-ring, .island-dots i { animation: none; opacity: .8; }
 }
 /* 窄屏：岛置于顶栏下方独立行（不与 rail 争位） */
@@ -158,6 +184,5 @@
   }
   .agent-island[data-st="expand"] { width: auto; }
 }
-/* viewer/workbench 深景页：紧凑且低调（性能预算减半） */
-body[data-page="viewer"] .agent-island,
-body[data-page="workbench"] .agent-island { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* viewer 三维视口页：WebGL 负载下免除 backdrop-filter（玻璃体仍在，仅去折射） */
+body[data-page="viewer"] .agent-island { backdrop-filter: none; -webkit-backdrop-filter: none; }

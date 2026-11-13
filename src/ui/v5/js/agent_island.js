@@ -148,7 +148,7 @@ export function mountAgentIsland({ host = document.body } = {}) {
     root.dataset.st = expanded ? 'expand' : st;
     root.style.setProperty('--island-c', c);
     const aiEl = $('.island-ai'); aiEl.textContent = ai;
-    aiEl.style.color = c; aiEl.style.borderColor = c;
+    aiEl.style.color = c;
     $('.island-dots').style.display = kind === 'dots' ? 'flex' : 'none';
     $('.island-ring').style.display = kind === 'ring' ? 'block' : 'none';
     document.querySelectorAll('.island-dots i').forEach(el => el.style.background = c);
