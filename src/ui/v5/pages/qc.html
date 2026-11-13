@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -47,7 +47,7 @@ import { archHTML } from '/v5/js/fdi.js';
 import { donutChart, hbarChart, mountCharts } from '/v5/js/charts.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'qc', title: 'QC 质控', parent: '质量与交付' });
+mountShell({ active: 'qc', title: '质量控制', parent: '质量与交付' });
 
 const $ = id => document.getElementById(id);
 let currentName = '';
@@ -223,7 +223,7 @@ async function load(name, { force = false } = {}) {
 })();
 $('sampleSelect').addEventListener('change', e => {
   if (!e.target.value) return;
-  history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
+  if (location.pathname.endsWith('/qc.html')) history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);  // 嵌入模式下不覆写工作空间 URL
   load(e.target.value);
 });
 bindRefreshMorph($('refreshBtn'), () => {

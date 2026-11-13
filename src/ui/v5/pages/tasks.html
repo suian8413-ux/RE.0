@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -70,11 +70,11 @@ import { mountShell } from '/v5/js/shell.js';
 import { sampleFromTask } from '/v5/js/data/cases.js';
 import {
   icon, esc, toast, taskBadge, taskLabel, stepBadge, qcBadge, jawLabel, modeLabel,
-  fmtDate, relTime, errorMessage, emptyState, skeleton, confirmDialog,
+  fmtDate, relTime, errorMessage, emptyState, skeleton, confirmDialog, registerCleanup,
 } from '/v5/js/ui.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'tasks', title: '任务中心', parent: '质量与交付' });
+mountShell({ active: 'tasks', title: '任务管理', parent: '质量与交付' });
 
 const $ = id => document.getElementById(id);
 
@@ -122,6 +122,8 @@ let current = null;
 let stream = null;
 let pollTimer = 0;
 let filter = { status: '' };
+// SPA 离场清理：关闭事件流并停止轮询定时器。
+registerCleanup(() => { try { closeLive(); } catch { /* 尚未建立 */ } });
 
 const ACTIVE = ['CREATED', 'PLANNING', 'RUNNING', 'WAITING_FOR_CONFIRMATION', 'WAITING_FOR_INPUT', 'QUEUED', 'pending', 'running', 'needs_review', 'needs_input'];
 const TERMINAL = ['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED', 'succeeded', 'failed', 'cancelled', 'interrupted'];
@@ -191,7 +193,7 @@ async function loadDetail(taskId) {
     current = payload;
     renderDetail(payload);
     if (isActive(payload.status)) watch(taskId);
-    history.replaceState(null, '', `?task=${encodeURIComponent(taskId)}`);
+    if (location.pathname.endsWith('/tasks.html')) history.replaceState(null, '', `?task=${encodeURIComponent(taskId)}`);  // 嵌入模式下不覆写工作空间 URL
     renderTable();
   } catch (e) {
     $('detailBody').innerHTML = emptyState({ title: '任务详情读取失败', desc: errorMessage(e), iconName: 'alert' });

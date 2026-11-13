@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -189,7 +189,8 @@ async function loadSample(name) {
 }
 
 async function loadSessionFiles() {
-  const sid = sessionStorage.getItem('v5_session_agent') || sessionStorage.getItem('v5_session_workbench') || sessionStorage.getItem('v5_session_segment');
+  // 修复历史 bug：曾读取从未写入的 v5_session_agent/workbench/segment，导致会话文件面板恒为空。
+  const sid = sessionStorage.getItem('v5_session_re0');
   $('sessionBadge').textContent = sid ? sid : '无会话';
   if (!sid) {
     $('sessionFiles').innerHTML = '<div class="empty-inline">当前浏览器还没有 Agent 会话</div>';
@@ -250,7 +251,7 @@ async function loadSessionFiles() {
 
 $('sampleSelect').addEventListener('change', e => {
   if (!e.target.value) return;
-  history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);
+  if (location.pathname.endsWith('/artifacts.html')) history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);  // 嵌入模式下不覆写工作空间 URL
   loadSample(e.target.value);
 });
 $('typeFilter').addEventListener('click', e => {

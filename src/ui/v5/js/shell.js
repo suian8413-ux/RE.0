@@ -1,48 +1,73 @@
-// RE.0 应用外壳：左侧导航 + 顶部工具栏 + 全局连接状态 + Character 浮层。
+﻿// RE.0 应用外壳：左侧导航 + 顶部工具栏 + 全局连接状态 + Character 浮层。
 // 所有工作站页面统一由此渲染，避免各页复制导航。
+// SPA 宿主模式：同一文档内第二次 mountShell 调用降级为路由更新（shellRoute），
+// 外壳 DOM / 健康轮询 / NavPill 只初始化一次，跨路由存活。
 import { api } from './api_client.js';
 import { icon, esc, toast, hydrateIcons, initNumberTicker, prefersReducedMotion } from './ui.js';
 import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js';
-import { LiquidNav } from './liquid_nav.js';
+import { NavPillController } from './liquid_nav.js';
 import { playEnter, startLeave, resetTransition } from './page_transition.js';
+import { navigate as routeNavigate, shouldHandleClick, start as startRouter } from './router.js';
 
-// 导航图标对：idle ⇄ active。全部来自本地 Lucide 数据，经 Morphicons 真实形态变换。
-// accent 决定选中背景与液态桥的渐变；分组色保持临床/智能/质量/系统四类识别。
+// 一级入口按业务对象组织（7 个），对应 RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001 目标 IA：
+//   智能工作台 / 病例中心 / 影像分析 / Character / 质量与交付 / 资源中心 / 系统设置。
+// 三大整合：① Agent 并入 Character（旧 agent.html 由路由别名归并）；② 任务/QC/产物并入质量与交付；
+// ③ 知识库并入系统设置。全部旧 URL 仍可直达（router.js ALIASES + 原文档保留）。
+// 一级项只用一个静态图标；二级项保留 idle ⇄ active 的 Morphicons 形变契约。
 export const NAV_GROUPS = [
   {
-    label: '临床工作',
-    accent: 'mint',
+    id: 'workspace', label: '智能工作台', href: '/v5/pages/workbench.html',
+    icon: 'layout-panel-left', accent: 'mint',
     items: [
       { id: 'overview', label: '工作台总览', href: '/v5/pages/overview.html', icon: 'layout-grid', iconActive: 'layout-dashboard', accent: ['#0b7d69', '#1f6fb8'] },
-      { id: 'workbench', label: '工作台', href: '/v5/pages/workbench.html', icon: 'layout-panel-left', iconActive: 'layout-panel-top', accent: ['#1f6fb8', '#6a5bc0'] },
+      { id: 'workbench', label: '智能工作台', href: '/v5/pages/workbench.html', icon: 'layout-panel-left', iconActive: 'layout-panel-top', accent: ['#1f6fb8', '#6a5bc0'] },
+    ],
+  },
+  {
+    id: 'cases', label: '病例中心', href: '/v5/pages/cases.html',
+    icon: 'folder', accent: 'rose',
+    items: [
       { id: 'cases', label: '病例管理', href: '/v5/pages/cases.html', icon: 'folder', iconActive: 'folder-open', accent: ['#a84e71', '#b46a1c'] },
+    ],
+  },
+  {
+    id: 'imaging', label: '影像分析', href: '/v5/pages/viewer.html',
+    icon: 'box', accent: 'violet',
+    items: [
       { id: 'viewer', label: '三维工作站', href: '/v5/pages/viewer.html', icon: 'box', iconActive: 'scan', accent: ['#6a5bc0', '#256fc4'] },
+      { id: 'segment', label: '牙齿分割', href: '/v5/pages/segment.html', icon: 'sparkle', iconActive: 'scan-line', accent: ['#b46a1c', '#a84e71'] },
     ],
   },
   {
-    label: '智能协作',
-    accent: 'violet',
+    id: 'character', label: 'Character', href: '/v5/pages/character.html',
+    icon: 'smile', accent: 'violet',
     items: [
-      { id: 'agent', label: 'Agent 工作区', href: '/v5/pages/agent.html', icon: 'bot', iconActive: 'sparkles', accent: ['#6a5bc0', '#a84e71'] },
-      { id: 'segment', label: '分割工作区', href: '/v5/pages/segment.html', icon: 'sparkle', iconActive: 'scan-line', accent: ['#b46a1c', '#a84e71'] },
+      { id: 'character', label: '助手工作空间', href: '/v5/pages/character.html', icon: 'smile', iconActive: 'smile-plus', accent: ['#a84e71', '#6a5bc0'] },
     ],
   },
   {
-    label: '质量与交付',
-    accent: 'pink',
+    id: 'delivery', label: '质量与交付', href: '/v5/pages/delivery.html',
+    icon: 'list-checks', accent: 'pink',
     items: [
-      { id: 'tasks', label: '任务中心', href: '/v5/pages/tasks.html', icon: 'list-checks', iconActive: 'clipboard-check', accent: ['#a84e71', '#6a5bc0'] },
-      { id: 'qc', label: 'QC 质控', href: '/v5/pages/qc.html', icon: 'shield', iconActive: 'shield-check', accent: ['#0b7d69', '#2a8f86'] },
+      { id: 'tasks', label: '任务管理', href: '/v5/pages/tasks.html', icon: 'list-checks', iconActive: 'clipboard-check', accent: ['#a84e71', '#6a5bc0'] },
+      { id: 'qc', label: '质量控制', href: '/v5/pages/qc.html', icon: 'shield', iconActive: 'shield-check', accent: ['#0b7d69', '#2a8f86'] },
       { id: 'artifacts', label: '文件与产物', href: '/v5/pages/artifacts.html', icon: 'folder-archive', iconActive: 'package-check', accent: ['#b46a1c', '#0b7d69'] },
+      { id: 'recovery', label: '异常与恢复', href: '/v5/pages/delivery.html?view=recovery', icon: 'triangle-alert', iconActive: 'life-buoy', accent: ['#b46a1c', '#a84e71'] },
     ],
   },
   {
-    label: '系统',
-    accent: 'slate',
+    id: 'resources', label: '资源中心', href: '/v5/pages/resources.html',
+    icon: 'book-open', accent: 'blue',
     items: [
-      { id: 'knowledge', label: '知识库', href: '/v5/pages/knowledge.html', icon: 'book-open', iconActive: 'book-marked', accent: ['#256fc4', '#0b7d69'] },
+      { id: 'resources', label: '工具能力', href: '/v5/pages/resources.html', icon: 'book-open', iconActive: 'book-marked', accent: ['#256fc4', '#0b7d69'] },
+    ],
+  },
+  {
+    id: 'system', label: '系统设置', href: '/v5/pages/settings.html',
+    icon: 'settings', accent: 'slate',
+    items: [
       { id: 'settings', label: '系统设置', href: '/v5/pages/settings.html', icon: 'settings', iconActive: 'sliders-horizontal', accent: ['#4a5a54', '#6a5bc0'] },
-      { id: 'character', label: 'Character', href: '/v5/pages/character.html', icon: 'smile', iconActive: 'smile-plus', accent: ['#a84e71', '#6a5bc0'] },
+      { id: 'knowledge', label: '知识库', href: '/v5/pages/settings.html?view=knowledge', icon: 'book-open', iconActive: 'book-marked', accent: ['#256fc4', '#0b7d69'] },
     ],
   },
 ];
@@ -70,12 +95,12 @@ const CHAR_WIDGET_HTML = `
 
 let healthTimer = 0;
 
-// ── Liquid Fusion 导航状态 ──────────────────────────────────
+// ── 导航状态（选中胶囊只在导航栏内部运动） ────────────────────
 let activeNavId = '';
 let navGoTimer = 0;
 let navRecoverTimer = 0;
 let pressedTimer = 0;
-let liquidNav = null;
+let navPill = null;
 
 function ensureFavicon() {
   if (document.querySelector('link[rel="icon"]')) return;
@@ -90,7 +115,7 @@ function navItemOf(id) {
   return id ? document.querySelector(`.nav-item[data-nav-id="${id}"]`) : null;
 }
 
-/** 顶部玻璃檐口：只遮住外壳上方 12px 缝隙，不参与液态桥运动。 */
+/** 顶部玻璃檐口：只遮住外壳上方 12px 缝隙，不参与导航运动。 */
 function ensureEave() {
   if (document.querySelector('.fusion-topmask')) return;
   const eave = document.createElement('span');
@@ -99,7 +124,7 @@ function ensureEave() {
   document.body.appendChild(eave);
 }
 
-/** 把选中项渐变同步到根变量，供选中背景与液态桥共用。 */
+/** 把选中项渐变同步到根变量，供选中胶囊等装饰共用。 */
 function paintNav(item) {
   if (!item) return;
   const a = item.dataset.navA || '#0b7d69';
@@ -109,9 +134,10 @@ function paintNav(item) {
 }
 
 /**
- * 启动统一导航运动控制器：
- * 选中背景、液态桥与 Morphicons 由同一 setActive 调用驱动；
+ * 启动导航运动控制器：
+ * 选中胶囊与 Morphicons 由同一 setActive 调用驱动；
  * 滚动 / 缩放 / 页面隐藏只做瞬时对齐，不持续渲染。
+ * 导航栏与主内容区之间不建立任何连接图形，两块面板各自独立。
  */
 function initNavMotion(activeId) {
   activeNavId = activeId;
@@ -122,20 +148,21 @@ function initNavMotion(activeId) {
   const pill = document.getElementById('fusionPill');
   if (!rail || !main || !nav || !pill) return;
 
-  liquidNav = new LiquidNav({ rail, main, nav, pill, reduced: prefersReducedMotion() });
-  liquidNav.mount();
+  navPill = new NavPillController({ rail, main, nav, pill, reduced: prefersReducedMotion() });
+  navPill.mount();
   const target = navItemOf(activeId);
-  if (target) { paintNav(target); liquidNav.setActive(target, { instant: true }); }
+  if (target) { paintNav(target); navPill.setActive(target, { instant: true }); }
 
-  const refresh = () => liquidNav?.refresh({ instant: true });
+  const refresh = () => navPill?.refresh({ instant: true });
   nav.addEventListener('scroll', refresh, { passive: true });
   rail.addEventListener('scroll', refresh, { passive: true });
   window.addEventListener('resize', refresh, { passive: true });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) liquidNav?.pause();
+    if (document.hidden) navPill?.pause();
     else refresh();
   });
-  window.__re0Liquid = liquidNav;   // 真实浏览器验收钩子：只读观察弹簧与桥路径
+  // 历史钩子名保留，供已有验收脚本只读观察选中胶囊位置。
+  window.__re0Liquid = navPill;
 }
 
 /** 把导航恢复到当前页面应有的选中态（浏览器前进/后退、bfcache 恢复）。 */
@@ -150,11 +177,11 @@ function syncNavToPage() {
     if (slot && want && slot.dataset.mi !== want) morphTo(slot, want);
   });
   const target = navItemOf(activeNavId);
-  if (target) { paintNav(target); liquidNav?.setActive(target, { instant: true }); }
+  if (target) { paintNav(target); navPill?.setActive(target, { instant: true }); }
 }
 
 /**
- * 点击导航：先完成视觉状态迁移（Morphicons + 滑动背景 + 液态桥），
+ * 点击导航：先完成视觉状态迁移（Morphicons + 滑动选中胶囊），
  * 再把跳转交给浏览器。视觉反馈立即发生，导航只等待一个动画起始窗口。
  */
 function activateNavTarget(next) {
@@ -179,14 +206,107 @@ function activateNavTarget(next) {
   if (nextSlot) morphTo(nextSlot, next.dataset.activeIcon);   // 新项真实形变
   activeNavId = next.dataset.navId;
   paintNav(next);
-  liquidNav?.setActive(next);   // 选中背景与液态桥同帧迁移
+  navPill?.setActive(next);   // 选中胶囊同帧迁移
 
   clearTimeout(pressedTimer);
   pressedTimer = setTimeout(() => next.classList.remove('nav-pressed'), 520);
   return true;
 }
 
+// ── 二级导航展开状态 ─────────────────────────────────────────
+// 当前所在组锁定展开，保证选中项与选中胶囊始终可见；其余组可手动展开/收起，
+// 状态存 sessionStorage，刷新后保持。一级项本身是直达主页面的普通链接。
+const NAV_OPEN_KEY = 'v5_nav_open_groups';
+
+function readOpenState() {
+  try { return JSON.parse(sessionStorage.getItem(NAV_OPEN_KEY) || '{}') || {}; }
+  catch { return {}; }
+}
+
+function setGroupOpen(groupId, open) {
+  const sub = document.querySelector(`[data-sub-for="${groupId}"]`);
+  const btn = document.querySelector(`[data-toggle-group="${groupId}"]`);
+  if (sub) { sub.classList.toggle('open', open); sub.hidden = !open; }
+  if (btn) btn.setAttribute('aria-expanded', String(open));
+}
+
+function initNavGroups(activeId) {
+  const saved = readOpenState();
+  NAV_GROUPS.forEach(group => {
+    const isCurrent = group.items.some(i => i.id === activeId);
+    const open = isCurrent || saved[group.id] === true;
+    setGroupOpen(group.id, open);
+    const btn = document.querySelector(`[data-toggle-group="${group.id}"]`);
+    if (!btn) return;
+    if (isCurrent) { btn.classList.add('locked'); btn.setAttribute('aria-disabled', 'true'); }
+    btn.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      // SPA：当前组在路由切换后会变化，锁定状态以点击时实时判定为准。
+      const nowCurrent = group.items.some(i => i.id === activeNavId);
+      if (nowCurrent) return;
+      const sub = document.querySelector(`[data-sub-for="${group.id}"]`);
+      const next = !(sub && sub.classList.contains('open'));
+      setGroupOpen(group.id, next);
+      const state = readOpenState();
+      state[group.id] = next;
+      try { sessionStorage.setItem(NAV_OPEN_KEY, JSON.stringify(state)); } catch { /* 隐私模式忽略 */ }
+      navPill?.refresh({ instant: true });
+    });
+  });
+}
+
+/** 路由切换时的组展开与锁定同步（SPA 宿主模式）。 */
+function syncGroupLocks(activeId) {
+  const saved = readOpenState();
+  NAV_GROUPS.forEach(group => {
+    const isCurrent = group.items.some(i => i.id === activeId);
+    const open = isCurrent || saved[group.id] === true;
+    setGroupOpen(group.id, open);
+    const btn = document.querySelector(`[data-toggle-group="${group.id}"]`);
+    if (!btn) return;
+    btn.classList.toggle('locked', isCurrent);
+    btn.setAttribute('aria-expanded', String(open));
+    if (isCurrent) btn.setAttribute('aria-disabled', 'true');
+    else btn.removeAttribute('aria-disabled');
+  });
+}
+
+// ── SPA 宿主模式：外壳只挂一次，后续 mountShell 调用降级为路由更新 ──
+let shellMounted = false;
+
+/** 更新面包屑 / 标题 / 导航选中态 / 桌宠可见性（不重建外壳 DOM）。 */
+export function setShellRoute({ active = '', title = '', parent = '', crumb = '', showWidget } = {}) {
+  document.title = `${title || '工作台'} · RE.0`;
+  if (active) document.body.dataset.page = active;
+  const crumbEl = document.querySelector('#topbar .crumb');
+  const parentLabel = parent || crumb;
+  if (crumbEl) {
+    crumbEl.innerHTML = `<a href="/v5/pages/overview.html">RE.0</a>${parentLabel ? `<span class="sep">/</span><span>${esc(parentLabel)}</span>` : ''}<span class="sep">/</span><b>${esc(title || '')}</b>`;
+  }
+  if (active && active !== activeNavId) {
+    const prev = document.querySelector('.nav-item.active');
+    prev?.classList.remove('active');
+    prev?.removeAttribute('aria-current');
+    const next = navItemOf(active);
+    if (next) {
+      next.classList.add('active');
+      next.setAttribute('aria-current', 'page');
+      const slot = next.querySelector('.mico');
+      if (slot && slot.dataset.mi !== next.dataset.activeIcon) morphTo(slot, next.dataset.activeIcon);
+      paintNav(next);
+      navPill?.setActive(next, { instant: true });
+    }
+    activeNavId = active;
+    syncGroupLocks(active);
+  }
+  const widget = document.getElementById('charWidget');
+  if (widget && typeof showWidget === 'boolean') widget.style.display = showWidget ? '' : 'none';
+}
+
 export function mountShell({ active = '', title = '', sub = '', actions = '', parent = '', crumb = '', showWidget = true } = {}) {
+  if (shellMounted) { setShellRoute({ active, title, parent, crumb, showWidget }); return; }
+  shellMounted = true;
   document.title = `${title || '工作台'} · RE.0`;
   ensureFavicon();
   const rail = document.getElementById('rail');
@@ -205,20 +325,37 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
     </a>
     <nav class="rail-nav" aria-label="主导航">
       <span class="fusion-pill" id="fusionPill" aria-hidden="true"></span>
-      ${NAV_GROUPS.map(group => `
-        <div class="rail-group" data-accent="${group.accent}">
-          <div class="rail-label">${esc(group.label)}</div>
-          ${group.items.map(item => `
-            <a class="nav-item ${item.id === activeId ? 'active' : ''}" href="${item.href}"
-               data-nav-id="${item.id}" data-idle-icon="${item.icon}" data-active-icon="${item.iconActive}"
-               data-nav-a="${item.accent[0]}" data-nav-b="${item.accent[1]}"
-               style="--nav-a:${item.accent[0]};--nav-b:${item.accent[1]}"
-               ${item.id === activeId ? 'aria-current="page"' : ''} title="${esc(item.label)}"
-               aria-label="${esc(item.label)}">
-              <span class="ni">${morphMarkup(item.id === activeId ? item.iconActive : item.icon, { size: 18, spring: 'snappy', sw: 1.9 })}</span>
-              <span class="nx">${esc(item.label)}</span>
-            </a>`).join('')}
-        </div>`).join('')}
+      ${NAV_GROUPS.map(group => {
+        const open = group.items.some(i => i.id === activeId);
+        return `
+        <div class="rail-group" data-accent="${group.accent}" data-nav-group="${group.id}">
+          <div class="nav-primary-row">
+            <a class="nav-primary ${open ? 'current' : ''}" href="${group.href}"
+               data-group-id="${group.id}" title="打开${esc(group.label)}主页面"
+               aria-label="${esc(group.label)}">
+              <span class="ni">${icon(group.icon, '', 17)}</span>
+              <span class="nx">${esc(group.label)}</span>
+            </a>
+            <button class="nav-toggle${open ? ' locked' : ''}" type="button"
+                    data-toggle-group="${group.id}" aria-expanded="${open}"
+                    aria-label="展开或收起${esc(group.label)}" ${open ? 'aria-disabled="true"' : ''}>
+              ${icon('chevron', '', 13)}
+            </button>
+          </div>
+          <div class="nav-sub${open ? ' open' : ''}" data-sub-for="${group.id}" ${open ? '' : 'hidden'}>
+            ${group.items.map(item => `
+              <a class="nav-item ${item.id === activeId ? 'active' : ''}" href="${item.href}"
+                 data-nav-id="${item.id}" data-idle-icon="${item.icon}" data-active-icon="${item.iconActive}"
+                 data-nav-a="${item.accent[0]}" data-nav-b="${item.accent[1]}"
+                 style="--nav-a:${item.accent[0]};--nav-b:${item.accent[1]}"
+                 ${item.id === activeId ? 'aria-current="page"' : ''} title="${esc(item.label)}"
+                 aria-label="${esc(item.label)}">
+                <span class="ni">${morphMarkup(item.id === activeId ? item.iconActive : item.icon, { size: 18, spring: 'snappy', sw: 1.9 })}</span>
+                <span class="nx">${esc(item.label)}</span>
+              </a>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
     </nav>
     <div class="rail-foot">
       <div class="sys-line" id="railSys"><span class="sys-dot unknown"></span><span>检测中…</span></div>
@@ -245,9 +382,12 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
   }
   hydrateIcons(document);
   hydrateMorphIcons(rail);
+  initNavGroups(activeId);
   initNavMotion(activeId);
   initChrome();
   startHealthPolling();
+  // SPA 路由启动：以当前文档作为首个路由状态，接管后续站内导航。
+  startRouter();
   // 首帧完成后再收缩液体圆幕：此时导航选中项与页面内容均已落位。
   requestAnimationFrame(() => requestAnimationFrame(() => {
     playEnter({ activeItem: navItemOf(activeId) });
@@ -276,38 +416,14 @@ function initChrome() {
     clearTimeout(navRecoverTimer);
     if (event.persisted) resetTransition();   // bfcache 恢复：清掉可能残留的圆幕
     syncNavToPage();
-    liquidNav?.refresh({ instant: true });
+    navPill?.refresh({ instant: true });
   });
 
-  // MPA 导航：导航项先完成 Morphicons + 选中背景 + 液态桥迁移，
-  // 再用液体圆幕离场；原生链接的 history / 新标签页行为保持不变。
+  // SPA 导航：视觉反馈（Morphicons + 选中胶囊迁移）立即发生，
+  // 内容获取与短圆幕并行；旧 URL / 非业务路径 / 修饰键点击保持浏览器原生行为。
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
-    const navA = e.target.closest?.('.nav-item[href]');
-    if (navA) {
-      e.preventDefault();
-      let url;
-      try { url = new URL(navA.href, location.href); } catch { return; }
-      if (!/^https?:$/.test(url.protocol) || url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) {
-        activateNavTarget(navA);
-        return;
-      }
-      activateNavTarget(navA);
-      const delay = startLeave({
-        origin: navA,
-        to: navA.dataset.navId || null,
-        a: navA.dataset.navA,
-        b: navA.dataset.navB,
-      });
-      clearTimeout(navGoTimer);
-      navGoTimer = setTimeout(() => { location.href = url.href; }, delay);
-      armNavRecovery();
-      return;
-    }
-
-    if (document.documentElement.dataset.liquidLeaving === '1') return;
     const a = e.target.closest?.('a[href]');
     if (!a || a.target || a.hasAttribute('download')) return;
     const href = a.getAttribute('href') || '';
@@ -315,24 +431,46 @@ function initChrome() {
     let url;
     try { url = new URL(a.href, location.href); } catch { return; }
     if (!/^https?:$/.test(url.protocol) || url.origin !== location.origin) return;
-    if (url.pathname === location.pathname && url.search === location.search) return;
-    if (/\.(stl|glb|obj|ply|zip|png|jpe?g|svg|json|pdf|csv)$/i.test(url.pathname)) return;
-    e.preventDefault();
-    if (!isV5Path(url.pathname)) {
-      // 旧版页面没有 boot-transition：保留短暂收束，避免新页首帧空白
-      document.documentElement.dataset.leaving = '1';
-      setTimeout(() => { location.href = url.href; }, prefersReducedMotion() ? 0 : 150);
+
+    // 同页自点击：只做按压反馈，不产生任何导航（保留原 MPA 行为）。
+    if (url.pathname === location.pathname && url.search === location.search) {
+      if (a.classList.contains('nav-item')) {
+        e.preventDefault();
+        activateNavTarget(a);
+      }
       return;
     }
-    const delay = startLeave({ origin: a, to: null, a: '#0b7d69', b: '#1f6fb8' });
-    clearTimeout(navGoTimer);
-    navGoTimer = setTimeout(() => { location.href = url.href; }, delay);
+    if (!shouldHandleClick(a)) return;
+    e.preventDefault();
+    if (a.classList.contains('nav-item')) {
+      activateNavTarget(a);
+      startLeave({
+        origin: a,
+        to: a.dataset.navId || null,
+        a: a.dataset.navA,
+        b: a.dataset.navB,
+      });
+    } else {
+      startLeave({ origin: a, to: null, a: '#0b7d69', b: '#1f6fb8' });
+    }
     armNavRecovery();
+    routeNavigate(url.href, { veil: veilApi() });
   });
 }
 
-function isV5Path(pathname) {
-  return pathname === '/v5' || pathname === '/v5/' || pathname.startsWith('/v5/');
+/** 转场圆幕与路由的接合：离场不阻塞内容获取，进场在内容就位后收缩。 */
+function veilApi() {
+  return {
+    async leave() {
+      // startLeave 已在点击处理器里启动；这里只等待圆幕预算（LEAVE_MS），
+      // 与 fetch 并行执行（router 内 Promise.all）。
+      if (prefersReducedMotion()) return;
+      await new Promise(r => setTimeout(r, 120));
+    },
+    enter() {
+      requestAnimationFrame(() => playEnter({ activeItem: navItemOf(activeNavId) }));
+    },
+  };
 }
 
 /** 导航被浏览器取消 / 被 beforeunload 拦截时，兜底恢复页面与导航状态。 */

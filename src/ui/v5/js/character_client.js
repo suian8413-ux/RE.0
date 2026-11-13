@@ -1,4 +1,4 @@
-// RE.0 V5 Character 共享客户端（CHAR-AUTO-002.1）
+﻿// RE.0 V5 Character 共享客户端（CHAR-AUTO-002.1）
 // 全局组件与独立工作台的**同一状态来源**：轮询 /api/v5/character。
 // 前端只消费快照与事件，不自行推断/修改 Agent 业务状态（§2.3 契约）。
 import { api } from './api_client.js';
@@ -53,10 +53,12 @@ export function createCharacterPoller({ intervalMs = 2000, onUpdate, onError } =
       backoff = Math.min((backoff || 1) * 2, 30);
       onError && onError(e);
     }
-    if (!stopped && !document.hidden) {
+    if (stopped) return;
+    if (document.hidden) {
+      // 页面隐藏：拉长间隔（可见态的 4 倍）并保留错误退避，避免隐藏窗口高频打点。
+      timer = setTimeout(tick, Math.max(intervalMs * 4, intervalMs * (backoff || 1)));
+    } else {
       timer = setTimeout(tick, intervalMs * (backoff || 1));
-    } else if (!stopped) {
-      timer = setTimeout(tick, 1500);   // 隐藏时低频保活
     }
   }
   tick();

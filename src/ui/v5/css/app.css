@@ -64,6 +64,28 @@ body.app-bg {
 .nav-item .tail { margin-left: auto; font-size: 10px; }
 .nav-item.disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* 一级入口 / 二级入口：真实层级，独立于 .nav-item 的选中动效 */
+.nav-primary-row { display: flex; align-items: center; gap: 2px; margin-bottom: 3px; }
+.nav-primary {
+  display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0;
+  height: 34px; padding: 0 10px; border-radius: 10px;
+  color: var(--ink); font-size: 12.5px; font-weight: 650;
+}
+.nav-primary:hover { background: rgba(255, 255, 255, .72); }
+.nav-primary.current { background: rgba(255, 255, 255, .55); }
+.nav-primary .ni { width: 20px; text-align: center; color: var(--ink-3); flex: none; }
+.nav-primary .nx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-toggle {
+  width: 24px; height: 28px; flex: none; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--ink-3); cursor: pointer;
+  border-radius: 8px; transition: transform var(--dur-2) var(--ease-out), background var(--dur-2);
+}
+.nav-toggle:hover { background: rgba(255, 255, 255, .6); }
+.nav-toggle[aria-expanded="true"] { transform: rotate(180deg); }
+.nav-toggle.locked { opacity: .32; cursor: default; }
+.nav-sub { padding-left: 10px; margin-left: 8px; border-left: 1px solid var(--line-2); }
+.nav-sub[hidden] { display: none; }
+
 .rail-foot { margin-top: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .sys-line { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--ink-3); }
 .sys-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--st-success); box-shadow: 0 0 0 3px rgba(15, 157, 118, 0.12); flex: none; }
@@ -403,7 +425,11 @@ body.app-bg {
   :root { --rail-w: 68px; }
   .rail { padding: 12px 8px; }
   .rail-brand { padding: 4px 4px 12px; justify-content: center; }
-  .brand-text, .rail-label, .nav-item span.nx, .nav-item .tail { display: none; }
+  .brand-text, .rail-label, .nav-item span.nx, .nav-item .tail,
+  .nav-primary .nx, .nav-toggle { display: none; }
+  .nav-primary-row { justify-content: center; }
+  .nav-primary { flex: none; justify-content: center; padding: 0; }
+  .nav-sub { padding-left: 0; margin-left: 0; border-left: 0; }
   .nav-item { justify-content: center; padding: 0; }
   .nav-item .ni { font-size: 17px; }
   .rail-foot { padding: 6px 2px; }
@@ -971,6 +997,8 @@ body.app-bg::before {
   50% { transform: translate3d(1%, 1.2%, 0) scale(1.045); }
   100% { transform: translate3d(1.8%, -.6%, 0) scale(1.02); }
 }
+/* 页面隐藏（shell 同步 html.is-hidden）时冻结极光动画，省 GPU。 */
+html.is-hidden body.app-bg::before { animation-play-state: paused; }
 .shell { position: relative; z-index: 1; }
 
 /* ── 页面进入：主内容分块上浮，导航与顶栏轻滑入 ── */

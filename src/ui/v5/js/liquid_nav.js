@@ -1,55 +1,24 @@
-/* RE.0 V5 · 液态导航运动控制器（RE0-V5-LIQUID-NAV-TRANSITION-001）
+/* RE.0 V5 · 导航选中指示器（RE0-V5-SEPARATE-SHELL-004）
  *
- * 桥几何来自 fluidkit 的 Metaball / Bezier Bridge 实现
- * （MIT © Yousef Hindy；研读记录见 docs/ui/liquid_nav/GITHUB_RESEARCH_REPORT.md）。
- * 在 RE.0 中只保留纯几何函数，配合自制的双弹簧（source / target）驱动：
- *   - source 弹簧跟随导航选中项，负责黏连根部；
- *   - target 弹簧跟随内容区接入点，滞后产生拉伸、回弹与腰身收窄；
- *   - 桥路径每帧由圆 + 贝塞尔桥重新计算，不使用 SVG goo filter，
- *     因此边缘保持锐利，也不会把文字/按钮一起模糊。
+ * 当前设计：导航栏与主内容区是两块彼此独立、边界清晰的玻璃卡片，
+ *          中间保留真实间隙，不再有任何跨区连接图形。
  *
- * 性能约束：
- *   - 只在动画期间 requestAnimationFrame，弹簧稳定后立即停帧；
- *   - 滚动、缩放、页面隐藏时只做一次瞬时刷新，不持续渲染；
- *   - 不使用 drop-shadow / blur 处理整条桥，避免逐帧重绘开销。
+ * 本模块只负责一件事：把选中胶囊（.fusion-pill）弹性滑动到当前导航项。
+ * 所有运动都发生在 .rail-nav 内部，不读取 .main 的几何、不向 body 追加图层。
+ *
+ * 历史变更（均已移除，勿再恢复）：
+ *   - 早期「两个圆 + 收腰贝塞尔桥」的 Metaball 连接（视觉上呈哑铃）；
+ *   - 随后的连续液态玻璃膜：SVG feGaussianBlur 融合带、水平 alpha 遮罩、
+ *     backdrop-filter 折射层 .lf-refraction、玻璃雾 .lf-glass、光晕与高光线。
+ *   这些层都跨越 rail 与 main 之间的间隙，会让两块面板看起来被黏在一起。
+ *
+ * 对外契约不变：mount / setActive / refresh / pause / destroy，
+ *   以及 shell.js 挂载的 window.__re0Liquid 只读观察钩子。
+ * 历史类名 LiquidNav 作为别名保留，避免外部脚本/验收工具引用失效。
+ * 性能：requestAnimationFrame 只在弹簧运动期间运行，稳定即停帧。
  */
 
 const fmt = n => Math.round(n * 100) / 100;
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const angleBetween = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
-const vecAt = (c, ang, r) => ({ x: c.x + Math.cos(ang) * r, y: c.y + Math.sin(ang) * r });
-
-function circlePath(c, r) {
-  if (r <= 0.5) return '';
-  return `M ${fmt(c.x + r)} ${fmt(c.y)} A ${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(c.x - r)} ${fmt(c.y)} A ${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(c.x + r)} ${fmt(c.y)} Z `;
-}
-
-function bridgePath(c1, r1, c2, r2, waist, handle = 2.1, reach = 1.6) {
-  if (r1 <= 0.5 || r2 <= 0.5) return '';
-  const d = dist(c1, c2);
-  if (d > (r1 + r2) * reach || d <= Math.abs(r1 - r2) + 0.5) return '';
-  let u1 = 0, u2 = 0;
-  if (d < r1 + r2) {
-    u1 = Math.acos((r1 * r1 + d * d - r2 * r2) / (2 * r1 * d));
-    u2 = Math.acos((r2 * r2 + d * d - r1 * r1) / (2 * r2 * d));
-  }
-  const ang = angleBetween(c1, c2);
-  const maxSpread = Math.acos((r1 - r2) / d);
-  const a1 = ang + u1 + (maxSpread - u1) * waist;
-  const a2 = ang - u1 - (maxSpread - u1) * waist;
-  const a3 = ang + Math.PI - u2 - (Math.PI - u2 - maxSpread) * waist;
-  const a4 = ang - Math.PI + u2 + (Math.PI - u2 - maxSpread) * waist;
-  const p1 = vecAt(c1, a1, r1), p2 = vecAt(c1, a2, r1);
-  const p3 = vecAt(c2, a3, r2), p4 = vecAt(c2, a4, r2);
-  const totalR = r1 + r2;
-  const d2 = Math.min(waist * handle, dist(p1, p3) / totalR) * Math.min(1, (d * 2) / totalR);
-  const hr1 = r1 * d2, hr2 = r2 * d2;
-  const h1 = vecAt(p1, a1 - Math.PI / 2, hr1);
-  const h2 = vecAt(p2, a2 + Math.PI / 2, hr1);
-  const h3 = vecAt(p3, a3 + Math.PI / 2, hr2);
-  const h4 = vecAt(p4, a4 - Math.PI / 2, hr2);
-  return `M ${fmt(p1.x)} ${fmt(p1.y)} C ${fmt(h1.x)} ${fmt(h1.y)} ${fmt(h3.x)} ${fmt(h3.y)} ${fmt(p3.x)} ${fmt(p3.y)} L ${fmt(p4.x)} ${fmt(p4.y)} C ${fmt(h4.x)} ${fmt(h4.y)} ${fmt(h2.x)} ${fmt(h2.y)} ${fmt(p2.x)} ${fmt(p2.y)} Z `;
-}
 
 class Spring {
   constructor(value, stiffness, damping) {
@@ -69,7 +38,7 @@ class Spring {
   }
 }
 
-export class LiquidNav {
+export class NavPillController {
   constructor({ rail, main, nav, pill, reduced = false }) {
     this.rail = rail;
     this.main = main;
@@ -77,98 +46,47 @@ export class LiquidNav {
     this.pill = pill;
     this.reduced = reduced;
     this.active = null;
-    this.source = null;
-    this.target = null;
+    this.y = null;
     this.raf = 0;
     this.last = 0;
-    this.svg = null;
-    this.capsule = null;
-    this.path = null;
-    this.rim = null;
-    this.spec = null;
-    this.grad = null;
+    this.mounted = false;
   }
 
+  /**
+   * 不再创建任何跨区图层。保留 mount() 作为生命周期入口，并顺手清理
+   * 历史版本可能残留的 DOM（浏览器 bfcache / 热更新 / 旧缓存脚本）。
+   */
   mount() {
-    if (this.svg) return;
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.classList.add('lf-svg');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = `
-      <defs>
-        <linearGradient id="lfGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
-          <stop offset="0" stop-color="#0b7d69" stop-opacity=".98"/>
-          <stop offset=".72" stop-color="#1f6fb8" stop-opacity=".82"/>
-          <stop offset="1" stop-color="#1f6fb8" stop-opacity=".48"/>
-        </linearGradient>
-        <radialGradient id="lfPool">
-          <stop offset="0" stop-color="rgba(255,255,255,.55)"/>
-          <stop offset=".55" stop-color="rgba(255,255,255,.16)"/>
-          <stop offset="1" stop-color="rgba(255,255,255,0)"/>
-        </radialGradient>
-        <linearGradient id="lfRim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
-          <stop offset="0" stop-color="rgba(255,255,255,.1)"/>
-          <stop offset=".45" stop-color="rgba(255,255,255,.9)"/>
-          <stop offset="1" stop-color="rgba(255,255,255,.2)"/>
-        </linearGradient>
-      </defs>
-      <circle class="lf-pool" fill="url(#lfPool)" opacity=".55"></circle>
-      <path class="lf-bridge"></path>
-      <path class="lf-rim" stroke="url(#lfRim)"></path>
-      <path class="lf-specular"></path>`;
-    document.body.appendChild(svg);
-    this.svg = svg;
-    this.path = svg.querySelector('.lf-bridge');
-    this.rim = svg.querySelector('.lf-rim');
-    this.spec = svg.querySelector('.lf-specular');
-    this.pool = svg.querySelector('.lf-pool');
-    this.grad = svg.querySelector('#lfGrad');
-
-    const cap = document.createElement('div');
-    cap.className = 'lf-glass';
-    cap.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(cap);
-    this.capsule = cap;
-
+    document.querySelectorAll('.lf-svg, .lf-refraction, .lf-glass').forEach(el => el.remove());
+    this.mounted = true;
     this.measure();
-    this.render();
   }
 
   measure() {
-    this.railRect = this.rail.getBoundingClientRect();
-    this.mainRect = this.main.getBoundingClientRect();
     this.navRect = this.nav.getBoundingClientRect();
   }
 
   itemCenter(item) {
     const r = item.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top, height: r.height };
+    return { y: r.top + r.height / 2 };
   }
 
   setActive(item, { instant = false } = {}) {
     if (!item) return;
-    this.mount();
+    if (!this.mounted) this.mount();
     this.measure();
     this.active = item;
     const c = this.itemCenter(item);
-    const a = item.dataset.navA || '#0b7d69';
-    const b = item.dataset.navB || '#1f6fb8';
-    const stops = this.grad.querySelectorAll('stop');
-    stops[0].setAttribute('stop-color', a);
-    stops[1].setAttribute('stop-color', b);
-    this.pill.style.setProperty('--nav-a', a);
-    this.pill.style.setProperty('--nav-b', b);
+    // 选中胶囊自身着色；paintNav() 另把同一组色同步到根变量供其它装饰使用。
+    this.pill.style.setProperty('--fusion-a', item.dataset.navA || '#0b7d69');
+    this.pill.style.setProperty('--fusion-b', item.dataset.navB || '#1f6fb8');
 
-    if (instant || this.reduced || !this.source) {
-      this.source = new Spring(c.y, 260, 26);
-      this.target = new Spring(c.y, 120, 18);
+    if (instant || this.reduced || !this.y) {
+      this.y = new Spring(c.y, 240, 24);
       this.render();
-      this.svg.dataset.state = 'idle';
       return;
     }
-    this.source.target = c.y;
-    this.target.target = c.y;
+    this.y.target = c.y;
     this.start();
   }
 
@@ -176,16 +94,14 @@ export class LiquidNav {
     if (!this.active) return;
     this.measure();
     const c = this.itemCenter(this.active);
+    if (!this.y) { this.y = new Spring(c.y, 240, 24); this.render(); return; }
     if (instant) {
-      if (!this.source) return;
-      this.source.value = this.source.target = c.y;
-      this.source.velocity = 0;
-      this.target.value = this.target.target = c.y;
-      this.target.velocity = 0;
+      this.y.value = this.y.target = c.y;
+      this.y.velocity = 0;
+      this.pause();
       this.render();
     } else {
-      this.source.target = c.y;
-      this.target.target = c.y;
+      this.y.target = c.y;
       this.start();
     }
   }
@@ -197,77 +113,44 @@ export class LiquidNav {
       const dt = Math.min(32, now - this.last) / 1000;
       this.last = now;
       this.step(dt);
-      if (this.source.settled && this.target.settled) {
-        this.source.value = this.source.target;
-        this.target.value = this.target.target;
-        this.source.velocity = this.target.velocity = 0;
+      if (this.y.settled) {
+        this.y.value = this.y.target;
+        this.y.velocity = 0;
         this.render();
         this.raf = 0;
-        this.svg.dataset.state = 'idle';
         return;
       }
       this.render();
       this.raf = requestAnimationFrame(loop);
     };
-    this.svg.dataset.state = 'moving';
     this.raf = requestAnimationFrame(loop);
   }
 
   step(dt) {
     const sub = 2;
-    for (let i = 0; i < sub; i++) {
-      this.source.step(dt / sub);
-      this.target.step(dt / sub);
-    }
+    for (let i = 0; i < sub; i++) this.y.step(dt / sub);
   }
 
   render() {
-    if (!this.source || !this.active) return;
-    const mobile = this.railRect.width < 120;
-    const c1 = { x: this.railRect.right - 8, y: this.source.value };
-    const c2 = { x: this.mainRect.left + (mobile ? 4 : 14), y: this.target.value };
-    const dy = Math.abs(c1.y - c2.y);
-    const stretch = Math.min(1, dy / 220);
-    const waist = 0.64 - stretch * 0.28;
-    const r1 = (mobile ? 11 : 18) * (1 + Math.min(.18, Math.abs(this.source.velocity) * 0.0009));
-    const r2 = (mobile ? 10 : 20) * (1 + Math.min(.16, Math.abs(this.target.velocity) * 0.0007));
-    const d = circlePath(c1, r1) + bridgePath(c1, r1, c2, r2, waist) + circlePath(c2, r2);
-    if (this.pool) {
-      this.pool.setAttribute('cx', String(c2.x));
-      this.pool.setAttribute('cy', String(c2.y));
-      this.pool.setAttribute('r', String(mobile ? 18 : 30));
-    }
-    this.path.setAttribute('d', d);
-    this.rim.setAttribute('d', d);
-    this.spec.setAttribute('d', bridgePath(c1, r1 * .92, c2, r2 * .92, waist * .85));
-    this.grad.setAttribute('x1', String(c1.x));
-    this.grad.setAttribute('x2', String(c2.x));
-    this.grad.setAttribute('y1', String(c1.y));
-    this.grad.setAttribute('y2', String(c2.y));
-
-    const itemRect = this.active.getBoundingClientRect();
-    const visible = itemRect.bottom > this.railRect.top + 6 && itemRect.top < this.railRect.bottom - 6;
-    this.svg.style.opacity = visible ? '1' : '0';
-    this.capsule.style.opacity = visible ? '1' : '0';
-    this.capsule.style.transform = `translate3d(${c1.x}px, ${c1.y}px, 0) scale(${1 - Math.min(.12, Math.abs(this.source.velocity) * 0.0006)}, ${1 + Math.min(.22, Math.abs(this.source.velocity) * 0.001)})`;
-
+    if (!this.y || !this.active || !this.navRect) return;
     const pillH = this.pill.offsetHeight || 46;
-    const pillY = this.source.value - this.navRect.top + this.nav.scrollTop - pillH / 2;
-    this.pill.style.setProperty('--pill-y', `${Math.round(pillY * 100) / 100}px`);
+    const pillY = this.y.value - this.navRect.top + this.nav.scrollTop - pillH / 2;
+    this.pill.style.setProperty('--pill-y', `${fmt(pillY)}px`);
   }
 
-  /** 页面隐藏时停帧，避免后台持续渲染；恢复时由 refresh({ instant: true }) 对齐。 */
+  /** 页面隐藏时停帧；恢复时由 refresh({ instant: true }) 对齐。 */
   pause() {
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
-    if (this.svg) this.svg.dataset.state = 'idle';
   }
 
   destroy() {
     this.pause();
-    this.svg?.remove();
-    this.capsule?.remove();
-    this.svg = null;
-    this.capsule = null;
+    this.active = null;
+    this.y = null;
+    this.mounted = false;
   }
 }
+
+/** 兼容历史 import 名称；新代码请使用 NavPillController。 */
+export { NavPillController as LiquidNav };

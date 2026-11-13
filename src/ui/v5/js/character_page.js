@@ -1,8 +1,8 @@
-// RE.0 V5 Character 工作台页逻辑（CHAR-AUTO-002.1 Phase 5/6）
+﻿// RE.0 V5 Character 工作台页逻辑（CHAR-AUTO-002.1 Phase 5/6）
 // 状态来源唯一：/api/v5/character（CharacterRuntime 快照 + task_events 事实源）。
-import { createCharacterPoller, mapEventToMessage, characterState } from './character_client.js';
-import { toast, icon } from './ui.js';
-import { hbarChart, mountCharts } from './charts.js';
+import { createCharacterPoller, mapEventToMessage, characterState } from '/v5/js/character_client.js';
+import { toast, icon, taskBadge, relTime } from '/v5/js/ui.js';
+import { hbarChart, mountCharts } from '/v5/js/charts.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -235,13 +235,79 @@ document.querySelector('.test-grid [data-action="reset"]').onclick = async () =>
 };
 
 // api_char 引用（api_client 的 character 端点）
-import { api as api_char } from './api_client.js';
+import { api as api_char } from '/v5/js/api_client.js';
 
-createCharacterPoller({
+import { registerCleanup } from '/v5/js/ui.js';
+
+const charPoller = createCharacterPoller({
   intervalMs: 2000,
   onUpdate: render,
   onError: (e) => {
     if (e) { diag.errors++; diag.lastError = `${e.code || 'ERR'}: ${e.message || ''}`; setConnBadge('err'); }
   },
 });
+// SPA 离场清理：停止 Character 状态轮询。
+registerCleanup(() => charPoller.stop());
 mountCharts(document.body);
+
+// ── 对话工作台（RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001 决策 1.1）────────
+// 原 Agent 工作区能力并入 Character：同一 createAgentConsole 组件、同一会话
+// v5_session_re0、同一授权流；本页不建立第二套任务状态（当前任务/历史只是只读视图）。
+import { createAgentConsole } from '/v5/js/agent_console.js';
+
+const agentRoot = $('agentConsole');
+if (agentRoot) {
+  const sampleParam = new URLSearchParams(location.search).get('sample');
+
+  const agent = createAgentConsole({
+    root: agentRoot,
+    sessionKey: 'v5_session_re0',
+    greeting: '我是 RE.0 专业助手。可以查看病例、判颌、执行分割、质检、生成报告；写操作会生成计划并要求您授权。',
+    chips: [
+      sampleParam ? `查看病例 ${sampleParam} 的信息` : '查看病例信息',
+      sampleParam ? `检查病例 ${sampleParam} 的质量` : '检查病例质量',
+      '判断上颌还是下颌',
+      '有哪些工具和能力',
+    ],
+    onTask: payload => {
+      $('currentTaskBadge').innerHTML = taskBadge(payload.status);
+      const steps = payload.plan?.steps || [];
+      const done = steps.filter(s => ['succeeded', 'skipped'].includes(s.status)).length;
+      $('currentTask').innerHTML = `
+        <div class="kv">
+          <span class="k">任务</span><span class="v mono">${esc(payload.task_id)}</span>
+          <span class="k">状态</span><span class="v">${esc(payload.status)}</span>
+          <span class="k">进度</span><span class="v">${done}/${steps.length} 步</span>
+        </div>
+        <div class="progress" style="margin-top:8px"><i style="width:${steps.length ? done / steps.length * 100 : 0}%"></i></div>
+        <a class="btn btn-sm btn-block" style="margin-top:8px" href="/v5/pages/tasks.html?task=${encodeURIComponent(payload.task_id)}">查看任务详情</a>`;
+    },
+    onResult: () => loadChatHistory(),
+  });
+
+  // SPA 离场清理：停止控制台轮询与授权倒计时。
+  registerCleanup(() => { try { agent.dispose(); } catch { /* 已清理 */ } });
+
+  if (sampleParam) {
+    agent.setContext(`<div class="row" style="gap:6px;flex-wrap:wrap"><b>当前关注病例</b><span class="mono">${esc(sampleParam)}</span>
+      <a class="small" href="/v5/pages/viewer.html?sample=${encodeURIComponent(sampleParam)}">在三维工作站打开 →</a></div>`);
+  }
+
+  async function loadChatHistory() {
+    try {
+      const d = await api_char.taskList({ limit: 6 });
+      const rows = d.tasks || [];
+      $('historyList').innerHTML = rows.length ? rows.map(t => `
+        <a class="list-row" style="padding:8px 0;text-decoration:none;color:inherit;display:flex" href="/v5/pages/tasks.html?task=${encodeURIComponent(t.task_id)}">
+          <span class="main-cell">
+            <span class="title" style="font-size:11.5px">${esc(String(t.goal || t.task_id).slice(0, 34))}</span>
+            <span class="desc">${esc(relTime(t.recorded_at || t.created_at))} · ${esc(t.task_type || '')}</span>
+          </span>
+          <span class="tail">${taskBadge(t.status)}</span>
+        </a>`).join('') : '<div class="empty-inline">暂无任务记录</div>';
+    } catch (e) {
+      $('historyList').innerHTML = `<div class="empty-inline">历史读取失败</div>`;
+    }
+  }
+  loadChatHistory();
+}

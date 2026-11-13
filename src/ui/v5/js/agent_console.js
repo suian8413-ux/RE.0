@@ -1,4 +1,4 @@
-// RE.0 Agent 控制台：真实会话 / 计划 / 工具步骤 / 授权凭据 / 任务进度 / 结果。
+﻿// RE.0 Agent 控制台：真实会话 / 计划 / 工具步骤 / 授权凭据 / 任务进度 / 结果。
 // 供工作台、Agent 工作区、分割工作区、三维工作站复用；不做“万能聊天框”。
 import { api, newClientMsgId, newSessionId, CONFIRM_TIMEOUT } from './api_client.js';
 import { sampleFromTask } from './data/cases.js';
