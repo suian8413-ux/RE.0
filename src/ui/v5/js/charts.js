@@ -188,6 +188,7 @@ export function barChart({ title, unit = '', items, labels, series, note = '', h
     const cx = L + band * i + band / 2;
     sers.forEach((s, si) => {
       const value = Number(s.values[i]) || 0;
+      if (value <= 0) return; // 零值不画柱，保持低数据密度的干净观感
       const bh = value / max * ph;
       const c = s.color || CHART_PALETTE[si % CHART_PALETTE.length];
       const bx = cx - ((k - 1) * (barW + gap)) / 2 + si * (barW + gap) - barW / 2;

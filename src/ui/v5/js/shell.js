@@ -3,11 +3,11 @@
 import { api } from './api_client.js';
 import { icon, esc, toast, hydrateIcons, initNumberTicker, prefersReducedMotion } from './ui.js';
 import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js';
-import { LiquidNav } from './liquid_nav.js';
+import { NavPillController } from './liquid_nav.js';
 import { playEnter, startLeave, resetTransition } from './page_transition.js';
 
 // 导航图标对：idle ⇄ active。全部来自本地 Lucide 数据，经 Morphicons 真实形态变换。
-// accent 决定选中背景与液态桥的渐变；分组色保持临床/智能/质量/系统四类识别。
+// accent 决定选中胶囊的渐变；分组色保持临床/智能/质量/系统四类识别。
 export const NAV_GROUPS = [
   {
     label: '临床工作',
@@ -70,12 +70,12 @@ const CHAR_WIDGET_HTML = `
 
 let healthTimer = 0;
 
-// ── Liquid Fusion 导航状态 ──────────────────────────────────
+// ── 导航状态（选中胶囊只在导航栏内部运动） ────────────────────
 let activeNavId = '';
 let navGoTimer = 0;
 let navRecoverTimer = 0;
 let pressedTimer = 0;
-let liquidNav = null;
+let navPill = null;
 
 function ensureFavicon() {
   if (document.querySelector('link[rel="icon"]')) return;
@@ -90,7 +90,7 @@ function navItemOf(id) {
   return id ? document.querySelector(`.nav-item[data-nav-id="${id}"]`) : null;
 }
 
-/** 顶部玻璃檐口：只遮住外壳上方 12px 缝隙，不参与液态桥运动。 */
+/** 顶部玻璃檐口：只遮住外壳上方 12px 缝隙，不参与导航运动。 */
 function ensureEave() {
   if (document.querySelector('.fusion-topmask')) return;
   const eave = document.createElement('span');
@@ -99,7 +99,7 @@ function ensureEave() {
   document.body.appendChild(eave);
 }
 
-/** 把选中项渐变同步到根变量，供选中背景与液态桥共用。 */
+/** 把选中项渐变同步到根变量，供选中胶囊等装饰共用。 */
 function paintNav(item) {
   if (!item) return;
   const a = item.dataset.navA || '#0b7d69';
@@ -109,9 +109,10 @@ function paintNav(item) {
 }
 
 /**
- * 启动统一导航运动控制器：
- * 选中背景、液态桥与 Morphicons 由同一 setActive 调用驱动；
+ * 启动导航运动控制器：
+ * 选中胶囊与 Morphicons 由同一 setActive 调用驱动；
  * 滚动 / 缩放 / 页面隐藏只做瞬时对齐，不持续渲染。
+ * 导航栏与主内容区之间不建立任何连接图形，两块面板各自独立。
  */
 function initNavMotion(activeId) {
   activeNavId = activeId;
@@ -122,20 +123,21 @@ function initNavMotion(activeId) {
   const pill = document.getElementById('fusionPill');
   if (!rail || !main || !nav || !pill) return;
 
-  liquidNav = new LiquidNav({ rail, main, nav, pill, reduced: prefersReducedMotion() });
-  liquidNav.mount();
+  navPill = new NavPillController({ rail, main, nav, pill, reduced: prefersReducedMotion() });
+  navPill.mount();
   const target = navItemOf(activeId);
-  if (target) { paintNav(target); liquidNav.setActive(target, { instant: true }); }
+  if (target) { paintNav(target); navPill.setActive(target, { instant: true }); }
 
-  const refresh = () => liquidNav?.refresh({ instant: true });
+  const refresh = () => navPill?.refresh({ instant: true });
   nav.addEventListener('scroll', refresh, { passive: true });
   rail.addEventListener('scroll', refresh, { passive: true });
   window.addEventListener('resize', refresh, { passive: true });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) liquidNav?.pause();
+    if (document.hidden) navPill?.pause();
     else refresh();
   });
-  window.__re0Liquid = liquidNav;   // 真实浏览器验收钩子：只读观察弹簧与桥路径
+  // 历史钩子名保留，供已有验收脚本只读观察选中胶囊位置。
+  window.__re0Liquid = navPill;
 }
 
 /** 把导航恢复到当前页面应有的选中态（浏览器前进/后退、bfcache 恢复）。 */
@@ -150,11 +152,11 @@ function syncNavToPage() {
     if (slot && want && slot.dataset.mi !== want) morphTo(slot, want);
   });
   const target = navItemOf(activeNavId);
-  if (target) { paintNav(target); liquidNav?.setActive(target, { instant: true }); }
+  if (target) { paintNav(target); navPill?.setActive(target, { instant: true }); }
 }
 
 /**
- * 点击导航：先完成视觉状态迁移（Morphicons + 滑动背景 + 液态桥），
+ * 点击导航：先完成视觉状态迁移（Morphicons + 滑动选中胶囊），
  * 再把跳转交给浏览器。视觉反馈立即发生，导航只等待一个动画起始窗口。
  */
 function activateNavTarget(next) {
@@ -179,7 +181,7 @@ function activateNavTarget(next) {
   if (nextSlot) morphTo(nextSlot, next.dataset.activeIcon);   // 新项真实形变
   activeNavId = next.dataset.navId;
   paintNav(next);
-  liquidNav?.setActive(next);   // 选中背景与液态桥同帧迁移
+  navPill?.setActive(next);   // 选中胶囊同帧迁移
 
   clearTimeout(pressedTimer);
   pressedTimer = setTimeout(() => next.classList.remove('nav-pressed'), 520);
@@ -276,10 +278,10 @@ function initChrome() {
     clearTimeout(navRecoverTimer);
     if (event.persisted) resetTransition();   // bfcache 恢复：清掉可能残留的圆幕
     syncNavToPage();
-    liquidNav?.refresh({ instant: true });
+    navPill?.refresh({ instant: true });
   });
 
-  // MPA 导航：导航项先完成 Morphicons + 选中背景 + 液态桥迁移，
+  // MPA 导航：导航项先完成 Morphicons + 选中胶囊迁移，
   // 再用液体圆幕离场；原生链接的 history / 新标签页行为保持不变。
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

@@ -1,0 +1,94 @@
+==================================================
+[*] 牙齿分割服务器
+==================================================
+项目根目录: d:\RE.0
+输出目录  : d:\RE.0\output
+查看器地址: http://localhost:8000/viewer
+==================================================
+正在加载模型...
+[OK] 模型已加载: d:\RE.0\models\finetuned\lower_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+[OK] 模型已加载: d:\RE.0\models\finetuned\upper_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+模型加载完成！
+
+ * Serving Flask app 'app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8000
+ * Running on http://192.168.8.33:8000
+Press CTRL+C to quit
+127.0.0.1 - - [05/Nov/2026 07:53:53] "POST /agent/v3/chat HTTP/1.1" 200 -
+127.0.0.1 - - [05/Nov/2026 07:53:54] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 07:53:54] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:53:54] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:58:30] "GET /viewer HTTP/1.1" 200 -
+[11/05/26 07:58:30] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:58:30] "GET /viewer HTTP/1.1"                  
+                             200 -                                             
+127.0.0.1 - - [05/Nov/2026 07:58:31] "GET / HTTP/1.1" 200 -
+[11/05/26 07:58:31] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:58:31] "GET / HTTP/1.1" 200 -                  
+127.0.0.1 - - [05/Nov/2026 07:58:31] "GET /api/samples HTTP/1.1" 200 -
+                    INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:58:31] "GET /api/samples                       
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:58:52] "GET /api/identity HTTP/1.1" 200 -
+[11/05/26 07:58:52] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:58:52] "GET /api/identity                      
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 07:59:15] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 07:59:15] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             07:59:15] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:02:02] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:02:02] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:02:02] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:02:24] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:02:24] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:02:24] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:07:39] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:07:39] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:07:39] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:08:41] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:08:41] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:08:41] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:08:45] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:08:45] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:08:45] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+W1105 08:09:18.644000 10324 .venv\Lib\site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+W1105 08:09:21.171000 10324 .venv\Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:   0%|          | 1/713 [00:03<35:43,  3.01s/it]Loading weights:   0%|          | 3/713 [00:03<11:17,  1.05it/s]Loading weights:   1%|          | 4/713 [00:03<08:04,  1.46it/s]Loading weights:   1%|          | 5/713 [00:03<06:04,  1.94it/s]Loading weights:   2%|▏         | 11/713 [00:03<01:48,  6.48it/s]Loading weights:   2%|▏         | 14/713 [00:04<01:25,  8.13it/s]Loading weights:   2%|▏         | 16/713 [00:04<01:34,  7.37it/s]Loading weights:   3%|▎         | 22/713 [00:04<00:53, 12.80it/s]Loading weights:   4%|▎         | 25/713 [00:04<00:50, 13.53it/s]Loading weights:   4%|▍         | 28/713 [00:05<00:58, 11.62it/s]Loading weights:   5%|▍         | 33/713 [00:05<00:43, 15.71it/s]Loading weights:   5%|▌         | 36/713 [00:05<00:43, 15.73it/s]Loading weights:   5%|▌         | 38/713 [00:05<00:56, 11.98it/s]Loading weights:   6%|▌         | 44/713 [00:06<00:37, 17.89it/s]Loading weights:   7%|▋         | 47/713 [00:06<00:38, 17.50it/s]Loading weights:   7%|▋         | 50/713 [00:06<00:45, 14.48it/s]Loading weights:   8%|▊         | 55/713 [00:06<00:35, 18.73it/s]Loading weights:   8%|▊         | 58/713 [00:06<00:36, 18.00it/s]Loading weights:   9%|▊         | 61/713 [00:07<00:45, 14.19it/s]Loading weights:   9%|▉         | 66/713 [00:07<00:35, 18.04it/s]Loading weights:  10%|▉         | 69/713 [00:07<00:37, 17.08it/s]Loading weights:  10%|▉         | 71/713 [00:07<00:51, 12.54it/s]Loading weights:  11%|█         | 77/713 [00:08<00:35, 17.97it/s]Loading weights:  11%|█         | 80/713 [00:08<00:35, 17.69it/s]Loading weights:  12%|█▏        | 83/713 [00:08<00:45, 13.81it/s]Loading weights:  12%|█▏        | 88/713 [00:08<00:35, 17.62it/s]Loading weights:  13%|█▎        | 91/713 [00:08<00:37, 16.60it/s]Loading weights:  13%|█▎        | 93/713 [00:09<00:52, 11.76it/s]Loading weights:  14%|█▎        | 97/713 [00:09<00:39, 15.42it/s]Loading weights:  14%|█▍        | 100/713 [00:09<00:35, 17.35it/s]Loading weights:  14%|█▍        | 103/713 [00:09<00:49, 12.31it/s]Loading weights:  15%|█▍        | 105/713 [00:10<00:51, 11.80it/s]Loading weights:  15%|█▌        | 108/713 [00:10<00:42, 14.34it/s]Loading weights:  16%|█▌        | 111/713 [00:10<00:35, 16.90it/s]Loading weights:  16%|█▌        | 114/713 [00:10<00:50, 11.75it/s]Loading weights:  16%|█▋        | 116/713 [00:11<00:53, 11.23it/s]Loading weights:  17%|█▋        | 119/713 [00:11<00:42, 13.96it/s]Loading weights:  17%|█▋        | 122/713 [00:11<00:35, 16.56it/s]Loading weights:  18%|█▊        | 125/713 [00:11<00:50, 11.66it/s]Loading weights:  18%|█▊        | 127/713 [00:11<00:52, 11.16it/s]Loading weights:  18%|█▊        | 130/713 [00:11<00:42, 13.83it/s]Loading weights:  19%|█▊        | 133/713 [00:12<00:35, 16.45it/s]Loading weights:  19%|█▉        | 136/713 [00:12<00:49, 11.77it/s]Loading weights:  19%|█▉        | 138/713 [00:12<00:52, 11.03it/s]Loading weights:  20%|█▉        | 141/713 [00:12<00:42, 13.62it/s]Loading weights:  20%|██        | 144/713 [00:12<00:35, 16.15it/s]Loading weights:  21%|██        | 147/713 [00:13<00:51, 11.07it/s]Loading weights:  21%|██        | 149/713 [00:13<00:54, 10.42it/s]Loading weights:  21%|██▏       | 152/713 [00:13<00:43, 13.01it/s]Loading weights:  22%|██▏       | 155/713 [00:13<00:35, 15.79it/s]Loading weights:  22%|██▏       | 158/713 [00:14<00:50, 10.94it/s]Loading weights:  22%|██▏       | 160/713 [00:14<00:53, 10.42it/s]Loading weights:  23%|██▎       | 163/713 [00:14<00:42, 12.93it/s]Loading weights:  23%|██▎       | 166/713 [00:14<00:35, 15.44it/s]Loading weights:  24%|██▎       | 169/713 [00:15<00:48, 11.20it/s]Loading weights:  24%|██▍       | 171/713 [00:15<00:52, 10.40it/s]Loading weights:  24%|██▍       | 174/713 [00:15<00:41, 13.01it/s]Loading weights:  25%|██▍       | 177/713 [00:15<00:34, 15.46it/s]Loading weights:  25%|██▌       | 180/713 [00:16<00:46, 11.44it/s]Loading weights:  26%|██▌       | 182/713 [00:16<00:49, 10.75it/s]Loading weights:  26%|██▌       | 185/713 [00:16<00:39, 13.37it/s]Loading weights:  26%|██▋       | 188/713 [00:16<00:33, 15.81it/s]Loading weights:  27%|██▋       | 191/713 [00:16<00:46, 11.29it/s]Loading weights:  27%|██▋       | 193/713 [00:17<00:47, 10.84it/s]Loading weights:  27%|██▋       | 196/713 [00:17<00:38, 13.34it/s]Loading weights:  28%|██▊       | 199/713 [00:17<00:32, 15.66it/s]Loading weights:  28%|██▊       | 201/713 [00:17<00:38, 13.26it/s]Loading weights:  28%|██▊       | 203/713 [00:18<00:58,  8.77it/s]Loading weights:  29%|██▉       | 207/713 [00:18<00:39, 12.70it/s]Loading weights:  29%|██▉       | 210/713 [00:18<00:33, 15.11it/s]Loading weights:  30%|██▉       | 213/713 [00:18<00:45, 10.95it/s]Loading weights:  30%|███       | 215/713 [00:18<00:47, 10.44it/s]Loading weights:  31%|███       | 218/713 [00:19<00:37, 13.03it/s]Loading weights:  31%|███       | 221/713 [00:19<00:31, 15.57it/s]Loading weights:  31%|███▏      | 224/713 [00:19<00:44, 10.92it/s]Loading weights:  32%|███▏      | 226/713 [00:19<00:48, 10.12it/s]Loading weights:  32%|███▏      | 229/713 [00:20<00:37, 12.76it/s]Loading weights:  33%|███▎      | 232/713 [00:20<00:31, 15.22it/s]Loading weights:  33%|███▎      | 235/713 [00:20<00:44, 10.71it/s]Loading weights:  33%|███▎      | 237/713 [00:20<00:45, 10.38it/s]Loading weights:  34%|███▎      | 240/713 [00:20<00:36, 12.95it/s]Loading weights:  34%|███▍      | 243/713 [00:21<00:30, 15.41it/s]Loading weights:  35%|███▍      | 246/713 [00:21<00:42, 11.11it/s]Loading weights:  35%|███▍      | 248/713 [00:21<00:44, 10.50it/s]Loading weights:  35%|███▌      | 251/713 [00:21<00:35, 13.04it/s]Loading weights:  36%|███▌      | 254/713 [00:21<00:29, 15.48it/s]Loading weights:  36%|███▌      | 256/713 [00:22<00:34, 13.19it/s]Loading weights:  36%|███▌      | 258/713 [00:22<00:51,  8.84it/s]Loading weights:  37%|███▋      | 262/713 [00:22<00:35, 12.84it/s]Loading weights:  37%|███▋      | 265/713 [00:22<00:29, 15.21it/s]Loading weights:  38%|███▊      | 268/713 [00:23<00:39, 11.32it/s]Loading weights:  38%|███▊      | 270/713 [00:23<00:41, 10.71it/s]Loading weights:  38%|███▊      | 273/713 [00:23<00:33, 13.23it/s]Loading weights:  39%|███▊      | 276/713 [00:23<00:27, 15.63it/s]Loading weights:  39%|███▉      | 279/713 [00:24<00:38, 11.16it/s]Loading weights:  39%|███▉      | 281/713 [00:24<00:40, 10.74it/s]Loading weights:  40%|███▉      | 284/713 [00:24<00:32, 13.36it/s]Loading weights:  40%|████      | 287/713 [00:24<00:26, 16.22it/s]Loading weights:  41%|████      | 290/713 [00:25<00:36, 11.55it/s]Loading weights:  41%|████      | 292/713 [00:25<00:37, 11.12it/s]Loading weights:  41%|████▏     | 295/713 [00:25<00:30, 13.74it/s]Loading weights:  42%|████▏     | 298/713 [00:25<00:25, 16.36it/s]Loading weights:  42%|████▏     | 301/713 [00:25<00:37, 11.06it/s]Loading weights:  42%|████▏     | 303/713 [00:26<00:38, 10.76it/s]Loading weights:  43%|████▎     | 306/713 [00:26<00:30, 13.37it/s]Loading weights:  43%|████▎     | 309/713 [00:26<00:25, 15.78it/s]Loading weights:  44%|████▍     | 312/713 [00:26<00:35, 11.19it/s]Loading weights:  44%|████▍     | 314/713 [00:26<00:37, 10.62it/s]Loading weights:  44%|████▍     | 317/713 [00:27<00:29, 13.32it/s]Loading weights:  45%|████▍     | 320/713 [00:27<00:24, 15.86it/s]Loading weights:  45%|████▌     | 323/713 [00:27<00:34, 11.17it/s]Loading weights:  46%|████▌     | 325/713 [00:27<00:36, 10.59it/s]Loading weights:  46%|████▌     | 328/713 [00:27<00:28, 13.30it/s]Loading weights:  46%|████▋     | 331/713 [00:28<00:24, 15.72it/s]Loading weights:  47%|████▋     | 334/713 [00:28<00:34, 11.03it/s]Loading weights:  47%|████▋     | 336/713 [00:28<00:35, 10.53it/s]Loading weights:  48%|████▊     | 339/713 [00:28<00:28, 13.12it/s]Loading weights:  48%|████▊     | 342/713 [00:28<00:23, 15.64it/s]Loading weights:  48%|████▊     | 345/713 [00:29<00:32, 11.20it/s]Loading weights:  49%|████▊     | 347/713 [00:29<00:34, 10.75it/s]Loading weights:  49%|████▉     | 350/713 [00:29<00:26, 13.47it/s]Loading weights:  50%|████▉     | 353/713 [00:29<00:22, 15.95it/s]Loading weights:  50%|████▉     | 356/713 [00:30<00:31, 11.36it/s]Loading weights:  50%|█████     | 358/713 [00:30<00:33, 10.54it/s]Loading weights:  51%|█████     | 361/713 [00:30<00:26, 13.11it/s]Loading weights:  51%|█████     | 364/713 [00:30<00:22, 15.58it/s]Loading weights:  51%|█████▏    | 367/713 [00:31<00:31, 11.15it/s]Loading weights:  52%|█████▏    | 369/713 [00:31<00:32, 10.62it/s]Loading weights:  52%|█████▏    | 372/713 [00:31<00:25, 13.19it/s]Loading weights:  53%|█████▎    | 375/713 [00:31<00:21, 15.53it/s]Loading weights:  53%|█████▎    | 377/713 [00:31<00:25, 13.40it/s]Loading weights:  53%|█████▎    | 379/713 [00:32<00:37,  8.98it/s]Loading weights:  54%|█████▎    | 383/713 [00:32<00:25, 12.90it/s]Loading weights:  54%|█████▍    | 386/713 [00:32<00:21, 15.43it/s]Loading weights:  55%|█████▍    | 389/713 [00:32<00:29, 11.04it/s]Loading weights:  55%|█████▍    | 391/713 [00:33<00:30, 10.42it/s]Loading weights:  55%|█████▌    | 394/713 [00:33<00:24, 13.16it/s]Loading weights:  56%|█████▌    | 397/713 [00:33<00:19, 15.81it/s]Loading weights:  57%|█████▋    | 406/713 [00:33<00:10, 29.27it/s]Loading weights:  59%|█████▊    | 418/713 [00:33<00:06, 47.13it/s]Loading weights:  60%|██████    | 430/713 [00:33<00:04, 58.83it/s]Loading weights:  62%|██████▏   | 441/713 [00:33<00:03, 70.17it/s]Loading weights:  63%|██████▎   | 452/713 [00:34<00:03, 76.85it/s]Loading weights:  65%|██████▌   | 464/713 [00:34<00:02, 84.46it/s]Loading weights:  67%|██████▋   | 476/713 [00:34<00:02, 90.87it/s]Loading weights:  68%|██████▊   | 488/713 [00:34<00:02, 93.37it/s]Loading weights:  70%|███████   | 500/713 [00:34<00:02, 95.58it/s]Loading weights:  72%|███████▏  | 512/713 [00:34<00:02, 97.48it/s]Loading weights:  73%|███████▎  | 524/713 [00:34<00:01, 101.83it/s]Loading weights:  75%|███████▌  | 536/713 [00:34<00:01, 101.80it/s]Loading weights:  77%|███████▋  | 548/713 [00:34<00:01, 102.49it/s]Loading weights:  79%|███████▊  | 560/713 [00:35<00:01, 104.21it/s]Loading weights:  80%|████████  | 572/713 [00:35<00:01, 105.06it/s]Loading weights:  82%|████████▏ | 584/713 [00:35<00:01, 105.19it/s]Loading weights:  84%|████████▎ | 596/713 [00:35<00:01, 103.47it/s]Loading weights:  85%|████████▌ | 608/713 [00:35<00:00, 105.45it/s]Loading weights:  87%|████████▋ | 620/713 [00:35<00:00, 106.96it/s]Loading weights:  89%|████████▊ | 632/713 [00:35<00:00, 101.88it/s]Loading weights:  90%|█████████ | 644/713 [00:35<00:00, 102.17it/s]Loading weights:  92%|█████████▏| 656/713 [00:35<00:00, 102.70it/s]Loading weights:  94%|█████████▎| 668/713 [00:36<00:00, 104.27it/s]Loading weights:  95%|█████████▌| 680/713 [00:36<00:00, 104.25it/s]Loading weights:  97%|█████████▋| 691/713 [00:36<00:00, 69.73it/s] Loading weights:  98%|█████████▊| 700/713 [00:36<00:00, 46.24it/s]Loading weights:  99%|█████████▉| 707/713 [00:37<00:00, 40.75it/s]Loading weights: 100%|██████████| 713/713 [00:37<00:00, 42.09it/s]Loading weights: 100%|██████████| 713/713 [00:37<00:00, 19.14it/s]
+127.0.0.1 - - [05/Nov/2026 08:10:27] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:10:27] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:10:27] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:13:25] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:13:25] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:13:25] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:16:27] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:16:27] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:16:27] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:19:06] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:19:06] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:19:06] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:19:07] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:19:07] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:19:07] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:19:19] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:19:19] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:19:19] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   
+127.0.0.1 - - [05/Nov/2026 08:19:49] "POST /agent/v3/chat HTTP/1.1" 200 -
+[11/05/26 08:19:49] INFO     127.0.0.1 - - [05/Nov/2026         _internal.py:97
+                             08:19:49] "POST /agent/v3/chat                    
+                             HTTP/1.1" 200 -                                   

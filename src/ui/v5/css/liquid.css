@@ -1,7 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   RE.0 V5 · Liquid Fusion 视觉层（RE0-V5-LIQUID-FUSION-002）
-   目标：导航与内容区液态融合、可感知玻璃与高斯模糊、鲜明色彩层级、
-        舒展布局，以及与 Morphicons 联动的导航切换动效。
+   RE.0 V5 · 视觉层（RE0-V5-SEPARATE-SHELL-004）
+   目标：鲜明色彩层级、可感知玻璃质感、舒展布局，以及与 Morphicons
+        联动的导航切换动效。
+   布局原则：导航栏是导航栏，内容是内容。两者是两块彼此独立、四角完整的
+        玻璃卡片，中间保留真实间隙，不再绘制任何跨区连接图形（液态桥 /
+        融合膜 / 折射层 / 玻璃雾 / 接缝柔光均已移除）。
    约束：只覆盖材质/排版/动效，不改业务布局语义；医学影像与图表保持清晰。
    加载顺序：tokens → components → app → liquid → character
    ══════════════════════════════════════════════════════════════════════════ */
@@ -25,14 +28,107 @@ body[data-page="overview"] { --ambient-a: rgba(64, 196, 161, .34); --ambient-b: 
 body[data-page="workbench"] { --ambient-a: rgba(56, 189, 248, .30); --ambient-b: rgba(167, 139, 250, .22); --ambient-c: rgba(64, 196, 161, .22); --ambient-d: rgba(240, 166, 200, .12); --page-glow: rgba(56, 189, 248, .22); }
 body[data-page="cases"] { --ambient-a: rgba(240, 166, 200, .28); --ambient-b: rgba(245, 160, 74, .20); --ambient-c: rgba(64, 196, 161, .20); --ambient-d: rgba(167, 139, 250, .14); --page-glow: rgba(240, 166, 200, .20); }
 body[data-page="viewer"] { --ambient-a: rgba(167, 139, 250, .28); --ambient-b: rgba(56, 189, 248, .22); --ambient-c: rgba(64, 196, 161, .18); --ambient-d: rgba(240, 166, 200, .12); --page-glow: rgba(167, 139, 250, .22); }
-body[data-page="agent"] { --ambient-a: rgba(167, 139, 250, .34); --ambient-b: rgba(224, 85, 200, .18); --ambient-c: rgba(56, 189, 248, .18); --ambient-d: rgba(64, 196, 161, .14); --page-glow: rgba(167, 139, 250, .26); }
-body[data-page="segment"] { --ambient-a: rgba(245, 160, 74, .28); --ambient-b: rgba(240, 166, 200, .22); --ambient-c: rgba(64, 196, 161, .18); --ambient-d: rgba(56, 189, 248, .12); --page-glow: rgba(245, 160, 74, .22); }
+body[data-page="agent"] { --ambient-a: rgba(64, 196, 161, .32); --ambient-b: rgba(56, 189, 248, .28); --ambient-c: rgba(130, 112, 216, .18); --ambient-d: rgba(240, 166, 200, .10); --page-glow: rgba(47, 212, 195, .22); }
+body[data-page="segment"] { --ambient-a: rgba(245, 174, 96, .30); --ambient-b: rgba(245, 198, 132, .20); --ambient-c: rgba(64, 196, 161, .20); --ambient-d: rgba(56, 189, 248, .12); --page-glow: rgba(245, 174, 96, .24); }
 body[data-page="tasks"] { --ambient-a: rgba(240, 166, 200, .30); --ambient-b: rgba(167, 139, 250, .22); --ambient-c: rgba(56, 189, 248, .18); --ambient-d: rgba(64, 196, 161, .12); --page-glow: rgba(240, 166, 200, .22); }
 body[data-page="qc"] { --ambient-a: rgba(64, 196, 161, .34); --ambient-b: rgba(56, 189, 248, .20); --ambient-c: rgba(167, 139, 250, .16); --ambient-d: rgba(240, 166, 200, .10); --page-glow: rgba(64, 196, 161, .24); }
 body[data-page="artifacts"] { --ambient-a: rgba(245, 160, 74, .28); --ambient-b: rgba(64, 196, 161, .22); --ambient-c: rgba(56, 189, 248, .16); --ambient-d: rgba(240, 166, 200, .12); --page-glow: rgba(245, 160, 74, .20); }
-body[data-page="knowledge"] { --ambient-a: rgba(56, 189, 248, .32); --ambient-b: rgba(64, 196, 161, .22); --ambient-c: rgba(167, 139, 250, .16); --ambient-d: rgba(240, 166, 200, .10); --page-glow: rgba(56, 189, 248, .22); }
+body[data-page="knowledge"] { --ambient-a: rgba(56, 189, 248, .34); --ambient-b: rgba(64, 196, 161, .24); --ambient-c: rgba(130, 112, 216, .14); --ambient-d: rgba(240, 166, 200, .10); --page-glow: rgba(56, 189, 248, .24); }
 body[data-page="settings"] { --ambient-a: rgba(123, 111, 201, .26); --ambient-b: rgba(56, 189, 248, .20); --ambient-c: rgba(64, 196, 161, .18); --ambient-d: rgba(240, 166, 200, .10); --page-glow: rgba(123, 111, 201, .20); }
-body[data-page="character"] { --ambient-a: rgba(240, 166, 200, .32); --ambient-b: rgba(167, 139, 250, .24); --ambient-c: rgba(56, 189, 248, .16); --ambient-d: rgba(64, 196, 161, .12); --page-glow: rgba(240, 166, 200, .24); }
+body[data-page="character"] { --ambient-a: rgba(240, 166, 200, .30); --ambient-b: rgba(130, 112, 216, .20); --ambient-c: rgba(64, 196, 161, .18); --ambient-d: rgba(56, 189, 248, .12); --page-glow: rgba(240, 166, 200, .22); }
+
+/* ── 寡淡页色彩修复（RE0-V5-COLOR-COMFORT-001）────────────────────────
+   体检（真实浏览器逐页采样）：agent / segment / knowledge / character
+   内容区近白像素 81~89%、彩色像素仅 0.8~2.1%；观感更舒服的 overview
+   为 72.8% / 7.1%。根因不是「没上色」：紫色/暖色环境光被 .main 的
+   白色渐变与 95% 白面板洗掉，且整页没有成片的彩色内容块，只剩一块
+   孤立的导航胶囊。
+   对策：① 环境光改以高明度青绿/蓝为主，页面身份色退为点缀；
+        ② 降低两层白罩；③ 让面板头、对话头、消息区与快捷按钮带真实
+           色相，形成与 overview 同量级的彩色面积。
+   只改材质色温：不动结构、布局、语义状态色，不恢复跨区黏连或光晕。
+   ────────────────────────────────────────────────────────────────── */
+body[data-page="agent"]     { --pg-a: 64, 196, 161; --pg-b: 56, 189, 248; --pg-c: 130, 112, 216; }
+body[data-page="segment"]   { --pg-a: 240, 168, 92; --pg-b: 245, 198, 132; --pg-c: 64, 196, 161; }
+body[data-page="knowledge"] { --pg-a: 56, 189, 248; --pg-b: 64, 196, 161; --pg-c: 130, 112, 216; }
+body[data-page="character"] { --pg-a: 240, 166, 200; --pg-b: 130, 112, 216; --pg-c: 64, 196, 161; }
+
+/* 四页共用材质层；:is() 让规则只写一份，选择器特异性高于基础 .panel */
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .main {
+  background: linear-gradient(158deg, rgba(255,255,255,.50) 0%, rgba(255,255,255,.28) 42%, rgba(247,252,250,.42) 100%);
+}
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .main::after {
+  background:
+    radial-gradient(520px 300px at 4% 0%, rgba(255,255,255,.30), transparent 70%),
+    radial-gradient(640px 340px at 100% -4%, var(--page-glow, rgba(56,189,248,.18)), transparent 72%),
+    radial-gradient(700px 420px at 88% 108%, rgba(var(--pg-c), .16), transparent 72%),
+    radial-gradient(520px 320px at 8% 104%, rgba(var(--pg-a), .16), transparent 72%);
+}
+/* 页面留白不再是死白：一层极淡的线性色温，末端完全透明以保留环境光 */
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .page {
+  background: linear-gradient(168deg, rgba(var(--pg-a), .085) 0%, rgba(var(--pg-b), .055) 46%, rgba(var(--pg-b), 0) 100%);
+}
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .panel {
+  position: relative;
+  background: linear-gradient(168deg, rgba(255,255,255,.97) 0%, rgba(255,255,255,.92) 58%, rgba(var(--pg-a), .085) 100%);
+  border-color: rgba(var(--pg-a), .24);
+}
+/* 顶部 3px 彩色身份条：面积小但给每块白面板一个明确的色彩锚点 */
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .panel::before {
+  content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, rgba(var(--pg-a), .9), rgba(var(--pg-b), .5) 48%, transparent 94%);
+  pointer-events: none;
+}
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .panel-head {
+  background: linear-gradient(100deg, rgba(var(--pg-a), .17), rgba(var(--pg-b), .10) 48%, rgba(255,255,255,.96) 100%);
+  border-bottom: 1px solid rgba(var(--pg-a), .18);
+}
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .panel-foot {
+  background: linear-gradient(90deg, rgba(var(--pg-a), .09), rgba(255,255,255,.9));
+}
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) .chip {
+  background: linear-gradient(140deg, rgba(var(--pg-a), .14), rgba(var(--pg-b), .07));
+  border-color: rgba(var(--pg-a), .28);
+  color: var(--ink-2);
+}
+body:is([data-page="agent"],[data-page="segment"],[data-page="knowledge"],[data-page="character"]) :is(.search-box, .input, .select, .textarea) {
+  border-color: rgba(var(--pg-a), .32);
+}
+
+/* Agent / 分割两页的对话框：占屏最大的那块白，单独补色温 */
+body:is([data-page="agent"],[data-page="segment"]) .agent-console {
+  background: linear-gradient(168deg, #ffffff 0%, rgba(255,255,255,.96) 56%, rgba(var(--pg-a), .07) 100%);
+  border-color: rgba(var(--pg-a), .26);
+}
+body:is([data-page="agent"],[data-page="segment"]) .ac-head {
+  background: linear-gradient(100deg, rgba(var(--pg-a), .18), rgba(var(--pg-b), .09) 50%, #ffffff 100%);
+  border-bottom-color: rgba(var(--pg-a), .20);
+}
+body:is([data-page="agent"],[data-page="segment"]) .ac-log {
+  background: linear-gradient(165deg, rgba(var(--pg-b), .10) 0%, rgba(var(--pg-a), .055) 55%, rgba(var(--pg-a), .02) 100%);
+}
+body:is([data-page="agent"],[data-page="segment"]) .msg.agent {
+  background: linear-gradient(155deg, #ffffff, rgba(var(--pg-a), .08));
+  border-color: rgba(var(--pg-a), .20);
+}
+
+/* segment 剩下的白块：虚线上传区与只读参数框（后者有 inline 背景，需 !important） */
+body[data-page="segment"] .dropzone {
+  background: linear-gradient(160deg, rgba(255,255,255,.97), rgba(var(--pg-a), .18));
+  border-color: rgba(var(--pg-a), .42);
+}
+body[data-page="segment"] .field .input {
+  background: linear-gradient(120deg, rgba(255,255,255,.98), rgba(var(--pg-a), .15)) !important;
+  border-color: rgba(var(--pg-a), .28);
+}
+/* character 用的是 cw-card / char-stage，未被通用 .panel 规则命中 */
+body[data-page="character"] .cw-card:not([class*="tint-"]) {
+  background: linear-gradient(168deg, rgba(255,255,255,.98), rgba(var(--pg-a), .11));
+  border-color: rgba(var(--pg-a), .22);
+}
+body[data-page="character"] .char-stage {
+  background: linear-gradient(160deg, #fdfbfe 0%, rgba(var(--pg-a), .11) 56%, rgba(var(--pg-b), .09) 100%);
+}
 
 body.app-bg::before {
   inset: -20%;
@@ -53,7 +149,7 @@ body.app-bg::after {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   2 · 外壳几何：导航与主内容形成连续玻璃体
+   2 · 外壳几何：导航与主内容是两块独立的玻璃卡片
    ───────────────────────────────────────────────────────────── */
 .shell { position: relative; z-index: 1; }
 
@@ -63,7 +159,8 @@ body.app-bg::after {
   bottom: var(--shell-inset);
   width: var(--rail-w);
   padding: 22px 14px 16px;
-  border-radius: 32px 24px 24px 32px;
+  /* 四角一致的完整圆角 + 四边一致的描边：一块自成边界的卡片 */
+  border-radius: 26px;
   border: 1px solid rgba(255, 255, 255, .82);
   background:
     var(--glass-sheen),
@@ -86,30 +183,20 @@ body.app-bg::after {
   margin-bottom: var(--shell-inset);
   min-height: calc(100vh - var(--shell-inset) * 2);
   border-radius: 30px;
-  border: 1px solid rgba(255, 255, 255, .72);
+  border: 1px solid rgba(255, 255, 255, .86);
   background:
     linear-gradient(158deg, rgba(255,255,255,.58) 0%, rgba(255,255,255,.36) 42%, rgba(247,252,250,.50) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.92),
     inset 0 0 0 1px rgba(255,255,255,.18),
+    /* 极淡外描边：让主内容面板的独立轮廓在浅色环境光里可辨 */
+    0 0 0 1px rgba(9, 42, 36, .045),
     0 36px 90px -60px rgba(9, 42, 36, .55);
   position: relative;
   animation: liquidMainIn .55s var(--ease-out);
 }
 .page, .wb-page, .viewer-page { position: relative; z-index: 1; }
-/* 左侧湿润接缝：让两个玻璃体看起来由同一块材料拉出 */
-.main::before {
-  content: ""; position: absolute; left: -1px; top: 34px; bottom: 34px; width: 2px; z-index: 0;
-  background: linear-gradient(180deg,
-    transparent 0%,
-    rgba(255,255,255,.85) 10%,
-    rgba(13,133,113,.22) 42%,
-    rgba(37,111,196,.18) 62%,
-    rgba(255,255,255,.75) 90%,
-    transparent 100%);
-  filter: blur(.4px);
-  pointer-events: none;
-}
+/* 左缘不再有任何跨越间隙的接缝装饰；.main 自身四边描边即为边界。 */
 .main::after {
   content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit;
   background:
@@ -134,32 +221,13 @@ body.app-bg::after {
   box-shadow: 0 1px 0 rgba(255,255,255,.45);
 }
 
-/* ── 液态桥：真几何（圆 + 贝塞尔桥），由 liquid_nav.js 逐帧更新 ── */
-.lf-svg {
-  position: fixed; inset: 0; width: 100%; height: 100%;
-  z-index: 58; pointer-events: none; overflow: visible;
-}
-.lf-bridge { fill: url(#lfGrad); }
-.lf-rim { fill: none; stroke: rgba(255,255,255,.58); stroke-width: 1.2; }
-.lf-specular { fill: none; stroke: rgba(255,255,255,.8); stroke-width: 1.4; stroke-linecap: round; opacity: .72; }
-/* 内容区接入点的玻璃胶囊：只覆盖 34px 圆点，不模糊任何文本与影像 */
-.lf-glass {
-  position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px;
-  border-radius: 50%; z-index: 57; pointer-events: none;
-  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(255,255,255,.18) 58%, rgba(255,255,255,.04) 100%);
-  border: 1px solid rgba(255,255,255,.72);
-  box-shadow: inset 0 1px 2px rgba(255,255,255,.9), inset 0 -4px 8px rgba(9,42,36,.18), 0 8px 20px -10px rgba(9,42,36,.5);
-  backdrop-filter: blur(18px) saturate(1.7);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7);
-  will-change: transform; opacity: 0;
-}
-.lf-glass::after {
-  content: ""; position: absolute; inset: -1px; border-radius: 50%;
-  background: conic-gradient(from 210deg, rgba(255,255,255,.9), rgba(255,255,255,.05) 28%, rgba(255,255,255,.5) 52%, rgba(255,255,255,.05) 76%, rgba(255,255,255,.85));
-  mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%);
-  -webkit-mask: radial-gradient(circle, transparent 58%, #000 61%, #000 69%, transparent 72%);
-  opacity: .65;
-}
+/* ── 跨区连接层：已整体移除 ──────────────────────────────────
+   历史上这里有 .lf-svg（融合带 / 光晕 / 高光）、.lf-refraction
+   （backdrop-filter 折射透镜）、.lf-glass（接入点玻璃雾），用于把
+   导航选中项「黏」到主内容面板上。现按分离式外壳要求全部删除：
+   间隙里不渲染任何东西，两块卡片的边界各自闭合。
+   liquid_nav.js 的 mount() 仍会清理这些类名，防止旧缓存/ bfcache
+   把已废弃的图层带回来。 */
 
 /* ── MPA 液体圆幕：离场扩张 / 进入收缩（page_transition.js 驱动） ── */
 .liquid-veil { position: fixed; inset: 0; z-index: 9999; pointer-events: none; display: none; }
@@ -232,7 +300,7 @@ html[data-liquid-leaving] .main { filter: blur(1px); }
   height: var(--nav-h);
   border-radius: 15px;
   z-index: 0;
-  /* 位置由 liquid_nav.js 的双弹簧逐帧驱动，CSS 不再对 transform 做过渡，
+  /* 位置由 liquid_nav.js 的弹簧逐帧驱动，CSS 不再对 transform 做过渡，
      避免 CSS 缓动与弹簧互相覆盖，也能正确处理快速连续点击。 */
   transform: translate3d(0, var(--pill-y, 0px), 0);
   transition: background var(--dur-3) var(--ease-out), box-shadow var(--dur-3);
@@ -249,13 +317,7 @@ html[data-liquid-leaving] .main { filter: blur(1px); }
   background: linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.02) 48%, transparent);
   pointer-events: none;
 }
-.fusion-pill::after {
-  content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 26px;
-  transform: translateY(-50%);
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.6), rgba(255,255,255,.05));
-  opacity: .5;
-}
+/* 右端不再有指向内容区的接口/流光：选中胶囊是导航栏内部的完整圆角块。 */
 
 .nav-item {
   height: var(--nav-h);
@@ -433,6 +495,26 @@ html[data-liquid-leaving] .main { filter: blur(1px); }
 .split, .grid-2-1 { grid-template-columns: minmax(0, 1fr) 392px; gap: 18px; }
 .case-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 
+/* 病例管理：列表与详情是两块固定高度的内滚卡片（RE0-V5-CASES-FIXED-001）；
+   报告视图与产物从详情中拆出，横排在页面底部。sticky 悬停会让人感觉
+   详情「不跟手」，改为与列表等高、随选择切换并复位滚动位置。 */
+body[data-page="cases"] .split { align-items: stretch; }
+body[data-page="cases"] .split > .panel {
+  display: flex; flex-direction: column;
+  height: clamp(430px, calc(100vh - var(--topbar-h) - var(--shell-inset) * 2 - 300px), 680px);
+}
+body[data-page="cases"] .split > .panel .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+body[data-page="cases"] .case-detail { position: static; }
+body[data-page="cases"] .case-detail .panel-body { overscroll-behavior: contain; }
+.case-bottom { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+.case-bottom .panel { display: flex; flex-direction: column; height: clamp(240px, 32vh, 360px); }
+.case-bottom .panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+@media (max-width: 1180px) {
+  .case-bottom { grid-template-columns: minmax(0, 1fr); }
+  body[data-page="cases"] .split > .panel { height: 500px; }
+  .case-bottom .panel { height: 300px; }
+}
+
 /* 面板 / 卡片：层次更强，内容仍保持实底清晰 */
 .panel {
   border-radius: 20px;
@@ -577,32 +659,69 @@ html[data-liquid-leaving] .main { filter: blur(1px); }
 /* ─────────────────────────────────────────────────────────────
    6 · 业务页面专属呼吸感
    ───────────────────────────────────────────────────────────── */
-/* 工作台：不再强行单屏，空间不足时允许纵向滚动 */
+/* 工作台：固定单屏。左边看结果，右边看过程，两栏各自独立滚动，
+   右侧对话面板的尺寸不随消息数量变化（RE0-V5-WB-FIXED-SPLIT-005）。
+   .main 有上下 12px 外边距与 1px 边框，故这里减去 2px 才与视口严格对齐。 */
 .wb-page {
-  height: auto;
-  min-height: calc(100vh - var(--topbar-h) - var(--shell-inset) * 2);
-  padding: 22px 26px 34px;
-  gap: 18px;
-  overflow: visible;
+  height: calc(100vh - var(--topbar-h) - var(--shell-inset) * 2 - 2px);
+  max-height: calc(100vh - var(--topbar-h) - var(--shell-inset) * 2 - 2px);
+  min-height: 0;
+  padding: 18px 22px 20px;
+  gap: 14px;
+  overflow: hidden;
 }
-.wb-head { gap: 16px; }
+.wb-head { gap: 16px; flex: none; }
 .wb-head h1 { font-size: 26px; }
 .wb-head .sub { font-size: 12.5px; margin-top: 5px; }
 .wb-head .actions { gap: 10px; }
-.wb-body { flex: none; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
-.wb-left { gap: 16px; }
-.wb-stage-wrap { flex: none; height: clamp(420px, calc(100vh - 520px), 680px); min-height: 420px; }
-.wb-bottom { height: auto; grid-template-columns: 1.35fr 1fr 1fr; gap: 16px; }
-.wb-panel { min-height: 176px; padding: 16px 18px; border-radius: 18px; }
-.flow-steps { gap: 2px; }
-.fstep { width: auto; flex: 1 1 0; min-width: 0; padding: 0 2px; }
-.fstep .fl { font-size: 10.5px; white-space: nowrap; letter-spacing: -.02em; }
-.fstep .ft { font-size: 9.5px; white-space: nowrap; }
-.wb-panel .panel-title { font-size: 12.5px; margin-bottom: 14px; }
-.task-kv { gap: 8px 14px; font-size: 11.5px; }
+/* 显式行 minmax(0,1fr) 是关键：隐式 auto 行会按消息内容无限增高，
+   导致 .ac-log 的 overflow-y:auto 永远不触发。stretch 让两栏等高。 */
+.wb-body {
+  flex: 1 1 auto; min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px; align-items: stretch;
+  overflow: hidden;
+}
+.wb-left { gap: 16px; min-height: 0; min-width: 0; overflow: hidden; }
+.wb-stage-wrap { flex: 1 1 auto; height: auto; min-height: 0; }
+/* 底部信息栏：三个面板由「一行挤三个」改为两行，每个都放大。
+   第 1 行工作流程跨整行（5 步横向舒展），第 2 行任务信息 + 牙位图谱各占一半。 */
+.wb-bottom {
+  height: 320px; min-height: 0; flex: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 126px minmax(0, 1fr);
+  gap: 14px;
+}
+.wb-bottom > .wb-panel:first-child { grid-column: 1 / -1; }
+.wb-panel { min-height: 0; height: 100%; overflow: auto; padding: 16px 20px; border-radius: 18px; }
+/* 右栏：填满 grid 行且永不超出；消息只在面板内部滚动 */
+.wb-body .agent-console {
+  height: 100%; min-height: 0; max-height: 100%;
+  align-self: stretch; overflow: hidden;
+}
+.wb-body .agent-console .ac-log > * { flex-shrink: 0; }
+/* 面板放大后，内部元素同步放宽，不再出现滚动条或文字挤压 */
+.flow-steps { gap: 10px; }
+.flow-steps::before { top: 13px; }
+.fstep { width: auto; flex: 1 1 0; min-width: 0; padding: 0 4px; gap: 4px; }
+.fstep i { width: 26px; height: 26px; font-size: 11px; }
+.fstep .fl { font-size: 12px; white-space: nowrap; }
+.fstep .ft { font-size: 11px; white-space: nowrap; }
+.wb-panel .panel-title { font-size: 13.5px; margin-bottom: 12px; }
+.task-kv { gap: 6px 16px; font-size: 12px; align-content: start; }
 .arch { gap: 5px; }
-.tooth-tile { min-height: 30px; font-size: 10.5px; }
-.arch-legend { margin-top: 12px; font-size: 10.5px; }
+.tooth-tile { min-height: 32px; font-size: 12px; }
+.arch-legend { margin-top: 10px; font-size: 11px; gap: 14px; }
+
+/* 矮屏：统计条本就隐藏，这里再收紧一点，保证三维视口不被压扁 */
+@media (max-height: 860px) {
+  .wb-bottom { height: 286px; grid-template-rows: 112px minmax(0, 1fr); }
+  .wb-panel { padding: 12px 16px; }
+  .task-kv { gap: 5px 14px; font-size: 11.5px; }
+  .tooth-tile { min-height: 28px; }
+  .arch-legend { margin-top: 8px; }
+}
 
 /* 三维工作站：更大的视口与侧栏，窄屏允许滚动 */
 .viewer-page {
@@ -799,7 +918,7 @@ html[data-liquid-leaving] .main { filter: blur(1px); }
 .vp-status .badge { backdrop-filter: blur(14px) saturate(1.3); border-color: rgba(255,255,255,.16); }
 
 /* ─────────────────────────────────────────────────────────────
-   8 · 交互与页面切换：与导航液态连接同步
+   8 · 交互与页面切换
    ───────────────────────────────────────────────────────────── */
 .page > * { animation-delay: 0ms; }
 .page > *:nth-child(2) { animation-delay: 45ms; }
@@ -851,10 +970,23 @@ html[data-leaving="1"] .rail { opacity: .92; }
 }
 
 @media (max-width: 1180px) {
-  .wb-body { grid-template-columns: minmax(0, 1fr); }
-  .wb-body .agent-console { height: 560px; }
-  .wb-bottom { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-  .wb-stage-wrap { height: 520px; }
+  /* 窄屏两栏改为上下堆叠：页面允许纵向滚动，但右侧对话面板仍是固定高度、
+     消息在面板内部滚动——不因对话增多而把整页往下推。 */
+  .wb-page {
+    height: auto; max-height: none;
+    min-height: calc(100vh - var(--topbar-h) - var(--shell-inset) * 2);
+    overflow: visible;
+  }
+  .wb-body {
+    flex: none; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none; align-items: start; overflow: visible;
+  }
+  .wb-left { overflow: visible; }
+  .wb-body .agent-console { height: 560px; max-height: none; }
+  .wb-bottom { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .wb-bottom > .wb-panel:first-child { grid-column: auto; }
+  .wb-panel { min-height: 150px; height: auto; overflow: visible; }
+  .wb-stage-wrap { flex: none; height: 520px; }
   .split, .grid-2-1, .tasks-layout, .kb-layout, .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .case-detail, .task-detail { position: static; max-height: none; }
   .agent-layout { grid-template-columns: minmax(0, 1fr); }
@@ -876,7 +1008,6 @@ html[data-leaving="1"] .rail { opacity: .92; }
   .nav-item { height: 44px; padding: 0; justify-content: center; }
   .nav-item .ni { width: 28px; height: 28px; }
   .fusion-pill { left: 4px; right: 4px; height: 44px; border-radius: 14px; }
-  .lf-glass { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
   .main { margin-left: calc(var(--rail-w) + var(--shell-inset) + 10px); }
   .topbar { padding: 0 18px; border-radius: 26px 26px 0 0; }
   .page { padding: 20px 18px 44px; }
@@ -963,13 +1094,13 @@ html[data-leaving="1"] .rail { opacity: .92; }
 
 /* 高对比 / 不支持 backdrop-filter 时的降级：保留玻璃色但不模糊 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .rail, .topbar, .modal, .toast, .ov-agent, .char-widget-card, .char-widget-pill, .lf-glass {
+  .rail, .topbar, .modal, .toast, .ov-agent, .char-widget-card, .char-widget-pill {
     background: rgba(255, 255, 255, .94);
   }
   .vp-toolbar, .vp-tool { background: rgba(10, 22, 24, .92); }
 }
 
-/* 低动态：移除液态位移、圆幕与模糊过渡，保留即时状态反馈 */
+/* 低动态：移除入场位移、圆幕与模糊过渡，保留即时状态反馈 */
 @media (prefers-reduced-motion: reduce) {
   .main { transition: none; animation: none; }
   html[data-leaving="1"] .main { opacity: 1; transform: none; filter: none; }

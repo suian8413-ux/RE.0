@@ -76,6 +76,21 @@
           </div>
         </aside>
       </div>
+
+      <div class="case-bottom">
+        <section class="panel" id="reportPanel">
+          <div class="panel-head"><h3>报告视图</h3><span class="sub" id="reportSub">未选择病例</span></div>
+          <div class="panel-body" id="reportBody">
+            <div class="empty-inline">从上方列表选择病例后显示渲染报告</div>
+          </div>
+        </section>
+        <section class="panel" id="artifactPanel">
+          <div class="panel-head"><h3>产物</h3><span class="tail small muted" id="artifactCount">—</span></div>
+          <div class="panel-body" id="artifactBody">
+            <div class="empty-inline">从上方列表选择病例后显示产物文件</div>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 </div>
@@ -210,7 +225,13 @@ async function selectCase(c) {
   selected = c;
   document.querySelectorAll('#tableWrap tbody tr').forEach(tr => tr.classList.toggle('selected', tr.dataset.name === c.name));
   $('detailName').textContent = c.name;
+  // 切换病例时详情回到顶部，右侧视图始终「跟手」
+  $('detailBody').scrollTop = 0;
   $('detailBody').innerHTML = `<div class="skeleton-stack"><div class="skeleton" style="height:130px"></div><div class="skeleton" style="height:14px;width:70%"></div><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:55%"></div></div>`;
+  $('reportBody').innerHTML = `<div class="skeleton-stack"><div class="skeleton" style="height:110px"></div><div class="skeleton" style="height:110px"></div></div>`;
+  $('artifactBody').innerHTML = `<div class="skeleton-stack"><div class="skeleton" style="height:34px"></div><div class="skeleton" style="height:34px;width:80%"></div><div class="skeleton" style="height:34px;width:60%"></div></div>`;
+  $('reportSub').textContent = '读取中…';
+  $('artifactCount').textContent = '…';
   let metrics = null, qc = null;
   try { metrics = await getMetrics(c.name); } catch { /* 旧样本可能没有 metrics */ }
   try { qc = await getQc(c.name); } catch { /* QC 失败如实降级 */ }
@@ -246,27 +267,30 @@ async function selectCase(c) {
       <span><i style="background:var(--st-danger-bg);border:1px solid #f3d2d0"></i>非流形</span>
       <span><i style="border:1px dashed var(--line-strong)"></i>未检出</span>
     </div>
-    <div class="divider"></div>
-    <div class="section-title">报告视图</div>
+    <div class="row" style="margin-top:12px;gap:6px">
+      <a class="btn btn-sm" href="/v5/pages/qc.html?sample=${encodeURIComponent(c.name)}">QC 报告</a>
+      <a class="btn btn-sm" href="/v5/pages/artifacts.html?sample=${encodeURIComponent(c.name)}">全部产物</a>
+      <a class="btn btn-sm btn-quiet" href="/v5/pages/agent.html?sample=${encodeURIComponent(c.name)}">交给 Agent</a>
+    </div>`;
+  // 报告视图与产物：横排在病例管理下方，不再挤在详情里
+  $('reportBody').innerHTML = images.length ? `
     <div class="report-strip">
       ${images.map(img => `<img src="${img.url}" alt="${esc(img.name)}" loading="lazy" onerror="this.style.display='none'" data-full="${img.url}">`).join('')}
     </div>
-    <div class="small muted" style="margin-top:6px">图像来自 <span class="mono">agent/renders/overview/</span>，缺失时自动隐藏。</div>
-    <div class="divider"></div>
-    <div class="section-title">产物（${artifacts.length}）</div>
-    <div class="file-grid" style="max-height:180px;overflow:auto">
+    <div class="small muted" style="margin-top:8px">图像来自 <span class="mono">agent/renders/overview/</span>，缺失时自动隐藏。</div>`
+    : '<div class="empty-inline">该病例暂无渲染报告</div>';
+  $('reportSub').textContent = images.length ? `${images.length} 张视图` : '暂无渲染报告';
+  $('artifactBody').innerHTML = artifacts.length ? `
+    <div class="file-grid">
       ${artifacts.slice(0, 14).map(a => `<div class="file-card">
         <span>${icon(a.kind === 'manifest' ? 'file' : 'tooth', '', 13)}</span>
         <span class="nm mono">${esc(a.name)}</span>
         <a href="${a.url}" download title="下载">${icon('download', '', 13)}</a>
       </div>`).join('')}
       ${artifacts.length > 14 ? `<div class="file-card"><span class="nm muted">其余 ${artifacts.length - 14} 个产物请到文件与产物页查看</span></div>` : ''}
-    </div>
-    <div class="row" style="margin-top:12px;gap:6px">
-      <a class="btn btn-sm" href="/v5/pages/qc.html?sample=${encodeURIComponent(c.name)}">QC 报告</a>
-      <a class="btn btn-sm" href="/v5/pages/artifacts.html?sample=${encodeURIComponent(c.name)}">全部产物</a>
-      <a class="btn btn-sm btn-quiet" href="/v5/pages/agent.html?sample=${encodeURIComponent(c.name)}">交给 Agent</a>
-    </div>`;
+    </div>`
+    : '<div class="empty-inline">该病例暂无产物</div>';
+  $('artifactCount').textContent = artifacts.length ? `${artifacts.length} 个文件` : '—';
   // 预览点击放大
   const openPreview = url => {
     const mask = document.createElement('div');
