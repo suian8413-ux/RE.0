@@ -6,7 +6,13 @@
      - 无圆形徽章底（AI 符号直接站立，不套圆）；
      - 文字 = --ink 系，状态色 = 项目语义令牌（st / aux 系列），零第二套配色。 */
 
-/* ── 容器：液态玻璃胶囊（fixed 右上，全局常驻） ── */
+/* ── 容器：液态玻璃胶囊（fixed 右上，全局常驻） ──
+   性能契约（Edge 实测卡顿治理）：
+   - 紧凑态不开 backdrop-filter —— 岛常驻于顶栏玻璃带内（.topbar 自带
+     blur(24px)+），双层实时背景采样在 Edge 上持续吃 GPU；紧凑态以
+     提高玻璃底不透明度 + sheen/内缘/浮影表达液态感，零常驻模糊成本。
+   - 展开态悬于页面内容上方，才开 backdrop-filter（用户主动触发，短暂）。
+   - 脉冲动画走 opacity（合成器通道），不逐帧重绘 inset 阴影。 */
 .agent-island {
   position: fixed;
   top: calc(var(--shell-inset, 14px) + 14px);
@@ -15,9 +21,9 @@
   height: 36px;
   border-radius: 999px;
   /* 玻璃体：垂直亮度渐变 × 对角 sheen（折射感） */
-  background-color: rgba(255, 255, 255, .5);
+  background-color: rgba(255, 255, 255, .74);
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, .22) 52%, rgba(255, 255, 255, .42) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .18) 52%, rgba(255, 255, 255, .4) 100%),
     var(--glass-sheen, none);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, .55),                                          /* 外圈细线 */
@@ -26,17 +32,16 @@
     inset 0 0 0 1px var(--island-ring, rgba(96, 114, 106, .28)),                 /* 透镜内缘：状态染色 */
     inset 0 1.5px 1px rgba(255, 255, 255, .95),                                  /* 顶部镜面高光 */
     inset 0 -1px 1px rgba(255, 255, 255, .38);                                   /* 底部反光 */
-  backdrop-filter: blur(22px) saturate(1.9) brightness(1.06);
-  -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.06);
   display: flex; align-items: center; gap: 9px;
   padding: 0 15px;
   max-width: min(46vw, 560px);
   cursor: pointer; user-select: none;
   -webkit-font-smoothing: antialiased;
+  contain: layout paint;
+  will-change: transform;
   transition: width var(--dur-3) var(--ease-liquid),
               height var(--dur-3) var(--ease-liquid),
               border-radius var(--dur-3) var(--ease-liquid),
-              box-shadow var(--dur-3) var(--ease-out),
               transform var(--dur-2) var(--ease-spring);
   overflow: hidden;
 }
@@ -55,16 +60,19 @@
 .agent-island[data-st="done"]   { --island-ring: rgba(11, 138, 104, .4); }     /* st-success/mint */
 .agent-island[data-st="fail"]   { --island-ring: rgba(184, 55, 48, .4); }      /* st-danger */
 
-/* 等待确认：琥珀内透脉冲 1.6s ×2（::after 承载，不与主阴影栈打架） */
+/* 等待确认：琥珀内透脉冲 1.6s ×2（::after 承载 + opacity 动画，
+   合成器通道执行，不逐帧重绘阴影——Edge 卡顿治理项） */
 .agent-island[data-st="confirm"]::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 0 0 rgba(165, 106, 18, 0);
+  background: rgba(165, 106, 18, .14);
+  box-shadow: inset 0 0 0 2px rgba(165, 106, 18, .3);
+  opacity: 0;
   animation: islandPulse 1.6s 2;
 }
 @keyframes islandPulse {
-  0%, 100% { box-shadow: inset 0 0 0 0 rgba(165, 106, 18, 0); }
-  50%      { box-shadow: inset 0 0 0 16px rgba(165, 106, 18, .12); }
+  0%, 100% { opacity: 0; }
+  50%      { opacity: 1; }
 }
 
 /* ── AI 标 / 状态符号：直接站立，无圆形底 ── */
@@ -115,8 +123,8 @@
     inset 0 0 0 1px var(--island-ring, rgba(96, 114, 106, .28)),
     inset 0 1.5px 1px rgba(255, 255, 255, .95),
     inset 0 -1px 1px rgba(255, 255, 255, .38);
-  backdrop-filter: blur(30px) saturate(1.9) brightness(1.06);
-  -webkit-backdrop-filter: blur(30px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
 }
 .agent-island .island-exp { display: none; }
 .agent-island[data-st="expand"] .island-exp { display: flex; }
@@ -172,7 +180,7 @@
 /* ── 降级矩阵 ── */
 @media (prefers-reduced-motion: reduce) {
   .agent-island { transition: none; animation: none !important; }
-  .agent-island[data-st="confirm"]::after { animation: none !important; box-shadow: inset 0 0 0 2px rgba(165, 106, 18, .25); }
+  .agent-island[data-st="confirm"]::after { animation: none !important; opacity: 1; }
   .island-ring, .island-dots i { animation: none; opacity: .8; }
 }
 /* 窄屏：岛置于顶栏下方独立行（不与 rail 争位） */
