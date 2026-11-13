@@ -33,49 +33,49 @@ export function mapCharacterToIsland(data) {
     WAITING_CONFIRMATION: '等待你的确认', COMPLETED: '任务已完成',
     WARNING: '任务警告', ERROR: '任务执行失败', OFFLINE: 'Agent 离线',
   };
-  const COLOR = { THINKING: 'var(--lav, #9B8CE8)', PLANNING: 'var(--lav, #9B8CE8)',
-    EXECUTING: 'var(--cyan, #4FA3E3)', WAITING_CONFIRMATION: 'var(--amber, #E8A45C)',
-    COMPLETED: 'var(--mint, #7ADCB4)', WARNING: 'var(--amber, #E8A45C)',
-    ERROR: 'var(--pink, #E8A0B8)' };
+  const COLOR = { THINKING: 'var(--aux-violet, #6a5bc0)', PLANNING: 'var(--aux-violet, #6a5bc0)',
+    EXECUTING: 'var(--st-running, #256fc4)', WAITING_CONFIRMATION: 'var(--st-warning, #a56a12)',
+    COMPLETED: 'var(--st-success, #0b8a68)', WARNING: 'var(--st-warning, #a56a12)',
+    ERROR: 'var(--st-danger, #b83730)' };
 
   switch (state) {
     case 'IDLE': case 'LISTENING':
-      st = 'idle'; c = 'var(--dim)'; ai = 'AI'; title = LBL.IDLE; break;
+      st = 'idle'; c = 'var(--st-idle, #60726a)'; ai = 'AI'; title = LBL.IDLE; break;
     case 'THINKING':
       st = hint === 'planning' ? 'plan' : 'think';
-      c = 'var(--lav, #9B8CE8)'; ai = 'AI'; kind = 'dots';
+      c = 'var(--aux-violet, #6a5bc0)'; ai = 'AI'; kind = 'dots';
       title = st === 'plan' ? LBL.PLANNING : (last?.detail || LBL.THINKING).slice(0, 40);
       break;
     case 'PLANNING':
-      st = 'plan'; c = 'var(--lav, #9B8CE8)'; ai = 'AI'; kind = 'dots';
+      st = 'plan'; c = 'var(--aux-violet, #6a5bc0)'; ai = 'AI'; kind = 'dots';
       title = last?.detail?.slice(0, 40) || LBL.PLANNING; break;
     case 'EXECUTING': {
       // 工具调用细分：最近事件为 step_started/tool_call 类 → TOOL_CALLING
       const t = String(last?.event_type || '');
       const toolish = /tool|step_started|export|collect/i.test(t);
       st = toolish ? 'tool' : 'run';
-      c = 'var(--cyan, #4FA3E3)'; ai = 'AI'; kind = 'ring';
+      c = 'var(--st-running, #256fc4)'; ai = 'AI'; kind = 'ring';
       title = (last?.detail || LBL.EXECUTING).slice(0, 44);
       sub = last?.step_id ? `step ${last.step_id}` : '';
       break;
     }
     case 'WAITING_CONFIRMATION':
-      st = 'confirm'; c = 'var(--amber, #E8A45C)'; ai = '🔒'; kind = 'none';
+      st = 'confirm'; c = 'var(--st-warning, #a56a12)'; ai = '🔒'; kind = 'none';
       title = (last?.detail || LBL.WAITING_CONFIRMATION).slice(0, 44);
       sub = '点击展开处理'; break;
     case 'COMPLETED':
-      st = 'done'; c = 'var(--mint, #7ADCB4)'; ai = '✓';
+      st = 'done'; c = 'var(--st-success, #0b8a68)'; ai = '✓';
       title = (last?.detail || LBL.COMPLETED).slice(0, 44);
       sub = '3 秒后收起'; break;
     case 'WARNING':
-      st = 'warn'; c = 'var(--amber, #E8A45C)'; ai = '!';
+      st = 'warn'; c = 'var(--st-warning, #a56a12)'; ai = '!';
       title = (last?.detail || LBL.WARNING).slice(0, 44); break;
     case 'ERROR':
-      st = 'fail'; c = 'var(--pink, #E8A0B8)'; ai = '✕';
+      st = 'fail'; c = 'var(--st-danger, #b83730)'; ai = '✕';
       title = (last?.detail || LBL.ERROR).slice(0, 44);
       sub = '展开查看详情'; break;
     default: // OFFLINE / 未知
-      st = 'idle'; c = 'var(--dim)'; ai = 'AI'; title = LBL.OFFLINE;
+      st = 'idle'; c = 'var(--st-idle, #60726a)'; ai = 'AI'; title = LBL.OFFLINE;
   }
 
   // 事件流：最近 3 条倒序，按 event_id 去重（幂等）
@@ -159,7 +159,7 @@ export function mountAgentIsland({ host = document.body } = {}) {
     const STV = { idle: '空闲', think: '思考中', plan: '规划中', run: '执行中',
       tool: '工具调用中', confirm: '等待确认', done: '已完成', fail: '执行失败', warn: '警告' };
     $('[data-f="stv"]').textContent = STV[st] || st;
-    $('[data-f="stv"]').style.color = st === 'fail' ? 'var(--pink)' : 'var(--text)';
+    $('[data-f="stv"]').style.color = st === 'fail' ? 'var(--st-danger, #b83730)' : 'var(--ink, #12201b)';
     const ev1 = feed[0];
     $('[data-f="ev1"]').textContent = ev1 ? `${ev1.type} · ${ev1.detail || '—'}` : '—';
     $('[data-f="ev1"]').title = ev1 ? `${ev1.type} ${ev1.detail}` : '';
@@ -184,7 +184,7 @@ export function mountAgentIsland({ host = document.body } = {}) {
   const onData = (data, err) => {
     if (err) {
       // 轮询失败：岛显示离线态（不编造状态）
-      model = { st: 'idle', c: 'var(--dim)', ai: 'AI', title: 'Agent 连接中断 · 重试中',
+      model = { st: 'idle', c: 'var(--st-idle, #60726a)', ai: 'AI', title: 'Agent 连接中断 · 重试中',
                 sub: '', kind: 'none', feed: [], taskId: '' };
       render();
       return;
