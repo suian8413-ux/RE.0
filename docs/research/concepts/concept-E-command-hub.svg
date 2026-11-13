@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <linearGradient id="bgE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10141b"/><stop offset="1" stop-color="#0b0f15"/></linearGradient>
+    <linearGradient id="glassE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".09"/><stop offset="1" stop-color="#ffffff" stop-opacity=".03"/></linearGradient>
+    <linearGradient id="pillE" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7ADCB4" stop-opacity=".22"/><stop offset="1" stop-color="#4FA3E3" stop-opacity=".14"/></linearGradient>
+    <radialGradient id="viewerE" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#171d27"/><stop offset="1" stop-color="#0d1117"/></radialGradient>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bgE)"/>
+  <!-- ============ 玻璃 rail（同B基座）+ 顶部搜索钮 ============ -->
+  <rect x="28" y="28" width="216" height="744" rx="20" fill="#1a212b" fill-opacity=".62" stroke="#ffffff" stroke-opacity=".12"/>
+  <rect x="28" y="28" width="216" height="1.5" rx=".8" fill="#ffffff" fill-opacity=".18"/>
+  <circle cx="64" cy="80" r="13" fill="#7ADCB4" fill-opacity=".18" stroke="#7ADCB4" stroke-opacity=".6"/>
+  <path d="M58 80a6 6 0 0 1 6-6h6M64 86h6a6 6 0 0 0 6-6" stroke="#7ADCB4" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <text x="88" y="79" fill="#E8EDF3" font-size="15" font-weight="600">RE.0 工作站</text>
+  <text x="88" y="94" fill="#5c6672" font-size="9">V5 · 中枢命令</text>
+  <!-- ⌘K 搜索钮 -->
+  <rect x="42" y="108" width="188" height="34" rx="10" fill="#1e2632" fill-opacity=".7" stroke="#ffffff" stroke-opacity=".1"/>
+  <g transform="translate(56,115)" stroke="#8a94a0" stroke-width="1.5" fill="none" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M13 13l4 4"/></g>
+  <text x="80" y="129" fill="#8a94a0" font-size="11.5">搜索病例 · 命令 · 任务</text>
+  <rect x="192" y="117" width="30" height="16" rx="5" fill="#ffffff" fill-opacity=".07"/>
+  <text x="197" y="129" fill="#8a94a0" font-size="9">⌘K</text>
+  <!-- 导航（轻磁吸胶囊 + 8 图标 morph） -->
+  <text x="50" y="170" fill="#4a5461" font-size="10">智能工作台</text>
+  <rect x="42" y="180" width="188" height="36" rx="10" fill="url(#pillE)" stroke="#ffffff" stroke-opacity=".14"/>
+  <rect x="42" y="180" width="188" height="1.2" rx=".6" fill="#ffffff" fill-opacity=".2"/>
+  <g stroke="#7ADCB4" stroke-width="1.8" fill="none" stroke-linecap="round" transform="translate(58,189)"><rect x="0" y="0" width="15" height="12" rx="2"/><line x1="4" y1="16" x2="11" y2="16"/><line x1="3" y1="4" x2="8" y2="4"/></g>
+  <text x="86" y="203" fill="#7ADCB4" font-size="12.5" font-weight="600">总览 · morph 激活</text>
+  <g stroke="#7c8794" stroke-width="1.6" fill="none" stroke-linecap="round" transform="translate(60,224)"><circle cx="7" cy="8" r="6"/><path d="M7 4v4l3 2"/></g>
+  <text x="86" y="238" fill="#a8b2bd" font-size="12.5">工作台</text>
+  <text x="50" y="272" fill="#4a5461" font-size="10">影像分析（组展开）</text>
+  <g transform="translate(52,282)">
+    <rect x="0" y="0" width="188" height="76" rx="12" fill="#1e2632" fill-opacity=".5" stroke="#ffffff" stroke-opacity=".08"/>
+    <g stroke="#9B8CE8" stroke-width="1.7" fill="none" stroke-linecap="round" transform="translate(16,12)"><path d="M2 15V4M8 15V9M14 15V2"/><path d="M2 15h12"/></g>
+    <text x="44" y="24" fill="#c7cfd8" font-size="12" font-weight="600">三维工作站</text>
+    <text x="14" y="52" fill="#a8b2bd" font-size="11.5">· 牙齿分割</text>
+    <text x="14" y="68" fill="#a8b2bd" font-size="11.5">· 缺牙分析</text>
+  </g>
+  <g stroke="#7c8794" stroke-width="1.6" fill="none" stroke-linecap="round" transform="translate(58,384)"><path d="M2 8l4 4 8-9"/></g>
+  <text x="84" y="396" fill="#a8b2bd" font-size="12.5">质量检查</text>
+  <g stroke="#7c8794" stroke-width="1.6" fill="none" stroke-linecap="round" transform="translate(60,412)"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="9" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="9" width="7" height="7" rx="1.5"/><rect x="9" y="9" width="7" height="7" rx="1.5"/></g>
+  <text x="86" y="424" fill="#a8b2bd" font-size="12.5">资源中心</text>
+  <text x="42" y="470" fill="#4a5461" font-size="9.5">磁吸（轻量 2px 简化版）· 仅 8 个高频图标 morph</text>
+  <rect x="42" y="690" width="188" height="56" rx="14" fill="#1e2632" fill-opacity=".5" stroke="#ffffff" stroke-opacity=".08"/>
+  <circle cx="70" cy="718" r="13" fill="#4FA3E3" fill-opacity=".2" stroke="#4FA3E3" stroke-opacity=".5"/>
+  <text x="94" y="714" fill="#c7cfd8" font-size="11.5">影像科 · 医师</text>
+  <text x="94" y="730" fill="#5c6672" font-size="9">E = B 基座 + 灵动岛 + ⌘K</text>
+  <!-- ============ 主内容 ============ -->
+  <rect x="268" y="28" width="984" height="744" rx="20" fill="#12161d" fill-opacity=".5" stroke="#ffffff" stroke-opacity=".05"/>
+  <text x="296" y="58" fill="#E8EDF3" font-size="15" font-weight="700">总览</text>
+  <!-- ===== Agent 灵动岛（方案E核心，顶栏中央） ===== -->
+  <rect x="560" y="38" width="300" height="40" rx="20" fill="#1a212b" fill-opacity=".88" stroke="#E8A45C" stroke-opacity=".55"/>
+  <rect x="560" y="38" width="300" height="1.4" rx=".7" fill="#E8A45C" fill-opacity=".35"/>
+  <circle cx="588" cy="58" r="12" fill="#9B8CE8" fill-opacity=".2" stroke="#9B8CE8" stroke-opacity=".5"/>
+  <text x="583" y="62" fill="#9B8CE8" font-size="9.5">AI</text>
+  <text x="610" y="54" fill="#E8EDF3" font-size="12" font-weight="600">run_segmentation 等待授权</text>
+  <rect x="610" y="60" width="76" height="12" rx="4" fill="#E8A45C" fill-opacity=".9"/>
+  <text x="618" y="69.5" fill="#12161d" font-size="8.5" font-weight="700">点击确认</text>
+  <text x="700" y="69.5" fill="#8a94a0" font-size="9">琥珀脉冲 1.6s×2 · spring(320/26)</text>
+  <!-- 岛的四态迷你图例 -->
+  <g font-size="9" fill="#5c6672">
+    <g transform="translate(880,44)"><circle cx="8" cy="8" r="8" fill="#7ADCB4" fill-opacity=".15" stroke="#7ADCB4"/><circle cx="8" cy="8" r="2.6" fill="#7ADCB4"/><text x="22" y="11">空闲</text></g>
+    <g transform="translate(880,62)"><circle cx="8" cy="8" r="8" fill="#9B8CE8" fill-opacity=".15" stroke="#9B8CE8"/><circle cx="4.5" cy="8" r="1.6" fill="#9B8CE8"/><circle cx="8" cy="8" r="1.6" fill="#9B8CE8"/><circle cx="11.5" cy="8" r="1.6" fill="#9B8CE8"/><text x="22" y="11">思考（三点流光）</text></g>
+    <g transform="translate(990,44)"><circle cx="8" cy="8" r="8" fill="#4FA3E3" fill-opacity=".15" stroke="#4FA3E3"/><path d="M8 8m-5 0a5 5 0 1 1 5 5" stroke="#4FA3E3" stroke-width="1.8" fill="none" stroke-linecap="round"/><text x="22" y="11">执行（进度环）</text></g>
+    <g transform="translate(990,62)"><circle cx="8" cy="8" r="8" fill="#E8A0B8" fill-opacity=".15" stroke="#E8A0B8"/><path d="M5 5l6 6M11 5l-6 6" stroke="#E8A0B8" stroke-width="1.6" stroke-linecap="round"/><text x="22" y="11">失败（摇摆 X）</text></g>
+  </g>
+  <!-- 统计 + viewer -->
+  <g font-size="11">
+    <rect x="296" y="92" width="160" height="72" rx="13" fill="#161c25"/><rect x="296" y="92" width="160" height="72" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".06"/>
+    <text x="312" y="114" fill="#5c6672">活跃病例</text><text x="312" y="146" fill="#E8EDF3" font-size="20" font-weight="700">24</text>
+    <rect x="472" y="92" width="160" height="72" rx="13" fill="#161c25"/><rect x="472" y="92" width="160" height="72" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".06"/>
+    <text x="488" y="114" fill="#5c6672">等待授权</text><text x="488" y="146" fill="#E8EDF3" font-size="20" font-weight="700">2</text>
+    <rect x="648" y="92" width="160" height="72" rx="13" fill="#161c25"/><rect x="648" y="92" width="160" height="72" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".06"/>
+    <text x="664" y="114" fill="#5c6672">QC 通过率</text><text x="664" y="146" fill="#E8EDF3" font-size="20" font-weight="700">94%</text>
+    <rect x="824" y="92" width="412" height="72" rx="13" fill="#161c25"/><rect x="824" y="92" width="412" height="72" rx="13" fill="none" stroke="#ffffff" stroke-opacity=".06"/>
+    <text x="840" y="114" fill="#5c6672">近 7 日任务</text>
+    <g fill="#4FA3E3" fill-opacity=".75"><rect x="840" y="128" width="26" height="20" rx="3"/><rect x="874" y="120" width="26" height="28" rx="3"/><rect x="908" y="132" width="26" height="16" rx="3"/><rect x="942" y="112" width="26" height="36" rx="3"/><rect x="976" y="124" width="26" height="24" rx="3"/><rect x="1010" y="118" width="26" height="30" rx="3"/><rect x="1044" y="126" width="26" height="22" rx="3"/></g>
+  </g>
+  <rect x="296" y="184" width="940" height="420" rx="16" fill="url(#viewerE)"/>
+  <g transform="translate(766,394)" fill="none" stroke-linecap="round">
+    <path d="M-280 52 Q0 -130 280 52" stroke="#2b3542" stroke-width="68"/>
+    <g stroke="#5f8db8" stroke-width="1.4">
+      <ellipse cx="-248" cy="36" rx="22" ry="30" fill="#1a2230"/><ellipse cx="-194" cy="-6" rx="20" ry="28" fill="#1a2230"/><ellipse cx="-140" cy="-37" rx="19" ry="26" fill="#1a2230"/><ellipse cx="-82" cy="-58" rx="18" ry="25" fill="#1a2230"/><ellipse cx="-24" cy="-68" rx="18" ry="25" fill="#1a2230"/><ellipse cx="34" cy="-66" rx="18" ry="25" fill="#1a2230"/><ellipse cx="92" cy="-53" rx="18" ry="25" fill="#1a2230"/><ellipse cx="146" cy="-29" rx="19" ry="26" fill="#1a2230"/><ellipse cx="198" cy="4" rx="20" ry="28" fill="#1a2230"/><ellipse cx="246" cy="36" rx="22" ry="30" fill="#1a2230"/>
+    </g>
+    <ellipse cx="-24" cy="-68" rx="18" ry="25" fill="#7ADCB4" fill-opacity=".18" stroke="#7ADCB4" stroke-width="1.6"/>
+  </g>
+  <!-- ===== 命令面板（⌘K，全站最强玻璃层） ===== -->
+  <rect x="420" y="240" width="440" height="330" rx="18" fill="#161d26" fill-opacity=".92" stroke="#ffffff" stroke-opacity=".16"/>
+  <rect x="420" y="240" width="440" height="1.5" rx=".8" fill="#ffffff" fill-opacity=".25"/>
+  <text x="444" y="266" fill="#5c6672" font-size="9">blur(28px) + progressive blur + 边缘高光 · 懒加载（首次 ⌘K 才 import）</text>
+  <rect x="444" y="276" width="392" height="34" rx="10" fill="#1e2632" stroke="#ffffff" stroke-opacity=".1"/>
+  <g transform="translate(458,285)" stroke="#8a94a0" stroke-width="1.5" fill="none" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M13 13l4 4"/></g>
+  <text x="484" y="298" fill="#8a94a0" font-size="12">分割</text>
+  <rect x="780" y="284" width="44" height="18" rx="5" fill="#ffffff" fill-opacity=".07"/>
+  <text x="788" y="297" fill="#5c6672" font-size="9.5">光标</text>
+  <!-- 命令结果 -->
+  <rect x="444" y="322" width="392" height="44" rx="10" fill="#7ADCB4" fill-opacity=".1" stroke="#7ADCB4" stroke-opacity=".4"/>
+  <g transform="translate(460,334)" stroke="#7ADCB4" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M4 2h8v12H4z"/><path d="M8 5l3 3-3 3"/></g>
+  <text x="490" y="342" fill="#7ADCB4" font-size="12.5" font-weight="600">对 00OMSZGW 执行牙齿分割</text>
+  <text x="490" y="357" fill="#5c6672" font-size="10">命令 · 进入授权流</text>
+  <g font-size="12">
+    <g transform="translate(444,376)" stroke="#7c8794" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M2 4h12M2 8h8M2 12h10"/><circle cx="14" cy="11" r="3.4"/><path d="M16.4 13.4 18 15"/></g>
+    <text x="474" y="392" fill="#a8b2bd">查看病例 01343APK</text><text x="770" y="392" fill="#5c6672" font-size="9.5">命令</text>
+    <g transform="translate(444,404)" stroke="#7c8794" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M2 8l4 4 8-9"/></g>
+    <text x="474" y="420" fill="#a8b2bd">查看最近 QC 报告</text><text x="770" y="420" fill="#5c6672" font-size="9.5">命令</text>
+    <g transform="translate(444,432)" stroke="#7c8794" stroke-width="1.5" fill="none" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M7 4v4l3 2"/></g>
+    <text x="474" y="448" fill="#a8b2bd">跳转到「缺牙分析」页</text><text x="770" y="448" fill="#5c6672" font-size="9.5">导航</text>
+    <g transform="translate(444,460)" stroke="#9B8CE8" stroke-width="1.5" fill="none" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M7 10h6M10 7v6"/></g>
+    <text x="474" y="476" fill="#9B8CE8">「病例 5Y047OQK 有无缺牙并出报告」→ Agent</text><text x="770" y="476" fill="#5c6672" font-size="9.5">自然语言</text>
+  </g>
+  <rect x="444" y="496" width="392" height="1" fill="#ffffff" fill-opacity=".06"/>
+  <g font-size="9.5" fill="#5c6672">
+    <text x="444" y="516">索引来源：capabilities / samples / tasks / 会话（现有 API）· 本地过滤 O(n)</text>
+    <text x="444" y="532">↑↓ 选择 · ↵ 执行 · esc 关闭 · 命令导航时圆幕从面板项位置发出</text>
+    <text x="444" y="548">数据契约需与 Agent API 对齐（chat/confirm 流）</text>
+  </g>
+  <text x="296" y="640" fill="#5c6672" font-size="10">实施路线：B 基座 → E 的灵动岛 → E 的命令面板（三步走，每步可独立回归）</text>
+  <text x="296" y="656" fill="#5c6672" font-size="10">viewer 页灵动岛简化为静态状态点；⌘K 在 viewer 页禁用</text>
+  <text x="264" y="790" fill="#4a5461" font-size="10">方案 E · 中枢命令（原创混合）｜B 级（面板/岛可 A 级自研 ~200 行，或引 cmdk-zero web component 数 KB）｜能力上限方案</text>
+</svg>
