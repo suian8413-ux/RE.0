@@ -1,0 +1,13 @@
+  [ok] 输入不存在 → FAIL
+  [ok] 空 STL：格式与守卫均 FAIL
+  [ok] 空 STL：拒绝原因可诊断
+  [ok] full_qc 返回三类报告
+  [FAIL] 牙数一致性 PASS（14=14） {'manifest': 'FAIL', 'tooth_count': 'NOT_EVALUATED'}
+Traceback (most recent call last):
+  File "D:\RE.0_imaging_migration\tests\test_qc_module.py", line 102, in <module>
+    main()
+  File "D:\RE.0_imaging_migration\tests\test_qc_module.py", line 57, in main
+    check("牙数一致性 PASS（14=14）",
+  File "D:\RE.0_imaging_migration\tests\test_qc_module.py", line 27, in check
+    raise AssertionError(f"{name} {detail}")
+AssertionError: 牙数一致性 PASS（14=14） {'manifest': 'FAIL', 'tooth_count': 'NOT_EVALUATED'}

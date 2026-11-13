@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -20,6 +20,7 @@
   <aside class="rail" id="rail"></aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
+    <main class="page" style="max-width:none;padding-top:18px">
     <div class="wb-page">
       <div class="wb-head">
         <div>
@@ -75,6 +76,19 @@
 
           <div class="wb-insight" id="wbInsight" hidden></div>
 
+          <!-- Character 停靠条（§4.5 统一工作空间）：状态联动 + 等待确认引导 -->
+          <div class="char-dock collapsed" id="charDock" hidden>
+            <button class="cd-avatar" id="cdGlyph" title="角色状态">🤖</button>
+            <div class="cd-main">
+              <div class="cd-line1">
+                <span class="cd-state" id="cdState">连接中…</span>
+                <span class="badge b-muted cd-tool" id="cdTool" hidden></span>
+              </div>
+              <div class="cd-msg" id="cdMsg">正在同步角色状态…</div>
+            </div>
+            <button class="cd-collapse img-btn" id="cdToggle" title="收起/展开角色条">▾</button>
+          </div>
+
           <div class="wb-bottom">
             <div class="wb-panel">
               <div class="panel-title">工作流程 <span class="tail" id="flowTag"><span class="badge b-muted">Plan 待生成</span></span></div>
@@ -106,13 +120,14 @@
         <div class="agent-console" id="agentConsole"></div>
       </div>
     </div>
+    </main>
   </div>
 </div>
 
 <script type="module">
 import { api } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, taskLabel, errorMessage } from '/v5/js/ui.js';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, taskLabel, errorMessage, registerCleanup } from '/v5/js/ui.js';
 import { listCases, sortCases, getMetrics, getQc, getManifest, sampleFromTask } from '/v5/js/data/cases.js';
 import { archHTML, fdiName, teethState } from '/v5/js/fdi.js';
 import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js';
@@ -120,14 +135,21 @@ import { createAgentConsole } from '/v5/js/agent_console.js';
 import { fetchStats } from '/v5/js/data/stats.js';
 import { sparkline, mountCharts } from '/v5/js/charts.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
+import { mountCharDock } from '/v5/js/char_dock.js';
 
-mountShell({ active: 'workbench', title: '工作台', parent: '临床工作', showWidget: false });
+mountShell({ active: 'workbench', title: '工作台', parent: '智能工作台', showWidget: false });
+mountCharDock();
 document.getElementById('caseSelIcon').innerHTML = icon('cases', '', 15);
 document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
 
 const $ = id => document.getElementById(id);
 const stage = $('stage');
 let viewport = null;
+// SPA 离场清理：三维视口 dispose + Agent 控制台轮询/确认定时器停止。
+registerCleanup(() => {
+  viewport?.dispose?.(); viewport = null;
+  try { agent?.dispose?.(); } catch { /* 控制台尚未创建 */ }
+});
 let currentCase = null;
 let currentMetrics = null;
 let currentQc = null;
@@ -408,7 +430,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 renderFlow([], null);
 const agent = createAgentConsole({
   root: $('agentConsole'),
-  sessionKey: 'v5_session_workbench',
+  sessionKey: 'v5_session_re0',
   onTask: payload => {
     renderTaskInfo(payload);
   },

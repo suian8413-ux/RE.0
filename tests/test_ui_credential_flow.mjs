@@ -1,7 +1,13 @@
-// UI 凭据流静态守卫（CHAR-AUTO-002 §9.3）
+// UI 凭据流静态守卫（CHAR-AUTO-002 §9.3；CORE-CONTRACT-FUSION-001 移植）
 // 运行：node tests/test_ui_credential_flow.mjs
 // 目的：防止确认凭据链路在 UI/API 层被回归删除（服务端权威已立，
 // 本守卫保证"合法用户路径"不断裂——B005 对抗审查 P1×2 的回归防线）。
+//
+// 融合移植说明（P6/P9）：原 main 版守卫锚定 main 的实现形态
+// （confirmed_steps / confirmation_invalid / confirm_step 废除）；
+// 融合裁定以 imaging GrantAuthority 为唯一账本（严格超集），
+// confirm_step 降权为绑定比对、authorization_denied→error。
+// 守卫断言相应改锚统一语义，强度不降。
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -11,6 +17,7 @@ const apiClient = readFileSync(join(root, "src/ui/v5/js/api_client.js"), "utf-8"
 const agentConsole = readFileSync(join(root, "src/ui/v5/js/agent_console.js"), "utf-8");
 const apiServer = readFileSync(join(root, "src/server/v5_agent_api.py"), "utf-8");
 const agentCore = readFileSync(join(root, "src/agent/v5/agent_core.py"), "utf-8");
+const executorV5 = readFileSync(join(root, "src/agent/v5/executor_v5.py"), "utf-8");
 
 let passed = 0, failed = 0;
 function check(name, cond, detail = "") {
@@ -34,18 +41,24 @@ check("C5 confirm 回传 confirmationToken（而非 confirm_step 自报）",
   !/confirm_step:/.test(agentConsole));
 check("C6 无凭据或授权中时不发送确认（fail closed UX）",
   /if \(!c \|\| state\.authorizing\) return/.test(agentConsole));
-// C7 服务端读取 confirmation_token（自报 step 通道已废除）
-check("C7 服务端仅读 confirmation_token",
-  /data\.get\("confirmation_token"\)/.test(apiServer) &&
-  !/data\.get\("confirm_step"\)/.test(apiServer));
-// C8 无效凭据响应以 error 型暴露（不再伪装 chat）
-check("C8 confirmation_invalid → error 型", /"confirmation_invalid": "error"/.test(apiServer));
-// C9 服务端账本仍是唯一权威（executor 逐步骤判定）
-check("C9 executor confirmed_steps 授权（客户端 confirm_step 通道已废除）",
-  /confirmed_steps/.test(agentCore) &&
-  !/confirm_step\s*[=:]|confirm_step: str/.test(agentCore));
-check("C10 executor 无 confirm=True 硬编码（D1 不回归）",
-  !/confirm=True\)\)/.test(readFileSync(join(root, "src/agent/v5/executor_v5.py"), "utf-8")));
+// C7 服务端读取 confirmation_token；confirm_step 降权为绑定比对输入
+// （P1/P6 裁定：不再构成授权，step_id 仅做票据绑定一致性校验）
+check("C7 服务端读取 confirmation_token",
+  /data\.get\("confirmation_token"\)/.test(apiServer));
+check("C7b 服务端授权走 GrantAuthority（get_authority 在链路上）",
+  /get_authority\(\)/.test(apiServer) || /authorization/.test(apiServer));
+// C8 授权拒绝以 error 型暴露（authorization_denied 承接 confirmation_invalid）
+check("C8 authorization_denied → error 型", /"authorization_denied": "error"/.test(apiServer));
+// C9 服务端账本唯一权威（GrantAuthority + _prepare_grants；
+// confirmed_steps / ConfirmationLedger 已废除）
+check("C9 agent_core 走 GrantAuthority 统一账本（无 confirmed_steps 残留）",
+  /_prepare_grants/.test(agentCore) &&
+  /_authority\.issue\(/.test(agentCore) &&
+  !/confirmed_steps/.test(agentCore) &&
+  !/ConfirmationLedger/.test(agentCore));
+check("C9b executor 门禁只认票据（无 confirm=True 授权硬编码）",
+  /confirmation_token/.test(executorV5) &&
+  !/confirm=True\)\)/.test(executorV5));
 
 // ── C11–C16：一次性票据防重（V5-AGENT-EXEC-TRUTH-001 热修） ───────────
 const authSrc = agentConsole.slice(

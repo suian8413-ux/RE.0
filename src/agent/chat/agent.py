@@ -98,10 +98,14 @@ class ChatAgent:
         if self.pending_action is not None:
             lowered = text.lower()
             if lowered in _YES:
-                action = self.pending_action
+                # M3-A（P0-03）：自然语言中的「是/好/确认/可以」不得成为危险操作授权。
+                # 高危动作只能凭服务端签发的票据，经统一执行入口放行。
                 self.pending_action = None
                 return self._finish(
-                    text, self._execute_action(action, confirm=True))
+                    text, ChatReply(
+                        "该操作需要显式安全确认（服务端签发的确认票据）。"
+                        "普通回复不能作为授权；请通过工作台确认入口完成，或重新发起任务。",
+                        "authorization_required"))
             if lowered in _NO:
                 self.pending_action = None
                 return self._finish(

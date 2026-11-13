@@ -1,0 +1,120 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>资源中心 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js"></script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>资源中心 · 工具能力</h1>
+          <div class="sub">Agent 可调用的工具注册表与 MCP 生态；权限与确认标记来自后端真实声明，前端不推导</div>
+        </div>
+        <div class="actions"><button class="btn btn-sm" id="refreshAll">刷新全部</button></div>
+      </div>
+
+      <div class="stat-row" id="resStats">
+        <div class="stat tint-cyan"><span class="stat-ring" data-ico="server" data-ico-size="19"></span><span class="label">可用工具</span><span class="value" id="resTools">—</span><span class="meta" id="resToolsMeta">读取中…</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="layers" data-ico-size="19"></span><span class="label">MCP 工具</span><span class="value" id="resMcp">—</span><span class="meta" id="resMcpMeta">读取中…</span></div>
+      </div>
+
+      <div class="settings-grid">
+        <section class="panel" style="grid-column:1/-1">
+          <div class="panel-head"><h3>工具能力（V5 注册表）</h3><span class="sub">/api/v5/capabilities · 权限与确认标记来自后端</span><span class="tail" id="capStat"></span></div>
+          <div class="panel-body" style="max-height:420px;overflow:auto" id="capBody"><div class="empty-inline">读取中…</div></div>
+        </section>
+
+        <section class="panel" style="grid-column:1/-1">
+          <div class="panel-head"><h3>MCP 生态</h3><span class="sub">/api/mcp/status</span><span class="tail" id="mcpBadge"><span class="badge b-muted">读取中</span></span></div>
+          <div class="panel-body" id="mcpBody"><div class="empty-inline">读取中…</div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+import { mountShell } from '/v5/js/shell.js';
+import { esc, toast, errorMessage, registerCleanup } from '/v5/js/ui.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
+
+mountShell({ active: 'resources', title: '资源中心', parent: '', showWidget: false });
+
+const $ = id => document.getElementById(id);
+
+async function loadCapabilities() {
+  try {
+    const d = await api.capabilities();
+    const rows = d.capabilities || [];
+    const available = rows.filter(c => c.status === 'AVAILABLE').length;
+    $('resTools').textContent = available;
+    $('resToolsMeta').textContent = `${rows.length} 个注册工具`;
+    $('capStat').innerHTML = `<span class="badge b-success">${available} 可用</span><span class="badge b-muted">${rows.length} 总计</span>`;
+    $('capBody').innerHTML = `<table class="table compact">
+      <thead><tr><th>工具</th><th>权限</th><th>确认</th><th>超时</th><th>状态</th><th>说明</th></tr></thead>
+      <tbody>${rows.map(c => `<tr>
+        <td class="mono">${esc(c.tool_id)}</td>
+        <td><span class="badge ${c.permission === 'SAFE_ACTION' ? 'b-warning' : 'b-neutral'}">${esc(c.permission)}</span></td>
+        <td>${c.requires_confirmation ? '<span class="badge b-warning">需要</span>' : '<span class="small muted">否</span>'}</td>
+        <td class="small muted">${c.timeout_s != null ? `${esc(c.timeout_s)}s` : '—'}</td>
+        <td>${c.status === 'AVAILABLE' ? '<span class="badge b-success">可用</span>' : `<span class="badge b-muted">${esc(c.status)}</span>`}</td>
+        <td class="small muted">${esc(c.status_reason || '')}</td>
+      </tr>`).join('')}</tbody></table>`;
+  } catch (e) {
+    $('capBody').innerHTML = `<div class="empty-inline">能力读取失败：${esc(errorMessage(e))}</div>`;
+  }
+}
+
+async function loadMcp() {
+  try {
+    const d = await api.mcpStatus();
+    const tools = d.mcp_registered_tools || [];
+    const recent = d.local_tools_recent_calls || {};
+    $('resMcp').textContent = tools.length;
+    $('resMcpMeta').textContent = d.connection_state || 'stdio 按需';
+    $('mcpBadge').innerHTML = '<span class="badge b-neutral">stdio 按需</span>';
+    $('mcpBody').innerHTML = `
+      <div class="kv">
+        <span class="k">连接状态</span><span class="v">${esc(d.connection_state || '—')}</span>
+        <span class="k">Flask 进程内</span><span class="v">${d.in_flask_process ? '是' : '否'}</span>
+        <span class="k">注册工具</span><span class="v">${tools.length} 个</span>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title">最近本地工具调用（审计日志）</div>
+      <div class="small" style="max-height:180px;overflow:auto">
+        ${Object.entries(recent).map(([name, info]) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)">
+          <span class="mono">${esc(name)}</span>
+          <span class="row" style="gap:6px">${info.ok ? '<span class="badge b-success">ok</span>' : '<span class="badge b-danger">fail</span>'}<span class="small muted">${esc(String(info.timestamp || '').slice(0, 19).replace('T', ' '))}</span></span>
+        </div>`).join('') || '<span class="muted">暂无调用记录</span>'}
+      </div>`;
+  } catch (e) {
+    $('mcpBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
+    $('mcpBody').innerHTML = `<div class="empty-inline">MCP 状态读取失败：${esc(errorMessage(e))}</div>`;
+  }
+}
+
+async function loadAll() {
+  await Promise.allSettled([loadCapabilities(), loadMcp()]);
+}
+bindRefreshMorph($('refreshAll'), async () => {
+  toast('正在刷新资源状态', 'info');
+  await loadAll();
+});
+loadAll();
+</script>
+</body>
+</html>

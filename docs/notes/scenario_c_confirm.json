@@ -1,0 +1,1 @@
+﻿{"data":{},"error":null,"message":{"role":"agent","seq":4,"text":"您想完成什么目标？可以要求：查看病例信息、判断上/下颌、牙齿分割、质量检查、导出报告。","type":"clarify"},"ok":true,"plan":null,"session_id":"e2e-scenario-c-v3","task_id":"task_20261113_120023_31ef3f95","task_status":null,"type":"clarify"}

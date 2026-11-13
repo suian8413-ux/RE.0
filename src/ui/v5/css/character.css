@@ -124,3 +124,55 @@
 .cw-card.tint-violet { background: linear-gradient(165deg, #ffffff 0%, var(--aux-violet-soft) 100%); border-color: var(--aux-violet-line); }
 .cw-card.tint-orange { background: linear-gradient(165deg, #ffffff 0%, var(--aux-orange-soft) 100%); border-color: var(--aux-orange-line); }
 .cw-card.tint-pink { background: linear-gradient(165deg, #ffffff 0%, var(--aux-pink-soft) 100%); border-color: var(--aux-pink-line); }
+
+/* ── 工作台 Character 停靠条（RE0-FUSION-DESIGN-001 §3.1）────────── */
+.char-dock {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; margin: 0;
+  border-radius: 14px;
+  background: var(--glass-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  transition: border-color .25s ease, box-shadow .25s ease;
+  flex: none;
+}
+.char-dock .cd-avatar {
+  width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center;
+  font-size: 19px; line-height: 1;
+  border-radius: 10px; cursor: pointer;
+  background: var(--aux-mint-soft, #eafaf3);
+  border: 1px solid var(--glass-border);
+}
+.char-dock .cd-avatar.pop { animation: cd-pop .45s var(--ease-spring, ease); }
+@keyframes cd-pop { 0% { transform: scale(.72); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.char-dock .cd-main { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.char-dock .cd-line1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.char-dock .cd-state { font-size: 12.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+.char-dock .cd-tool { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.char-dock .cd-msg {
+  font-size: 11.5px; color: var(--ink-2, #5b6b66);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.char-dock .cd-collapse { flex: none; padding: 2px 8px; font-size: 11px; }
+.char-dock.collapsed .cd-main { display: none; }
+.char-dock.collapsed { padding: 5px 8px; }
+.char-dock.collapsed .cd-collapse svg,
+.char-dock.collapsed .cd-collapse { transform: rotate(180deg); }
+.char-dock .cd-collapse { transition: transform .25s var(--ease-spring, ease); }
+
+/* 等待确认：呼吸提示引导用户到右侧确认条 */
+.char-dock.waiting {
+  border-color: #f0c66a;
+  animation: cd-breathe 1.9s ease-in-out infinite;
+}
+@keyframes cd-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(240, 198, 106, .10), var(--glass-shadow); }
+  50% { box-shadow: 0 0 0 6px rgba(240, 198, 106, .16), var(--glass-shadow); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .char-dock.waiting { animation: none; }
+  .char-dock .cd-avatar.pop { animation: none; }
+}

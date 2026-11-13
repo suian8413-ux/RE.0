@@ -1,0 +1,102 @@
+M4-A 十项故障注入验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_fault_0a40lv5w
+解释器：D:\RE.0\.venv\Scripts\python.exe
+
+--- 场景 1 文件写完、库未登记前退出 ---------------------------------------
+PASS  F1-1 子进程确实崩溃退出（exit 9）  [实际=9 期望=9]
+PASS  F1-2 viewport manifest 已落盘  [C:\Users\岁安\AppData\Local\Temp\m4a_fault_0a40lv5w\f1\output\s1\agent\viewport_manifest.json]
+PASS  F1-3 崩溃点之后库里零产物  [实际=0 期望=0]
+PASS  F1-4 库里零样本  [实际=0 期望=0]
+PASS  F1-5 重启后产物被补登记  [7]
+PASS  F1-6 样本被补登记  [实际=1 期望=1]
+PASS  F1-7 补齐后状态为 registered  [实际='registered' 期望='registered']
+PASS  F1-8 启动报告记录了这次修复  [7]
+PASS  F1-9 没有遗留错误告警  [[]]
+
+--- 场景 2 登记中退出（写了一半） ----------------------------------------
+PASS  F2-1 子进程崩溃退出  [实际=9 期望=9]
+PASS  F2-2 崩溃时只登记了一部分  [已登记 1 件（完整应为 9 件）]
+PASS  F2-3 样本尚未登记  [实际=0 期望=0]
+PASS  F2-4 重启后补齐全部产物  [实际=9 期望=9]
+PASS  F2-5 样本登记完成  [实际=1 期望=1]
+PASS  F2-6 样本状态为 registered  [实际='registered' 期望='registered']
+PASS  F2-7 没有重复登记  [9]
+PASS  F2-8 报告如实说明补登记数量  [补 8 件]
+
+--- 场景 3 Manifest 有、索引缺 -------------------------------------
+PASS  F3-1 索引为空  [实际=0 期望=0]
+PASS  F3-2 依磁盘补出 5 件（2 牙 stl+glb + manifest）  [实际=5 期望=5]
+PASS  F3-3 补出样本  [实际=1 期望=1]
+PASS  F3-4 报告 added_artifacts=5  [5]
+PASS  F3-5 缺 viewport manifest 时状态不冒充完整  [registered]
+
+--- 场景 4 索引有、文件无 --------------------------------------------
+PASS  F4-1 初始登记 5 件（含 manifest）  [实际=5 期望=5]
+PASS  F4-2 缺失文件的索引被清除  [实际=4 期望=4]
+PASS  F4-3 报告清除 1 件  [实际=1 期望=1]
+PASS  F4-4 样本标记 incomplete（不冒充完整）  [实际='incomplete' 期望='incomplete']
+PASS  F4-5 incomplete 列表含该样本  [['s4']]
+
+--- 场景 5 迁移中途异常整链回滚 -----------------------------------------
+PASS  F5-1 新库整链失败必须抛 MigrationError  [[v7 probe_boom] 迁移执行失败，整条链已回滚：注入的迁移失败]
+PASS  F5-2 新库 user_version 保持 0  [实际=0 期望=0]
+PASS  F5-3 新库没有留下半套表  [[]]
+PASS  F5-4 失败之后的迁移未执行  [['boom']]
+PASS  F5-5 老库基线版本为 6  [实际=6 期望=6]
+PASS  F5-6 老库有 1 条业务数据  [实际=1 期望=1]
+PASS  F5-7 老库升级失败必须抛 MigrationError  [[v7 probe_boom] 迁移执行失败，整条链已回滚：注入的迁移失败]
+PASS  F5-8 老库 user_version 未被推进  [实际=6 期望=6]
+PASS  F5-9 失败那步建的表被回滚  [['chat_messages', 'conversations', 'files', 'sqlite_sequence', 'task_artifacts', 'task_events', 'tasks']]
+PASS  F5-10 老数据一条不少  [实际=1 期望=1]
+PASS  F5-11 老数据内容未变  [实际='t_keep' 期望='t_keep']
+PASS  F5-12 失败不影响后续正常写入  [回滚后仍可 create/query]
+PASS  F5-13 备份目录已保留升级前快照  [[WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_fault_0a40lv5w/f5/backups/inject-old.v6.20261108-135344.bak')]]
+
+--- 场景 6 两任务并发写产物库 ------------------------------------------
+PASS  F6-1 并发写无异常  [[]]
+PASS  F6-2 两个样本都登记成功  [实际=2 期望=2]
+PASS  F6-3 14 件产物一件不丢（3 牙 7 件 × 2，均含 manifest）  [实际=14 期望=14]
+PASS  F6-4 产物库处于 WAL 模式  [实际='wal' 期望='wal']
+PASS  F6-5 并发后不再需要修复  [{'scope': '*', 'dry_run': False, 'checked_samples': 2, 'added_samples': 0, 'removed_samples': 0, 'added_artifacts': 0, ']
+
+--- 场景 7 启动发现遗留临时文件 -----------------------------------------
+PASS  F7-1 三个遗留文件都被发现  [实际=3 期望=3]
+PASS  F7-2 报告给出相对路径  [['output\\s7\\tooth_31.stl.tmp', 'output\\s7\\partial.part', 'output\\agent\\write.partial']]
+PASS  F7-3 有对应告警  [["发现 3 个上次运行遗留的临时文件（未自动删除）：['output\\\\s7\\\\tooth_31.stl.tmp', 'output\\\\s7\\\\partial.part', 'output\\\\agent\\\\write.partial']"]]
+PASS  F7-4 启动检查没有删除它们  [被删了就是错的]
+PASS  F7-5 临时文件未被当作产物登记  [['1af261afacab86d1', '3e8b373473c84db1', '40f9719453bf80e8', '827b2477c2d36151', 'fbb3299913d27a8a']]
+PASS  F7-6 遗留文件不阻断启动  [["发现 3 个上次运行遗留的临时文件（未自动删除）：['output\\\\s7\\\\tooth_31.stl.tmp', 'output\\\\s7\\\\partial.part', 'output\\\\agent\\\\write.partial']"]]
+
+--- 场景 8 重启后旧 Grant 被拒 --------------------------------------
+PASS  F8-1 重启前票据可用  [实际=True 期望=True]
+PASS  F8-2 重启后旧票被拒  [实际=None 期望=None]
+PASS  F8-3 实例归属判定为「不是我的票」  [实际=False 期望=False]
+PASS  F8-4 能指出原签发实例  [实际='inst_old' 期望='inst_old']
+PASS  F8-5 重新签票后任务可继续
+PASS  F8-6 任务被标记为需重新确认  [实际='resume_confirm' 期望='resume_confirm']
+PASS  F8-7 且被标记为由其他实例签发  [实际=True 期望=True]
+
+--- 场景 9 不同 Worker 不匹配实例票据 ----------------------------------
+PASS  F9-1 worker2 拒绝 worker1 的票  [实际=None 期望=None]
+PASS  F9-2 worker1 拒绝 worker2 的票  [实际=None 期望=None]
+PASS  F9-3 原实例票据未被跨实例消费掉
+PASS  F9-4 各自账本只认自己的票
+PASS  F9-5 审计记录 instance_mismatch  [['instance_mismatch issuer=w2 self=w3']]
+
+--- 场景 10 reconcile 重复执行不产生重复 -------------------------------
+PASS  F10-1 首轮登记 12 件（3 牙 7 件 + 2 牙 5 件，均含 manifest）  [实际=12 期望=12]
+PASS  F10-2 首轮登记 2 个样本  [实际=2 期望=2]
+PASS  F10-3 第 2 轮产物数不变  [实际=12 期望=12]
+PASS  F10-3 第 2 轮样本数不变  [实际=2 期望=2]
+PASS  F10-3 第 2 轮零新增  [实际=0 期望=0]
+PASS  F10-4 第 3 轮产物数不变  [实际=12 期望=12]
+PASS  F10-4 第 3 轮样本数不变  [实际=2 期望=2]
+PASS  F10-4 第 3 轮零新增  [实际=0 期望=0]
+PASS  F10-5 第 4 轮产物数不变  [实际=12 期望=12]
+PASS  F10-5 第 4 轮样本数不变  [实际=2 期望=2]
+PASS  F10-5 第 4 轮零新增  [实际=0 期望=0]
+PASS  F10-6 启动恢复后产物数仍为 12  [实际=12 期望=12]
+PASS  F10-7 样本数仍为 2  [实际=2 期望=2]
+PASS  F10-8 产物 ID 无重复  [实际=12 期望=12]
+
+=== 合计 PASS=77 FAIL=0 用时 3.5s ===

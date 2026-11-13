@@ -1,4 +1,4 @@
-// 统计数据适配层：/api/v5/stats 唯一出口（模式对齐 data/cases.js）。
+﻿// 统计数据适配层：/api/v5/stats 唯一出口（模式对齐 data/cases.js）。
 // 全部来自后端真实聚合（任务库 + output/ 病例目录），不做任何前端补造。
 
 import { api } from '../api_client.js';

@@ -7,6 +7,10 @@ export const TASK_STATES = {
   PLANNING:              { label: '规划中',     cls: 'b-running', actions: [] },
   WAITING_USER:          { label: '等待补充',   cls: 'b-warning', actions: ['reply'] },
   WAITING_CONFIRMATION:  { label: '等待确认',   cls: 'b-warning', actions: ['confirm', 'reject'] },
+  // B006-R01/G-P5-01：任务库（payload/status 列）使用长形状态词，
+  // 与 chat 响应的短形并存——展示映射必须两形齐备，否则 12 条历史
+  // 挂起任务在 v5 前端无状态无按钮。
+  WAITING_FOR_CONFIRMATION: { label: '等待确认', cls: 'b-warning', actions: ['confirm', 'reject'] },
   QUEUED:                { label: '排队中',     cls: 'b-neutral', actions: ['cancel'] },
   RUNNING:               { label: '运行中',     cls: 'b-running', actions: ['cancel'] },
   PAUSED:                { label: '已暂停',     cls: 'b-review',  actions: ['resume', 'cancel'] },

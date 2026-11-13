@@ -66,9 +66,6 @@ _v3_pipeline = None
 
 # V4.3.1：文件上下文 / 任务编排单例
 _context_lock = threading.Lock()
-
-# Character System 运行时（M3 可选增强；None = 未挂接/降级）
-_character_runtime = None
 _file_store = None
 _task_service = None
 
@@ -109,122 +106,81 @@ def _get_task_service():
         with _context_lock:
             if _task_service is None:
                 from src.agent.runtime.service import TaskService
-                from src.agent.tools.project_tools import ProjectToolbox
-                toolbox = ProjectToolbox(root_dir=_PROJECT_ROOT)
+                from src.agent.tools.v5_registry import build_v5_registry
+                # M3-B2：V5 唯一装配入口——V4 工具 + 医学影像工具
                 _task_service = TaskService(
-                    _PROJECT_ROOT, toolbox.registry)
+                    _PROJECT_ROOT, build_v5_registry(_PROJECT_ROOT))
                 _attach_character_runtime(_task_service)
     return _task_service
 
+# V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变
+# ── Character System 接线（CHAR-AUTO-002 融合；可选组件，失败静默降级） ──
+_character_runtime = None
+_character_test_manager = None
+_character_test_lock = threading.RLock()
+_character_test_events: list = []
+_CharacterEvent = None
+_CharacterState = None
+
 
 def _attach_character_runtime(service) -> None:
-    """M3 接线：TaskStore 事件 → Character System（可选增强，失败静默降级）。
-
-    契约（RE0-CHARACTER-MIGRATION-001 M3 / character_adapter_contract.md）：
-    - **单向**：仅把 task_events 行通知 Character；Character 无任何回写路径，
-      不改变任务语义/顺序/成败判定（TaskStore 监听器为 post-commit 旁路）；
-    - **可选组件**：character 导入失败或挂接失败都不影响服务启动与任务执行
-      （try/except 全包，降级为无角色状态）；
-    - **全服务唯一引用点**：src/server 中只有本文件允许 import character
-      （C3 守卫按此契约演化，见 character_security_review.md §C3）；
-    - V5 蓝图与本服务共享同一 TaskService 单例（app.py:113 注释），故
-      V3/V4/V5 三代链路的事件全部经此单点进入 Character System。
-    """
     global _character_runtime, _character_test_manager
     global _CharacterEvent, _CharacterState
     try:
         from src.character.adapters.pet_channel import CompanionPetAdapter
         from src.character.integration import attach_character_runtime
-        adapters = []
-        if os.environ.get("RE0_COMPANION_DISABLE") != "1":
-            # P3 桌宠 JSONL 通道（单向脱敏输出；RE0_COMPANION_EVENTS_DIR 可
-            # 重定向到测试目录；RE0_COMPANION_DISABLE=1 整体停用）
-            adapters.append(CompanionPetAdapter())
-        _character_runtime = attach_character_runtime(service.tasks,
-                                                      adapters=adapters)
-        # CHAR-AUTO-002.1：隔离测试 Agent（工作台测试面板专用）——独立
-        # CharacterManager 实例，与真实 runtime/任务状态完全隔离（§10.2）；
-        # 类引用经本 try 块统一导入（C3 守卫：character 引用只在 app.py 且受保护）
         from src.character.manager import CharacterManager as _CM
         from src.character.models import (
             CharacterEvent as _CEv,
             CharacterState as _CSt,
             CharacterProfile as _CPf,
         )
+        adapters = []
+        if os.environ.get("RE0_COMPANION_DISABLE") != "1":
+            adapters.append(CompanionPetAdapter())
+        _character_runtime = attach_character_runtime(service.tasks,
+                                                      adapters=adapters)
         _character_test_manager = _CM(profile=_CPf(
             character_id="test_character_agent", display_name="测试角色"))
         _CharacterEvent, _CharacterState = _CEv, _CSt
     except Exception:
-        _character_runtime = None  # 可选组件不可用：静默降级，不记录敏感信息
+        _character_runtime = None
         _character_test_manager = None
-    # F4 登记（CHAR-AUTO-002.1 更新）：runtime 出口 = Adapter 集合 + 本文件
-    # 的只读快照端点 GET /api/v5/character（前端工作台数据源）与隔离测试端点
-    # POST /api/v5/character/test。前端与桌宠共享同一状态权威（CharacterRuntime）。
-
-# ── Character 工作台数据接口（CHAR-AUTO-002.1 Phase 3；全部只读 + 隔离测试） ──
-_character_test_manager = None             # 隔离测试 Agent（独立 CharacterManager）
-_character_test_events: list = []          # 测试 Agent 事件环（≤50，内存态）
-_character_test_lock = threading.RLock()
-_CharacterEvent = None
-_CharacterState = None
 
 
 @app.route("/api/v5/character", methods=["GET"])
 def api_v5_character():
-    """Character 统一状态与事件接口（前端工作台 + 全局组件唯一数据源）。
-
-    snapshot/adapters 来自 CharacterRuntime（状态权威）；events 复用
-    task_events 事实源（不新建存储）；test 为隔离测试 Agent（独立
-    CharacterManager，与真实业务状态零耦合）。
-    """
-    try:
-        # 先确保装配（懒加载单例），再取快照——首次调用自举（审查 W2 修复）
-        _get_task_service()
-    except Exception as exc:  # noqa: BLE001
-        return jsonify({"ok": False, "runtime_attached": False,
-                        "snapshot": None, "adapters": [], "pet": None,
-                        "events": [], "test": None,
-                        "error": f"{type(exc).__name__}"})
     data = {"ok": True,
-            "runtime_attached": _character_runtime is not None,
+            "runtime_attached": False,
             "snapshot": None, "adapters": [], "pet": None,
             "events": [], "test": {"snapshot": None, "events": []}}
     try:
+        # 先确保装配（懒加载单例），再取快照——首次调用自举
+        # （审查 W2 修复，融合时保持 main 的自举顺序）
+        svc = _get_task_service()
+        data["runtime_attached"] = _character_runtime is not None
         if _character_runtime is not None:
             data["snapshot"] = _character_runtime.snapshot()
             data["adapters"] = _character_runtime.adapter_reports()
             for a in data["adapters"]:
                 if a.get("type") == "pet_jsonl":
                     data["pet"] = a
-        svc = _get_task_service()
         data["events"] = svc.tasks.recent_events(80)
+        # 规划期阶段提示（G2，fusion 线成果）：无 planning 事件词，由 V5 编排写入；
+        # 前端在 snapshot.state=THINKING 期间用它区分"规划中/思考中"
+        data["phase_hint"] = getattr(svc, "phase_hint", "")
         if _character_test_manager is not None:
-            with _character_test_lock:
-                data["test"] = {"snapshot": _character_test_manager.snapshot(),
-                                "events": list(_character_test_events)[-30:]}
-    except Exception as exc:  # noqa: BLE001 — 展示接口失败不携带敏感细节
+            data["test"] = {"snapshot": _character_test_manager.snapshot(),
+                            "events": list(_character_test_events)[-30:]}
+    except Exception as exc:
         data["ok"] = False
         data["error"] = f"{type(exc).__name__}"
     return jsonify(data)
 
 
-# 测试面板语义目标 → 真实事件词（只使用 15 词协议，不伪造协议外事件）
-_CHARACTER_TEST_TARGETS = {
-    "THINKING": [("task_created", {})],
-    "EXECUTING": [("task_started", {"status": "RUNNING"}),
-                  ("step_started", {})],
-    "WAITING_CONFIRMATION": [("step_needs_confirmation", {})],
-    "ERROR": [("task_failed", {"status": "FAILED"})],
-    "IDLE": [("task_rejected", {})],
-    "WARNING": [("task_interrupted", {"status": "INTERRUPTED"})],
-    "COMPLETED": [("task_finished", {"status": "COMPLETED"})],
-}
-
-
 @app.route("/api/v5/character/test", methods=["POST"])
 def api_v5_character_test():
-    """隔离测试 Agent 状态驱动（工作台测试面板）。不触碰真实任务/产物。"""
-    if _character_test_manager is None or _CharacterEvent is None:
+    if _character_test_manager is None:
         return jsonify({"ok": False, "error_code": "NOT_ATTACHED",
                         "error_message": "Character 运行时未挂接"}), 503
     data = request.get_json(silent=True) or {}
@@ -235,13 +191,11 @@ def api_v5_character_test():
             _character_test_manager.reset()
             _character_test_events.clear()
             return jsonify({"ok": True, "test": {
-                "snapshot": _character_test_manager.snapshot(),
-                "events": []}})
+                "snapshot": _character_test_manager.snapshot(), "events": []}})
         if action == "offline":
             _character_test_manager.offline("test panel")
-            _character_test_events.append(
-                {"ts": time.time(), "event_type": "offline", "tool": "",
-                 "state": _character_test_manager.current().state.value})
+            _character_test_events.append({"ts": time.time(), "event_type": "offline",
+                                           "tool": "", "state": _character_test_manager.current().state.value})
             return jsonify({"ok": True, "test": {
                 "snapshot": _character_test_manager.snapshot(),
                 "events": list(_character_test_events)[-30:]}})
@@ -251,26 +205,30 @@ def api_v5_character_test():
                             "error_message": f"未知目标状态 {target!r}"}), 400
         applied = []
         for event_type, payload in _CHARACTER_TEST_TARGETS[target]:
-            event = _CharacterEvent(
-                event_type=event_type, timestamp="",
-                event_id=f"test_{uuid.uuid4().hex[:12]}",
-                task_id="test_character_agent", step_id="",
-                payload=dict(payload))
+            event = _CharacterEvent(event_type=event_type, timestamp="",
+                                    event_id=f"test_{uuid.uuid4().hex[:12]}",
+                                    task_id="test_character_agent", step_id="",
+                                    payload=dict(payload))
             if target == "EXECUTING" and event_type == "step_started" and tool:
                 event.payload["tool"] = tool
             _character_test_manager.consume(event)
             applied.append(event_type)
-        _character_test_events.append(
-            {"ts": time.time(), "event_type": applied[-1], "tool": tool,
-             "state": _character_test_manager.current().state.value,
-             "target": target})
-        del applied
-        return jsonify({"ok": True, "test": {
-            "snapshot": _character_test_manager.snapshot(),
-            "events": list(_character_test_events)[-30:]}})
+        _character_test_events.append({"ts": time.time(), "event_type": applied[-1],
+                                       "tool": tool, "state": _character_test_manager.current().state.value,
+                                       "target": target})
+        return jsonify({"ok": True, "test": {"snapshot": _character_test_manager.snapshot(),
+                                             "events": list(_character_test_events)[-30:]}})
 
 
-# V5 Agent API 蓝图（A1 唯一改动点）：共享 TaskService 单例，root 隔离不变
+_CHARACTER_TEST_TARGETS = {
+    "THINKING": [("task_created", {})],
+    "EXECUTING": [("task_started", {"status": "RUNNING"}), ("step_started", {})],
+    "WAITING_CONFIRMATION": [("step_needs_confirmation", {})],
+    "ERROR": [("task_failed", {"status": "FAILED"})],
+    "IDLE": [("task_rejected", {})],
+    "WARNING": [("task_interrupted", {"status": "INTERRUPTED"})],
+    "COMPLETED": [("task_finished", {"status": "COMPLETED"})],
+}
 from src.server.v5_agent_api import register_v5_blueprint
 register_v5_blueprint(app, _get_task_service)
 
@@ -668,21 +626,66 @@ def agent_v3_chat():
         return jsonify({"code": 1, "msg": f"V3 管道失败: {exc}"}), 500
 
 
+def _task_grant_binding(task_id: str, payload: dict) -> dict:
+    """M3-A：构造与 TaskService.confirm() 消费端一致的服务端票据绑定。"""
+    plan = payload.get("plan") or {}
+    return {
+        "plan_id": str(plan.get("plan_id") or task_id),
+        "plan_version": plan.get("plan_version") or payload.get("plan_version") or 0,
+        "step_id": str(plan.get("pending_step_id") or task_id),
+        "tool_id": str(plan.get("kind") or "task"),
+        "task_id": task_id,
+    }
+
+
 @app.route("/api/tasks/<task_id>")
 def api_task_detail(task_id: str):
     try:
         payload = _get_task_service().payload(task_id)
     except KeyError:
         return jsonify({"code": 1, "msg": "任务不存在"}), 404
+    # M3-A：等待确认时由服务端签发票据（不可预测、绑定任务、一次性）。
+    # 客户端只能原样出示，不能自行构造。
+    # G-P8-01：无会话标识（如匿名轮询）时如实降级——不签发票据也不 500，
+    # 轮询仍能拿到状态/事件；恢复确认需要票据时由带 session_id 的
+    # 详情请求签发（GrantError fail closed 保持不变）。
+    if payload.get("status") == "WAITING_FOR_CONFIRMATION":
+        from src.agent.v5.authorization import get_authority, session_principal
+        sid = str(request.args.get("session_id") or "")
+        if sid:
+            try:
+                binding = _task_grant_binding(task_id, payload)
+                auth = get_authority()
+                # G-P8-02：幂等签发——轮询每 2s 拉一次详情，若每次都 issue，
+                # 重签压制会撤销上一张票，恢复票据永远活不过一个轮询周期。
+                # 先按完整绑定找存活票；没有才重新签发（单次消费语义不变）。
+                grant = auth.find_live(
+                    principal=session_principal(sid), conversation_id=sid,
+                    **binding) or auth.issue(
+                    principal=session_principal(sid), conversation_id=sid,
+                    arguments={}, **binding)
+                payload["confirmation"] = grant.public_view()
+            except Exception:
+                payload["confirmation"] = None
+        else:
+            payload["confirmation"] = None
     return jsonify({"code": 0, **payload})
 
 
 @app.route("/api/tasks/<task_id>/confirm", methods=["POST"])
 def api_task_confirm(task_id: str):
+    data = request.get_json(silent=True) or {}
+    token = str(data.get("confirmation_token")
+                or request.form.get("confirmation_token") or "") or None
+    sid = str(data.get("session_id")
+              or request.form.get("session_id") or "")
     try:
-        payload = _get_task_service().confirm(task_id)
+        payload = _get_task_service().confirm(
+            task_id, grant_token=token, session_id=sid)
     except KeyError:
         return jsonify({"code": 1, "msg": "任务不存在"}), 404
+    except PermissionError as exc:
+        return jsonify({"code": 1, "msg": str(exc)}), 403
     except ValueError as exc:
         return jsonify({"code": 1, "msg": str(exc)}), 409
     return jsonify({"code": 0, **payload})
@@ -903,7 +906,7 @@ def agent_vlm_status():
 
 @app.route("/")
 def index():
-    """默认入口：V5 接管；RE0_DEFAULT_UI=v4 时回退到 V4。"""
+    """默认入口：V5 接管；RE0_DEFAULT_UI=v4 时回退到 V4（fusion 线成果）。"""
     if default_ui() == "v4":
         return redirect("/v4")
     return redirect("/v5/pages/overview.html")
@@ -1433,62 +1436,59 @@ def _get_desktop_path():
         return os.path.join(os.path.expanduser("~"), "桌面")
 
 
+def _get_artifact_store():
+    """M3-A：受控产物登记库（独立业务库，不是生产 agent_context.db）。
+
+    M4 将把它整合进 V5 正式存储层；在此之前下载只认已登记的产物。
+    """
+    from src.imaging.artifacts import ArtifactStore
+    db = os.path.join(_PROJECT_ROOT, "artifacts", "artifact_registry.sqlite3")
+    os.makedirs(os.path.dirname(db), exist_ok=True)
+    return ArtifactStore(db)
+
+
 @app.route("/api/download-to-desktop", methods=["POST"])
 def download_to_desktop():
-    """将单颗牙齿 STL 保存到桌面。
+    """M3-A 安全下载（P0-08）：只认服务端登记的 artifact_id。
 
-    请求: form-data
-        - sample_name: 样本名
-        - tooth_name: 牙齿文件名（如 tooth_31.stl）
+    不再接受客户端 sample_name / tooth_name，不再写服务器桌面，
+    路径由服务端解析并做根约束与 SHA-256 校验。
     """
-    sample_name = request.form.get("sample_name", "")
-    tooth_name = request.form.get("tooth_name", "")
-
-    if not sample_name or not tooth_name:
-        return jsonify({"code": 1, "msg": "缺少参数"}), 400
-
-    src_path = os.path.join(OUTPUT_DIR, sample_name, tooth_name)
-    if not os.path.exists(src_path):
-        return jsonify({"code": 1, "msg": f"文件不存在: {tooth_name}"}), 404
-
-    desktop = _get_desktop_path()
-    dest_dir = os.path.join(desktop, "牙齿分割结果", sample_name)
-    os.makedirs(dest_dir, exist_ok=True)
-    dest_path = os.path.join(dest_dir, tooth_name)
-
-    shutil.copy2(src_path, dest_path)
-    return jsonify({"code": 0, "msg": f"已保存到桌面: 牙齿分割结果/{sample_name}/{tooth_name}"})
+    data = request.get_json(silent=True) or {}
+    aid = str(data.get("artifact_id")
+              or request.form.get("artifact_id") or "")
+    from src.imaging.security.artifact_access import (
+        ArtifactAccessError, resolve_artifact)
+    try:
+        path = resolve_artifact(aid, store=_get_artifact_store(),
+                                root=_PROJECT_ROOT)
+    except ArtifactAccessError as exc:
+        return jsonify({"code": 1, "msg": str(exc)}), 403
+    return send_file(str(path), as_attachment=True,
+                     download_name=path.name)
 
 
 @app.route("/api/download-all-to-desktop", methods=["POST"])
 def download_all_to_desktop():
-    """将某个样本的所有 STL 保存到桌面。
+    """M3-A 安全批量导出（P0-01）：只认已登记的 artifact_id 列表，内存 zip。
 
-    请求: form-data
-        - sample_name: 样本名
+    不枚举客户端给定目录、不创建客户端指定目标目录、不写服务器桌面。
     """
-    sample_name = request.form.get("sample_name", "")
-    if not sample_name:
-        return jsonify({"code": 1, "msg": "缺少 sample_name"}), 400
-
-    sample_dir = os.path.join(OUTPUT_DIR, sample_name)
-    if not os.path.isdir(sample_dir):
-        return jsonify({"code": 1, "msg": f"样本不存在: {sample_name}"}), 404
-
-    desktop = _get_desktop_path()
-    dest_dir = os.path.join(desktop, "牙齿分割结果", sample_name)
-    os.makedirs(dest_dir, exist_ok=True)
-
-    count = 0
-    for fname in os.listdir(sample_dir):
-        if fname.endswith(".stl"):
-            shutil.copy2(os.path.join(sample_dir, fname), os.path.join(dest_dir, fname))
-            count += 1
-
-    return jsonify({
-        "code": 0,
-        "msg": f"已保存 {count} 个文件到桌面: 牙齿分割结果/{sample_name}/",
-    })
+    data = request.get_json(silent=True) or {}
+    ids = data.get("artifact_ids") or []
+    if not isinstance(ids, list) or not ids:
+        return jsonify({"code": 1, "msg": "缺少 artifact_ids"}), 400
+    from src.imaging.security.artifact_access import (
+        ArtifactAccessError, build_artifact_zip)
+    try:
+        buf, _names = build_artifact_zip(
+            [str(x) for x in ids], store=_get_artifact_store(),
+            root=_PROJECT_ROOT)
+    except ArtifactAccessError as exc:
+        return jsonify({"code": 1, "msg": str(exc)}), 403
+    return send_file(buf, as_attachment=True,
+                     download_name="re0_artifacts.zip",
+                     mimetype="application/zip")
 
 
 # ══════════════════════════════════════════════════════════

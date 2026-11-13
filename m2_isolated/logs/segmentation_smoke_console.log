@@ -1,0 +1,15 @@
+[OK] 隔离前置断言通过
+[INFO] SegmentationRequest = {'input_path': 'D:\\RE.0_imaging_migration\\m2_isolated\\inputs\\synthetic_arch.stl', 'jaw': 'lower', 'mode': 'auto', 'output_dir': 'D:\\RE.0_imaging_migration\\m2_isolated\\output\\m2_smoke_synthetic', 'overwrite': False}
+[OK] 模型已加载: D:\RE.0_imaging_migration\models\finetuned\lower_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+[预处理] 读取 D:\RE.0_imaging_migration\m2_isolated\inputs\synthetic_arch.stl ...
+[切割] 无同名标注（synthetic_arch），按未切割旧口径继续
+  表面 42749 -> 实心 193337 (前景 0.092)
+[预处理] 体素 shape=(128, 128, 128), 前景占比=0.0922, 输入通道=2
+[推理] 设备: cuda
+[推理] 预测类别: [0, 2, 3, 7, 9]
+[后处理] 类别: 4 -> 2, 前景体素: 837,847 -> 95 (移除 837,752)
+[导出] 按顶点标签切分原始网格（纹理保留模式）...
+[导出] 顶点焊接: 4,608 -> 780
+[完成] 共 0 颗牙齿 -> D:\RE.0_imaging_migration\m2_isolated\output\m2_smoke_synthetic
+[FAIL] SegmentationBackendError: no_teeth：推理结束，但没有生成牙齿结果。
+[RESULT] status=failed elapsed=11.54s

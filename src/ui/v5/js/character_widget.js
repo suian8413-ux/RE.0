@@ -1,7 +1,7 @@
 // 全局 Character 组件（CHAR-AUTO-002.1 Phase 4）
 // 与 Character 工作台共享同一状态来源（/api/v5/character，2s 轮询）。
 // 可收纳（pill ⇄ 卡片）、可隐藏（localStorage 记忆）。
-import { createCharacterPoller, characterState, mapEventToMessage } from './character_client.js';
+import { subscribeCharacter, characterState, mapEventToMessage } from './character_client.js';
 
 const $ = (id) => document.getElementById(id);
 const LS_HIDE = 'v5_char_widget_hidden';
@@ -19,11 +19,16 @@ $('cwHide').onclick = (e) => {
 
 let lastMsgKey = '';
 
-createCharacterPoller({
-  intervalMs: 2000,
-  onUpdate: (data) => {
+subscribeCharacter((data, err) => {
+  if (err) {
+    $('gwSub').textContent = `同步异常（${err.code || 'ERR'}）`;
+    return;
+  }
     const snap = data.snapshot || {};
-    const cs = characterState(snap.state);
+    // G2：规划期无事件词，后端经 phase_hint 显式给出；前端不自行推断
+    const effState = (snap.state === 'THINKING' && data.phase_hint === 'planning')
+      ? 'PLANNING' : (snap.state || '');
+    const cs = characterState(effState);
     widget.style.display = '';
     const glyphEl = $('gwGlyph');
     if (glyphEl.textContent !== cs.glyph) {
@@ -51,8 +56,4 @@ createCharacterPoller({
     $('gwSub').textContent = snap.state === 'EXECUTING' && snap.tool
       ? `正在 ${snap.tool}` : cs.desc;
     $('gwGlyphWrap').classList.toggle('executing', snap.state === 'EXECUTING');
-  },
-  onError: (e) => {
-    if (e) $('gwSub').textContent = `同步异常（${e.code || 'ERR'}）`;
-  },
 });

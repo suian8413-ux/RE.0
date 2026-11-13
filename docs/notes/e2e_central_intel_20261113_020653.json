@@ -1,0 +1,24 @@
+{
+  "task": "RE0-V5-CENTRAL-INTELLIGENCE-FOUNDATION-001 Phase 8 E2E",
+  "base": "http://127.0.0.1:8913",
+  "sample": "00OMSZGW",
+  "started_at": "2026-11-13 01:55:26",
+  "finished_at": "2026-11-13 02:06:53",
+  "passed": 4,
+  "results": {
+    "C": {
+      "type": "clarify",
+      "text": "您想完成什么目标？可以要求：查看病例信息、判断上/下颌、牙齿分割、质量检查、导出报告。",
+      "notes": ""
+    },
+    "D": {
+      "type": "task_result",
+      "text": "任务未完成：病例不存在：NO_SUCH_CASE_XYZ",
+      "report_status": "failed"
+    },
+    "G": {
+      "type": "clarify",
+      "text": "您想完成什么目标？可以要求：查看病例信息、判断上/下颌、牙齿分割、质量检查、导出报告。"
+    }
+  }
+}

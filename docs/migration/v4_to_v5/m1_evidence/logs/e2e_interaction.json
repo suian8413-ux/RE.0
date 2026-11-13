@@ -1,0 +1,105 @@
+{
+  "phase": "interaction",
+  "startedAt": "2026-11-08T02:48:59.236Z",
+  "finishedAt": "2026-11-08T02:49:07.298Z",
+  "url": "http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json",
+  "pass": 17,
+  "fail": 0,
+  "results": [
+    {
+      "name": "I1 真实拖拽使相机旋转",
+      "ok": true,
+      "detail": "delta=37.5067"
+    },
+    {
+      "name": "I2 真实滚轮使相机距离变化",
+      "ok": true,
+      "detail": "dist 19.45 -> 11.89"
+    },
+    {
+      "name": "I3 真实右键拖拽使 controls.target 平移",
+      "ok": true,
+      "detail": "delta=6.4017"
+    },
+    {
+      "name": "I4 重置视角改变相机回到拟合位置",
+      "ok": true,
+      "detail": "z=19.29"
+    },
+    {
+      "name": "I5 场景含 5 个独立对象",
+      "ok": true,
+      "detail": "glb-01,glb-02,glb-03,stl-01,obj-01"
+    },
+    {
+      "name": "I6 对象选择产生真实选中态与材质反馈",
+      "ok": true,
+      "detail": "selected=glb-01 emissive=ffffff"
+    },
+    {
+      "name": "I6b 对象列表 DOM 反馈选中",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "I7 隐藏对象后渲染三角形数下降",
+      "ok": true,
+      "detail": "41006 -> 21524"
+    },
+    {
+      "name": "I8 线框开关真实作用于材质",
+      "ok": true,
+      "detail": "{\"flag\":true,\"mat\":true}"
+    },
+    {
+      "name": "I9 自动旋转使相机随时间变化",
+      "ok": true,
+      "detail": "delta=2.2934"
+    },
+    {
+      "name": "I10 截图返回真实 PNG dataURL",
+      "ok": true,
+      "detail": "len=70190"
+    },
+    {
+      "name": "I11 聚焦对象改变 controls.target",
+      "ok": true,
+      "detail": "delta=0.7617"
+    },
+    {
+      "name": "I12 dispose 释放 renderer 并移除 canvas",
+      "ok": true,
+      "detail": "{\"canvasGone\":true,\"state\":true} beforeTris=39470"
+    },
+    {
+      "name": "N1 页面无 JS 异常",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "N2 three.js 本地模块均由 127.0.0.1 提供",
+      "ok": true,
+      "detail": "6 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js, 200 /v5/vendor/three/addons/loaders/OBJLoader.js"
+    },
+    {
+      "name": "N3 无外网 CDN 请求",
+      "ok": true,
+      "detail": "offline"
+    },
+    {
+      "name": "N4 除故意注入的失败 URL 外无网络失败",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "consoleErrors": [],
+  "netFailures": [],
+  "expectedApiStubs": [],
+  "netOkCount": 16,
+  "screenshots": [
+    "m1_interaction_final.png",
+    "m1_interaction_wireframe.png",
+    "m1_load_partial_failure.png",
+    "m1_load_ready.png"
+  ]
+}

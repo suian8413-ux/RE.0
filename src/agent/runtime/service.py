@@ -16,17 +16,16 @@ from typing import Any
 from src.agent.context.store import FileStore, TaskStore
 from src.agent.planner import TaskPlan, execute_plan, save_plan
 from src.agent.runtime.executor import TaskExecutor
+from src.agent.state_vocab import PLAN_TO_TASK_V4 as _PLAN_TO_TASK
 
-_PLAN_TO_TASK = {
-    "pending": "READY",
-    "needs_input": "WAITING_FOR_INPUT",
-    "running": "RUNNING",
-    "needs_confirmation": "WAITING_FOR_CONFIRMATION",
-    "completed": "COMPLETED",
-    "failed": "FAILED",
-    "cancelled": "CANCELLED",
-    "interrupted": "INTERRUPTED",
-}
+
+def _current_instance_id() -> str:
+    """本进程实例标识；导入失败不影响任务创建（降级为空串）。"""
+    try:
+        from src.agent.v5.authorization import current_instance_id
+        return current_instance_id()
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 class TaskService:
@@ -41,7 +40,20 @@ class TaskService:
         self.executor = executor or TaskExecutor(max_workers=1)
         # 单进程部署：worker_id 用于识别"上一个进程遗留的 RUNNING 任务"
         self.worker_id = f"worker_{uuid.uuid4().hex[:12]}"
+        # 阶段提示（RE0-FUSION-DESIGN-001 §2.2，融合缺口 G2）：规划期无
+        # 对应事件词（15 词封闭集不动），由 V5 编排在 build_plan 前后写/
+        # 清；/api/v5/character 透出给前端表达 PLANNING 态。非授权语义。
+        self.phase_hint = ""
+        # M4-A4：实例标识随任务落库，启动恢复据此判断票据归属（ADR-004）
+        self.instance_id = _current_instance_id()
+        # M3-A：只有经服务端票据授权的 task_id 才允许以 confirm=True 执行。
+        # 关闭 `start(confirm=True)` HTTP 直驱与内部函数旁路（P0-02）。
+        self._authorized_tasks: set[str] = set()
         self._recover_stale()
+
+    def set_phase_hint(self, phase: str) -> None:
+        """写入/清除阶段提示（""=清除）。纯展示语义，不影响任务状态机。"""
+        self.phase_hint = str(phase or "")
 
     def _recover_stale(self, minutes: int = 30) -> None:
         """重启恢复：不盲目重跑，先看产物，再标记为 INTERRUPTED 待人工处理。
@@ -143,27 +155,45 @@ class TaskService:
             task_id=task_id, conversation_id=conversation_id,
             file_id=file_id, goal=plan.goal, kind=plan.kind,
             status="CREATED", plan=plan.to_dict(),
-            plan_version=plan.plan_version, worker_id=self.worker_id)
+            plan_version=plan.plan_version, worker_id=self.worker_id,
+            issuer_instance_id=self.instance_id)
+        # M3-A：客户端/CLI 提供的 confirm 布尔一律忽略（P0-02）。
+        # 创建阶段永远同步执行到第一个 SAFE_ACTION 后等待确认，
+        # 后台续跑只能由 confirm() 校验服务端票据后触发。
         if confirm:
-            self.tasks.update(task_id, status="RUNNING")
-            self.tasks.add_event(task_id, "task_confirmed",
-                                 detail="创建时已确认，进入后台执行")
-            self.executor.submit(
-                task_id, lambda: self._run(task_id, confirm=True))
-        else:
-            # 同步执行到第一个 SAFE_ACTION（判颌/检查很快），随后等待确认。
-            self._run(task_id, confirm=False)
+            self.tasks.add_event(
+                task_id, "untrusted_confirm_ignored",
+                detail="客户端 confirm 布尔不构成授权，已忽略")
+        self._run(task_id, confirm=False)
         return self.payload(task_id)
 
-    def confirm(self, task_id: str) -> dict[str, Any]:
+    def confirm(self, task_id: str, grant_token: str | None = None,
+                session_id: str = "") -> dict[str, Any]:
+        """确认续跑：必须出示服务端签发并绑定的票据（P0-07）。"""
         task = self._require(task_id)
         if task["status"] != "WAITING_FOR_CONFIRMATION":
             raise ValueError(
                 f"任务当前状态为 {task['status']}，不能确认执行")
+        if not grant_token:
+            raise PermissionError("确认需要服务端签发的票据；裸 task_id 不构成授权")
+        from src.agent.v5.authorization import get_authority, session_principal
+        plan = task.get("plan") or {}
+        grant = get_authority().consume(
+            grant_token,
+            principal=session_principal(session_id),
+            conversation_id=session_id,
+            plan_id=str(plan.get("plan_id") or task_id),
+            plan_version=plan.get("plan_version") or task.get("plan_version") or 0,
+            step_id=str(plan.get("pending_step_id") or task_id),
+            tool_id=str(plan.get("kind") or "task"),
+            arguments={}, task_id=task_id)
+        if grant is None:
+            raise PermissionError("确认票据无效、过期、已使用或与任务绑定不匹配")
+        self._authorized_tasks.add(task_id)
         self.executor.clear_cancel(task_id)
         self.tasks.update(task_id, status="RUNNING")
         self.tasks.add_event(task_id, "task_confirmed",
-                             detail="用户按 task_id 确认执行")
+                             detail="服务端票据校验通过，进入后台执行")
         self.executor.submit(
             task_id, lambda: self._run(task_id, confirm=True))
         return self.payload(task_id)
@@ -197,8 +227,16 @@ class TaskService:
                     task_id, "task_failed", status="FAILED", detail=str(exc))
             except Exception:  # noqa: BLE001 — 落库失败只能打印，避免掩盖原异常
                 traceback.print_exc()
+        finally:
+            # 授权标记一次性消费，防止同一任务被重复以 confirm=True 拉起
+            self._authorized_tasks.discard(task_id)
 
     def _run_inner(self, task_id: str, confirm: bool) -> None:
+        # M3-A：V4 execute_plan(confirm=True) 是历史执行路径，不经 ToolExecutor。
+        # 在此设统一守卫，关闭「内部函数旁路」与「HTTP 直驱」。
+        if confirm and task_id not in self._authorized_tasks:
+            raise PermissionError(
+                f"任务 {task_id} 的 confirm=True 执行未经服务端票据授权，已拒绝")
         task = self.tasks.get(task_id)
         if not task:
             return
@@ -218,9 +256,41 @@ class TaskService:
                 pass
 
         try:
+            # 融合统一授权（CORE-CONTRACT-FUSION-001 P4 §7.5）：confirm=True
+            # 只说明「任务已凭服务端票据授权」（_run_inner 入口守卫 + 一次性
+            # _authorized_tasks）；工具门禁仍只认绑定 (plan, version, step,
+            # args) 的一次性票据。恢复执行时就地为每个需确认步骤签发该票据
+            # （grant_provider 正是 M4-A 为此预留的接缝）——否则票据在服务层
+            # 消费后步骤仍被门禁拒绝，任务弹回 WAITING 形成无限确认循环
+            # （融合回归 G-P0-01 实证）。
+            from src.agent.v5.authorization import get_authority
+            task_grant_ctx = None
+            if confirm:
+                task_grant_ctx = {
+                    "principal": f"task:{task_id}",
+                    "conversation_id": f"task:{task_id}",
+                }
+
+                def _grant_provider(step, args):
+                    try:
+                        grant = get_authority().issue(
+                            principal=f"task:{task_id}",
+                            conversation_id=f"task:{task_id}",
+                            plan_id=str(plan.plan_id),
+                            plan_version=int(plan.plan_version or 0),
+                            step_id=str(step.step_id),
+                            tool_id=str(step.action),
+                            arguments=dict(args or {}), task_id=task_id)
+                        return grant.token
+                    except Exception:  # noqa: BLE001 — 账本不可用 fail closed
+                        return None
+            else:
+                _grant_provider = None
             plan = execute_plan(
                 plan, self.registry, confirm=confirm, resume=True,
                 on_event=_on_event,
+                grant_provider=_grant_provider,
+                grant_context=task_grant_ctx,
                 should_cancel=lambda: self.executor.should_cancel(task_id),
                 root_dir=self.root)
             status = _PLAN_TO_TASK.get(plan.status, "FAILED")
@@ -236,6 +306,11 @@ class TaskService:
                         if not check["ok"])
             self.tasks.update(task_id, status=status,
                               plan=plan.to_dict(), error=error)
+            # G-P8-03：任务级确认路径同样要把 collect 登记的产物关联到
+            # 任务——chat 路径由 V5Agent._sync_task_artifacts 承担，本路径
+            # 直接走 execute_plan，此前零关联（tasks.html 显示「0 件」，
+            # 按任务下载入口随之失效）。边表是事实登记，不改变产物本身。
+            self._link_plan_artifacts(task_id, plan)
             try:
                 save_plan(plan, self.root)
             except OSError:
@@ -252,6 +327,34 @@ class TaskService:
                                  detail=str(exc))
 
     # ── 查询 ────────────────────────────────────────────
+
+    def _link_plan_artifacts(self, task_id: str, plan) -> None:
+        """把 collect 真实登记的产物关联到任务（G-P8-03）。
+
+        artifact_id 从产物库按 sample_id 查真实登记行（与
+        V5Agent._sync_task_artifacts 同一事实源），不从步骤 summary 拼。
+        关联失败不阻断主链路：产物已登记，边可由 reconcile 重建。
+        """
+        collect = next((s for s in plan.steps
+                        if getattr(s, "action", "") == "collect_imaging_result"
+                        and getattr(s, "status", "") == "succeeded"), None)
+        if collect is None or not task_id:
+            return
+        result = collect.result if isinstance(collect.result, dict) else {}
+        sample_id = str(result.get("sample_id") or "")
+        if not sample_id:
+            return
+        try:
+            from src.imaging.artifacts import ArtifactStore
+            db = Path(self.root) / "artifacts" / "artifact_registry.sqlite3"
+            rows = ArtifactStore(db).records(sample_id)
+            ids = [str(r.get("artifact_id")) for r in rows
+                   if r.get("artifact_id")]
+            if ids:
+                self.tasks.link_artifacts(task_id, sample_id, ids,
+                                          step_id=collect.step_id)
+        except Exception:  # noqa: BLE001 — 边缺失不回滚任务状态
+            pass
 
     def payload(self, task_id: str) -> dict[str, Any]:
         task = self._require(task_id)
@@ -432,8 +535,13 @@ class TaskService:
     #       不复制 V4 start/confirm/cancel 编排，不创建第二 TaskStore。
 
     def create_task(self, plan: TaskPlan, *, conversation_id: str = "",
-                    file_id: str = "") -> dict[str, Any]:
-        """创建 V5 任务记录（CREATED + task_created 事件），不启动执行。"""
+                    file_id: str = "", sample_id: str = "") -> dict[str, Any]:
+        """创建 V5 任务记录（CREATED + task_created 事件），不启动执行。
+
+        ``sample_id`` 是**跨库逻辑引用**（样本在派生库）：这里只记录
+        「本任务声称处理的是哪个样本」，不保证该样本已登记——是否真实
+        存在由 reconcile 以磁盘为准判定（ADR-003）。
+        """
         task_id = f"task_{time.strftime('%Y%m%d_%H%M%S')}_" \
                   f"{uuid.uuid4().hex[:8]}"
         plan.file_id = file_id or plan.file_id
@@ -441,7 +549,8 @@ class TaskService:
             task_id=task_id, conversation_id=conversation_id,
             file_id=file_id, goal=plan.goal, kind=plan.kind,
             status="CREATED", plan=plan.to_dict(),
-            plan_version=plan.plan_version, worker_id=self.worker_id)
+            plan_version=plan.plan_version, worker_id=self.worker_id,
+            sample_id=sample_id or "", issuer_instance_id=self.instance_id)
         return self.payload(task_id)
 
     def record_event(self, task_id: str, event_type: str, *,
@@ -455,6 +564,16 @@ class TaskService:
                          error: str | None = None) -> None:
         """同步计划快照（可选推进状态）；执行中由 V5 编排调用。"""
         self.tasks.update(task_id, plan=plan_dict, status=status, error=error)
+
+    def set_task_sample(self, task_id: str, sample_id: str) -> None:
+        """回写任务对应的样本（分割完成后由编排层调用，M4-A4）。
+
+        与 `update_task_plan` 分开：样本是**执行中才确定**的事实，
+        混进 plan 更新会让「计划快照」与「产物归属」两件事互相牵连。
+        """
+        if not task_id or not sample_id:
+            return
+        self.tasks.update(task_id, sample_id=sample_id)
 
     def finish_task(self, task_id: str, status: str,
                     error: str = "", plan_dict: dict[str, Any] | None = None

@@ -21,6 +21,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+# fusion 线成果（测试数据隔离）：产物输出根经 RE0_DATA_ROOT 重定向
+from src.utils.paths import effective_data_root
+
 _SAMPLE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{4,}")
 
 
@@ -110,7 +113,6 @@ def unique_output_dir(input_path: str | Path,
         if base.endswith(suffix):
             base = base[: -len(suffix)]
     stamp = time.strftime("%Y%m%d_%H%M%S")
-    from src.utils.paths import effective_data_root
     out_root = Path(effective_data_root(root_dir)) / "output"
     candidate = out_root / f"{base}_v431_{stamp}"
     index = 1
@@ -254,17 +256,52 @@ def _emit(callback: Callable | None, step: PlanStep,
         pass
 
 
+def _issue_cli_grant(plan: TaskPlan, step: PlanStep,
+                     args: dict) -> str | None:
+    """CLI 交互确认回调批准 → 服务端一次性票据（M6 CLI 适配）。
+
+    签发失败如实返回 None（门禁随后拒绝，fail closed）；票据由
+    GrantAuthority 全量审计。注意：本函数必须只被「人批准时刻」之后
+    的代码路径调用（execute_plan 的 confirm_callback 分支）——
+    任何未来的 HTTP 接线都应走确认端点签发，不得复用本函数。
+    """
+    try:
+        from src.agent.v5.authorization import get_authority
+        grant = get_authority().issue(
+            principal="cli", conversation_id="cli",
+            plan_id=str(plan.plan_id),
+            plan_version=int(getattr(plan, "plan_version", 0) or 0),
+            step_id=str(step.step_id), tool_id=str(step.action),
+            arguments=dict(args or {}), task_id="")
+        return grant.token
+    except Exception:  # noqa: BLE001 — 账本不可用时不伪造授权
+        return None
+
+
 def execute_plan(plan: TaskPlan, registry: Any,
                  confirm_callback: Callable | None = None,
                  confirm: bool = False,
                  resume: bool = False,
                  on_event: Callable | None = None,
                  should_cancel: Callable[[], bool] | None = None,
-                 root_dir: str | Path | None = None) -> TaskPlan:
+                 root_dir: str | Path | None = None,
+                 grant_provider: Callable | None = None,
+                 grant_context: dict[str, Any] | None = None) -> TaskPlan:
     """逐步执行计划；失败即停并标记后续 skipped。
 
     resume=True：跳过已成功步骤，把 needs_confirmation 步骤重置为 pending，
     用于"用户确认后从原任务继续"，不重跑已完成的判颌/检查。
+
+    grant_provider（M4-A）：`(step, args) -> token | None`。M3-A 之后
+    `requires_confirmation` 的工具必须持服务端签发的票据，而 V4 旧入口
+    原本只有 `confirm=True` 布尔标记，会被统一门禁正确拒绝。这里提供票据
+    注入点：在**参数最终确定之后**调用（output_dir 可能被 unique_output_dir
+    改写），保证票据绑定的 arguments_digest 与实际执行一致。
+    默认 None 时行为与旧版完全一致。
+
+    注意：`grant_provider` 签发的票据必须来自 **ToolExecutor 实际使用的那个
+    账本**（默认 `authorization.get_authority()` 全局单例）。自己 new 一个
+    `GrantAuthority()` 会得到「签得出、验不到」的假授权。
     """
     plan.status = "running"
     if not plan.plan_version:
@@ -335,8 +372,36 @@ def execute_plan(plan: TaskPlan, registry: Any,
             if needs_confirm and not step_confirm \
                     and confirm_callback is not None:
                 step_confirm = bool(confirm_callback(step.action, args))
+            # M4-A：票据在参数最终确定后签发，保证摘要与真实执行一致
+            token = None
+            step_grant_ctx = None
+            if grant_provider is not None:
+                token = grant_provider(step, args)
+            # M6 CLI 适配（CORE-CONTRACT-FUSION-001 P4/P6）：交互式确认
+            # 回调的批准是「人在场」时刻，等同 Web 确认按钮——就此按
+            # 最终参数签发绑定 (plan, version, step, args) 的一次性票据，
+            # 走与 Web 完全相同的门禁 consume（审计一致）。纯布尔
+            # confirm=True（无回调、无 grant_provider）依旧拿不到票据、
+            # 被门禁拒绝——confirm=True 不能绕过服务端授权。
+            cli_grant_issued = False
+            if token is None and step_confirm and needs_confirm \
+                    and confirm_callback is not None:
+                token = _issue_cli_grant(plan, step, args)
+                cli_grant_issued = token is not None
+            if token or grant_context:
+                # 与 V5Executor 一致：计划/版本/步骤由执行方补齐，
+                # 调用方只需提供 principal / conversation_id / task_id
+                step_grant_ctx = dict(grant_context or {})
+                if cli_grant_issued:
+                    step_grant_ctx.setdefault("principal", "cli")
+                    step_grant_ctx.setdefault("conversation_id", "cli")
+                step_grant_ctx.setdefault("plan_id", plan.plan_id)
+                step_grant_ctx.setdefault("plan_version", plan.plan_version)
+                step_grant_ctx["step_id"] = step.step_id
             tool_result = registry.call(step.action, args,
-                                        confirm=step_confirm)
+                                        confirm=step_confirm,
+                                        confirmation_token=token,
+                                        grant_context=step_grant_ctx)
             if tool_result.ok:
                 step.status = "succeeded"
                 step.result = tool_result.data
@@ -394,7 +459,6 @@ def execute_plan(plan: TaskPlan, registry: Any,
 
 
 def save_plan(plan: TaskPlan, root_dir: str | Path) -> Path:
-    from src.utils.paths import effective_data_root
     out_dir = Path(effective_data_root(root_dir)) / "output" / "agent" / "plans"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{plan.plan_id}.json"

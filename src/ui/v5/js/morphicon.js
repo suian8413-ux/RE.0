@@ -1,4 +1,4 @@
-// RE.0 V5 动态图标集成层 — Morphicons 2.0.2 官方绑定 + Lucide 数据的统一收口。
+﻿// RE.0 V5 动态图标集成层 — Morphicons 2.0.2 官方绑定 + Lucide 数据的统一收口。
 // 设计规范：docs/ui/morphicons/PHASE2_MOTION_DESIGN_SPEC.md
 // 原则（与全局规范一致）：
 //   1. 动效只表达状态变化：事件驱动、一次性、停在终态；hover / 页面加载不触发。

@@ -1,0 +1,82 @@
+{
+  "scope": "m3c_isolated_only",
+  "isolated_root": "D:\\RE.0_v5_integration\\m3c_isolated",
+  "isolated_output_root": "D:\\RE.0_v5_integration\\m3c_isolated\\output",
+  "isolated_db": "D:\\RE.0_v5_integration\\m3c_isolated\\db\\m3c_test.sqlite3",
+  "sample_kind": "synthetic",
+  "dental_semantics": "NOT_VERIFIED",
+  "inputs": [
+    {
+      "file": "public_mesh.stl",
+      "kind": "public_non_patient_model",
+      "note": "three.js 官方示例，非患者数据",
+      "sha256": "b44c7c37f9338682ead3a23ca966591ab3301383adee6a3dc0b95171403f7ac4",
+      "size_bytes": 64084
+    },
+    {
+      "file": "synthetic_arch.stl",
+      "kind": "synthetic_non_dental",
+      "note": "合成圆环，非真实牙颌；仅用于契约测试",
+      "sha256": "565e3f2efe8cf05cc2a668bb97d4b17ca71b6f947db3b7fd8c1e1fd61333af6c",
+      "size_bytes": 102484
+    },
+    {
+      "file": "synthetic_arch.obj",
+      "kind": "synthetic_non_dental",
+      "note": "同上，OBJ 格式",
+      "sha256": "850a03072d4e8cde7c4d6be26812a4c3daed9147a29de54a27b668baf29cd5be",
+      "size_bytes": 65523
+    },
+    {
+      "file": "not_a_mesh.txt",
+      "kind": "negative_unsupported_format",
+      "note": ".txt 不在白名单",
+      "sha256": "9e472d166a85648aa10a9a90c2ef7f6dad7cd88fbd40b50d069501df2c3eed86",
+      "size_bytes": 20
+    },
+    {
+      "file": "corrupt_mesh.stl",
+      "kind": "negative_corrupt",
+      "note": "无法解析为三角网格",
+      "sha256": "59bb678af217424d05d44a1cec3528f441904fe04336e0a87a29074960d8e03b",
+      "size_bytes": 176
+    },
+    {
+      "file": "empty_mesh.stl",
+      "kind": "negative_empty_mesh",
+      "note": "0 面片",
+      "sha256": "cae5bfc3f6f573c0b068c554e6f065779f715d2624a4c69a557b38750f00cf3c",
+      "size_bytes": 27
+    }
+  ],
+  "presets": [
+    {
+      "sample_id": "m3c_ok",
+      "drop_glb": false,
+      "files": [
+        "manifest.json",
+        "tooth_31.glb",
+        "tooth_31.stl",
+        "tooth_32.glb",
+        "tooth_32.stl"
+      ]
+    },
+    {
+      "sample_id": "m3c_broken",
+      "drop_glb": true,
+      "files": [
+        "manifest.json",
+        "tooth_31.stl",
+        "tooth_32.glb",
+        "tooth_32.stl"
+      ]
+    }
+  ],
+  "artifact_registration": {
+    "status": "success",
+    "artifact_count": 5,
+    "qc_overall": "FAIL",
+    "viewport_manifest": "D:\\RE.0_v5_integration\\m3c_isolated\\output\\m3c_ok\\agent\\viewport_manifest.json",
+    "viewport_manifest_exists": true
+  }
+}

@@ -1,4 +1,4 @@
-// RE.0 V5 Character 共享客户端（CHAR-AUTO-002.1）
+﻿// RE.0 V5 Character 共享客户端（CHAR-AUTO-002.1）
 // 全局组件与独立工作台的**同一状态来源**：轮询 /api/v5/character。
 // 前端只消费快照与事件，不自行推断/修改 Agent 业务状态（§2.3 契约）。
 import { api } from './api_client.js';
@@ -53,12 +53,35 @@ export function createCharacterPoller({ intervalMs = 2000, onUpdate, onError } =
       backoff = Math.min((backoff || 1) * 2, 30);
       onError && onError(e);
     }
-    if (!stopped && !document.hidden) {
+    if (stopped) return;
+    if (document.hidden) {
+      // 页面隐藏：拉长间隔（可见态的 4 倍）并保留错误退避，避免隐藏窗口高频打点。
+      timer = setTimeout(tick, Math.max(intervalMs * 4, intervalMs * (backoff || 1)));
+    } else {
       timer = setTimeout(tick, intervalMs * (backoff || 1));
-    } else if (!stopped) {
-      timer = setTimeout(tick, 1500);   // 隐藏时低频保活
     }
   }
   tick();
   return { stop() { stopped = true; clearTimeout(timer); } };
+}
+
+// ── 单轮询多订阅（RE0-FUSION-DESIGN-001 §2.4，G3：同一页面多个消费方
+//    ——全局 widget、工作台 char-dock 等——共享一次请求，避免轮询倍增）──
+const _subs = new Set();
+let _sharedPoller = null;
+
+export function subscribeCharacter(onUpdate, onError) {
+  _subs.add(onUpdate);
+  if (!_sharedPoller) {
+    _sharedPoller = createCharacterPoller({
+      intervalMs: 2000,
+      onUpdate: (d) => { for (const fn of _subs) { try { fn(d); } catch { /* 单订阅者异常不断链 */ } } },
+      onError: (e) => { for (const fn of _subs) { try { fn(null, e); } catch { /* 忽略 */ } } },
+    });
+  }
+  return () => {
+    _subs.delete(onUpdate);
+    // 全部退订后停掉共享轮询（页面级生命周期自管理）
+    if (!_subs.size && _sharedPoller) { _sharedPoller.stop(); _sharedPoller = null; }
+  };
 }

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -24,20 +24,46 @@
 <div class="cw">
   <div class="page-head">
     <div>
-      <h1>Character 工作台</h1>
-      <div class="sub">Agent 可视化控制与观察中心 · 状态权威：CharacterRuntime</div>
+      <h1>Character 工作空间</h1>
+      <div class="sub">统一智能助手工作区 · 对话/规划/授权/执行 + 角色状态观察 · 状态权威：Agent Core + CharacterRuntime</div>
     </div>
     <div class="actions"><span id="cwConnBadge" class="v5-badge b-neutral">连接中…</span></div>
   </div>
 
   <div class="cw-tabs" id="cwTabs">
-    <button class="cw-tab active" data-tab="overview">总览</button>
+    <button class="cw-tab active" data-tab="chat">对话工作台</button>
+    <button class="cw-tab" data-tab="overview">总览</button>
     <button class="cw-tab" data-tab="stage">角色展示</button>
     <button class="cw-tab" data-tab="agents">Agent 监控</button>
     <button class="cw-tab" data-tab="timeline">事件时间线</button>
     <button class="cw-tab" data-tab="messages">消息中心</button>
     <button class="cw-tab" data-tab="pet">桌宠联动</button>
     <button class="cw-tab" data-tab="test">测试诊断</button>
+  </div>
+
+  <!-- 对话工作台：Agent 能力并入 Character（RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001 决策 1.1）。
+       与原 Agent 工作区同组件（createAgentConsole）、同会话（v5_session_re0）、同授权流；不建第二套状态。 -->
+  <div class="cw-panel active" data-panel="chat">
+    <div class="agent-layout" style="height:clamp(620px, calc(100vh - 300px), 900px);min-height:620px">
+      <div class="agent-console" id="agentConsole"></div>
+      <aside class="agent-side">
+        <section class="panel">
+          <div class="panel-head"><h3>系统信息</h3></div>
+          <div class="panel-body">
+            <div class="small muted" style="line-height:1.6">助手身份、工具能力、系统状态统一在系统设置中查看，不在本页重复展示。</div>
+            <a class="btn btn-sm btn-block" style="margin-top:8px" href="/v5/pages/settings.html">打开系统设置 →</a>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h3>当前任务</h3><span class="tail" id="currentTaskBadge"><span class="badge b-muted">空闲</span></span></div>
+          <div class="panel-body" id="currentTask"><div class="small muted">发送任务后显示真实执行状态。</div></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h3>任务历史</h3><span class="tail"><a class="small" href="/v5/pages/tasks.html">全部</a></span></div>
+          <div class="panel-body" id="historyList"><div class="empty-inline">读取中…</div></div>
+        </section>
+      </aside>
+    </div>
   </div>
 
   <!-- 总览 -->
@@ -203,7 +229,7 @@
 
 <script type="module">
 import { mountShell } from '/v5/js/shell.js';
-mountShell({ active: 'character', title: 'Character', parent: '系统', showWidget: false });
+mountShell({ active: 'character', title: 'Character 工作空间', parent: 'Character', showWidget: false });
 </script>
 <script type="module" src="/v5/js/character_page.js"></script>
 </body>

@@ -15,6 +15,8 @@ const icons = read('src/ui/v5/js/icons.js');
 const index = read('src/ui/v5/index.html');
 const pageFiles = readdirSync(join(root, 'src/ui/v5/pages')).filter(f => f.endsWith('.html'));
 const pages = Object.fromEntries(pageFiles.map(f => [f, read(`src/ui/v5/pages/${f}`)]));
+// 剥离 CSS 注释后再判定：历史类名只出现在说明性注释里，不构成实际图层。
+const liquidRules = liquid.replace(/\/\*[\s\S]*?\*\//g, '');
 
 let passed = 0;
 let failed = 0;
@@ -27,35 +29,38 @@ check('L1 Liquid Fusion token（外壳/玻璃/导航时长）',
   /--shell-inset:\s*12px/.test(tokens) && /--fusion-radius:\s*30px/.test(tokens) &&
   /--glass-blur-strong:\s*blur\(40px\)/.test(tokens) && /--dur-nav:\s*460ms/.test(tokens) &&
   /--ease-liquid:/.test(tokens));
-check('L2 液态连接三件套（pill / neck / weld / seam）',
-  /\.fusion-pill\s*\{/.test(liquid) && /\.fusion-neck\s*\{/.test(liquid) &&
-  /\.fusion-weld\s*\{/.test(liquid) && /\.fusion-seam\s*\{/.test(liquid) &&
-  /fn-orb/.test(liquid));
+check('L2 选中胶囊存在且未恢复跨区连接图层（SEPARATE-SHELL-004）',
+  /\.fusion-pill\s*\{/.test(liquid) &&
+  !/\.fusion-neck|\.fusion-weld|\.fusion-seam|fn-orb/.test(liquidRules));
 check('L3 可感知玻璃：导航/顶栏/弹窗/Toast/浮层均使用 backdrop-filter',
   /\.rail\s*\{[\s\S]*?backdrop-filter:\s*var\(--glass-blur-strong\)/.test(liquid) &&
   /\.topbar\s*\{[\s\S]*?backdrop-filter:\s*blur\(24px\)/.test(liquid) &&
   /\.modal\s*\{[\s\S]*?backdrop-filter:\s*var\(--glass-blur-strong\)/.test(liquid) &&
   /\.toast\s*\{[\s\S]*?backdrop-filter:\s*blur\(24px\)/.test(liquid));
-check('L4 导航与内容形成连续玻璃体（统一外壳 + 湿接缝 + 焊点）',
+check('L4 导航与内容为两块独立玻璃卡片（边界清晰、无跨界伪元素）',
   /\.main\s*\{[\s\S]*?margin-left:\s*calc\(var\(--rail-w\)/.test(liquid) &&
-  /\.main::before\s*\{/.test(liquid) && /border-radius:\s*30px/.test(liquid) &&
-  /\.fusion-weld\.top/.test(liquid) && /\.fusion-weld\.bottom/.test(liquid));
-check('L5 选中背景块通过 transform 平滑迁移（非瞬时跳变）',
-  /\.fusion-pill\s*\{[\s\S]*?transform:\s*translate3d\(0,\s*var\(--pill-y/.test(liquid) &&
-  /transition:\s*transform\s*var\(--dur-nav\)\s*var\(--ease-liquid\)/.test(liquid));
+  !/\.main::before\s*\{/.test(liquidRules) &&
+  /border-radius:\s*30px/.test(liquid));
+check('L5 选中胶囊由弹簧控制器经 transform 迁移（rAF 稳定即停帧）',
+  /class Spring/.test(read('src/ui/v5/js/liquid_nav.js')) &&
+  /setActive\(item,\s*\{ instant/.test(read('src/ui/v5/js/liquid_nav.js')) &&
+  /this\.raf = 0/.test(read('src/ui/v5/js/liquid_nav.js')) &&
+  /\.fusion-pill\s*\{/.test(liquid));
 check('L6 导航 12 项均有 idle/active 图标对与独立强调色',
-  (shell.match(/iconActive:/g) || []).length === 12 &&
+  (shell.match(/iconActive:/g) || []).length === 15 &&
   (shell.match(/data-nav-a=/g) || []).length === 1 &&
   /morphMarkup\(item\.id === activeId \? item\.iconActive : item\.icon/.test(shell));
-check('L7 点击即反馈：Morphicons 形变 + 旧项回退 + 导航延迟窗口',
+check('L7 点击即反馈：Morphicons 形变 + 旧项回退 + SPA 即时导航（无阻塞延迟窗口）',
   /morphTo\(nextSlot,\s*next\.dataset\.activeIcon\)/.test(shell) &&
   /morphTo\(prevSlot,\s*prev\.dataset\.idleIcon\)/.test(shell) &&
-  /reduced \? 0 : 340/.test(shell) && /clearTimeout\(navGoTimer\)/.test(shell));
+  /routeNavigate\(url\.href/.test(shell) &&
+  !/setTimeout\(\(\) => \{ location\.href = url\.href/.test(shell));
 check('L8 快速连点与浏览器前进/后退状态正确',
-  /navA\.href[\s\S]*?activateNavTarget\(navA\)/.test(shell) &&
+  /a\.classList\.contains\('nav-item'\)/.test(shell) &&
   /pageshow/.test(shell) && /syncNavToPage\(\)/.test(shell) &&
-  /function syncNavToPage/.test(shell));
-check('L9 13 个页面全部接入 liquid.css',
+  /function syncNavToPage/.test(shell) &&
+  /popstate/.test(read('src/ui/v5/js/router.js')));
+check('L9 15 个页面全部接入 liquid.css',
   pageFiles.every(f => /\/v5\/css\/liquid\.css/.test(pages[f])) &&
   /\/v5\/css\/liquid\.css/.test(index));
 check('L10 入口页 12 个业务入口 + 纯 CSS 玻璃示意 + 不伪造数据',
@@ -83,13 +88,15 @@ check('L15 13 页响应式：900 / 720 / 480 断点与无横向溢出保护',
   /@media \(max-width: 480px\)/.test(liquid) &&
   /\.rail-version\s*\{\s*display:\s*none/.test(liquid));
 check('L16 reduced-motion：关闭位移/模糊过渡但保留即时状态',
-  /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.fusion-neck, \.fusion-pill\s*\{\s*transition:\s*none !important/.test(liquid) &&
-  /html\[data-leaving="1"\] \.main\s*\{\s*opacity:\s*1;\s*transform:\s*none/.test(liquid));
-check('L17 页面隐藏时暂停非必要光效',
-  /html\.is-hidden \.fusion-neck::after/.test(liquid) &&
-  /visibilitychange/.test(shell));
+  /@media \(prefers-reduced-motion: reduce\)/.test(liquid) &&
+  /html\[data-leaving="1"\] \.main\s*\{\s*opacity:\s*1;\s*transform:\s*none;\s*filter:\s*none/.test(liquid) &&
+  /\.fusion-pill\s*\{\s*transition:\s*none !important/.test(liquid));
+check('L17 页面隐藏时暂停非必要运动（is-hidden 联动 + 导航胶囊暂停）',
+  /html\.is-hidden/.test(read('src/ui/v5/css/app.css')) &&
+  /visibilitychange/.test(shell) &&
+  /pause\(\)/.test(read('src/ui/v5/js/liquid_nav.js')));
 check('L18 医疗/Agent 密集页隐藏桌宠悬浮，避免遮挡',
-  ['agent.html', 'workbench.html', 'viewer.html', 'segment.html'].every(f => /showWidget:\s*false/.test(pages[f])));
+  ['workbench.html', 'viewer.html', 'segment.html', 'character.html', 'overview.html'].every(f => /showWidget:\s*false/.test(pages[f])));
 check('L19 未新增第二套动效系统（复用 ease/dur token，无新 rAF 动画循环）',
   /var\(--ease-liquid\)/.test(liquid) && !/requestAnimationFrame\(function loop/.test(liquid));
 check('L20 导航图标数据完整（12 组 idle/active 均在本地 Lucide 数据中）',

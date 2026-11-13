@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -17,146 +17,31 @@
   <aside class="rail" id="rail"></aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
-    <main class="page" style="padding-bottom:24px">
+    <main class="page">
       <div class="page-head">
         <div>
-          <h1>Agent 工作区</h1>
-          <div class="sub">意图识别 · 确定性计划 · 工具调用 · 服务端授权 · 任务进度 · 结果与历史；不是普通聊天框</div>
-        </div>
-        <div class="actions">
-          <a class="btn btn-sm" href="/v5/pages/knowledge.html">知识库检索</a>
-          <a class="btn btn-sm" href="/v5/pages/tasks.html">任务中心</a>
+          <h1>Agent 工作区已并入 Character</h1>
+          <div class="sub">RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001 · 产品决策 1.1：Character 是唯一智能助手入口</div>
         </div>
       </div>
-
-      <div class="agent-layout" style="height:clamp(620px, calc(100vh - 260px), 900px);min-height:620px">
-        <div class="agent-console" id="agentConsole"></div>
-        <aside class="agent-side">
-          <section class="panel">
-            <div class="panel-head"><h3>助手身份</h3><span class="tail"><span class="badge b-neutral" id="identityBadge">读取中</span></span></div>
-            <div class="panel-body" id="identityBody"><div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:75%"></div></div></div>
-          </section>
-          <section class="panel">
-            <div class="panel-head"><h3>当前任务</h3><span class="tail" id="currentTaskBadge"><span class="badge b-muted">空闲</span></span></div>
-            <div class="panel-body" id="currentTask"><div class="small muted">发送任务后显示真实执行状态。</div></div>
-          </section>
-          <section class="panel" style="max-height:270px;display:flex;flex-direction:column">
-            <div class="panel-head"><h3>工具能力</h3><span class="sub" id="capCount"></span></div>
-            <div class="panel-body" style="overflow:auto;padding-top:4px" id="capList"><div class="empty-inline">读取中…</div></div>
-          </section>
-          <section class="panel">
-            <div class="panel-head"><h3>任务历史</h3><span class="tail"><a class="small" href="/v5/pages/tasks.html">全部</a></span></div>
-            <div class="panel-body" id="historyList"><div class="empty-inline">读取中…</div></div>
-          </section>
-        </aside>
-      </div>
+      <section class="panel">
+        <div class="panel-body">
+          <div class="small muted" style="line-height:1.8">
+            Agent 对话、计划、授权、任务执行与历史已全部进入 Character 工作空间的「对话工作台」。
+            会话（v5_session_re0）、工具能力与一次性授权机制保持不变，本页仅作兼容跳转。
+          </div>
+          <a class="btn btn-primary" style="margin-top:12px" href="/v5/pages/character.html?view=chat" id="goCharacter">进入 Character 工作空间 →</a>
+        </div>
+      </section>
     </main>
   </div>
 </div>
-
-<script type="module">
-import { api } from '/v5/js/api_client.js';
-import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, taskBadge, relTime, errorMessage } from '/v5/js/ui.js';
-import { createAgentConsole } from '/v5/js/agent_console.js';
-import { donutFigure, mountCharts } from '/v5/js/charts.js';
-
-mountShell({ active: 'agent', title: 'Agent 工作区', parent: '智能协作', showWidget: false });
-
-const $ = id => document.getElementById(id);
-const sampleParam = new URLSearchParams(location.search).get('sample');
-
-const agent = createAgentConsole({
-  root: $('agentConsole'),
-  sessionKey: 'v5_session_agent',
-  greeting: '我是 RE.0 专业助手。可以查看病例、判颌、执行分割、质检、生成报告；写操作会生成计划并要求您授权。',
-  chips: [
-    sampleParam ? `查看病例 ${sampleParam} 的信息` : '查看病例信息',
-    sampleParam ? `检查病例 ${sampleParam} 的质量` : '检查病例质量',
-    '判断上颌还是下颌',
-    '有哪些工具和能力',
-  ],
-  onTask: payload => {
-    $('currentTaskBadge').innerHTML = taskBadge(payload.status);
-    const steps = payload.plan?.steps || [];
-    const done = steps.filter(s => ['succeeded', 'skipped'].includes(s.status)).length;
-    $('currentTask').innerHTML = `
-      <div class="kv">
-        <span class="k">任务</span><span class="v mono">${esc(payload.task_id)}</span>
-        <span class="k">状态</span><span class="v">${esc(payload.status)}</span>
-        <span class="k">进度</span><span class="v">${done}/${steps.length} 步</span>
-      </div>
-      <div class="progress" style="margin-top:8px"><i style="width:${steps.length ? done / steps.length * 100 : 0}%"></i></div>
-      <a class="btn btn-sm btn-block" style="margin-top:8px" href="/v5/pages/tasks.html?task=${encodeURIComponent(payload.task_id)}">查看任务详情</a>`;
-  },
-  onResult: () => loadHistory(),
-});
-
-if (sampleParam) {
-  agent.setContext(`<div class="row" style="gap:6px;flex-wrap:wrap"><b>当前关注病例</b><span class="mono">${esc(sampleParam)}</span>
-    <a class="small" href="/v5/pages/viewer.html?sample=${encodeURIComponent(sampleParam)}">在三维工作站打开 →</a></div>`);
-}
-
-// 身份卡
-(async () => {
-  try {
-    const d = await api.identity();
-    const ident = d.identity || {};
-    const stats = d.by_status || {};
-    $('identityBadge').innerHTML = `<span class="badge b-success">${esc(ident.name || 'RE.0 专业助手')}</span>`;
-    // 能力状态环形图：颜色与徽标语义一致（可用=绿 / 降级=橙 / 不可用=红 / 未实现=灰）
-    const CAP_COLOR = { AVAILABLE: 'var(--st-success)', DEGRADED: 'var(--st-warning)', UNAVAILABLE: 'var(--st-danger)', NOT_IMPLEMENTED: 'var(--st-idle)' };
-    const CAP_LABEL = { AVAILABLE: '可用', DEGRADED: '降级', UNAVAILABLE: '不可用', NOT_IMPLEMENTED: '未实现' };
-    const capItems = Object.entries(stats).map(([k, v]) => ({
-      label: CAP_LABEL[k] || k, value: Number(v) || 0, color: CAP_COLOR[k] || 'var(--st-idle)',
-    }));
-    $('identityBody').innerHTML = `
-      <div class="small" style="line-height:1.65;color:var(--ink-2)">${esc(ident.role || '')}</div>
-      <div class="divider"></div>
-      <div class="identity-donut">${donutFigure({ unit: '个', items: capItems, centerLabel: '工具' })}</div>
-      <div class="small muted" style="line-height:1.6;margin-top:8px">${(ident.limitations || []).slice(0, 2).map(x => `· ${esc(x)}`).join('<br>')}</div>`;
-    mountCharts(document.body);
-  } catch (e) {
-    $('identityBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
-    $('identityBody').innerHTML = `<div class="small muted">身份读取失败：${esc(errorMessage(e))}</div>`;
-  }
-})();
-
-// 工具能力
-(async () => {
-  try {
-    const d = await api.capabilities();
-    const rows = d.capabilities || [];
-    $('capCount').textContent = `${rows.length} 个工具`;
-    $('capList').innerHTML = rows.map(c => `
-      <div class="cap-row">
-        <span class="status-dot ${c.status === 'AVAILABLE' ? 'ok' : c.status === 'DEGRADED' ? 'warn' : 'err'}"></span>
-        <span class="nm">${esc(c.tool_id)}</span>
-        <span class="meta">${esc(c.permission)}${c.requires_confirmation ? ' · 需确认' : ''}</span>
-        <span class="tail" style="margin-left:auto">${c.status === 'AVAILABLE' ? '<span class="badge b-success">可用</span>' : `<span class="badge b-muted">${esc(c.status)}</span>`}</span>
-      </div>`).join('') || '<div class="empty-inline">无工具</div>';
-  } catch (e) {
-    $('capList').innerHTML = `<div class="empty-inline">能力读取失败：${esc(errorMessage(e))}</div>`;
-  }
-})();
-
-async function loadHistory() {
-  try {
-    const d = await api.taskList({ limit: 6 });
-    const rows = d.tasks || [];
-    $('historyList').innerHTML = rows.length ? rows.map(t => `
-      <a class="list-row" style="padding:8px 0;text-decoration:none;color:inherit;display:flex" href="/v5/pages/tasks.html?task=${encodeURIComponent(t.task_id)}">
-        <span class="main-cell">
-          <span class="title" style="font-size:11.5px">${esc(String(t.goal || t.task_id).slice(0, 34))}</span>
-          <span class="desc">${esc(relTime(t.recorded_at || t.created_at))} · ${esc(t.task_type || '')}</span>
-        </span>
-        <span class="tail">${taskBadge(t.status)}</span>
-      </a>`).join('') : '<div class="empty-inline">暂无任务记录</div>';
-  } catch (e) {
-    $('historyList').innerHTML = `<div class="empty-inline">历史读取失败</div>`;
-  }
-}
-loadHistory();
+<script>
+  // 旧 URL 兼容：自动跳转（保留 ?sample= 等深链参数）。SPA 路由内由 router ALIASES 归并，不走本页。
+  (function () {
+    var q = location.search;
+    setTimeout(function () { location.replace('/v5/pages/character.html' + (q ? q + (q.indexOf('view=') < 0 ? '&view=chat' : '') : '?view=chat')); }, 600);
+  })();
 </script>
 </body>
 </html>

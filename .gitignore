@@ -7,6 +7,9 @@ output/
 outputs/
 # 隔离测试环境的数据根（RE0_DATA_ROOT 默认落点）
 .runtime/
+# 派生库（ADR-001：可由磁盘 reconcile 重建，且含本机绝对路径，不入库）
+artifacts/
+_exports/
 # models/ 只放行 finetuned 与 agent 下的 .pth（训练日志/断点临时文件仍忽略）
 models/*
 !models/finetuned/
@@ -33,3 +36,16 @@ tempCodeRunnerFile.py
 # ─── 系统 ───
 .DS_Store
 Thumbs.db
+
+# ─── Agent 工具私有目录（2026-11-11 瘦身补充：明确不入库边界）───
+.workbuddy/
+.zcode/
+.screenshots/
+# 根目录个人汇报文档（不入库）
+/分割进展汇报.doc
+/组会报告_*.docx
+# 运行日志（已跟踪的历史日志不受影响）
+docs/notes/*.log
+
+# 本地服务器运行日志（不入库）
+.runtime_server.log

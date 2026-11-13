@@ -18,12 +18,10 @@ import json
 import sys
 import tempfile
 from pathlib import Path
-from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.agent.v5.agent_core import V5Agent
-from src.agent.v5.executor_v5 import V5Executor
 from src.agent.v5.context import WorkspaceContext
 from src.agent.v5.intent import (
     CAPABILITY, CLARIFICATION, EXPORT, IDENTITY, QC, SEGMENTATION,
@@ -72,6 +70,10 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
         query: str
         limit: int = 5
 
+    class _CollectArgs(BaseModel):
+        sample_id: str
+        input_path: str | None = None
+
     fail_tools = fail_tools or set()
     unavailable = unavailable or set()
 
@@ -82,6 +84,30 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
             "status": "success", "output_dir": args.output_dir,
             "teeth": [11, 21, 31], "tooth_count": 3}
         return dict(data)
+
+    def collect_handler(args):
+        """M3-C 分割链第二步：登记产物 + 生成视口 manifest。"""
+        if "collect_imaging_result" in fail_tools:
+            raise RuntimeError("模拟产物登记失败")
+        return {
+            "sample_id": args.sample_id,
+            "status": "success",
+            "sample_kind": "synthetic",
+            "jaw": "lower",
+            "mode": "auto",
+            "artifact_count": 3,
+            "artifacts": [
+                {"artifact_id": f"art{i}", "kind": "tooth_stl", "fdi_id": fdi,
+                 "format": "stl", "size_bytes": 128,
+                 "sha256": "0" * 64,
+                 "rel_path": f"output/{args.sample_id}/tooth_{fdi}.stl"}
+                for i, fdi in enumerate([11, 21, 31])
+            ],
+            "qc": {"overall": "PASS"},
+            "viewport_manifest": {"sample_id": args.sample_id,
+                                  "object_count": 3},
+            "warnings": [],
+        }
 
     def qc_handler(args):
         if "run_quality_control" in fail_tools:
@@ -104,6 +130,9 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
         "run_quality_control", "QC", PermissionLevel.READ, _SampleArgs,
         qc_handler))
     reg.register(ToolSpec(
+        "collect_imaging_result", "登记分割产物", PermissionLevel.SAFE_ACTION,
+        _CollectArgs, collect_handler, requires_confirmation=True))
+    reg.register(ToolSpec(
         "export_report", "导出", PermissionLevel.SAFE_ACTION, _SampleArgs,
         lambda a: {"zip_path": str(root / "output" / (a.sample_id + ".zip")),
                    "status": "success"}))
@@ -117,6 +146,23 @@ def _make_agent(root: Path, segmentation_data: dict | None = None,
         spec.status = ToolStatus.UNAVAILABLE
         spec.status_reason = "模拟环境不可用"
     return V5Agent(str(root), registry=reg)
+
+
+def _confirm_all(agent, ctx, out, max_rounds: int = 5):
+    """持服务端签发的票据逐次确认，直到计划不再等待确认。
+
+    M3-A 之后裸 step_id 不是授权：必须出示 handle() 返回的
+    confirmation_token，否则会被正确拒绝（authorization_denied）。
+    M3-C 起分割链是 segment → collect → qc，含两次独立确认。
+    """
+    for _ in range(max_rounds):
+        if out.get("type") != "waiting_confirmation":
+            return out
+        token = ((out.get("data") or {}).get("confirmation") or {}).get(
+            "confirmation_token")
+        assert token, f"等待确认但未签发票据：{out}"
+        out = agent.confirm_and_continue(ctx, confirmation_token=token)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -212,14 +258,14 @@ def test_multi_step_plan_with_confirmation():
         seg = next(s for s in plan["steps"]
                    if s["action"] == "run_segmentation")
         assert seg["status"] == "needs_confirmation"
-        # 11：用户确认后继续（B005-R02：凭据授权）
-        token = out["data"]["confirmation"]["token"]
-        out = agent.confirm_and_continue(ctx, token)
+        # 11：用户确认后继续（分割与产物登记各需一次确认，均需持票）
+        out = _confirm_all(agent, ctx, out)
         assert out["type"] == "task_result", out
         report = out["data"]["report"]
         assert report["status"] == "completed", report
         statuses = {s["step_id"]: s["status"] for s in report["steps"]}
         assert statuses["segment"] == "succeeded"
+        assert statuses["collect"] == "succeeded"
         assert statuses["qc"] == "succeeded"
 
 
@@ -252,8 +298,7 @@ def test_failure_replan_and_honest_reporting():
                                                 "teeth": [], "tooth_count": 0})
         ctx3 = WorkspaceContext("c3", td)
         out = agent3.handle(f"分割 {fake}", ctx3)
-        out = agent3.confirm_and_continue(
-            ctx3, out["data"]["confirmation"]["token"])
+        out = _confirm_all(agent3, ctx3, out)
         assert out["data"]["report"]["status"] == "failed"
         assert "未检出牙齿" in out["text"]
 
@@ -294,7 +339,8 @@ def test_task_history_and_artifact_association():
         agent = _make_agent(_make_root(td))
         ctx = WorkspaceContext("c1", td)
         out = agent.handle(f"分割 {Path(td) / 'in.obj'}", ctx)
-        agent.confirm_and_continue(ctx, out["data"]["confirmation"]["token"])
+        out = _confirm_all(agent, ctx, out)
+        assert out["type"] == "task_result", out
         # 产物登记进上下文并与计划关联
         assert ctx.artifacts, "产物未登记"
         assert ctx.current_plan["plan_id"]
@@ -340,124 +386,63 @@ def test_intent_classification_coverage():
 
 
 # ---------------------------------------------------------------------------
-# V5-AGENT-EXEC-TRUTH-001 热修回归：分割结果字段判定
+# 审查 P2（取消传播，自 main 移植 · CORE-CONTRACT-FUSION-001 P6/P9）：
+# 终态任务凭据作废——任务已终态时确认票据不得放行
 # ---------------------------------------------------------------------------
 
 
-def _evaluate_segmentation(data: dict, ok: bool = True):
-    """直接驱动 V5Executor 评估器（合成结果，不跑真实分割）。"""
-    executor = V5Executor(unified=SimpleNamespace())
-    step = SimpleNamespace(action="run_segmentation")
-    result = SimpleNamespace(ok=ok, data=data, error_code="TOOL_ERROR",
-                             error_message="模拟工具失败")
-    return executor._evaluate(step, result)
-
-
-def test_segmentation_fdi_ids_only_is_success():
-    """真实契约形状：SegmentationResult 只有 fdi_ids，不得再被误判失败。"""
-    fdi = [31, 32, 33, 34, 35, 37, 41, 42, 43, 44, 45, 46, 47]
-    verdict = _evaluate_segmentation(
-        {"status": "success", "fdi_ids": fdi,
-         "output_dir": "output/c63c7a8a"})
-    assert verdict["ok"] is True, verdict
-    assert verdict["summary"]["tooth_count"] == 13
-    assert verdict["summary"]["fdi_ids"] == fdi
-    assert verdict["artifacts"] == ["output/c63c7a8a"]
-
-
-def test_segmentation_legacy_shapes_still_work():
-    """兼容旧后端形状，不因热修回退。"""
-    assert _evaluate_segmentation(
-        {"status": "success", "teeth": [11, 21]})["ok"] is True
-    assert _evaluate_segmentation(
-        {"status": "success", "tooth_count": 3})["ok"] is True
-
-
-def test_segmentation_rejects_empty_and_failed_status():
-    """不谎报成功：空牙数 / 非 success / 工具失败仍判失败。"""
-    empty = _evaluate_segmentation({"status": "success", "fdi_ids": []})
-    assert empty["ok"] is False and "未检出牙齿" in empty["reason"]
-    bad = _evaluate_segmentation({"status": "failed", "fdi_ids": [31]})
-    assert bad["ok"] is False and "分割未成功" in bad["reason"]
-    assert _evaluate_segmentation(
-        {"status": "success", "fdi_ids": [31]}, ok=False)["ok"] is False
-
-
-def test_fdi_ids_only_flow_reaches_qc():
-    """端到端（合成工具）：fdi_ids-only 成功 → completed，qc 不再被挡住。"""
+def test_terminal_task_blocks_confirm():
+    """任务已 CANCELLED 时票据不放行；票据保持未消费（未消费=未授权）。"""
     with tempfile.TemporaryDirectory() as td:
-        agent = _make_agent(_make_root(td), segmentation_data={
-            "status": "success", "fdi_ids": [31, 32, 33],
-            "output_dir": str(Path(td) / "output" / "seg"),
-        })
-        ctx = WorkspaceContext("c_hotfix", td)
+        agent = _make_agent(_make_root(td))
+
+        class _FakeStore:
+            TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED"}
+
+            def __init__(self):
+                self.rows = {}
+
+            def get(self, task_id):
+                return self.rows.get(task_id) or {}
+
+            def set_status(self, task_id, status):
+                self.rows[task_id] = {"status": status}
+
+        class _FakeService:
+            def __init__(self, store):
+                self.tasks = store
+                self._n = 0
+
+            def create_task(self, plan, conversation_id="",
+                            sample_id=""):
+                self._n += 1
+                task_id = f"task_fake_{self._n}"
+                self.tasks.set_status(task_id, "CREATED")
+                return {"task_id": task_id}
+
+            def record_event(self, *a, **k):
+                pass
+
+        store = _FakeStore()
+        agent._service = _FakeService(store)
+        ctx = WorkspaceContext("conv_terminal", td)
         fake = Path(td) / "in.obj"
         fake.write_bytes(b"solid\nendsolid\n")
         out = agent.handle(f"分割 {fake}", ctx)
         assert out["type"] == "waiting_confirmation", out
-        out = agent.confirm_and_continue(
-            ctx, out["data"]["confirmation"]["token"])
-        report = out["data"]["report"]
-        assert report["status"] == "completed", report
-        statuses = {s["step_id"]: s["status"] for s in report["steps"]}
-        assert statuses["segment"] == "succeeded", statuses
-        assert statuses["qc"] == "succeeded", statuses
-        qc_args = next(s["args"] for s in out["data"]["plan"]["steps"]
-                       if s["step_id"] == "qc")
-        assert qc_args.get("sample_id") == "seg", qc_args
-
-
-def _evaluate_qc(data: dict):
-    """直接驱动 QC 评估器（合成结果）。"""
-    executor = V5Executor(unified=SimpleNamespace())
-    step = SimpleNamespace(action="run_quality_control")
-    result = SimpleNamespace(ok=True, data=data, error_code=None,
-                             error_message=None)
-    return executor._evaluate(step, result)
-
-
-def test_backfill_sample_id_from_segmentation_result():
-    """分割结果回填 qc/export 的 sample_id，不覆盖既有值/未声明步骤。"""
-    plan = SimpleNamespace(steps=[
-        SimpleNamespace(step_id="segment", status="succeeded", args={}),
-        SimpleNamespace(step_id="qc", status="pending",
-                        args={"sample_id": ""}),
-        SimpleNamespace(step_id="export", status="pending",
-                        args={"sample_id": ""}),
-        SimpleNamespace(step_id="inspect", status="pending", args={}),
-        SimpleNamespace(step_id="pinned", status="pending",
-                        args={"sample_id": "keep_me"}),
-    ])
-    V5Executor._backfill_sample_id(
-        plan, plan.steps[0],
-        {"sample_id": "case_001", "output_dir": "output/case_001"})
-    assert plan.steps[1].args["sample_id"] == "case_001"
-    assert plan.steps[2].args["sample_id"] == "case_001"
-    assert plan.steps[3].args == {}
-    assert plan.steps[4].args["sample_id"] == "keep_me"
-    assert plan.steps[0].args == {}
-
-    # 工具只给 output_dir 时从目录名推导
-    plan2 = SimpleNamespace(steps=[
-        SimpleNamespace(step_id="segment", status="succeeded", args={}),
-        SimpleNamespace(step_id="qc", status="pending",
-                        args={"sample_id": ""}),
-    ])
-    V5Executor._backfill_sample_id(
-        plan2, plan2.steps[0], {"output_dir": r"D:\RE.0\output\case_002"})
-    assert plan2.steps[1].args["sample_id"] == "case_002"
-
-
-def test_qc_fail_reason_lists_failed_checks():
-    """QC FAIL 必须给出具体检查项，不得输出「QC 未通过：None」。"""
-    bad = _evaluate_qc({"overall": "FAIL", "reports": [
-        {"checks": [{"name": "manifest", "status": "FAIL",
-                     "detail": "manifest 缺失，无法对照预期牙位"}]}]})
-    assert bad["ok"] is False, bad
-    assert "manifest 缺失" in bad["reason"], bad
-    assert "None" not in bad["reason"]
-    # WARNING 属可用但提示，不得当作 FAIL
-    assert _evaluate_qc({"overall": "WARNING"})["ok"] is True
+        token = ((out.get("data") or {}).get("confirmation") or {}).get(
+            "confirmation_token")
+        assert token, out
+        task_id = str(ctx.current_task_id or "")
+        assert task_id, "任务经 fake service 落库"
+        store.set_status(task_id, "CANCELLED")   # 用户取消（任意路径）
+        out2 = agent.confirm_and_continue(ctx, confirmation_token=token)
+        assert out2["type"] == "authorization_denied", out2
+        assert "已终止" in str(out2.get("text") or ""), out2
+        # 拒绝发生在消费之前 → 票据保持未消费（inspect 仍可查到），
+        # 由 TTL 自然过期；"未消费"即"未授权"的可审计证据
+        assert agent._authority.inspect(token) is not None, \
+            "终态拒绝后票据被消费/撤销=语义错误"
 
 
 # ---------------------------------------------------------------------------

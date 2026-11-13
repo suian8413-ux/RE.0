@@ -1,0 +1,19 @@
+{
+  "task": "RE0-V5-CENTRAL-INTELLIGENCE-FOUNDATION-001 Phase 8 E2E",
+  "base": "http://127.0.0.1:8913",
+  "sample": "00OMSZGW",
+  "started_at": "2026-11-13 01:41:23",
+  "finished_at": "2026-11-13 01:53:23",
+  "passed": 2,
+  "results": {
+    "D": {
+      "type": "clarify",
+      "text": "",
+      "report_status": null
+    },
+    "G": {
+      "type": "clarify",
+      "text": ""
+    }
+  }
+}

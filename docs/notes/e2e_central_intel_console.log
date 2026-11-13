@@ -1,0 +1,26 @@
+=== 场景 A：只读病例查询 ===
+    (231s, type=task_result)
+  [PASS] A: 任务完成
+  [PASS] A: 不越界（未调用缺牙分析/修复/导出/确认类工具）
+=== 场景 B：缺牙分析（确认流） ===
+    (136s, type=plan)
+  [PASS] B: 等待确认且签发服务端票据
+  [PASS] B: 确认的是缺牙分析工具
+  [PASS] G: 无票确认不执行（非 completed）
+    (1s, type=task_result)
+  [PASS] B: 缺牙分析真实执行完成
+  [PASS] B: 七态结论真实存在（≥14 颗功能牙）
+  [PASS] B: 智齿如实 UNSUPPORTED（不默认缺失）
+=== 场景 C：缺牙 + 修复方案（修复未接入） ===
+    (360s, type=clarify)
+  [PASS] C: 未编造修复结果
+  [FAIL] C: 响应真实有效（非假成功） <- clarify
+Traceback (most recent call last):
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 218, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 150, in main
+    check("C: 响应真实有效（非假成功）",
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 43, in check
+    raise AssertionError(name + (f" <- {detail}" if detail else ""))
+AssertionError: C: 响应真实有效（非假成功） <- clarify

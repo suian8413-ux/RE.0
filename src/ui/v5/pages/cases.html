@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -104,7 +104,7 @@ import { fetchStats, caseJawItems, caseDailySeries, toothBucketItems } from '/v5
 import { donutChart, trendChart, barChart, mountCharts } from '/v5/js/charts.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'cases', title: '病例管理', parent: '临床工作' });
+mountShell({ active: 'cases', title: '病例管理', parent: '病例中心' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
 
 // 统计图表：全部来自 /api/v5/stats 真实聚合，失败整块隐藏不阻塞列表

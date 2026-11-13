@@ -13,12 +13,14 @@ import datetime
 import json
 import os
 import re
+import threading
 import time
 import uuid
 from pathlib import Path
 
 from flask import Blueprint, jsonify, request, send_from_directory
 
+from src.agent.state_vocab import PLAN_TO_TASK_V5, PLAN_STATES, TASK_STATES
 from src.server.ui_switch import ui_info
 from src.utils.paths import effective_data_root
 
@@ -26,6 +28,23 @@ _UI_V5_DIR = os.path.join(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))), "ui", "v5")
 
 _MAX_MESSAGE_LEN = 4000
+_MAX_UPLOAD_BYTES = 512 * 1024 * 1024  # M5-A：上传大小上限 512MB
+
+
+def validate_upload_size(size: int) -> str | None:
+    """上传入口守卫：空文件与超上限返回拒绝原因，合法返回 None。
+
+    M5-A 发现 V5 上传此前只查扩展名（弱于 V4：V4 有空文件拒绝+
+    网格校验），本函数补齐大小维度；内容级网格校验仍按设计在
+    分割/检查工具执行时进行。独立成纯函数以便单测（蓝图是绑定
+    真实根目录的模块单例，不适合直接做隔离测试）。
+    """
+    if size <= 0:
+        return "上传文件为空"
+    if size > _MAX_UPLOAD_BYTES:
+        return (f"文件超过大小上限 "
+                f"({_MAX_UPLOAD_BYTES // 1024 // 1024}MB)")
+    return None
 
 _v5_state: dict = {}  # 单例容器：agent / chats / contexts / provider
 
@@ -36,10 +55,11 @@ def _get_task_service():
         return provider()
     # 兜底：独立装配（测试场景）；正常部署经 app.py 注入共享实例
     from src.agent.runtime.service import TaskService
-    from src.agent.tools.project_tools import ProjectToolbox
+    from src.agent.tools.v5_registry import build_v5_registry
     root = os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))))
-    return TaskService(root, ProjectToolbox(root_dir=root).registry)
+    # M3-B2：与 app.py 使用同一装配入口，保证兜底路径也带医学影像工具
+    return TaskService(root, build_v5_registry(root))
 
 
 def _get_chats():
@@ -48,6 +68,41 @@ def _get_chats():
         root = _v5_state["root_dir"]
         _v5_state["chats"] = ChatStore(root)
     return _v5_state["chats"]
+
+
+_startup_lock = threading.Lock()
+
+
+def _startup_report(*, force: bool = False):
+    """启动恢复报告（懒计算 + 缓存，M4-A4）。
+
+    为什么懒计算：`app.py` 在导入期就注册蓝图，如果这里立刻扫盘，
+    每次导入（含测试收集）都要付一次全量 reconcile 的代价。
+    为什么缓存：启动检查的结论在进程生命周期内不变——票据不落盘
+    （ADR-004），同进程内重跑只会得到同样结果，除非磁盘被外部改动，
+    那种情况用 `?recheck=1` 显式要求。
+
+    返回 None 表示检查本身失败（已记入 `startup_error`），由路由转 500；
+    检查失败不等于服务不可用，因此不抛异常打断请求。
+    """
+    if os.environ.get("RE0_SKIP_STARTUP_CHECK") in ("1", "true", "yes"):
+        return None
+    with _startup_lock:
+        cached = _v5_state.get("startup_report")
+        if cached is not None and not force:
+            return cached
+        try:
+            from src.agent.v5.recovery import recover_on_startup
+            report = recover_on_startup(_v5_state["root_dir"])
+        except Exception as exc:  # noqa: BLE001
+            _v5_state["startup_error"] = f"{type(exc).__name__}: {exc}"[:300]
+            _v5_state["startup_report"] = None
+            return None
+        _v5_state["startup_report"] = report
+        _v5_state.pop("startup_error", None)
+        if not report.ok:
+            _v5_state["startup_error"] = "；".join(report.warnings[:3])
+        return report
 
 
 def _get_agent():
@@ -83,9 +138,14 @@ def _map_answer(result: dict) -> tuple[str, dict | None]:
         "knowledge": "chat", "clarification": "clarify",
         "waiting_confirmation": "plan", "task_result": "task_result",
         "plan_rejected": "error",
-        # B005-R02：无效确认凭据必须以 error 型暴露（审查 P2）——
-        # 不得伪装成正常 chat 让监控/前端无法识别伪造/重放/过期
-        "confirmation_invalid": "error",
+        # 能力未接入的诚实直答：文本承载明确说明，type 走兼容 chat
+        # （前端零改动即可展示；语义由文本与 brain_notes 承载）
+        "capability_unavailable": "chat",
+        # B005-R02（CORE-CONTRACT-FUSION-001 P4/P6）：授权拒绝必须以
+        # error 型暴露——不得伪装成正常 chat 让前端/监控无法识别
+        # 伪造/重放/过期/终态作废（main 侧 confirmation_invalid 映射
+        # 在融合树上由 GrantAuthority 的 authorization_denied 承接）。
+        "authorization_denied": "error",
     }
     return mapping.get(rtype, "chat"), result
 
@@ -353,26 +413,28 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
         context = _get_context(session_id)
         action = data.get("action")
-        # B005-R02：确认授权凭据（服务端签发的一次性 token）；客户端自报的
-        # confirm_step/step_id 不再构成授权依据
+        # M3-A：客户端声明的 step_id 仅用于兼容提示，不再是授权凭据。
+        confirm_step = str(data.get("confirm_step") or data.get("step_id")
+                           or "") or None
+        # 服务端签发的票据由客户端原样出示；裸 confirm=True / 客户端 token 无效。
         confirmation_token = str(data.get("confirmation_token") or "") or None
         try:
             if action == "confirm":
                 result = _get_agent().confirm_and_continue(
-                    context, token=confirmation_token or "")
+                    context, step_id=confirm_step or "",
+                    confirmation_token=confirmation_token,
+                    session_id=session_id)
             elif action == "replan":
                 result = _get_agent().replan_and_execute(
-                    context, new_goal=message)
+                    context, new_goal=message, session_id=session_id)
             elif action == "reject":
+                from src.agent.v5.authorization import get_authority
+                plan = context.current_plan or {}
+                get_authority().revoke_plan(str(plan.get("plan_id") or ""))
                 if context.current_task_id:
                     _get_task_service().record_event(
                         context.current_task_id, "task_rejected",
                         detail="用户拒绝计划")
-                # 拒绝即作废该计划全部待确认凭据（B005-R02：拒绝不可被误解释为授权）
-                _agent = _get_agent()
-                plan_id = str((context.current_plan or {}).get("plan_id") or "")
-                if plan_id:
-                    _agent.confirmations.invalidate_plan(plan_id)
                 context.current_task_id = ""
                 context.current_plan = None
                 reply_text = "已拒绝该计划。您可以修改目标后重新提出。"
@@ -387,7 +449,10 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                                 "plan": None, "task_id": None,
                                 "task_status": None, "error": None})
             else:
-                result = _get_agent().handle(message, context)
+                result = _get_agent().handle(
+                    message, context,
+                    confirmation_token=confirmation_token,
+                    session_id=session_id)
         except Exception as exc:  # noqa: BLE001 — 错误协议统一出口
             return _err("INTERNAL_ERROR",
                         "服务内部错误，请稍后重试", 500,
@@ -395,29 +460,40 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
         rtype, result = _map_answer(result)
         plan = (result.get("data") or {}).get("plan")
+        confirmation = (result.get("data") or {}).get("confirmation")
         plan_summary = None
         if plan:
             plan_summary = {"plan_id": plan.get("plan_id"),
                             "version": plan.get("plan_version"),
                             "status": plan.get("status"),
-                            "steps": plan.get("steps")}
+                            "steps": plan.get("steps"),
+                            "goal": str(plan.get("goal") or "")}
         reply_text = str(result.get("text") or "")
         msg_type = {"plan": "plan_card", "task_result": "task_result",
                     "clarify": "clarify"}.get(rtype, "text")
+        metadata = None
+        if plan_summary or confirmation:
+            metadata = {}
+            if plan_summary:
+                metadata["plan"] = plan_summary
+            if confirmation:
+                # G4 凭据恢复辅助：只存脱敏展示信息（step_id/expires 等），
+                # 绝不落 token 本体——ConfirmationLedger P2 安全契约。
+                # 页面刷新后前端据 metadata.confirmation 渲染"重新生成计划"
+                # 恢复入口（replan 不需要旧 token）。
+                metadata["confirmation"] = {
+                    k: v for k, v in confirmation.items() if k != "token"}
         agent_msg = chats.add_message(
             conversation_id=session_id, role="assistant",
             content=reply_text, message_type=msg_type,
             task_id=str(context.current_task_id or ""),
-            metadata={"plan": plan_summary} if plan_summary else None)
+            metadata=metadata)
 
         task_status = None
         if plan:
-            task_status = {
-                "pending": "CREATED", "running": "RUNNING",
-                "needs_confirmation": "WAITING_CONFIRMATION",
-                "completed": "COMPLETED", "failed": "FAILED",
-                "cancelled": "CANCELLED",
-                "interrupted": "INTERRUPTED"}.get(plan.get("status"))
+            # 词表单源（RE0-FUSION-DESIGN-001 §2.1）；此处历史上曾把
+            # WAITING_FOR_CONFIRMATION 误拼为 WAITING_CONFIRMATION（G1）
+            task_status = PLAN_TO_TASK_V5.get(plan.get("status"))
         return jsonify({
             "ok": True, "type": rtype, "session_id": session_id,
             "message": {"role": "agent", "text": reply_text,
@@ -463,7 +539,17 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                            else "_" for ch in base) or f"upload{ext}"
             stored_path = os.path.join(upload_dir,
                                        f"{uuid.uuid4().hex[:8]}_{safe}")
+            # M5-A 入口校验（对齐 V4 upload.py 的行为，不弱于旧系统）：
+            # 空文件直接拒绝；超大文件占盘且不可能通过后续网格校验，
+            # 在入口就拦下。内容级网格校验仍在分割/检查工具执行时进行
+            # （validation_status=not_validated 如实标注）。
             item.save(stored_path)
+            fsize = os.path.getsize(stored_path)
+            guard_error = validate_upload_size(fsize)
+            if guard_error:
+                os.remove(stored_path)
+                errors.append({"filename": original, "error": guard_error})
+                continue
             record = files_store.add(
                 original_filename=original,
                 stored_filename=os.path.basename(stored_path),
@@ -517,7 +603,18 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
     @bp.route("/api/v5/capabilities")
     def v5_capabilities():
         report = _get_task_service().registry.capability_report()
+        # 状态词表单源下发（前端不得二次硬编码任务状态枚举）
         return jsonify({"ok": True, "capabilities": report,
+                        # 词表单源（RE0-FUSION-DESIGN-001 §2.1）：前端状态词
+                        # 与工具中文名映射的唯一权威来源；同时保留 central
+                        # 线的单数键名以兼容既有消费方。
+                        "states": {"tasks": list(TASK_STATES),
+                                   "plans": list(PLAN_STATES),
+                                   "task": list(TASK_STATES),
+                                   "plan": list(PLAN_STATES)},
+                        "tool_labels": {s["name"]: s["description"]
+                                        for s in _get_task_service()
+                                        .registry.specs()},
                         "checked_at": None})
 
     # ── GET /api/v5/health ────────────────────────────────────────
@@ -575,6 +672,20 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
         _stats_cache["payload"] = stats
         return jsonify(stats)
 
+    # ── GET /api/v5/startup（M4-A4 启动恢复报告）──────────────────
+    # 首次访问触发一次恢复检查，之后返回缓存；?recheck=1 强制重跑。
+    # 只读任务状态、只修派生索引——启动检查绝不改写用户的任务事实。
+    @bp.route("/api/v5/startup")
+    def v5_startup():
+        force = str(request.args.get("recheck") or "") in ("1", "true", "yes")
+        report = _startup_report(force=force)
+        if report is None:
+            return _err("STARTUP_CHECK_FAILED",
+                        _v5_state.get("startup_error") or "启动检查未完成", 500)
+        payload = report.to_dict()
+        payload["summary_text"] = report.summary()
+        return jsonify({"ok": True, "startup": payload})
+
     # ── 静态伺服：/v5/<path>（新工作站前端）──────────────────────
     @bp.route("/v5/")
     @bp.route("/v5")
@@ -583,7 +694,28 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
 
     @bp.route("/v5/<path:filename>")
     def v5_static(filename):
-        return send_from_directory(_UI_V5_DIR, filename)
+        resp = send_from_directory(_UI_V5_DIR, filename)
+        # 缓存策略（RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001）：
+        #   vendor/ 不可变第三方库 → 7 天强缓存；
+        #   js/css/HTML → no-store（IAB/浏览器对 no-cache 的重验证不彻底，
+        #     曾出现陈旧模块与新鲜文档混搭导致的静默失效；本机文件读取亚毫秒级，
+        #     no-store 的正确性收益远大于流量成本。SPA 化后整页加载本身已稀少）；
+        #   HTML 文档 → no-store（SPA 内容源必须每次最新）。
+        lowered = filename.lower()
+        if lowered.startswith("vendor/") or "/vendor/" in lowered.replace("\\", "/"):
+            resp.headers["Cache-Control"] = "public, max-age=604800"
+        elif lowered.endswith((".js", ".css")):
+            resp.headers["Cache-Control"] = "no-store"
+        elif lowered.endswith(".html"):
+            resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     app.register_blueprint(bp)
+
+    # ── M4-B：产物查询蓝图（独立模块，只读）──────────────────────
+    # 与 Agent 工具层共用同一套业务规则；不新建数据模型。
+    from src.server.v5_artifacts_api import register_v5_artifacts_blueprint
+    register_v5_artifacts_blueprint(
+        app, root_dir=root,
+        task_service_provider=task_service_provider)
     return bp

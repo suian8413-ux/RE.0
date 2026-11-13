@@ -1,0 +1,3 @@
+[OK] 隔离前置断言通过
+[INFO] SegmentationRequest = {'input_path': 'D:\\RE.0_imaging_migration\\m2_isolated\\inputs\\synthetic_arch.stl', 'jaw': 'lower', 'mode': 'auto', 'output_dir': 'D:\\RE.0_imaging_migration\\m2_isolated\\output\\m2_smoke_synthetic', 'overwrite': False}
+[FAIL] SegmentationBackendError: no_teeth：推理结束，但没有生成牙齿结果。

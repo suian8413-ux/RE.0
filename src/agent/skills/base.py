@@ -79,6 +79,43 @@ class SkillContext:
     registry: Any | None = None
     confirm: bool = False
     params: dict[str, Any] = field(default_factory=dict)
+    # 融合统一授权（CORE-CONTRACT-FUSION-001 P4/P6）：confirm 布尔不再
+    # 构成授权（统一门禁只认服务端票据）。human_approved 只能由「人的
+    # 批准时刻」之后的代码置位——dispatcher 在 confirm_callback 批准后
+    # 重跑技能时置 True；程序化构造 SkillContext(confirm=True) 不置位，
+    # SAFE_ACTION 调用将被门禁如实拒绝（fail closed）。
+    human_approved: bool = False
+    grant_scope: str = "cli"
+
+    def issue_call_grant(self, tool_id: str,
+                         arguments: dict[str, Any],
+                         requires_confirmation: bool = False):
+        """为本次真实工具调用签发绑定 (tool, args) 的服务端一次性票据。
+
+        仅当 (a) 该工具确需确认 且 (b) 人的批准时刻已发生（human_approved）
+        时签发；返回 (token, grant_context)。签发失败如实返回 (None, None)，
+        由统一门禁拒绝——本方法绝不放大授权，只把「人批准过」这件事
+        翻译成门禁认得的语言。
+        """
+        if not requires_confirmation or not self.human_approved:
+            return None, None
+        try:
+            from src.agent.v5.authorization import get_authority
+            plan_id = f"skill:{self.grant_scope}"
+            grant = get_authority().issue(
+                principal="cli", conversation_id="cli",
+                plan_id=plan_id, plan_version=1,
+                step_id=tool_id, tool_id=tool_id,
+                arguments=dict(arguments or {}), task_id="")
+            # grant_context 必须携带与签发一致的完整绑定——统一门禁
+            # consume 时逐维比对（principal/conversation/plan/version/step）
+            return grant.token, {"principal": "cli",
+                                 "conversation_id": "cli",
+                                 "plan_id": plan_id,
+                                 "plan_version": 1,
+                                 "step_id": tool_id}
+        except Exception:
+            return None, None
 
 
 class Skill:
@@ -108,7 +145,20 @@ class Skill:
         if ctx.registry is None:
             return False, {"error_code": "no_registry"}, \
                 "本 Skill 需要 ToolRegistry（未提供）"
-        result = ctx.registry.call(name, args, confirm=ctx.confirm)
+        # 融合统一授权（P4）：需确认工具在「人批准后」按真实参数签发
+        # 一次性票据；裸 confirm 布尔不构成授权，由门禁统一拒绝。
+        requires_confirmation = False
+        try:
+            spec = ctx.registry.get(name)
+            requires_confirmation = bool(
+                getattr(spec, "requires_confirmation", False))
+        except Exception:
+            requires_confirmation = False
+        token, grant_ctx = ctx.issue_call_grant(name, args,
+                                                requires_confirmation)
+        result = ctx.registry.call(name, args, confirm=ctx.confirm,
+                                   confirmation_token=token,
+                                   grant_context=grant_ctx)
         if result.ok:
             return True, result.data, ""
         err = result.error

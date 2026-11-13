@@ -1,0 +1,105 @@
+{
+  "phase": "load",
+  "startedAt": "2026-11-08T02:37:02.178Z",
+  "finishedAt": "2026-11-08T02:37:06.987Z",
+  "url": "http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json",
+  "pass": 14,
+  "fail": 2,
+  "results": [
+    {
+      "name": "L1 视口初始化完成",
+      "ok": true,
+      "detail": "phase=ready"
+    },
+    {
+      "name": "L2 canvas 真实存在且有尺寸",
+      "ok": true,
+      "detail": "954x619"
+    },
+    {
+      "name": "L3 manifest 5 个对象全部加载成功",
+      "ok": true,
+      "detail": "loaded=5 failed=0"
+    },
+    {
+      "name": "L4 每个对象有真实几何三角形",
+      "ok": true,
+      "detail": "glb-01:542,glb-02:984,glb-03:626,stl-01:1280,obj-01:1536"
+    },
+    {
+      "name": "L5 WebGL 真实渲染出三角形",
+      "ok": true,
+      "detail": "triangles=4968"
+    },
+    {
+      "name": "L6 canvas 像素非纯背景（真实渲染可见）",
+      "ok": true,
+      "detail": "nonBg=5406/590526"
+    },
+    {
+      "name": "L7 状态栏与真实状态一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L8 页面无静态占位文案",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L9 牙位图谱未伪造（viewer 页无牙位模块，不产生假数据）",
+      "ok": true,
+      "detail": "viewer 页不含牙位图谱；workbench 页另测"
+    },
+    {
+      "name": "L10 加载失败时整体不报 ready",
+      "ok": true,
+      "detail": "phase=partial failed=1"
+    },
+    {
+      "name": "L11 失败原因可见于错误区",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L12 刷新后重新真实加载且状态一致",
+      "ok": true,
+      "detail": "phase=ready loaded=5"
+    },
+    {
+      "name": "N1 页面无 JS 异常",
+      "ok": false,
+      "detail": "[log] Failed to load resource: the server responded with a status of 404 (NOT FOUND) | [log] Failed to load resource: the server responded with a status of 404 (NOT FOUND) | [log] Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+    },
+    {
+      "name": "N2 three.js 本地模块均由 127.0.0.1 提供",
+      "ok": true,
+      "detail": "12 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js, 200 /v5/vendor/three/addons/loaders/OBJLoader.js"
+    },
+    {
+      "name": "N3 无外网 CDN 请求",
+      "ok": true,
+      "detail": "offline"
+    },
+    {
+      "name": "N4 除故意注入的失败 URL 外无网络失败",
+      "ok": false,
+      "detail": "404 http://127.0.0.1:8099/favicon.ico | 404 http://127.0.0.1:8099/favicon.ico"
+    }
+  ],
+  "consoleErrors": [
+    "[log] Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "[log] Failed to load resource: the server responded with a status of 404 (NOT FOUND)",
+    "[log] Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+  ],
+  "netFailures": [
+    "404 http://127.0.0.1:8099/favicon.ico",
+    "404 http://127.0.0.1:8099/test-assets/DOES_NOT_EXIST.glb",
+    "404 http://127.0.0.1:8099/favicon.ico"
+  ],
+  "netOkCount": 33,
+  "screenshots": [
+    "m1_load_partial_failure.png",
+    "m1_load_ready.png"
+  ]
+}
