@@ -58,5 +58,15 @@ check('DI-18 viewer/workbench 页 blur 减免（性能预算）', /data-page="vi
 check('DI-19 窄屏独立行降级', /max-width: 760px/.test(icss));
 check('DI-20 CSS 单点注入（不改页面 head）', /link\[data-island-css\]/.test(island) || /data-island-css/.test(island));
 
+// ---- 共享轮询契约回归（Phase 6 浏览器联调实证）----
+// character_client 共享轮询在每次成功后会以 (null, null) 复调订阅者清障、
+// 失败时以 (null, err) 复调；岛 onData 若无守卫会把空载荷映射成 OFFLINE，
+// 每次成功更新都被覆盖成「Agent 离线」（dock 正常而岛异常的根因）。
+check('DI-21 onData 空载荷/错误双参守卫（清障复调不得覆盖真实状态）',
+  /const onData = \(data, err\) =>/.test(island) &&
+  /if \(err\) \{/.test(island) &&
+  /if \(!data \|\| !data\.snapshot\) return;/.test(island) &&
+  !/subscribeCharacter\(onData,\s*\(\) =>/.test(island));
+
 console.log(`\nDynamic Island guard: ${pass} PASS / ${fail} FAIL`);
 if (fail > 0) process.exit(1);

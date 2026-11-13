@@ -176,9 +176,20 @@ export function mountAgentIsland({ host = document.body } = {}) {
     (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
   // ── 数据订阅：复用共享轮询（零新增 poller） ──
+  // character_client 共享轮询契约：每次成功拉取后还会以 (null, null) 复调
+  // 订阅者清障、失败时以 (null, error) 复调（扇出走同一订阅者集合）。
+  // 因此 onData 必须双参守卫：err 真值 → 连接中断；空载荷 → 忽略（不是离线）。
   let lastSt = '';
   let doneTimer = 0;
-  const onData = (data) => {
+  const onData = (data, err) => {
+    if (err) {
+      // 轮询失败：岛显示离线态（不编造状态）
+      model = { st: 'idle', c: 'var(--dim)', ai: 'AI', title: 'Agent 连接中断 · 重试中',
+                sub: '', kind: 'none', feed: [], taskId: '' };
+      render();
+      return;
+    }
+    if (!data || !data.snapshot) return;   // 成功后的清障复调：忽略，不覆盖真实状态
     model = mapCharacterToIsland(data);
     // COMPLETED 短暂展示后回紧凑/空闲（Apple DI 活动退出思想）
     if (model.st === 'done' && !expanded) {
@@ -195,12 +206,9 @@ export function mountAgentIsland({ host = document.body } = {}) {
     }
     render();
   };
-  const unsub = subscribeCharacter(onData, () => {
-    // 轮询失败：岛显示离线态（不编造状态）
-    model = { st: 'idle', c: 'var(--dim)', ai: 'AI', title: 'Agent 连接中断 · 重试中',
-              sub: '', kind: 'none', feed: [], taskId: '' };
-    render();
-  });
+  // 订阅：错误经 onData(null, err) 统一处理（subscribeCharacter 以同一订阅者
+  // 集合扇出更新与清障/错误，第二参数仅为契约占位）
+  const unsub = subscribeCharacter(onData);
 
   // ── 交互 ──
   const openWorkspace = () => { location.href = '/v5/pages/character.html'; };
