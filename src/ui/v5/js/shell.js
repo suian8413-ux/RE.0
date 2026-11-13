@@ -36,6 +36,8 @@ export const NAV_GROUPS = [
     items: [
       { id: 'viewer', label: '三维工作站', href: '/v5/pages/viewer.html', icon: 'box', iconActive: 'scan', accent: ['#6a5bc0', '#256fc4'] },
       { id: 'segment', label: '牙齿分割', href: '/v5/pages/segment.html', icon: 'sparkle', iconActive: 'scan-line', accent: ['#b46a1c', '#a84e71'] },
+      { id: 'missing', label: '缺牙分析', href: '/v5/pages/missing.html', icon: 'eye', iconActive: 'scan', accent: ['#0b7d69', '#1f6fb8'] },
+      { id: 'restoration', label: '修复工作区', href: '/v5/pages/restoration.html', icon: 'pause', iconActive: 'eye-off', accent: ['#b46a1c', '#6a5bc0'] },
     ],
   },
   {

@@ -47,7 +47,7 @@ check('L5 选中胶囊由弹簧控制器经 transform 迁移（rAF 稳定即停�
   /this\.raf = 0/.test(read('src/ui/v5/js/liquid_nav.js')) &&
   /\.fusion-pill\s*\{/.test(liquid));
 check('L6 导航 12 项均有 idle/active 图标对与独立强调色',
-  (shell.match(/iconActive:/g) || []).length === 13 &&
+  (shell.match(/iconActive:/g) || []).length === 15 &&
   (shell.match(/data-nav-a=/g) || []).length === 1 &&
   /morphMarkup\(item\.id === activeId \? item\.iconActive : item\.icon/.test(shell));
 check('L7 点击即反馈：Morphicons 形变 + 旧项回退 + SPA 即时导航（无阻塞延迟窗口）',
@@ -60,7 +60,7 @@ check('L8 快速连点与浏览器前进/后退状态正确',
   /pageshow/.test(shell) && /syncNavToPage\(\)/.test(shell) &&
   /function syncNavToPage/.test(shell) &&
   /popstate/.test(read('src/ui/v5/js/router.js')));
-check('L9 13 个页面全部接入 liquid.css',
+check('L9 15 个页面全部接入 liquid.css',
   pageFiles.every(f => /\/v5\/css\/liquid\.css/.test(pages[f])) &&
   /\/v5\/css\/liquid\.css/.test(index));
 check('L10 入口页 12 个业务入口 + 纯 CSS 玻璃示意 + 不伪造数据',

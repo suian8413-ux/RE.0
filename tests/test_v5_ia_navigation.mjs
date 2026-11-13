@@ -41,9 +41,9 @@ check('IA-3 一级项使用独立 class，不复用 .nav-item 选中动效',
   shell.includes('class="nav-primary ') && !/class="nav-item[^"]*"[^>]*data-group-id/.test(shell));
 
 // ── 二级结构 ────────────────────────────────────────────────
-check('IA-4 二级项 13 个，且每个都有 idle/active 图标对',
-  (shell.match(/iconActive:/g) || []).length === 13 &&
-  (shell.match(/\{ id: '/g) || []).length === 13);
+check('IA-4 二级项 15 个，且每个都有 idle/active 图标对',
+  (shell.match(/iconActive:/g) || []).length === 15 &&
+  (shell.match(/\{ id: '/g) || []).length === 15);
 check('IA-5 12 个旧页面文件全部保留（旧 URL 无死链）',
   pageNames.every(n => existsSync(join(root, `src/ui/v5/pages/${n}.html`))) &&
   pageNames.filter(n => n !== 'agent' && n !== 'knowledge')
@@ -146,8 +146,13 @@ check('SPA-8 异常与恢复预设失败筛选（依赖任务页真实筛选器�
   delivery.includes(`[data-status="failed"]`) && pages.tasks.includes('data-status="failed"'));
 
 // ── 边界保护 ────────────────────────────────────────────────
-check('IA-24 未在主仓导航加入不存在的缺牙分析页面',
-  !shell.includes('missing.html') && !existsSync(join(root, 'src/ui/v5/pages/missing.html')));
+// IA-24（融合更新）：缺牙分析页面由 central 线交付（真实七态渲染），
+// 已并入 SPA 导航（影像分析组）。守卫语义反转：导航项必须指向真实存在的页面。
+check('IA-24 缺牙分析页面存在且导航项与之匹配',
+  existsSync(join(root, 'src/ui/v5/pages/missing.html')) &&
+  existsSync(join(root, 'src/ui/v5/pages/restoration.html')) &&
+  shell.includes("/v5/pages/missing.html") &&
+  shell.includes("/v5/pages/restoration.html"));
 check('IA-25 未改动授权 / 凭据 / 后端语义',
   !shell.includes('confirmation_token') && !app.includes('lf-') &&
   !router.includes('confirmation_token'));

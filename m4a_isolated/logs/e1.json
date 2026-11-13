@@ -1,0 +1,65 @@
+{
+  "pass": 12,
+  "results": [
+    {
+      "name": "消费真实 /api/v5/startup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "三类恢复状态分流展示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "不自动重跑（文案与结构双重保证）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "待确认与执行中断是不同动作（§8.3 分流）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTTP 失败如实显示（不伪装通过）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "请求异常如实显示（不做恢复假设）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "警告路径如实透传 warnings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无任务时展示 reconcile 真实计数",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HTML 中存在恢复横幅容器",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复入口链接到任务历史页",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "活服务 startup 可用且结构完整",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "恢复分类是服务端给出的（前端不自行推断动作）",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

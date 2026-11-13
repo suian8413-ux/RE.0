@@ -170,6 +170,10 @@ def test_dangerous_and_emotion():
 
 
 def test_confirmation_flow():
+    # 融合裁定（M3-A / P0-02）：客户端布尔/普通回复不再构成授权。
+    # 旧版此测试断言 "y" 可以直接确认执行——那是裸 confirm 布尔授权，
+    # 已被服务端票据体系废除。新契约：y → authorization_required（fail
+    # closed），零工具调用，并引导用户走工作台确认入口。
     agent, registry = _agent()
     reply = agent.respond(r"帮我分割 D:\scan\foo.obj")
     assert reply.intent == "run_segmentation"
@@ -178,15 +182,10 @@ def test_confirmation_flow():
     assert "确认" in reply.text
 
     reply = agent.respond("y")
-    assert reply.intent == "run_segmentation"
-    calls = [call for call in registry.calls if call[0] == "run_segmentation"]
-    assert calls and calls[-1][2] is True
-    assert "分割完成" in reply.text
-    # 分割完成后直接附三视图，不用等用户再问一次。
-    assert reply.images
-    assert reply.images[0]["caption"] == "分割结果三视图"
-    # 聊天分割写到唯一目录，后续分析必须记住目录名而不是基础 sample_id。
-    assert agent.memory.current_sample == "foo_upper_chat_1023_120000"
+    assert reply.intent == "authorization_required"
+    assert not any(call[0] == "run_segmentation" for call in registry.calls), \
+        "布尔回复不得触发任何工具执行（fail closed）"
+    assert "票据" in reply.text or "确认" in reply.text
 
 
 def test_chitchat_points_to_model_mode():

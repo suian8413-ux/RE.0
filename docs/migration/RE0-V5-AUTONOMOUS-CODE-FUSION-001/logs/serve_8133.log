@@ -1,0 +1,1539 @@
+ * Serving Flask app 'src.server.app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8133
+Press CTRL+C to quit
+127.0.0.1 - - [08/Nov/2026 20:34:58] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:34:59] "GET /v5/ HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:35:21] "POST /api/v5/files HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:35:21] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:36:39] "POST /api/v5/files HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:36:39] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:36:55] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:37:06] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:37:08] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:37:08] "GET /api/tasks/task_20261108_203639_5cc2a25d HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:37:08] "GET /api/v5/samples/7b79a9cf_00OMSZGW_v431_20261108_203639/artifacts?limit=100 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:37:09] "GET /api/v5/samples/7b79a9cf_00OMSZGW_v431_20261108_203639/viewport-manifest HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:37:09] "GET /api/v5/samples/7b79a9cf_00OMSZGW_v431_20261108_203639/qc HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:37:09] "GET /api/tasks/task_20261108_203639_5cc2a25d/artifacts HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:38:23] "GET /api/v5/tasks/task_20261108_203639_5cc2a25d/artifacts?limit=100 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:40:34] "GET /api/tasks/task_20261108_203639_5cc2a25d HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:42:10] "GET /api/v5/tasks/task_20261108_203639_5cc2a25d/artifacts?limit=1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:42:10] "GET /api/v5/artifacts/0662c0a75f2b5ead/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:42:10] "GET /api/v5/artifacts/nonexistent0000/file HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:42:10] "GET /api/v5/artifacts/..%2F..%2Fsecrets/file HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:45:01] "GET /output/_e2e_upload/00OMSZGW_upper.obj HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/pages/workbench.html HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/js/character_widget.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/css/components.css HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/css/character.css HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/css/tokens.css HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/js/store.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/js/api_client.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/js/teeth_map.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/js/states.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/js/character_client.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:10] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:17] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:45:19] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:40] "GET /output/_e2e_upload/00OMSZGW_upper.obj HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:40] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:45] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:45:54] "POST /api/v5/files HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:54] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:45:59] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:46:06] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:46:10] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:46:23] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:46:34] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:46:40] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:46:40] "POST /api/v5/chat HTTP/1.1" 200 -
+[2026-11-08 20:46:42,933] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:42] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:45,001] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:45] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:47,008] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:47] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:49,017] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:51,027] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:51] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:53,035] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:53] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:55,043] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:57,055] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:57] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:46:59,062] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:46:59] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:01,072] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:03,079] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:03] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:05,089] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:05] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:07,096] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:09,105] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:09] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+127.0.0.1 - - [08/Nov/2026 20:47:10] "GET /api/v5/health HTTP/1.1" 200 -
+[2026-11-08 20:47:11,112] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:11] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:13,123] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:15,135] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:15] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:17,143] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:17] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:19,152] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:21,159] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:21] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:23,167] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:23] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:25,176] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:27,184] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:27] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:29,191] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:29] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:31,201] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:33,208] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:33] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:35,218] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:35] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:37,225] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:39,233] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:39] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+127.0.0.1 - - [08/Nov/2026 20:47:40] "GET /api/v5/health HTTP/1.1" 200 -
+[2026-11-08 20:47:41,242] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:41] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:43,250] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+[2026-11-08 20:47:45,256] ERROR in app: Exception on /api/tasks/task_20261108_204554_9a5ccdb1 [GET]
+Traceback (most recent call last):
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 1511, in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 919, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0\.venv\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\server\app.py", line 647, in api_task_detail
+    grant = get_authority().issue(
+            ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\RE.0_v5_integration\src\agent\v5\authorization.py", line 205, in issue
+    raise GrantError(f"{key} 必须由服务端提供且非空")
+src.agent.v5.authorization.GrantError: conversation_id 必须由服务端提供且非空
+127.0.0.1 - - [08/Nov/2026 20:47:45] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 500 -
+127.0.0.1 - - [08/Nov/2026 20:50:26] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_truth_check HTTP/1.1" 200 -
+ * Serving Flask app 'src.server.app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8133
+Press CTRL+C to quit
+127.0.0.1 - - [08/Nov/2026 20:51:49] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:52:05] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:53:08] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:53:24] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/pages/workbench.html HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/css/character.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/js/character_widget.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/js/store.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/js/api_client.js HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/js/states.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/js/viewport_core.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/js/teeth_map.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/js/character_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/vendor/three/three.module.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:19] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:20] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:34] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:54:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:34] "GET /v5/pages/workbench.html HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:34] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:34] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:34] "GET /v5/css/character.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/js/character_widget.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/js/api_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/js/store.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/js/states.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/js/teeth_map.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/js/viewport_core.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/js/character_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/vendor/three/three.module.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:35] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:37] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:55:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:55:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:34] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:53] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:56:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:56:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:34] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:46] "POST /api/tasks/task_20261108_204554_9a5ccdb1/confirm HTTP/1.1" 403 -
+127.0.0.1 - - [08/Nov/2026 20:57:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:57:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:30] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_check HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:34] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:39] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 20:58:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:58:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:34] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 20:59:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:34] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:00:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:10] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:01:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+ * Serving Flask app 'src.server.app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8133
+Press CTRL+C to quit
+127.0.0.1 - - [08/Nov/2026 21:01:48] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:50] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:53] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:56] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:01:59] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:02] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:05] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:05] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:08] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:11] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:14] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:17] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/pages/workbench.html HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/css/character.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/js/character_widget.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/js/api_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/js/store.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/js/states.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/js/teeth_map.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/js/viewport_core.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/js/character_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/vendor/three/three.module.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:18] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:19] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:19] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:02:19] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:19] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:23] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:30] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:02:31] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:34] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:37] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:40] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:43] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:46] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:49] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:52] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:55] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:02:58] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:01] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:04] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:07] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:10] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:13] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:16] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:19] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:20] "POST /api/tasks/task_20261108_204554_9a5ccdb1/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:22] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:25] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/tasks/task_20261108_204554_9a5ccdb1?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/samples/c0234a46_00OMSZGW_v431_20261108_204554/viewport-manifest HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/5c6c0428d847181c/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/5fb1f94c31149a58/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/028572bcb493caeb/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/b1285e2c8ad0c111/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/8070ba81dc19042c/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/ea37151ef237710e/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/fadbc9b7610018f3/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/20a43dec395cedf1/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/5f8cd1a9be757bb7/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/84c5866084018289/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/06ef48a017f1f3dd/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/53480100d0bf6216/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:28] "GET /api/v5/artifacts/46c331597fe34b25/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:03:38] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:04:25] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:04:38] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:04:55] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:05:13] "GET /v5/pages/tasks.html HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:05:13] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:05:13] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:05:13] "GET /api/tasks?limit=50 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:05:41] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:05:59] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:05:59] "GET /api/v5/tasks/task_20261108_204554_9a5ccdb1/artifacts HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:06:48] "GET /favicon.ico HTTP/1.1" 404 -
+ * Serving Flask app 'src.server.app'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8133
+Press CTRL+C to quit
+127.0.0.1 - - [08/Nov/2026 21:09:44] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:09:44] "GET /api/v5/tasks/task_20261108_204554_9a5ccdb1/artifacts?limit=5 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:10:01] "GET /v5/pages/tasks.html HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:10:01] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:10:01] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:10:02] "GET /api/tasks?limit=50 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:10:05] "GET /api/tasks/task_20261108_204554_9a5ccdb1 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:10:05] "GET /api/v5/tasks/task_20261108_204554_9a5ccdb1/artifacts HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:10:13] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/pages/workbench.html?case=c0234a46_00OMSZGW_v431_20261108_204554 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/css/character.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/js/character_widget.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/js/api_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/js/store.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/js/states.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/js/teeth_map.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/js/viewport_core.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/js/character_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/vendor/three/three.module.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:30] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/samples/c0234a46_00OMSZGW_v431_20261108_204554/viewport-manifest HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/5c6c0428d847181c/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/5fb1f94c31149a58/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/8070ba81dc19042c/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/ea37151ef237710e/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/b1285e2c8ad0c111/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/028572bcb493caeb/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/fadbc9b7610018f3/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/20a43dec395cedf1/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/5f8cd1a9be757bb7/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/84c5866084018289/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/53480100d0bf6216/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/06ef48a017f1f3dd/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:31] "GET /api/v5/artifacts/46c331597fe34b25/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:11:35] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:37] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:40] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:43] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:46] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:47] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:11:49] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:52] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:55] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:57] "GET /api/v5/artifacts/5c6c0428d847181c/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:11:58] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:01] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:04] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:07] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:10] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:13] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:16] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:19] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:22] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:25] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:27] "GET /output/_e2e_upload/00OMSZGW_lower.obj HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:28] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:31] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:34] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:37] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:40] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:43] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:46] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:49] "POST /api/v5/files HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:49] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:49] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:52] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:54] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:12:55] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:12:58] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:01] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:04] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:07] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:10] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:13] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:16] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:19] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:22] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:25] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:27] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:29] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:30] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:31] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:33] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:34] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:36] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:38] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:39] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:40] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:42] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:43] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:45] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:46] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:48] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:49] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:50] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:52] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:53] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:55] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:56] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:58] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:13:59] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:01] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:02] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:04] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:05] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:07] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:08] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:10] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:11] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:13] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:14] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:16] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:17] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:19] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:20] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:22] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:23] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:25] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:26] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:28] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:29] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:31] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:32] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:34] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:35] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:36] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:14:37] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:38] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:40] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:41] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:43] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:44] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:46] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:47] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:49] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:50] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:52] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:53] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:55] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:56] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:56] "GET /api/tasks/task_20261108_211249_15cf221b HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:58] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:14:59] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:01] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:02] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:04] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:05] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:07] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:08] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:10] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:11] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:13] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:14] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:16] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:17] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:19] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:20] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:22] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:23] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:25] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:26] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:28] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:29] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:31] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:32] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:34] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:35] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:37] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:38] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:40] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:41] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:43] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:43] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:46] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:46] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:49] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:52] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:52] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:55] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:55] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:58] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:15:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:01] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:01] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:04] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:04] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:07] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:07] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:10] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:13] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:16] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:19] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:22] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:25] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:28] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:31] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:31] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:34] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:34] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:37] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:37] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:40] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:40] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:43] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:43] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:46] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:46] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:49] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:52] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:52] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:55] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:55] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:16:58] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:01] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:01] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:02] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:17:04] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:04] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:07] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:07] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:10] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:13] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:16] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:19] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:22] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:25] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:28] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:31] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:31] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:34] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:34] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:37] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:37] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:40] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:40] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:43] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:43] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:46] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:46] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:49] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:52] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:52] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:55] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:55] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:17:58] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:01] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:01] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:04] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:04] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:07] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:07] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:10] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:13] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:16] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:19] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:22] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:25] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:28] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/pages/workbench.html HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/css/character.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/js/character_widget.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/js/api_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/js/store.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/js/states.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/js/teeth_map.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/js/viewport_core.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/js/character_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/vendor/three/three.module.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:31] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:33] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:35] "GET /output/_e2e_upload/00OMSZGW_lower.obj HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:18:35] "POST /api/v5/files HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:35] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:36] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:39] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:42] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:45] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:49] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:18:51] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:54] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:18:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:00] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:03] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:04] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:19:06] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:08] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:31] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:34] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:37] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:40] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:43] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:46] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:52] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:55] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:19:55] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:19:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:01] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:04] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:07] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:31] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:34] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:37] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:40] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:43] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:46] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:52] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:55] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:20:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:01] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:04] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:07] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:28] "POST /api/v5/files HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:28] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:31] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:34] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:38] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:41] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:43] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:46] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:51] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:52] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:53] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:53] "GET /api/tasks/task_20261108_212128_a8be239f HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:53] "GET /api/v5/samples/00422e91_00OMSZGW_v431_20261108_212128/artifacts?limit=100 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:54] "GET /api/v5/samples/00422e91_00OMSZGW_v431_20261108_212128/viewport-manifest HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:54] "GET /api/v5/samples/00422e91_00OMSZGW_v431_20261108_212128/qc HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:54] "GET /api/v5/tasks/task_20261108_212128_a8be239f/artifacts HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:54] "POST /api/v5/files HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:54] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:55] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:21:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:01] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:05] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:07] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:17] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:19] "POST /api/v5/chat HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:19] "GET /api/tasks/task_20261108_212154_6c443017 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:19] "GET /api/v5/samples/4e1c0d80_00OMSZGW_v431_20261108_212154/artifacts?limit=100 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:19] "GET /api/v5/samples/4e1c0d80_00OMSZGW_v431_20261108_212154/viewport-manifest HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:19] "GET /api/v5/samples/4e1c0d80_00OMSZGW_v431_20261108_212154/qc HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:19] "GET /api/v5/tasks/task_20261108_212154_6c443017/artifacts HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:31] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:34] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:37] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:40] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:43] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:46] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:49] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:52] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:55] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:22:58] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:01] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:04] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:07] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:10] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:13] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:16] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:19] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:22] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:25] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:28] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:31] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:34] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:37] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:40] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/pages/workbench.html HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/css/character.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/js/character_widget.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/js/api_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/js/store.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/js/states.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/js/teeth_map.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/js/viewport_core.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/js/character_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/vendor/three/three.module.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:42] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:44] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:47] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:49] "POST /api/tasks/task_20261108_203521_3daf2e3f/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:50] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/samples/d7d90875_00OMSZGW_v431_20261108_203521/viewport-manifest HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/3c606728ae30b141/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/681b9813e46236ad/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/431a27888b369be3/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/c6cba6bea8033a24/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/ef68a62f5b70db88/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/49e17914b380dd7b/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/0978a459024512f2/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/983f7a80dc393558/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/944447686c1bed72/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/d0efa3ba84b7b873/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/b25054f66184589c/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/ac2590663ffc8f8c/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:23:53] "GET /api/v5/artifacts/5736e2ee64f21429/file HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/pages/workbench.html HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/css/tokens.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/css/components.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/css/character.css HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/js/character_widget.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/js/api_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/js/store.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/js/states.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/js/teeth_map.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/js/viewport_core.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/js/character_client.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/vendor/three/three.module.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:25] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:26] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:24:26] "GET /api/v5/sessions/s_5cdffa40/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:24:26] "GET /api/v5/startup HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/tasks/task_20261108_203521_3daf2e3f?session_id=s_5cdffa40 HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/samples/d7d90875_00OMSZGW_v431_20261108_203521/viewport-manifest HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/49e17914b380dd7b/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/3c606728ae30b141/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/681b9813e46236ad/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/431a27888b369be3/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/c6cba6bea8033a24/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/ef68a62f5b70db88/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/0978a459024512f2/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/983f7a80dc393558/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/b25054f66184589c/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/944447686c1bed72/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/d0efa3ba84b7b873/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/ac2590663ffc8f8c/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:28] "GET /api/v5/artifacts/5736e2ee64f21429/file HTTP/1.1" 304 -
+127.0.0.1 - - [08/Nov/2026 21:24:53] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:25:27] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [08/Nov/2026 21:25:30] "GET /api/tasks/task_20261108_211249_15cf221b?session_id=s_e2e_final HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:25:30] "POST /api/tasks/task_20261108_211249_15cf221b/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [08/Nov/2026 21:25:36] "GET /api/tasks/task_20261108_211249_15cf221b HTTP/1.1" 200 -

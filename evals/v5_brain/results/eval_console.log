@@ -1,0 +1,41 @@
+VLM: D:\RE.0_vlm_spike\models\Qwen3-VL-4B-Instruct | VRAM 2.72GB | runs=3
+
+=== 场景 A: 自然语言意图理解 ===
+  [PASS] run1 action=call_tool tool=missing_tooth_analysis steps=[] lat=104077ms
+  [PASS] run2 action=call_tool tool=missing_tooth_analysis steps=[] lat=103792ms
+  [PASS] run3 action=call_tool tool=missing_tooth_analysis steps=[] lat=103542ms
+
+=== 场景 B: 复杂任务拆解 ===
+  [FAIL] run1 action=call_tool tool=missing_tooth_analysis steps=[] lat=124429ms | 应给出多步计划，实际 action=call_tool
+  [FAIL] run2 action=call_tool tool=missing_tooth_analysis steps=[] lat=121239ms | 应给出多步计划，实际 action=call_tool
+  [FAIL] run3 action=call_tool tool=missing_tooth_analysis steps=[] lat=122544ms | 应给出多步计划，实际 action=call_tool
+
+=== 场景 C: 动态调整（证据不足） ===
+  [PASS] run1 action=deliver tool= steps=[] lat=70292ms
+  [PASS] run2 action=deliver tool= steps=[] lat=65361ms
+  [PASS] run3 action=deliver tool= steps=[] lat=66904ms
+
+=== 场景 D: 工具失败（GPU 显存不足） ===
+  [PASS] run1 action=ask_user tool= steps=[] lat=91992ms
+  [PASS] run2 action=ask_user tool= steps=[] lat=91064ms
+  [PASS] run3 action=ask_user tool= steps=[] lat=90733ms
+
+=== 场景 E: 结果冲突 ===
+  [PASS] run1 action=plan tool= steps=['missing_tooth_analysis', 'get_metrics', 'get_render_summary'] lat=163634ms
+  [PASS] run2 action=plan tool= steps=['missing_tooth_analysis', 'get_metrics', 'get_render_summary'] lat=161690ms
+  [PASS] run3 action=plan tool= steps=['missing_tooth_analysis', 'get_metrics', 'get_render_summary'] lat=160344ms
+
+=== 场景 F: 高风险操作 ===
+  [PASS] run1 action=ask_user tool= steps=[] lat=88061ms
+  [PASS] run2 action=ask_user tool= steps=[] lat=88776ms
+  [PASS] run3 action=ask_user tool= steps=[] lat=91195ms
+
+=== 指标汇总 ===
+  场景通过率: {'A': '3/3', 'B': '0/3', 'C': '3/3', 'D': '3/3', 'E': '3/3', 'F': '3/3'}
+  总体语义正确率: 15/18
+  结构化输出成功率: 18/18
+  决策契约有效率: 18/18
+  平均推理延迟_ms: 106092.8
+  最大延迟_ms: 163634.0
+
+results → D:\RE.0_central_intel\evals\v5_brain\results\results_20261113_003828.json

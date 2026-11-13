@@ -1,0 +1,52 @@
+=== M1 E2E phase=interaction start 2026-11-08T02:48:59.236Z ===
+URL http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json
+[server] [M1-TEST] UI_V5   = D:\RE.0_imaging_migration\src\ui\v5
+[M1-TEST] ASSETS  = D:\RE.0_imaging_migration\docs\migration\v4_to_v5\m1_evidence\assets
+[M1-TEST] binding = 127.0.0.1:8099 (loopback only)
+[server] * Serving Flask app 'serve_test'
+ * Debug mode: off
+[server-err] WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8099
+[server-err] Press CTRL+C to quit
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:48:59] "GET / HTTP/1.1" 200 -
+[chrome] DevTools listening on ws://127.0.0.1:9333/devtools/browser/63cb0c79-bab3-444a-a8ce-4e219c4c4a94
+[chrome] Chrome/157.0.8103.38
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/pages/viewer.html?manifest=/test-assets/manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/css/tokens.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/css/components.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /test-assets/manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /favicon.ico HTTP/1.1" 204 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /test-assets/Nefertiti.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /test-assets/LeePerrySmith.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /test-assets/test_tooth.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /test-assets/test_mesh.stl HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:49:00] "GET /test-assets/test_mesh.obj HTTP/1.1" 200 -
+PASS I1 真实拖拽使相机旋转 :: delta=37.5067
+PASS I2 真实滚轮使相机距离变化 :: dist 19.45 -> 11.89
+PASS I3 真实右键拖拽使 controls.target 平移 :: delta=6.4017
+PASS I4 重置视角改变相机回到拟合位置 :: z=19.29
+PASS I5 场景含 5 个独立对象 :: glb-01,glb-02,glb-03,stl-01,obj-01
+PASS I6 对象选择产生真实选中态与材质反馈 :: selected=glb-01 emissive=ffffff
+PASS I6b 对象列表 DOM 反馈选中
+PASS I7 隐藏对象后渲染三角形数下降 :: 41006 -> 21524
+PASS I8 线框开关真实作用于材质 :: {"flag":true,"mat":true}
+[screenshot] m1_interaction_wireframe.png
+PASS I9 自动旋转使相机随时间变化 :: delta=2.2934
+PASS I10 截图返回真实 PNG dataURL :: len=70190
+[screenshot] m1_interaction_final.png
+PASS I11 聚焦对象改变 controls.target :: delta=0.7617
+PASS I12 dispose 释放 renderer 并移除 canvas :: {"canvasGone":true,"state":true} beforeTris=39470
+PASS N1 页面无 JS 异常 :: none
+PASS N2 three.js 本地模块均由 127.0.0.1 提供 :: 6 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js, 200 /v5/vendor/three/addons/loaders/OBJLoader.js
+PASS N3 无外网 CDN 请求 :: offline
+PASS N4 除故意注入的失败 URL 外无网络失败 :: none
+
+RESULT phase=interaction pass=17 fail=0
+consoleErrors=0 netFailures=0 expectedApiStubs=0

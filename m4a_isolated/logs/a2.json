@@ -1,0 +1,412 @@
+{
+  "pass": 81,
+  "fail": 0,
+  "elapsed": 6.9,
+  "results": [
+    {
+      "name": "U1-1 初始为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "U1-2 写入一行",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U1-3 读回字段完整",
+      "ok": true,
+      "detail": "{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 3, 'source_path': 'inputs/a.stl', 'manifest_sha': 'mh1', 'created_at': '2026-11-08T12:08:06+00:00', 'updated_at': '2026-11-08T12:08:06+00:00'}"
+    },
+    {
+      "name": "U1-4 默认状态 registered",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "U1-5 不存在的样本返回 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "U1-6 空 sample_id 返回 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "U1-7 改状态影响一行",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U1-8 状态已更新",
+      "ok": true,
+      "detail": "实际='incomplete' 期望='incomplete'"
+    },
+    {
+      "name": "U1-9 改状态不动其他字段",
+      "ok": true,
+      "detail": "实际='lower' 期望='lower'"
+    },
+    {
+      "name": "U1-10 删除返回影响行数",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U1-11 删除后为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "U2-1 upsert 不产生重复行",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U2-2 created_at 保持不变",
+      "ok": true,
+      "detail": "实际='2026-11-08T12:08:06+00:00' 期望='2026-11-08T12:08:06+00:00'"
+    },
+    {
+      "name": "U2-3 updated_at 已刷新",
+      "ok": true,
+      "detail": "2026-11-08T12:08:07+00:00 vs 2026-11-08T12:08:06+00:00"
+    },
+    {
+      "name": "U2-4 字段被更新",
+      "ok": true,
+      "detail": "实际='upper' 期望='upper'"
+    },
+    {
+      "name": "U2-5 数值字段被更新",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "U2-6 manifest 哈希被更新",
+      "ok": true,
+      "detail": "实际='new' 期望='new'"
+    },
+    {
+      "name": "U2-7 状态被更新",
+      "ok": true,
+      "detail": "实际='incomplete' 期望='incomplete'"
+    },
+    {
+      "name": "U3-1 按 updated_at 倒序",
+      "ok": true,
+      "detail": "实际=['s_c', 's_d', 's_a', 's_b'] 期望=['s_c', 's_d', 's_a', 's_b']"
+    },
+    {
+      "name": "U3-2 第一页",
+      "ok": true,
+      "detail": "实际=['s_c', 's_d'] 期望=['s_c', 's_d']"
+    },
+    {
+      "name": "U3-3 第二页",
+      "ok": true,
+      "detail": "实际=['s_a', 's_b'] 期望=['s_a', 's_b']"
+    },
+    {
+      "name": "U3-4 分页拼接等于全量（无重无漏）",
+      "ok": true,
+      "detail": "实际=['s_c', 's_d', 's_a', 's_b'] 期望=['s_c', 's_d', 's_a', 's_b']"
+    },
+    {
+      "name": "U3-5 按状态计数",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U3-6 按状态计数（二）",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "U3-7 不传状态计全部",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "U3-8 按状态过滤",
+      "ok": true,
+      "detail": "实际=['s_b'] 期望=['s_b']"
+    },
+    {
+      "name": "U4-1 构造期拒绝非法状态",
+      "ok": true,
+      "detail": "非法样本状态 'whatever'，允许值：['failed', 'incomplete', 'registered']"
+    },
+    {
+      "name": "U4-2 改状态时拒绝非法值",
+      "ok": true,
+      "detail": "非法样本状态 'bogus'"
+    },
+    {
+      "name": "U4-3 三种合法状态齐备",
+      "ok": true,
+      "detail": "['failed', 'incomplete', 'registered']"
+    },
+    {
+      "name": "U5-1 解析成功",
+      "ok": true,
+      "detail": "SampleRecord(sample_id='sample_ok', sample_kind='synthetic', jaw='upper', mode='cut', status='registered', tooth_count=3, source_path='inputs/a.stl', manifest_sha='5869cbe8440c3e8f70c6cbc4b989158fc8af0a0a09fec1764faf3cdfcc386a5d', created_at='2026-11-08T12:08:12+00:00', updated_at='2026-11-08T12:08:12+00:00')"
+    },
+    {
+      "name": "U5-2 sample_id",
+      "ok": true,
+      "detail": "实际='sample_ok' 期望='sample_ok'"
+    },
+    {
+      "name": "U5-3 jaw",
+      "ok": true,
+      "detail": "实际='upper' 期望='upper'"
+    },
+    {
+      "name": "U5-4 mode",
+      "ok": true,
+      "detail": "实际='cut' 期望='cut'"
+    },
+    {
+      "name": "U5-5 牙数取自 teeth 长度",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "U5-6 sample_kind 由参数指定",
+      "ok": true,
+      "detail": "实际='synthetic' 期望='synthetic'"
+    },
+    {
+      "name": "U5-7 成功 manifest → registered",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "U5-8 输入转成项目根相对路径",
+      "ok": true,
+      "detail": "实际='inputs/a.stl' 期望='inputs/a.stl'"
+    },
+    {
+      "name": "U5-9 manifest 哈希已计算",
+      "ok": true,
+      "detail": "5869cbe8440c3e8f70c6cbc4b989158fc8af0a0a09fec1764faf3cdfcc386a5d"
+    },
+    {
+      "name": "U6-1 目录不存在返回 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "U6-2 无 manifest 返回 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "U6-3 损坏 JSON 返回 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "U6-4 manifest 声明失败 → status=failed",
+      "ok": true,
+      "detail": "failed"
+    },
+    {
+      "name": "U6-5 缺 sample_id 时用目录名",
+      "ok": true,
+      "detail": "实际='dir_named' 期望='dir_named'"
+    },
+    {
+      "name": "U7-1 根外路径置空，不泄露绝对路径",
+      "ok": true,
+      "detail": "实际='' 期望=''"
+    },
+    {
+      "name": "U8-1 初始无关联",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "U8-2 关联两条",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "U8-3 可读回",
+      "ok": true,
+      "detail": "实际=['a1', 'a2'] 期望=['a1', 'a2']"
+    },
+    {
+      "name": "U8-4 sample_id 一致",
+      "ok": true,
+      "detail": "实际={'s1'} 期望={'s1'}"
+    },
+    {
+      "name": "U8-5 step_id 保留",
+      "ok": true,
+      "detail": "实际={'collect'} 期望={'collect'}"
+    },
+    {
+      "name": "U8-6 重复关联不新增",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "U8-7 关联总数不变",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "U8-8 追加新产物",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U8-9 总数为三",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "U8-10 空列表无动作",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "U8-11 按样本查任务去重",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "U8-12 两个任务都在",
+      "ok": true,
+      "detail": "实际={'t1', 't2'} 期望={'t1', 't2'}"
+    },
+    {
+      "name": "U8-13 每个任务的产物数量正确",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "U9-1 明确报错而非静默失败",
+      "ok": true,
+      "detail": "任务 ghost 不存在，无法关联产物"
+    },
+    {
+      "name": "U9-2 错误信息包含任务 ID",
+      "ok": true,
+      "detail": "任务 ghost 不存在，无法关联产物"
+    },
+    {
+      "name": "U10-1 外键级联清除关联记录",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "U11-1 创建时写入",
+      "ok": true,
+      "detail": "实际='s_initial' 期望='s_initial'"
+    },
+    {
+      "name": "U11-2 更新生效",
+      "ok": true,
+      "detail": "实际='s_changed' 期望='s_changed'"
+    },
+    {
+      "name": "U11-3 不传 sample_id 时不覆盖",
+      "ok": true,
+      "detail": "实际='s_changed' 期望='s_changed'"
+    },
+    {
+      "name": "U11-4 默认空字符串（老调用兼容）",
+      "ok": true,
+      "detail": "实际='' 期望=''"
+    },
+    {
+      "name": "U12-1 派生库索引全部建立",
+      "ok": true,
+      "detail": "缺 []"
+    },
+    {
+      "name": "U12-2 task_artifacts 有样本索引",
+      "ok": true,
+      "detail": "['idx_chat_messages_client', 'idx_chat_messages_conv', 'idx_chat_messages_seq', 'idx_events_task', 'idx_files_conversation', 'idx_task_artifacts_sample', 'idx_tasks_conversation']"
+    },
+    {
+      "name": "U13-1 登记一条",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U13-2 哈希已刷新",
+      "ok": true,
+      "detail": "实际='1111111111111111111111111111111111111111111111111111111111111111' 期望='1111111111111111111111111111111111111111111111111111111111111111'"
+    },
+    {
+      "name": "U13-3 大小已刷新",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "U13-4 删除单条",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "U13-5 删除后为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "U13-6 重新登记两条",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "U13-7 按样本批量删除",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "U13-8 批量删除后为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "U14-1 写锁被占用时写入确实等待",
+      "ok": true,
+      "detail": "等待=0.35s"
+    },
+    {
+      "name": "U14-2 放锁后写入成功",
+      "ok": true,
+      "detail": "[0.3528158664703369]"
+    },
+    {
+      "name": "U14-3 拿到 seq=1（未与未提交行冲突）",
+      "ok": true,
+      "detail": "实际=[1] 期望=[1]"
+    },
+    {
+      "name": "U14-4 20 条消息一条不少",
+      "ok": true,
+      "detail": "实际=20 期望=20"
+    },
+    {
+      "name": "U14-5 seq 连续且无重号",
+      "ok": true,
+      "detail": "实际=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] 期望=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]"
+    },
+    {
+      "name": "U14-6 同 client_msg_id 返回同一条",
+      "ok": true,
+      "detail": "实际='msg_c58ff1068d08438f' 期望='msg_c58ff1068d08438f'"
+    },
+    {
+      "name": "U14-7 没有写出重复消息",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    }
+  ]
+}

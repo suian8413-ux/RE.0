@@ -1,0 +1,13 @@
+{
+  "scope": "m2_isolated_test_only",
+  "started_at": "2026-11-08T03:21:57+00:00",
+  "input": "D:\\RE.0_imaging_migration\\m2_isolated\\inputs\\synthetic_arch.stl",
+  "output_dir": "D:\\RE.0_imaging_migration\\m2_isolated\\output\\m2_smoke_synthetic",
+  "dental_semantics": "NOT_VERIFIED",
+  "statement": "合成非牙颌网格；FDI 标签无医学意义，不得作为牙齿分割验收通过",
+  "status": "failed",
+  "error": "SegmentationBackendError: no_teeth：推理结束，但没有生成牙齿结果。",
+  "traceback": "Traceback (most recent call last):\n  File \"D:\\RE.0_imaging_migration\\m2_isolated\\tests\\segmentation_smoke.py\", line 85, in main\n    seg = backend.run(req)\n          ^^^^^^^^^^^^^^^^\n  File \"D:\\RE.0_imaging_migration\\src\\agent\\backends\\segmentation.py\", line 188, in run\n    raise SegmentationBackendError(\nsrc.agent.backends.segmentation.SegmentationBackendError: no_teeth：推理结束，但没有生成牙齿结果。\n",
+  "elapsed_s": 11.54,
+  "finished_at": "2026-11-08T03:22:09+00:00"
+}

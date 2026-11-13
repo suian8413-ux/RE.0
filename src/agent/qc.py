@@ -16,6 +16,12 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from src.agent.security.path_guard import (
+    PathGuardError,
+    policy_from_env,
+    resolve_input,
+)
+# fusion 线成果（测试数据隔离）：QC 读取产物路径经 RE0_DATA_ROOT 重定向
 from src.utils.paths import effective_data_root
 
 PASS, WARNING, FAIL, NOT_EVALUATED = ("PASS", "WARNING", "FAIL",
@@ -64,28 +70,63 @@ def _manifest(sample_dir: Path) -> dict | None:
 
 # ── A 输入质检 ──────────────────────────────────────────────
 
+# detect_mesh_format 的细分格式 → trimesh 的 file_type
+_TRIMESH_FILE_TYPE = {"stl-ascii": "stl", "stl-binary": "stl",
+                      "ply": "ply", "obj": "obj"}
 
-def run_input_qc(input_path: str | Path, root_dir: str | Path) -> QCReport:
+
+def _trimesh_file_type(fmt: str) -> str:
+    return _TRIMESH_FILE_TYPE.get(fmt, "stl")
+
+
+def run_input_qc(input_path: str | Path, root_dir: str | Path,
+                 *, policy: Any = None) -> QCReport:
+    """A 类输入质检。
+
+    **本函数是 check_mesh 的真实读取边界**（M4-A5 / R-M3B-09）：路径约束在
+    这里执行，而不是指望调用方先校验一遍。``policy`` 为 None 时按「项目根
+    + RE0_INPUT_ROOTS」构造，越界输入会被拒绝且**不打开任何文件**。
+
+    与 V4 的兼容：文件不存在时仍产出 ``file_exists`` FAIL（旧调用方/测试
+    依赖这个检查名），同时补一条 ``path_guard`` 说明拒绝原因。
+    """
     root = Path(root_dir)
     report = QCReport(target=str(input_path), qc_type="input",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    p = Path(input_path)
-    if not p.is_absolute():
-        p = root / p
-    if not p.is_file():
+
+    if policy is None:
+        policy = policy_from_env(root, label="qc-input")
+    try:
+        verified = resolve_input(input_path, policy=policy, base=root)
+    except PathGuardError as exc:
+        # 越界 / 类型不符 / 文件被换掉：直接给结论，不进解析
+        if exc.code == "input_not_found":
+            report.checks.append(Check(
+                "file_exists", FAIL, "输入文件不存在", exc.detail.get(
+                    "resolved", str(input_path))))
+        elif exc.code in ("invalid_input_format", "input_type_mismatch",
+                          "input_empty"):
+            # 这三类都属于「格式不成立」，落在 format 这一项上，
+            # 让既有消费方（看 format 判断格式问题）继续有效
+            report.checks.append(Check(
+                "format", FAIL, exc.message, str(input_path)))
         report.checks.append(Check(
-            "file_exists", FAIL, "输入文件不存在", str(p)))
+            "path_guard", FAIL, exc.message,
+            json.dumps(exc.to_dict(), ensure_ascii=False)))
         return report.finalize()
-    report.checks.append(Check("file_exists", PASS, evidence=str(p)))
-    if p.suffix.lower() not in (".obj", ".stl", ".ply"):
-        report.checks.append(Check(
-            "format", FAIL, f"不支持的格式：{p.suffix}（需 .obj/.stl/.ply）"))
-    else:
-        report.checks.append(Check("format", PASS, p.suffix.lower()))
+
+    report.checks.append(Check("file_exists", PASS, evidence=str(verified.path)))
+    report.checks.append(Check("format", PASS, verified.fmt))
+    report.checks.append(Check(
+        "path_guard", PASS,
+        json.dumps(verified.to_dict(), ensure_ascii=False)))
     try:
         import trimesh
-        mesh = trimesh.load(str(p), force="mesh", process=False)
+        # 从已校验的 fd 读：不再按路径打开，TOCTOU 窗口为零
+        with verified.open() as handle:
+            mesh = trimesh.load(handle, file_type=_trimesh_file_type(verified.fmt),
+                                force="mesh", process=False)
         n_v = int(len(mesh.vertices))
         if n_v == 0:
             report.checks.append(Check("mesh_parse", FAIL, "网格为空"))

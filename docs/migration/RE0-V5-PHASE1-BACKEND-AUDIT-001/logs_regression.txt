@@ -1,0 +1,17 @@
+test_v5_agent_core.py => 11/11 passed
+test_tool_executor_v5.py => 27/27 passed
+test_char_full_chain.py => passed: 24   failed: 0   total: 24
+test_character_workspace_api.py => passed: 19  failed: 0  total: 19
+test_agent_skills.py => 全部通过：117 项
+test_agent_router.py => 阶段五测试全部通过：29 项
+test_a1_migration.py => === 合计 PASS=116 FAIL=0 用时 2.0s ===
+test_a3_reconcile.py => === 合计 PASS=73 FAIL=0 用时 3.5s ===
+test_a4_recovery.py => === 合计 PASS=155 FAIL=0 用时 4.1s ===
+test_a5_path_safety.py => === 合计 PASS=85 FAIL=0 SKIP=2 用时 4.8s ===
+test_fault_injection.py => === 合计 PASS=77 FAIL=0 用时 8.7s ===
+test_m5ab_acceptance.py =>   PASS=36 FAIL=0 SKIP=0 NOT_TESTED=2 BLOCKED=0
+test_m5c_security.py => === M5-C 安全验收 PASS=24 FAIL=0 ===
+test_b1_artifacts_api.py => === 合计 PASS=83 FAIL=0 用时 3.3s ===
+run_all.py => RESULT pass=7 fail=0
+run_all.py => RESULT pass=8 fail=0
+test_ui_credential_flow.mjs => 

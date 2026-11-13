@@ -1,0 +1,135 @@
+{
+  "scope": "m2_isolated_only",
+  "statement": "全部样本为公开非患者模型或隔离生成的合成网格；不含真实患者/病例数据，不来自 output/ 正式产物。",
+  "dental_semantics": "NOT_VERIFIED —— 合成网格不是牙颌几何，FDI 标签无医学意义，不得作为牙齿分割验收。",
+  "public_models": [
+    {
+      "file": "test_mesh.stl",
+      "kind": "isolated_generated_mesh",
+      "sha256": "b44c7c37f9338682ead3a23ca966591ab3301383adee6a3dc0b95171403f7ac4",
+      "size": 64084
+    },
+    {
+      "file": "test_mesh.obj",
+      "kind": "isolated_generated_mesh",
+      "sha256": "951c3aaac7ec5dd485a8160a994e5809a60db36aa939333cea66675a6ebdb49e",
+      "size": 48861
+    },
+    {
+      "file": "test_tooth.glb",
+      "kind": "isolated_generated_mesh",
+      "sha256": "c049e8f443508b1c6ab3634b3a6445c3680207c24ff732b89b6024a7be25d3a0",
+      "size": 19272
+    },
+    {
+      "file": "public_head.glb",
+      "kind": "public_non_patient_model",
+      "source": "threejs.org/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb",
+      "sha256": "402b8a8ac9f03232e6d64b5962929703a069daf99d3c49ac8eb0e48bedc9c576",
+      "size": 404976
+    }
+  ],
+  "synthetic_inputs": [
+    {
+      "file": "synthetic_arch.stl",
+      "kind": "synthetic_non_dental",
+      "vertices": 780,
+      "faces": 1536,
+      "sha256": "7fe067c41523015d6950d9b86cd0f126d565142d1f65dc36f706e8db12571f79",
+      "size": 76884
+    },
+    {
+      "file": "empty_mesh.stl",
+      "kind": "negative_empty_mesh",
+      "sha256": "4fea5e6a3ec5f5474a26d858bc77b6d7bd3ab864ea02d988683fdc648602b248",
+      "size": 84
+    },
+    {
+      "file": "not_a_mesh.stl",
+      "kind": "negative_corrupt_mesh",
+      "sha256": "9a3d6729bb031b3156c778f8d682f7dad69b98ede50733333353c5a2986c4252",
+      "size": 31
+    }
+  ],
+  "preset_products": [
+    {
+      "sample_id": "m2_synthetic_ok",
+      "fdi_ids": [
+        31,
+        32,
+        41,
+        42
+      ],
+      "flags": {
+        "drop_glb": false,
+        "add_wisdom": false,
+        "no_manifest": false,
+        "status": "success"
+      }
+    },
+    {
+      "sample_id": "m2_missing_glb",
+      "fdi_ids": [
+        31,
+        32,
+        41,
+        42
+      ],
+      "flags": {
+        "drop_glb": true,
+        "add_wisdom": false,
+        "no_manifest": false,
+        "status": "success"
+      }
+    },
+    {
+      "sample_id": "m2_wisdom_present",
+      "fdi_ids": [
+        31,
+        32,
+        41,
+        42
+      ],
+      "flags": {
+        "drop_glb": false,
+        "add_wisdom": true,
+        "no_manifest": false,
+        "status": "success"
+      }
+    },
+    {
+      "sample_id": "m2_no_manifest",
+      "fdi_ids": [
+        31,
+        32,
+        41,
+        42
+      ],
+      "flags": {
+        "drop_glb": false,
+        "add_wisdom": false,
+        "no_manifest": true,
+        "status": "success"
+      }
+    },
+    {
+      "sample_id": "m2_failed_status",
+      "fdi_ids": [
+        31,
+        32,
+        41,
+        42
+      ],
+      "flags": {
+        "drop_glb": false,
+        "add_wisdom": false,
+        "no_manifest": false,
+        "status": "failed"
+      }
+    }
+  ],
+  "isolated_root": "D:\\RE.0_v5_integration\\m2_isolated",
+  "isolated_output_root": "D:\\RE.0_v5_integration\\m2_isolated\\output",
+  "qc_root_dir": "D:\\RE.0_v5_integration\\m2_isolated",
+  "isolated_db": "D:\\RE.0_v5_integration\\m2_isolated\\db\\m2_test.sqlite3"
+}

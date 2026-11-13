@@ -28,6 +28,14 @@ QC = "qc"
 EXPORT = "export"
 WORKFLOW = "workflow"
 CLARIFICATION = "clarification"
+# ---- M3-C 新增（§5.2 十五类意图中此前无落点的部分） ----
+VALIDATE_INPUT = "validate_input"      # 文件校验（格式/大小/几何/哈希）
+IMAGING_RESULT = "imaging_result"      # 查询分割结果（viewport manifest）
+ARTIFACT_QUERY = "artifact_query"      # 查询单牙产物列表
+QC_REPORT = "qc_report"                # 查询持久化 QC 报告（≠ 即时 QC）
+TASK_STATUS = "task_status"            # 任务状态 / 历史任务
+COLLECT = "imaging_collect"            # 登记已存在的分割产物（≠ 执行分割）
+RESTORATION = "restoration"            # 牙齿修复：能力未接入，诚实直答
 
 _IDENTITY_PAT = re.compile(r"你是谁|你叫什么|介绍一下自己|你能做什么|自我介绍")
 _GREETING_PAT = re.compile(r"^(你好|您好|hi|hello|嗨|早上好|晚上好)[\s！!。.~]*$", re.IGNORECASE)
@@ -35,15 +43,56 @@ _CAPABILITY_PAT = re.compile(
     r"(有哪些|有什么|哪些|什么)(工具|功能|能力)|工具列表|能力列表"
     r"|能(做|处理|执行|用)(什么|哪些)|可以帮我(做|处理)什么|你会(什么|做什么)")
 _KNOWLEDGE_PAT = re.compile(r"文档|指南|说明|怎么用|使用方法|是什么意思|FDI|文献|手册")
+# 文件校验：只匹配校验语义，避免吃掉「检查模型信息」（属 model_inspect）
+_VALIDATE_PAT = re.compile(
+    r"校验|验证|检查文件|文件检查|输入检查"
+    r"|(文件|网格|模型|输入|这个文件).*(是否可用|能不能用|能用吗|可用吗"
+    r"|可以用吗|能否使用|是否合法|格式|有没有问题|合不合格|能不能读)", re.IGNORECASE)
+# 任务状态 / 历史任务
+_TASK_STATUS_PAT = re.compile(
+    r"任务(状态|进度|列表|历史|记录)|执行(状态|进度|到哪|记录)"
+    r"|跑到哪|做到哪|进度如何|历史任务|之前的任务", re.IGNORECASE)
+# QC 报告（持久化）——必须先于 _QC_PAT 判定，否则会被「质量检查」吞掉
+_QC_REPORT_PAT = re.compile(
+    r"(qc|质检|质量|检查)\s*(报告|详情|明细|结果详情)"
+    r"|(报告|详情).*(qc|质检|质量)", re.IGNORECASE)
 _QC_PAT = re.compile(r"(检查|核查|质检|qc|质量)\s*(一下|结果|质量)?", re.IGNORECASE)
+# 强质量词：出现即判 QC，即使同时命中「检查…病例/模型」这类检视措辞
+_QC_STRONG_PAT = re.compile(r"质检|质量|qc|核查", re.IGNORECASE)
 _EXPORT_PAT = re.compile(r"(导出|打包|下载).*(zip|报告|结果)|export", re.IGNORECASE)
+# 产物导出（artifact 粒度）
+_EXPORT_ARTIFACT_PAT = re.compile(
+    r"(导出|下载|打包).*(产物|artifact|单牙|牙齿文件|模型文件)"
+    r"|(产物|artifact).*(导出|下载|打包)", re.IGNORECASE)
+# 产物查询
+_ARTIFACT_PAT = re.compile(
+    r"(有哪些|查看|列出|查询|显示|看看).*(产物|artifact|单牙文件|牙齿文件)"
+    r"|产物列表|artifact\s*list|单牙产物", re.IGNORECASE)
+# 分割结果 / 三维结果
+_RESULT_PAT = re.compile(
+    r"(分割|三维|3d)\s*(结果|模型|产物)"
+    r"|(查看|加载|打开|显示|看看).*(结果|视口|viewport|manifest)"
+    r"|viewport|manifest|三维视口", re.IGNORECASE)
 _SEGMENT_PAT = re.compile(r"分割|segment|切分牙齿|分牙", re.IGNORECASE)
 # 分割"请求"动词（排除"分割质量/分割结果/分割产物"这类质检宾语）
 _SEGMENT_REQUEST_PAT = re.compile(
     r"分割(?!质量|结果|产物)|segment(?! quality| result)|切分牙齿|分牙",
     re.IGNORECASE)
-_JAW_PAT = re.compile(r"(上颌|下颌|上牙|下牙|jaw).*(判断|识别|分类)|判断.*(上颌|下颌)", re.IGNORECASE)
+_JAW_PAT = re.compile(
+    r"(上颌|下颌|上牙|下牙|jaw).*(判断|识别|分类)"
+    r"|判断.*(上颌|下颌)"
+    r"|(属于|哪个|哪种|还是).*(上颌|下颌)"
+    r"|(上颌|下颌).*(还是|属于|哪个|吗)",
+    re.IGNORECASE)
+# 产物登记（collect）：把已存在的分割产物登记进产物库并生成视口 manifest
+_COLLECT_PAT = re.compile(
+    r"收集.*(结果|产物|分割)|登记.*(结果|产物|分割)|采集.*(结果|产物)"
+    r"|归档.*(结果|产物)|collect\b", re.IGNORECASE)
 _INSPECT_PAT = re.compile(r"(查看|检查|读取|看看).*(信息|manifest|病例|模型|牙数)|(病例|模型)信息", re.IGNORECASE)
+# 牙齿修复（RESTORATION）：能力未接入——确定性诚实答复（不进模型循环）
+_RESTORATION_PAT = re.compile(
+    r"补牙|牙冠|牙桥|固定桥|种植|义齿|修复体|嵌体|贴面"
+    r"|修复方案|修复设计|做修复|牙齿修复")
 
 
 @dataclass
@@ -55,11 +104,40 @@ class Intent:
     input_path: str | None = None
     missing: list[str] = field(default_factory=list)
     raw: str = ""
+    # M3-C：分割参数（None 表示未在文本中指定，由规划器用安全默认值）
+    jaw: str | None = None
+    mode: str | None = None
+    # M3-C：导出粒度（"artifacts" 产物 zip / "report" 病例报告 zip）
+    export_kind: str | None = None
 
     @property
     def is_task(self) -> bool:
         return self.kind in (MODEL_INSPECT, JAW_CLASSIFY, SEGMENTATION,
-                             QC, EXPORT, WORKFLOW)
+                             QC, EXPORT, WORKFLOW, VALIDATE_INPUT,
+                             IMAGING_RESULT, ARTIFACT_QUERY, QC_REPORT,
+                             TASK_STATUS, COLLECT)
+
+
+def _detect_jaw(text: str) -> str | None:
+    """从文本解析上下颌；未明确指定返回 None（不猜）。"""
+    if re.search(r"下颌|下牙|下半口|lower", text, re.IGNORECASE):
+        return "lower"
+    if re.search(r"上颌|上牙|上半口|upper", text, re.IGNORECASE):
+        return "upper"
+    if re.search(r"自动.*(判|识别|判断|检测)|auto", text, re.IGNORECASE):
+        return "auto"
+    return None
+
+
+def _detect_mode(text: str) -> str | None:
+    """从文本解析分割模式；未明确指定返回 None。"""
+    if re.search(r"不切割|不切|无切割|no[_ -]?cut", text, re.IGNORECASE):
+        return "no_cut"
+    if re.search(r"切割|cut", text, re.IGNORECASE):
+        return "cut"
+    if re.search(r"自动模式|auto", text, re.IGNORECASE):
+        return "auto"
+    return None
 
 
 def _detect_sample(text: str, root: Path) -> str | None:
@@ -72,6 +150,26 @@ def _detect_sample(text: str, root: Path) -> str | None:
             continue
         if (out_root / token).is_dir():
             return token
+    return None
+
+
+def _suspected_sample_hint(text: str, root: Path) -> str | None:
+    """文本里像病例名、但 output/ 下并不存在的目标。
+
+    目的：用户说「导出 nope_999 的产物」时，不能只回一句「信息不足」——
+    要明确指出是哪个病例找不到，否则用户会以为是自己没给名字。
+    """
+    out_root = root / "output"
+    known = {p.name for p in out_root.iterdir()} if out_root.is_dir() else set()
+    for token in sorted(set(_SAMPLE_RE.findall(text)), key=len, reverse=True):
+        token = token.strip(".,!?;:，。？")
+        if len(token) < 5 or token.lower() in ("output", "agent", "samples"):
+            continue
+        if token in known:
+            continue
+        if re.search(r"[A-Za-z]", token) and ("_" in token
+                                              or re.search(r"\d", token)):
+            return f"未找到病例 {token}（output/ 下没有该目录）"
     return None
 
 
@@ -98,22 +196,51 @@ def classify(text: str, root_dir: str | Path,
     if _KNOWLEDGE_PAT.search(raw):
         return Intent(KNOWLEDGE, 0.8, goal=raw, sample_id=sample, raw=raw)
 
-    # 任务类：按特异性排序（导出/QC 优先于泛化"检查"）
-    if _EXPORT_PAT.search(raw):
-        kind, missing = EXPORT, []
-        if not (sample or input_path):
-            missing = ["sample_id 或输入文件"]
+    # 牙齿修复：能力未接入（dental_restoration=NOT_IMPLEMENTED）——
+    # 确定性诚实答复，优先于一切任务意图（避免修复请求被误派分割/QC）
+    if _RESTORATION_PAT.search(raw):
+        return Intent(RESTORATION, 0.9, goal=raw, sample_id=sample, raw=raw)
+
+    # 任务类：按特异性排序
+    # 1) 任务状态 / 历史（避免被"检查"等泛化词吃掉）
+    if _TASK_STATUS_PAT.search(raw):
+        return Intent(TASK_STATUS, 0.85, goal=raw, sample_id=sample,
+                      input_path=input_path, raw=raw)
+    # 2) 导出：产物粒度优先于报告粒度
+    if _EXPORT_ARTIFACT_PAT.search(raw) or _EXPORT_PAT.search(raw):
+        kind = EXPORT
+        if sample or input_path:
+            missing = []
+        else:
+            hint = _suspected_sample_hint(raw, root)
+            missing = [hint] if hint else ["sample_id 或输入文件"]
+        export_kind = ("artifacts" if _EXPORT_ARTIFACT_PAT.search(raw)
+                       else "report")
         return Intent(kind, 0.85, goal=raw, sample_id=sample,
-                      input_path=input_path, missing=missing, raw=raw)
-    if (_QC_PAT.search(raw) and not _INSPECT_PAT.search(raw)
-            and not _SEGMENT_REQUEST_PAT.search(raw)):
+                      input_path=input_path, missing=missing, raw=raw,
+                      export_kind=export_kind)
+    # 3) QC 报告（持久化）优先于即时 QC
+    if _QC_REPORT_PAT.search(raw):
+        return Intent(QC_REPORT, 0.85, goal=raw, sample_id=sample,
+                      input_path=input_path, raw=raw)
+    if (_QC_PAT.search(raw) and not _SEGMENT_REQUEST_PAT.search(raw)
+            and not _VALIDATE_PAT.search(raw)
+            # 「检查病例信息」属 model_inspect；但出现强质量词时仍是 QC
+            and (_QC_STRONG_PAT.search(raw) or not _INSPECT_PAT.search(raw))):
         # 分割+质检是同一工作流（QC 步骤由分割计划自动携带），
         # QC 意图只负责独立的"仅质量检查"请求；
         # "分割质量/分割结果"是对产物的质检，仍属 QC（exclusion 不生效）
         missing = [] if (sample or input_path) else ["sample_id 或输入文件"]
         return Intent(QC, 0.85, goal=raw, sample_id=sample,
                       input_path=input_path, missing=missing, raw=raw)
-    if _JAW_PAT.search(raw):
+    # 4) 输入文件校验（须先于 JAW / INSPECT，否则"验证这个文件"会被吞）
+    if _VALIDATE_PAT.search(raw):
+        missing = [] if input_path else ["输入文件路径（.obj/.stl/.ply）"]
+        return Intent(VALIDATE_INPUT, 0.85, goal=raw, sample_id=sample,
+                      input_path=input_path, missing=missing, raw=raw)
+    if _JAW_PAT.search(raw) and not _SEGMENT_REQUEST_PAT.search(raw):
+        # 「分割…这是下颌」是在给分割参数，不是要单独判断颌位；
+        # 只有纯粹询问颌位时才走 jaw_classify。
         missing = [] if (input_path or sample) else ["输入文件路径"]
         return Intent(JAW_CLASSIFY, 0.85, goal=raw, sample_id=sample,
                       input_path=input_path, missing=missing, raw=raw)
@@ -121,18 +248,33 @@ def classify(text: str, root_dir: str | Path,
         missing = [] if (sample or input_path) else ["sample_id 或输入文件"]
         return Intent(MODEL_INSPECT, 0.85, goal=raw, sample_id=sample,
                       input_path=input_path, missing=missing, raw=raw)
+    # 5) 产物登记（collect）：用户已有分割产物，要求登记 / 生成视口结果
+    if _COLLECT_PAT.search(raw):
+        missing = [] if (sample or input_path) else ["sample_id 或输入文件"]
+        return Intent(COLLECT, 0.85, goal=raw, sample_id=sample,
+                      input_path=input_path, missing=missing, raw=raw)
+    # 6) 产物查询 / 分割结果查询
+    if _ARTIFACT_PAT.search(raw):
+        return Intent(ARTIFACT_QUERY, 0.85, goal=raw, sample_id=sample,
+                      input_path=input_path, raw=raw)
+    if _RESULT_PAT.search(raw) and not _SEGMENT_REQUEST_PAT.search(raw):
+        return Intent(IMAGING_RESULT, 0.85, goal=raw, sample_id=sample,
+                      input_path=input_path, raw=raw)
     if _SEGMENT_PAT.search(raw):
         missing = [] if input_path else (
             [] if sample else ["输入文件路径（.obj/.stl/.ply）"])
         return Intent(SEGMENTATION, 0.9, goal=raw, sample_id=sample,
-                      input_path=input_path, missing=missing, raw=raw)
+                      input_path=input_path, missing=missing, raw=raw,
+                      jaw=_detect_jaw(raw), mode=_detect_mode(raw))
 
     # 多步工作流兜底：出现多个任务动词
     verb_hits = sum(bool(p.search(raw)) for p in
-                    (_QC_PAT, _EXPORT_PAT, _SEGMENT_PAT, _INSPECT_PAT))
+                    (_QC_PAT, _EXPORT_PAT, _SEGMENT_PAT, _INSPECT_PAT,
+                     _VALIDATE_PAT, _ARTIFACT_PAT, _RESULT_PAT))
     if verb_hits >= 2:
         return Intent(WORKFLOW, 0.7, goal=raw, sample_id=sample,
-                      input_path=input_path, raw=raw)
+                      input_path=input_path, raw=raw,
+                      jaw=_detect_jaw(raw), mode=_detect_mode(raw))
 
     # 无法安全归类 → 需要澄清（不编造）
     return Intent(CLARIFICATION, 0.4, goal=raw, sample_id=sample,

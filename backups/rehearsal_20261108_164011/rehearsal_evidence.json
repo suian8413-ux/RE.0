@@ -1,0 +1,39 @@
+{
+  "backup": {
+    "agent_context.db": {
+      "integrity": "ok",
+      "counts": {
+        "files": 123,
+        "conversations": 6,
+        "tasks": 31,
+        "task_events": 234,
+        "task_artifacts": 170,
+        "chat_messages": 0
+      }
+    },
+    "artifact_registry.sqlite3": {
+      "integrity": "ok",
+      "counts": {
+        "artifacts": 286,
+        "qc_reports": 44,
+        "samples": 10
+      }
+    }
+  },
+  "live": {
+    "agent_context.db": {
+      "files": 123,
+      "conversations": 6,
+      "tasks": 31,
+      "task_events": 234,
+      "task_artifacts": 170,
+      "chat_messages": 0
+    },
+    "artifact_registry.sqlite3": {
+      "artifacts": 286,
+      "qc_reports": 44,
+      "samples": 10
+    }
+  },
+  "counts_match": true
+}

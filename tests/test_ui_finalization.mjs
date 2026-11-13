@@ -25,14 +25,14 @@ function check(name, cond, detail = "") {
 }
 
 // 1. 页面清单（12 个业务页 + delivery/resources 两个工作空间页 = 14）
-check("P1 14 个业务页面齐全（12 旧页 + 2 工作空间页）", pageFiles.length === 14, `实际 ${pageFiles.length}`);
+check("P1 16 个业务页面齐全（12 旧页 + 2 工作空间页 + 2 中央智能工作区页）", pageFiles.length === 16, `实际 ${pageFiles.length}`);
 check("P2 入口页存在且使用 app-bg", /<body class="app-bg">/.test(index));
 
 // 2. 页面外壳与样式链
 const shellPages = pages.filter(([, c]) => /<aside class="rail" id="rail">/.test(c) && /<header class="topbar" id="topbar">/.test(c));
-check("P3 14 页均使用统一外壳 rail/topbar", shellPages.length === 14, `实际 ${shellPages.length}`);
+check("P3 16 页均使用统一外壳 rail/topbar", shellPages.length === 16, `实际 ${shellPages.length}`);
 const fourCss = pages.filter(([, c]) => ["tokens.css", "components.css", "app.css", "character.css"].every(x => c.includes(`/v5/css/${x}`)));
-check("P4 14 页均引用四段样式链", fourCss.length === 14, `实际 ${fourCss.length}`);
+check("P4 16 页均引用四段样式链", fourCss.length === 16, `实际 ${fourCss.length}`);
 
 // 3. 导航覆盖
 const navHrefs = [...shell.matchAll(/href: '\/v5\/pages\/([a-z]+)\.html/g)].map(m => m[1]);

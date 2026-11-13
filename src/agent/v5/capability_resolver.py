@@ -21,6 +21,15 @@ _ACTION_ALIASES: dict[str, str] = {
     "search": "search_docs",             # project.search
     "render": "render_sample",
     "report": "prepare_report",
+    # ---- M3-B/C：医学影像工具别名 ----
+    "validate": "validate_imaging_input",     # imaging.validate
+    "collect": "collect_imaging_result",      # imaging.collect
+    "artifacts": "list_artifacts",            # artifact.list
+    "artifact": "get_artifact",               # artifact.get
+    "qc_report": "get_qc_report",             # qc.report
+    "manifest": "get_viewport_manifest",      # imaging.viewport
+    "export_artifacts": "export_artifacts",   # artifact.export
+    "task_history": "query_task_history",     # task.query
 }
 
 _STATUS_TEXT = {

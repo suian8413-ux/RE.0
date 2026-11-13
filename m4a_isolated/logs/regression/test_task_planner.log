@@ -1,0 +1,14 @@
+  [ok] 分割+检查意图生成 4 步计划
+  [ok] 缺 input_path 时进入 waiting_for_input
+  [ok] 缺参计划不标记任何步骤已执行
+  [ok] 报告+打包意图生成 2 步计划
+  [ok] 缺 sample_id 进入 waiting_for_input
+  [FAIL] 已有病例生成 3 步只读检查计划 {'plan_id': 'plan_20261108_133133_97136e', 'goal': '01343APK 分割结果帮我检查一下质量。', 'kind': 'segment_and_ch
+Traceback (most recent call last):
+  File "D:\RE.0_imaging_migration\tests\test_task_planner.py", line 87, in <module>
+    main()
+  File "D:\RE.0_imaging_migration\tests\test_task_planner.py", line 52, in main
+    check("已有病例生成 3 步只读检查计划",
+  File "D:\RE.0_imaging_migration\tests\test_task_planner.py", line 26, in check
+    raise AssertionError(f"{name} {detail}")
+AssertionError: 已有病例生成 3 步只读检查计划 {'plan_id': 'plan_20261108_133133_97136e', 'goal': '01343APK 分割结果帮我检查一下质量。', 'kind': 'segment_and_ch

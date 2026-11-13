@@ -1,0 +1,37 @@
+===== m3_security/run_all.py =====
+Traceback (most recent call last):
+  File "D:\RE.0_v5_integration\src\agent\runtime\service.py", line 221, in _run
+    self._run_inner(task_id, confirm)
+  File "D:\RE.0_v5_integration\src\agent\runtime\service.py", line 240, in _run_inner
+    raise PermissionError(
+PermissionError: 任务 task_20261108_201150_dc8264fb 的 confirm=True 执行未经服务端票据授权，已拒绝
+=== M3-A 八项 P0 隔离安全测试 D:\RE.0_v5_integration ===
+PASS T1 票据生命周期（P0-05） :: issue/consume/replay/expire/revoke/tamper/audit
+PASS T2 统一执行门禁（P0-04/05/06） :: unified gate + read-only regression
+PASS T3 下载接口安全（P0-01/08） :: artifact_id only + root/hash/traversal checks
+PASS T4 任务直驱与内部旁路（P0-02/07） :: no HTTP direct-drive / no internal bypass
+PASS T5 自然语言授权（P0-03） :: natural language is not authorization
+PASS T6 静态回归检查 :: static checks for P0-01/03/04/06/08
+PASS T7 替代执行旁路审查 :: registry.call / router / skills share the single gate
+
+RESULT pass=7 fail=0
+m3_security/run_all.py exit=0
+===== m2_isolated/tests/run_all.py =====
+=== M2-B 隔离测试 D:\RE.0_v5_integration ===
+FAIL T1 隔离证明 :: 独立输出目录存在 断言失败
+FAIL T2 路径策略 :: 合法相对路径 断言失败
+PASS T3 输入解析契约 :: 5 positive/negative input cases
+PASS T4 FDI 映射 :: 14+14 映射 / 智齿拒绝
+FAIL T5 产物登记与双向一致性 :: [WinError 3] 系统找不到指定的路径。: 'D:\\RE.0_v5_integration\\m2_isolated\\output\\m2_synthetic_ok'
+PASS T6 QC 适配 :: 4 QC types, overall=FAIL
+FAIL T7 viewport manifest 契约 :: [Errno 2] No such file or directory: 'D:\\RE.0_v5_integration\\m2_isolated\\output\\m2_synthetic_ok\\manifest.json'
+FAIL T8 适配层编排 :: 正常样本 status expected='success' actual='failed'
+
+RESULT pass=3 fail=5
+m2_isolated/tests/run_all.py exit=1
+===== m3c_isolated/prepare.py =====
+[ok] inputs=6 presets=2 artifacts=5 qc=FAIL
+  preset m3c_ok         files=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']
+  preset m3c_broken     files=['manifest.json', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']
+  viewport_manifest=True
+m3c_isolated/prepare.py exit=0

@@ -1,0 +1,422 @@
+{
+  "pass": 83,
+  "fail": 0,
+  "elapsed": 2.6,
+  "results": [
+    {
+      "name": "D1-1 登记件数 = 2×牙数+1（含 manifest）",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "D1-2 查询返回 200",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "D1-3 ok=true",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D1-4 total 为过滤后总数",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "D1-5 本页条数正确",
+      "ok": true,
+      "detail": "实际=5 期望=5"
+    },
+    {
+      "name": "D1-6 索引状态为 synced",
+      "ok": true,
+      "detail": "synced"
+    },
+    {
+      "name": "D1-7 kind=tooth_glb 过滤出 2 件",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "D1-8 过滤结果类型正确",
+      "ok": true,
+      "detail": "['tooth_glb', 'tooth_glb']"
+    },
+    {
+      "name": "D1-9 fdi_id=31 有 STL+GLB 两件",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "D1-10 牙位过滤结果正确",
+      "ok": true,
+      "detail": "[31, 31]"
+    },
+    {
+      "name": "D1-11 智齿 18 被拒（400 而非空结果）",
+      "ok": true,
+      "detail": "实际=400 期望=400"
+    },
+    {
+      "name": "D1-12 错误码 invalid_fdi",
+      "ok": true,
+      "detail": "实际='invalid_fdi' 期望='invalid_fdi'"
+    },
+    {
+      "name": "D2-1 total = 3×2+1 = 7",
+      "ok": true,
+      "detail": "实际=7 期望=7"
+    },
+    {
+      "name": "D2-2 第一页 3 条",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "D2-3 第二页 3 条",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "D2-4 第一页 has_more=true",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D2-5 第二页 has_more=true",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D2-6 两页无重叠（排序稳定）",
+      "ok": true,
+      "detail": "实际=set() 期望=set()"
+    },
+    {
+      "name": "D2-7 末页 1 条",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "D2-8 末页 has_more=false",
+      "ok": true,
+      "detail": "实际=False 期望=False"
+    },
+    {
+      "name": "D2-9 三页并集 = 全量（无漏项）",
+      "ok": true,
+      "detail": "实际={'b68ca82393a7c53e', 'b33492f48d316a83', 'aea602e3aeccbe8f', 'a4729fa2ad720032', '9eb13b5647b961b2', 'e8d4b0c484fe5f35', '186dccbac0de5b28'} 期望={'b68ca82393a7c53e', 'aea602e3aeccbe8f', 'a4729fa2ad720032', '9eb13b5647b961b2', 'b33492f48d316a83', 'e8d4b0c484fe5f35', '186dccbac0de5b28'}"
+    },
+    {
+      "name": "D2-10 越界 offset 仍返回真实 total",
+      "ok": true,
+      "detail": "实际=7 期望=7"
+    },
+    {
+      "name": "D2-11 越界 offset 本页为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "D2-12 limit=0 被拒",
+      "ok": true,
+      "detail": "实际=400 期望=400"
+    },
+    {
+      "name": "D2-13 offset=-1 被拒",
+      "ok": true,
+      "detail": "实际=400 期望=400"
+    },
+    {
+      "name": "D2-14 非整数参数被拒",
+      "ok": true,
+      "detail": "实际=400 期望=400"
+    },
+    {
+      "name": "D3-0 任务创建成功",
+      "ok": true,
+      "detail": "t3"
+    },
+    {
+      "name": "D3-1 未关联时 total=0",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "D3-2 关联 3 件产物",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "D3-3 按任务查到 3 件",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "D3-4 本页 3 条",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "D3-5 返回的是真实产物记录",
+      "ok": true,
+      "detail": "['manifest', 'tooth_glb', 'tooth_stl']"
+    },
+    {
+      "name": "D3-6 无未登记 id",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "D3-7 关联边计数含未登记项",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "D3-8 未登记的 artifact_id 单独列出",
+      "ok": true,
+      "detail": "实际=['ghost_1'] 期望=['ghost_1']"
+    },
+    {
+      "name": "D3-9 有说明字段",
+      "ok": true,
+      "detail": "unregistered_artifact_ids 非空表示任务记录引用了尚未登"
+    },
+    {
+      "name": "D3-10 不存在的任务返回空而非报错",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "D4-1 详情返回 ok",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D4-2 文件存在",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D4-3 SHA 一致",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D4-4 返回真实大小",
+      "ok": true,
+      "detail": "4"
+    },
+    {
+      "name": "D4-5 文件缺失返回 409（数据不一致，非 404）",
+      "ok": true,
+      "detail": "实际=409 期望=409"
+    },
+    {
+      "name": "D4-6 错误码 artifact_file_missing",
+      "ok": true,
+      "detail": "实际='artifact_file_missing' 期望='artifact_file_missing'"
+    },
+    {
+      "name": "D4-7 SHA 不符返回 409",
+      "ok": true,
+      "detail": "实际=409 期望=409"
+    },
+    {
+      "name": "D4-8 错误码 artifact_integrity_mismatch",
+      "ok": true,
+      "detail": "实际='artifact_integrity_mismatch' 期望='artifact_integrity_mismatch'"
+    },
+    {
+      "name": "D4-9 未登记返回 404",
+      "ok": true,
+      "detail": "实际=404 期望=404"
+    },
+    {
+      "name": "D4-10 错误码 artifact_not_found",
+      "ok": true,
+      "detail": "实际='artifact_not_found' 期望='artifact_not_found'"
+    },
+    {
+      "name": "D5-1 QC 查询 ok",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D5-2 带 input_path 时四类报告齐全",
+      "ok": true,
+      "detail": "实际=4 期望=4"
+    },
+    {
+      "name": "D5-3 overall 是四态之一",
+      "ok": true,
+      "detail": "FAIL"
+    },
+    {
+      "name": "D5-4 四类类型正确",
+      "ok": true,
+      "detail": "实际={'task', 'input', 'result', 'output'} 期望={'task', 'input', 'result', 'output'}"
+    },
+    {
+      "name": "D5-5 overall 过滤生效",
+      "ok": true,
+      "detail": "FAIL → 3 条"
+    },
+    {
+      "name": "D5-5b types 汇总键齐全",
+      "ok": true,
+      "detail": "实际=['input', 'output', 'result', 'task'] 期望=['input', 'output', 'result', 'task']"
+    },
+    {
+      "name": "D5-6 无报告 → NOT_EVALUATED",
+      "ok": true,
+      "detail": "实际='NOT_EVALUATED' 期望='NOT_EVALUATED'"
+    },
+    {
+      "name": "D5-7 无报告 count=0",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "D5-8 同时标记未索引",
+      "ok": true,
+      "detail": "实际='unindexed' 期望='unindexed'"
+    },
+    {
+      "name": "D6-1 manifest 查询 ok",
+      "ok": true,
+      "detail": "实际=True 期望=True"
+    },
+    {
+      "name": "D6-2 schema 正确",
+      "ok": true,
+      "detail": "实际='re0.viewport.manifest/v1' 期望='re0.viewport.manifest/v1'"
+    },
+    {
+      "name": "D6-3 两个可加载对象",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "D6-4 契约校验无问题",
+      "ok": true,
+      "detail": "实际=[] 期望=[]"
+    },
+    {
+      "name": "D6-5 objects 带后端给定的 url",
+      "ok": true,
+      "detail": "['/api/v5/artifacts/a69d1728f4d53186/file', '/api/v5/artifac"
+    },
+    {
+      "name": "D6-6 不含绝对路径 / 盘符 / ..",
+      "ok": true,
+      "detail": "['/api/v5/artifacts/a69d1728f4d53186/file', '/api/v5/artifac"
+    },
+    {
+      "name": "D6-7 dental_semantics 恒为 NOT_VERIFIED",
+      "ok": true,
+      "detail": "NOT_VERIFIED"
+    },
+    {
+      "name": "D6-8 无 manifest → 404",
+      "ok": true,
+      "detail": "实际=404 期望=404"
+    },
+    {
+      "name": "D6-9 错误码 not_found",
+      "ok": true,
+      "detail": "实际='not_found' 期望='not_found'"
+    },
+    {
+      "name": "D6-10 非法 manifest 被拒（409）",
+      "ok": true,
+      "detail": "实际=409 期望=409"
+    },
+    {
+      "name": "D6-11 错误码 viewport_manifest_invalid",
+      "ok": true,
+      "detail": "实际='viewport_manifest_invalid' 期望='viewport_manifest_invalid'"
+    },
+    {
+      "name": "D6-12 错误信息指出具体问题",
+      "ok": true,
+      "detail": "schema 不符：wrong/v9；object URL 既不是受控产物地址也不以 .glb 结尾：/etc/passwd"
+    },
+    {
+      "name": "D7-1 registered → synced",
+      "ok": true,
+      "detail": "实际='synced' 期望='synced'"
+    },
+    {
+      "name": "D7-2 附带给调用方看的说明",
+      "ok": true,
+      "detail": "索引与磁盘一致，产物清单可当作完整"
+    },
+    {
+      "name": "D7-3 incomplete 原样透出",
+      "ok": true,
+      "detail": "实际='incomplete' 期望='incomplete'"
+    },
+    {
+      "name": "D7-4 说明里明确「不是全部产物」",
+      "ok": true,
+      "detail": "索引不完整：此处不是全部产物"
+    },
+    {
+      "name": "D7-5 未建索引 → unindexed",
+      "ok": true,
+      "detail": "实际='unindexed' 期望='unindexed'"
+    },
+    {
+      "name": "D7-6 未建索引时列表为空",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "D7-7 明确区分「空≠没有」",
+      "ok": true,
+      "detail": "该样本尚未建索引：列表为空≠没有产物"
+    },
+    {
+      "name": "D8 非法 sample_id 被拒：'..'",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "D8 非法 sample_id 被拒：'a/../../b'",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "D8 非法 sample_id 被拒：'a b'",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "D8 非法 sample_id 被拒：'.hidden'",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "D8 非法 sample_id 被拒：'-x'",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "D8-1 查询前后表行数完全不变（只读）",
+      "ok": true,
+      "detail": "实际={'artifacts': 5, 'qc_reports': 4, 'samples': 1} 期望={'artifacts': 5, 'qc_reports': 4, 'samples': 1}"
+    },
+    {
+      "name": "D8-2 只接受 GET（POST → 405）",
+      "ok": true,
+      "detail": "实际=405 期望=405"
+    },
+    {
+      "name": "D8-3 错误响应含 ok/error_code/error_message",
+      "ok": true,
+      "detail": "['detail', 'error_code', 'error_message', 'ok']"
+    }
+  ]
+}

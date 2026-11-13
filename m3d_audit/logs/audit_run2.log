@@ -1,0 +1,63 @@
+=== M3-D R-1~R-6 专项复核 D:\RE.0_imaging_migration\m3d_audit ===
+
+--- R-1 身份认证 ---
+PASS  R1-1 同一会话主体派生稳定  ['7c245650dd2bf0df8395c8de']
+PASS  R1-2 不同会话主体不同  [7c245650 vs d7c3ad94]
+PASS  R1-3 主体为 24 位摘要（不泄露 session 原文）  [24]
+PASS  R1-4 issue() 不接受客户端传入的 user_id / principal 覆盖  [['self', 'principal', 'conversation_id', 'plan_id', 'plan_version', 'step_id', 'tool_id', 'arguments', 'task_id', 'ttl_s']]
+PASS  R1-5 跨会话主体出示票据被拒  [None]
+PASS  R1-6 原主体可正常消费  [True]
+
+--- R-2 write 标签与确认覆盖 ---
+PASS  R2-1 存在 write 标签工具  [6 个]
+PASS  R2-2 write 但无需确认的工具清单（缺口如实列出）  [['export_report', 'prepare_report']]
+PASS  R2-3 医学影像域 write 工具 100% 需确认  [[]]
+PASS  R2-4 run_segmentation 声明 write 且需确认  [tags=['segmentation', 'write'] confirm=True]
+PASS  R2-4 render_sample 声明 write 且需确认  [tags=['render', 'write'] confirm=True]
+PASS  R2-5 缺口可被无票据调用（证实为真实缺口）  [ok=True code=None]
+
+--- R-3 票据账本状态机 ---
+PASS  R3-1 正常签发并消费
+PASS  R3-2 二次消费被拒（一次性）
+PASS  R3-3 revoke_plan 返回撤销数  [2]
+PASS  R3-4 撤销后的票据不可用
+PASS  R3-5 revoke_all 后不可用
+PASS  R3-6 TTL 内可用
+PASS  R3-7 过期后不可用
+PASS  R3-8 参数被篡改后不可用
+PASS  R3-9 审计记录含 issue  [['consume', 'issue', 'reject', 'revoke']]
+PASS  R3-9 审计记录含 consume  [['consume', 'issue', 'reject', 'revoke']]
+PASS  R3-9 审计记录含 revoke  [['consume', 'issue', 'reject', 'revoke']]
+PASS  R3-10 审计不含完整票据  [prefix<=6]
+
+--- R-4 重复签发 ---
+PASS  R4-1 旧票在重新签发后失效  [旧票应被 superseded]
+PASS  R4-2 新票可用
+PASS  R4-3 新票二次消费被拒
+PASS  R4-4 不同步骤互不影响
+PASS  R4-5 不同计划版本互不影响
+PASS  R4-6 重复请求确认会签发新票  [nxMuJbER vs TfaEJe2v]
+PASS  R4-7 旧票（被新签发取代）不可执行  ['authorization_denied']
+PASS  R4-8 最新票据可执行  ['task_result']
+
+--- R-5 原子性与并发 ---
+PASS  R5-1 16 线程并发消费同一票据，恰好 1 次成功  [1]
+PASS  R5-2 另一进程无法消费本进程签发的票据  [rc=0 out={'consumed': False} err=]
+PASS  R5-3 进程内账本为单例
+PASS  R5-4 账本不落盘（无跨进程持久化）  [无持久化文件]
+
+--- R-6 下载与路径安全 ---
+PASS  R6-1 未登记 artifact_id 被拒  [ARTIFACT_NOT_FOUND]
+PASS  R6-2 上跳路径（..）被拒  [PATH_ESCAPE]
+PASS  R6-3 绝对路径被拒  [PATH_ESCAPE]
+PASS  R6-4 symlink 越界被拒  [环境不支持 symlink，跳过]
+PASS  R6-5 哈希与登记值不一致被拒  [ARTIFACT_INTEGRITY_MISMATCH]
+PASS  R6-6 非法导出名一律被拒（且带票，排除「无票」干扰）  [{'../evil': 'PATH_ESCAPE', 'a/b': 'PATH_ESCAPE', '.hidden': 'PATH_ESCAPE', 'xxxxxxxxxxxxxx': 'INVALID_ARGUMENTS', 'with space': 'PATH_ESCAPE'}]
+FAIL  R6-6b 拒绝原因为非法命名  [{'../evil': 'PATH_ESCAPE', 'a/b': 'PATH_ESCAPE', '.hidden': 'PATH_ESCAPE', 'xxxxxxxxxxxxxx': 'INVALID_ARGUMENTS', 'with space': 'PATH_ESCAPE'}]
+FAIL  R6-7 合法导出名仍可用  [PATH_ESCAPE]
+PASS  R6-8 非法 sample_id 被拒: ../m3c_ok  [INVALID_SAMPLE_ID]
+PASS  R6-8 非法 sample_id 被拒: a/../b  [INVALID_SAMPLE_ID]
+PASS  R6-8 非法 sample_id 被拒: ..  [INVALID_SAMPLE_ID]
+PASS  R6-8 非法 sample_id 被拒: .  [INVALID_SAMPLE_ID]
+
+=== 合计 PASS=46 FAIL=2 ===

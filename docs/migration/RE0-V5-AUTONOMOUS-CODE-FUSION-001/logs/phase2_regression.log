@@ -1,0 +1,998 @@
+===== test_a1_migration =====
+M4-A1 迁移框架与统一连接策略验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a1_qr1nt4ee
+
+--- T1 新库全量建表 -------------------------------------------------
+PASS  T1-1 空库起始版本为 0  [实际=0 期望=0]
+PASS  T1-2 迁移到最新版本 v6  [实际=6 期望=6]
+PASS  T1-3 六条迁移全部执行  [实际=6 期望=6]
+PASS  T1-4 迁移报告成功  [实际=True 期望=True]
+PASS  T1-5 空库不产生备份（无可丢数据）  [实际=None 期望=None]
+PASS  T1-6 六张表齐备  [实际=['chat_messages', 'conversations', 'files', 'task_artifacts', 'task_events', 'tasks'] 期望=['chat_messages', 'conversations', 'files', 'task_artifacts', 'task_events', 'tasks']]
+PASS  T1-7 user_version 落库为 6  [实际=6 期望=6]
+PASS  T1-8 新库为 WAL 模式（迁移连接也设 WAL）  [实际='wal' 期望='wal']
+PASS  T1-9 tasks 具备 M4-A 新列  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
+
+--- T2 重复执行幂等 -------------------------------------------------
+PASS  T2-1 二次迁移不执行任何迁移  [实际=[] 期望=[]]
+PASS  T2-2 六条全部跳过  [实际=6 期望=6]
+PASS  T2-3 版本不变  [实际=6 期望=6]
+PASS  T2-4 二次迁移仍报告成功  [实际=True 期望=True]
+PASS  T2-5 三次迁移依然幂等  [实际=[] 期望=[]]
+
+--- T3 V4.3.1 老库升级（v1 → v6） -----------------------------------
+PASS  T3-1 老库 user_version 为 0  [实际=0 期望=0]
+PASS  T3-2 按表结构探测出真实版本 v1  [实际=1 期望=1]
+PASS  T3-3 老库确实没有 worker_id 列
+PASS  T3-4 起始版本取自结构探测而非 user_version  [实际=1 期望=1]
+PASS  T3-5 升级到 v6  [实际=6 期望=6]
+PASS  T3-6 只跑 v2~v6 五条  [实际=5 期望=5]
+PASS  T3-7 files 行数不丢失  [实际=3 期望=3]
+PASS  T3-8 tasks 行数不丢失  [实际=2 期望=2]
+PASS  T3-9 task_events 行数不丢失  [实际=3 期望=3]
+PASS  T3-10 报告标记数据完整  [实际=True 期望=True]
+PASS  T3-11 新列已加到老库  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
+PASS  T3-12 老数据内容未被改写  [实际='目标0' 期望='目标0']
+PASS  T3-13 新列取默认值  [实际='' 期望='']
+PASS  T3-14 迁移前生成了备份  [C:\Users\岁安\AppData\Local\Temp\m4a_a1_qr1nt4ee\t3\backups\agent_context.v1.20261108-200804.bak]
+PASS  T3-15 老行在新列上可按默认值过滤到  [实际=2 期望=2]
+
+--- T4 备份是有效的迁移前快照 --------------------------------------------
+PASS  T4-1 备份文件存在  [1 个]
+PASS  T4-2 备份保持 v1 的四表结构  [实际=['conversations', 'files', 'task_events', 'tasks'] 期望=['conversations', 'files', 'task_events', 'tasks']]
+PASS  T4-3 备份的 user_version 仍为 0（迁移从未发生）  [实际=0 期望=0]
+PASS  T4-4 备份里没有 worker_id 列  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'kind', 'plan_json', 'plan_version', 'status', 'task_id', 'updated_at']]
+PASS  T4-5 备份数据完整可读  [实际=3 期望=3]
+PASS  T4-6 已是最新时不再重复备份  [None]
+
+--- T5 v2 老库（已有 worker_id）升级 ----------------------------------
+PASS  T5-1 探测为 v2  [实际=2 期望=2]
+PASS  T5-2 从 v2 起跳  [实际=2 期望=2]
+PASS  T5-3 执行 v3~v6 四条  [实际=4 期望=4]
+PASS  T5-4 行数不变  [实际=2 期望=2]
+PASS  T5-5 既有 worker_id 值保留  [实际='w_legacy' 期望='w_legacy']
+
+--- T6 版本超前拒绝启动 -----------------------------------------------
+PASS  T6-1 版本超前被拒绝  [库版本 v99 高于代码已知最高版本 v6；该库由更新版本的程序写入，拒绝用旧代码打开]
+PASS  T6-2 错误信息指明「由更新版本写入」  [库版本 v99 高于代码已知最高版本 v6；该库由更新版本的程序写入，拒绝用旧代码打开]
+PASS  T6-3 错误信息不含误导性的「结构不一致」  [库版本 v99 高于代码已知最高版本 v6；该库由更新版本的程序写入，拒绝用旧代码打开]
+PASS  T6-4 拒绝后库仍可读且数据未动  [实际=2 期望=2]
+
+--- T7 user_version 与表结构不一致 -----------------------------------
+PASS  T7-1 结构不一致被拒绝  [[v3 ] user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数]
+PASS  T7-2 错误信息同时给出两个版本号  [[v3 ] user_version=3 与表结构探测结果 v6 不一致；库可能被人为改动或迁移中断，拒绝继续以免写坏数据]
+
+--- T8 迁移中途异常 → 整条链回滚 -----------------------------------------
+PASS  T8-1 迁移失败抛出 MigrationError  [[v2 boom] 迁移执行失败，整条链已回滚：模拟迁移中途失败]
+PASS  T8-2 错误指明失败的迁移  [[v2 boom] 迁移执行失败，整条链已回滚：模拟迁移中途失败]
+PASS  T8-3 整条链回滚，一张表都没留下  [实际=[] 期望=[]]
+PASS  T8-4 user_version 停在迁移前  [实际=0 期望=0]
+PASS  T8-5 回滚后可用正确链条重新迁移  [实际=2 期望=2]
+
+--- T9 派生库 v0 → v3 --------------------------------------------
+PASS  T9-1 空库起始 0  [实际=0 期望=0]
+PASS  T9-2 迁移到 v3  [实际=3 期望=3]
+PASS  T9-3 派生库不备份（ADR-001）  [实际=None 期望=None]
+PASS  T9-4 三张表齐备  [实际=['artifacts', 'qc_reports', 'samples'] 期望=['artifacts', 'qc_reports', 'samples']]
+PASS  T9-5 samples 指标索引存在  [['idx_artifacts_fdi', 'idx_artifacts_kind', 'idx_artifacts_sample', 'idx_qc_sample', 'idx_qc_type', 'idx_samples_created', 'idx_samples_status', 'sqlite_autoindex_artifacts_1', 'sqlite_autoindex_qc_reports_1', 'sqlite_autoindex_samples_1']]
+PASS  T9-6 查询索引存在  [['idx_artifacts_fdi', 'idx_artifacts_kind', 'idx_artifacts_sample', 'idx_qc_sample', 'idx_qc_type', 'idx_samples_created', 'idx_samples_status', 'sqlite_autoindex_artifacts_1', 'sqlite_autoindex_qc_reports_1', 'sqlite_autoindex_samples_1']]
+PASS  T9-7 派生库为 WAL（原先为 delete）  [实际='wal' 期望='wal']
+PASS  T9-8 samples 具备 ADR-002 全部字段  [['created_at', 'jaw', 'manifest_sha', 'mode', 'sample_id', 'sample_kind', 'source_path', 'status', 'tooth_count', 'updated_at']]
+
+--- T10 派生库重复迁移幂等 ---------------------------------------------
+PASS  T10-1 二次迁移无动作  [实际=[] 期望=[]]
+PASS  T10-2 版本不变  [实际=3 期望=3]
+PASS  T10-3 三次迁移仍幂等  [实际=[] 期望=[]]
+
+--- T11 session() 异常回滚 ----------------------------------------
+PASS  T11-1 异常时插入被回滚  [实际=0 期望=0]
+PASS  T11-2 正常退出时提交  [实际=1 期望=1]
+
+--- T12 transaction() 嵌套 SAVEPOINT ----------------------------
+PASS  T12-1 内层回滚，外层提交（SAVEPOINT 生效）  [实际=['outer'] 期望=['outer']]
+PASS  T12-2 外层失败时内外层全部回滚  [实际=['outer'] 期望=['outer']]
+
+--- T13 业务连接不得用于 transaction() --------------------------------
+PASS  T13-1 业务连接被拒绝  [transaction() 需要 raw_connect() 的连接（isolation_level=None）；业务连]
+PASS  T13-2 错误提示指向 raw_connect  [transaction() 需要 raw_connect() 的连接（isolation_level=None）；业务连接请直接使用 conn.commit()]
+
+--- T14 连接不泄漏 -------------------------------------------------
+PASS  T14-1 句柄计数不可用（非 Windows），跳过  [skip]
+PASS  T14-2 源码不再使用不关闭连接的 with self._connect()  [0 处残留]
+
+--- T15 静态断言：src/ 下无裸 sqlite3.connect -------------------------
+PASS  T15-1 不存在绕过统一连接策略的裸 sqlite3.connect  [0 处：[]]
+
+--- T16 prune_backups 清理过期备份 ----------------------------------
+PASS  T16-1 只删过期备份  [实际=['agent_context.v1.20200101-000000.bak'] 期望=['agent_context.v1.20200101-000000.bak']]
+PASS  T16-2 未过期备份保留
+
+--- T17 迁移报告字段 ------------------------------------------------
+PASS  T17-1 报告含全部 ADR-008 字段  [['applied', 'backup_path', 'data_preserved', 'db_path', 'detected_version', 'error', 'final_version', 'initial_version', 'label', 'ok', 'row_counts_after', 'row_counts_before', 'skipped']]
+PASS  T17-2 迁移前行数记录正确  [实际=3 期望=3]
+PASS  T17-3 迁移后行数记录正确  [实际=3 期望=3]
+PASS  T17-4 数据完整性标记  [实际=True 期望=True]
+PASS  T17-5 summary 可读  [[agent_context] v1 → v6，执行 5 条：v2:tasks.worker_id, v3:tasks.sample_id, v4:tasks.issuer_instance_id, v5:task_artifacts, v6:chat_messages]
+
+--- T18 版本探测逐级累加（M1） ------------------------------------------
+PASS  T18-1 缺 v5 对象时不得谎报 v6  [实际=4 期望=4]
+PASS  T18-2 老库 user_version 仍为 0  [实际=0 期望=0]
+PASS  T18-3 inspect_versions 同样逐级累加  [实际=4 期望=4]
+PASS  T18-4 起始版本取自探测结果  [实际=4 期望=4]
+PASS  T18-5 缺的 v5 迁移被重新执行  [['v5:task_artifacts', 'v6:chat_messages']]
+PASS  T18-6 task_artifacts 已补齐（旧实现会永久缺）  [实际=True 期望=True]
+PASS  T18-7 user_version 落到 6  [实际=6 期望=6]
+PASS  T18-8 既有数据未丢  [实际=1 期望=1]
+PASS  T18-9 结构无法识别时拒绝迁移  [库里有表但结构无法识别（user_version=5）；拒绝继续以免写坏数据；结构缺失：v1:V4.3.1 四表、v2:tasks.work]
+PASS  T18-10 报错指出结构无法识别  [库里有表但结构无法识别（user_version=5）；拒绝继续以免写坏数据；结构缺失：v1:V4.3.1 四表、v2:tasks.worker_id、v3:tasks.sampl]
+PASS  T18-11 报错列出缺失的结构特征  [库里有表但结构无法识别（user_version=5）；拒绝继续以免写坏数据；结构缺失：v1:V4.3.1 四表、v2:tasks.worker_id、v3:tasks.sample_id、v4:tasks.issuer_instance_]
+PASS  T18-12 拒绝时没有往里加任何表  [实际=['other_app'] 期望=['other_app']]
+PASS  T18-13 拒绝时 user_version 未改  [实际=5 期望=5]
+PASS  T18-14 缺 samples 时不得谎报 v3  [实际=1 期望=1]
+PASS  T18-15 samples 已补齐  [实际=True 期望=True]
+PASS  T18-16 派生库版本落到 3  [实际=3 期望=3]
+
+--- T19 行数减少在事务内回滚（M2） ----------------------------------------
+PASS  T19-1 前置：3 行  [实际=3 期望=3]
+PASS  T19-2 行数减少被拒绝  [迁移后行数减少，已回滚：{'tasks': (3, 2)}；本次执行 v7:bad_purge, v8:never_runs]
+PASS  T19-3 报错点明行数减少  [迁移后行数减少，已回滚：{'tasks': (3, 2)}；本次执行 v7:bad_purge, v8:never_runs]
+PASS  T19-4 报错列出本次执行过的迁移  [迁移后行数减少，已回滚：{'tasks': (3, 2)}；本次执行 v7:bad_purge, v8:never_runs]
+PASS  T19-5 数据被回滚（一行没少）  [实际=3 期望=3]
+PASS  T19-6 被删的那行仍在  [实际=1 期望=1]
+PASS  T19-7 user_version 停在迁移前  [实际=6 期望=6]
+PASS  T19-8 后续迁移未执行（整链回滚）  [实际=False 期望=False]
+PASS  T19-9 正常迁移 ok=True  [实际=True 期望=True]
+PASS  T19-10 正常迁移 data_preserved=True  [实际=True 期望=True]
+
+--- T20 迁移遇到瞬时错误可自愈 -------------------------------------------
+PASS  T20-1 瞬时失败后重试了一次  [实际=2 期望=2]
+PASS  T20-2 重试后到达最新版本  [实际=7 期望=7]
+PASS  T20-3 重试成功记入报告  [实际=True 期望=True]
+PASS  T20-4 重试的那条确实生效  [实际=True 期望=True]
+PASS  T20-5 非瞬时错误直接失败  [[v7 hard_fail] 迁移执行失败，整条链已回滚：no such column: nope]
+PASS  T20-6 非瞬时错误只尝试一次  [实际=1 期望=1]
+PASS  T20-7 失败后整链回滚（无半成品）  [实际=[] 期望=[]]
+PASS  T20-8 失败后 user_version 仍为 0  [实际=0 期望=0]
+
+--- T21 已是 WAL 时不再抢写锁 -----------------------------------------
+PASS  T21-1 已是 WAL 时没有再次切换  [实际=[] 期望=[]]
+PASS  T21-2 读了一次当前模式  [['PRAGMA journal_mode']]
+PASS  T21-3 前置：新库是 delete 模式  [实际='delete' 期望='delete']
+PASS  T21-4 非 WAL 库被切成 WAL  [实际='wal' 期望='wal']
+
+=== 合计 PASS=116 FAIL=0 用时 1.9s ===
+test_a1_migration exit=0
+===== test_a2_model =====
+M4-A2 数据模型与索引关系验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a2_padepkx8
+
+--- U1 samples 建/查/改/删 ----------------------------------------
+PASS  U1-1 初始为空  [实际=0 期望=0]
+PASS  U1-2 写入一行  [实际=1 期望=1]
+PASS  U1-3 读回字段完整  [{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 3, 'source_path': 'inputs/a.stl', 'manifest_sha': 'mh1', 'created_at': '2026-11-08T12:08:06+00:00', 'updated_at': '2026-11-08T12:08:06+00:00'}]
+PASS  U1-4 默认状态 registered  [实际='registered' 期望='registered']
+PASS  U1-5 不存在的样本返回 None  [实际=None 期望=None]
+PASS  U1-6 空 sample_id 返回 None  [实际=None 期望=None]
+PASS  U1-7 改状态影响一行  [实际=1 期望=1]
+PASS  U1-8 状态已更新  [实际='incomplete' 期望='incomplete']
+PASS  U1-9 改状态不动其他字段  [实际='lower' 期望='lower']
+PASS  U1-10 删除返回影响行数  [实际=1 期望=1]
+PASS  U1-11 删除后为空  [实际=0 期望=0]
+
+--- U2 upsert 语义 ----------------------------------------------
+PASS  U2-1 upsert 不产生重复行  [实际=1 期望=1]
+PASS  U2-2 created_at 保持不变  [实际='2026-11-08T12:08:06+00:00' 期望='2026-11-08T12:08:06+00:00']
+PASS  U2-3 updated_at 已刷新  [2026-11-08T12:08:07+00:00 vs 2026-11-08T12:08:06+00:00]
+PASS  U2-4 字段被更新  [实际='upper' 期望='upper']
+PASS  U2-5 数值字段被更新  [实际=5 期望=5]
+PASS  U2-6 manifest 哈希被更新  [实际='new' 期望='new']
+PASS  U2-7 状态被更新  [实际='incomplete' 期望='incomplete']
+
+--- U3 分页与过滤 --------------------------------------------------
+PASS  U3-1 按 updated_at 倒序  [实际=['s_c', 's_d', 's_a', 's_b'] 期望=['s_c', 's_d', 's_a', 's_b']]
+PASS  U3-2 第一页  [实际=['s_c', 's_d'] 期望=['s_c', 's_d']]
+PASS  U3-3 第二页  [实际=['s_a', 's_b'] 期望=['s_a', 's_b']]
+PASS  U3-4 分页拼接等于全量（无重无漏）  [实际=['s_c', 's_d', 's_a', 's_b'] 期望=['s_c', 's_d', 's_a', 's_b']]
+PASS  U3-5 按状态计数  [实际=1 期望=1]
+PASS  U3-6 按状态计数（二）  [实际=2 期望=2]
+PASS  U3-7 不传状态计全部  [实际=4 期望=4]
+PASS  U3-8 按状态过滤  [实际=['s_b'] 期望=['s_b']]
+
+--- U4 非法状态被拒绝 ------------------------------------------------
+PASS  U4-1 构造期拒绝非法状态  [非法样本状态 'whatever'，允许值：['failed', 'incomplete', 'registered']]
+PASS  U4-2 改状态时拒绝非法值  [非法样本状态 'bogus']
+PASS  U4-3 三种合法状态齐备  [['failed', 'incomplete', 'registered']]
+
+--- U5 从 manifest 构建样本 ----------------------------------------
+PASS  U5-1 解析成功  [SampleRecord(sample_id='sample_ok', sample_kind='synthetic', jaw='upper', mode='cut', status='registered', tooth_count=3, source_path='inputs/a.stl', manifest_sha='5869cbe8440c3e8f70c6cbc4b989158fc8af0a0a09fec1764faf3cdfcc386a5d', created_at='2026-11-08T12:08:12+00:00', updated_at='2026-11-08T12:08:12+00:00')]
+PASS  U5-2 sample_id  [实际='sample_ok' 期望='sample_ok']
+PASS  U5-3 jaw  [实际='upper' 期望='upper']
+PASS  U5-4 mode  [实际='cut' 期望='cut']
+PASS  U5-5 牙数取自 teeth 长度  [实际=3 期望=3]
+PASS  U5-6 sample_kind 由参数指定  [实际='synthetic' 期望='synthetic']
+PASS  U5-7 成功 manifest → registered  [实际='registered' 期望='registered']
+PASS  U5-8 输入转成项目根相对路径  [实际='inputs/a.stl' 期望='inputs/a.stl']
+PASS  U5-9 manifest 哈希已计算  [5869cbe8440c3e8f70c6cbc4b989158fc8af0a0a09fec1764faf3cdfcc386a5d]
+
+--- U6 manifest 缺失 / 损坏 / 声明失败 --------------------------------
+PASS  U6-1 目录不存在返回 None  [实际=None 期望=None]
+PASS  U6-2 无 manifest 返回 None  [实际=None 期望=None]
+PASS  U6-3 损坏 JSON 返回 None  [实际=None 期望=None]
+PASS  U6-4 manifest 声明失败 → status=failed  [failed]
+PASS  U6-5 缺 sample_id 时用目录名  [实际='dir_named' 期望='dir_named']
+
+--- U7 根外输入路径不落库 ----------------------------------------------
+PASS  U7-1 根外路径置空，不泄露绝对路径  [实际='' 期望='']
+
+--- U8 任务↔产物关联 ------------------------------------------------
+PASS  U8-1 初始无关联  [实际=[] 期望=[]]
+PASS  U8-2 关联两条  [实际=2 期望=2]
+PASS  U8-3 可读回  [实际=['a1', 'a2'] 期望=['a1', 'a2']]
+PASS  U8-4 sample_id 一致  [实际={'s1'} 期望={'s1'}]
+PASS  U8-5 step_id 保留  [实际={'collect'} 期望={'collect'}]
+PASS  U8-6 重复关联不新增  [实际=0 期望=0]
+PASS  U8-7 关联总数不变  [实际=2 期望=2]
+PASS  U8-8 追加新产物  [实际=1 期望=1]
+PASS  U8-9 总数为三  [实际=3 期望=3]
+PASS  U8-10 空列表无动作  [实际=0 期望=0]
+PASS  U8-11 按样本查任务去重  [实际=2 期望=2]
+PASS  U8-12 两个任务都在  [实际={'t1', 't2'} 期望={'t1', 't2'}]
+PASS  U8-13 每个任务的产物数量正确  [实际=3 期望=3]
+
+--- U9 关联到不存在的任务 ----------------------------------------------
+PASS  U9-1 明确报错而非静默失败  [任务 ghost 不存在，无法关联产物]
+PASS  U9-2 错误信息包含任务 ID  [任务 ghost 不存在，无法关联产物]
+
+--- U10 删除任务级联清除关联 --------------------------------------------
+PASS  U10-1 外键级联清除关联记录  [实际=0 期望=0]
+
+--- U11 tasks.sample_id ---------------------------------------
+PASS  U11-1 创建时写入  [实际='s_initial' 期望='s_initial']
+PASS  U11-2 更新生效  [实际='s_changed' 期望='s_changed']
+PASS  U11-3 不传 sample_id 时不覆盖  [实际='s_changed' 期望='s_changed']
+PASS  U11-4 默认空字符串（老调用兼容）  [实际='' 期望='']
+
+--- U12 索引齐备 --------------------------------------------------
+PASS  U12-1 派生库索引全部建立  [缺 []]
+PASS  U12-2 task_artifacts 有样本索引  [['idx_chat_messages_client', 'idx_chat_messages_conv', 'idx_chat_messages_seq', 'idx_events_task', 'idx_files_conversation', 'idx_task_artifacts_sample', 'idx_tasks_conversation']]
+
+--- U13 产物维护 --------------------------------------------------
+PASS  U13-1 登记一条  [实际=1 期望=1]
+PASS  U13-2 哈希已刷新  [实际='1111111111111111111111111111111111111111111111111111111111111111' 期望='1111111111111111111111111111111111111111111111111111111111111111']
+PASS  U13-3 大小已刷新  [实际=200 期望=200]
+PASS  U13-4 删除单条  [实际=1 期望=1]
+PASS  U13-5 删除后为空  [实际=0 期望=0]
+PASS  U13-6 重新登记两条  [实际=2 期望=2]
+PASS  U13-7 按样本批量删除  [实际=2 期望=2]
+PASS  U13-8 批量删除后为空  [实际=0 期望=0]
+
+--- U14 会话消息 seq 并发安全（M4） -------------------------------------
+PASS  U14-1 写锁被占用时写入确实等待  [等待=0.35s]
+PASS  U14-2 放锁后写入成功  [[0.3528158664703369]]
+PASS  U14-3 拿到 seq=1（未与未提交行冲突）  [实际=[1] 期望=[1]]
+PASS  U14-4 20 条消息一条不少  [实际=20 期望=20]
+PASS  U14-5 seq 连续且无重号  [实际=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] 期望=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]]
+PASS  U14-6 同 client_msg_id 返回同一条  [实际='msg_c58ff1068d08438f' 期望='msg_c58ff1068d08438f']
+PASS  U14-7 没有写出重复消息  [实际=1 期望=1]
+
+=== 合计 PASS=81 FAIL=0 用时 6.9s ===
+test_a2_model exit=0
+===== test_a3_reconcile =====
+M4-A3 reconcile 与写序列验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a3_5gmdwb91
+
+--- R1 prepare_sample 只读 --------------------------------------
+PASS  R1-1 计算成功  [实际='success' 期望='success']
+PASS  R1-2 未写入 samples 表  [实际=0 期望=0]
+PASS  R1-3 未写入 artifacts 表  [实际=0 期望=0]
+PASS  R1-4 未生成 viewport manifest  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_5gmdwb91\r1\output\s1\agent\viewport_manifest.json]
+PASS  R1-5 样本目录无新增文件  [实际=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl'] 期望=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']]
+PASS  R1-6 计算结果里已带 viewport manifest  [re0.viewport.manifest/v1]
+PASS  R1-7 已扫描到真实产物  [5 个]
+PASS  R1-8 重复执行结果一致  [实际=5 期望=5]
+PASS  R1-9 重复执行状态一致  [实际='success' 期望='success']
+
+--- R2 文件先于库 --------------------------------------------------
+PASS  R2-1 落库操作确实发生过  [6]
+PASS  R2-2 每一次写库时 viewport manifest 都已存在  [[{'op': 'register', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'save_qc', 'manifest_exists': True}, {'op': 'upsert_sample', 'manifest_exists': True}]]
+PASS  R2-3 写库顺序为 产物 → 样本（允许中间夹 QC 落库）  [['register', 'save_qc', 'save_qc', 'save_qc', 'save_qc', 'upsert_sample']]
+PASS  R2-4 文件确实落盘  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_5gmdwb91\r2\output\s1\agent\viewport_manifest.json]
+
+--- R3 process_sample 端到端 -------------------------------------
+PASS  R3-1 处理成功  [实际='success' 期望='success']
+PASS  R3-2 viewport manifest 已落盘  [agent/viewport_manifest.json]
+PASS  R3-3 samples 表有记录  [{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': 'c7b11ffd012558067864f018065a3a3db3cb64112145c85957e84ac2ee097715', 'created_at': '2026-11-08T12:08:15+00:00', 'updated_at': '2026-11-08T12:08:15+00:00'}]
+PASS  R3-4 状态为 registered  [实际='registered' 期望='registered']
+PASS  R3-5 牙数正确  [实际=2 期望=2]
+PASS  R3-6 颌位正确  [实际='lower' 期望='lower']
+PASS  R3-7 模式正确  [实际='no_cut' 期望='no_cut']
+PASS  R3-8 产物索引五条（manifest+2×2）  [实际=5 期望=5]
+PASS  R3-9 一致性校验通过  [True]
+PASS  R3-10 重复处理不产生重复记录  [实际=5 期望=5]
+PASS  R3-11 样本不重复  [实际=1 期望=1]
+
+--- R4 从空库补登记 -------------------------------------------------
+PASS  R4-1 初始库为空  [实际=0 期望=0]
+PASS  R4-2 检查一个样本  [实际=1 期望=1]
+PASS  R4-3 补登记五条  [实际=5 期望=5]
+PASS  R4-4 新增样本记录  [实际=1 期望=1]
+PASS  R4-5 库中已有五条  [实际=5 期望=5]
+PASS  R4-6 状态正确  [实际='registered' 期望='registered']
+PASS  R4-7 报告成功  [实际=True 期望=True]
+
+--- R5 reconcile 幂等 -------------------------------------------
+PASS  R5-1 第二次零变更  [[reconcile *] 无需修复（检查 1 个样本）]
+PASS  R5-2 无新增  [实际=0 期望=0]
+PASS  R5-3 无删除  [实际=0 期望=0]
+PASS  R5-4 无更新  [实际=0 期望=0]
+PASS  R5-5 第三次仍零变更  [[reconcile *] 无需修复（检查 1 个样本）]
+PASS  R5-6 记录内容完全不变  [实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '6d53697d8c72123594745d01a7c3be3baa9e07380bb55d710b8c7ce21db6ccad', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '6d53697d8c72123594745d01a7c3be3baa9e07380bb55d710b8c7ce21db6ccad', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]]
+
+--- R6 缺文件 → 清除孤儿 + 标 incomplete ------------------------------
+PASS  R6-1 初始为完整  [实际='registered' 期望='registered']
+PASS  R6-2 清除一条孤儿记录  [实际=1 期望=1]
+PASS  R6-3 标记为不完整  [实际='incomplete' 期望='incomplete']
+PASS  R6-4 报告列出不完整样本  [['s1']]
+PASS  R6-5 库里只剩四条  [实际=4 期望=4]
+PASS  R6-6 补登记回来  [实际=1 期望=1]
+PASS  R6-7 状态恢复  [实际='registered' 期望='registered']
+
+--- R7 内容变化 → 刷新哈希 --------------------------------------------
+PASS  R7-1 刷新一条  [实际=1 期望=1]
+PASS  R7-2 哈希已更新  [d3110ed2 → ef909dc4]
+PASS  R7-3 其他产物哈希未变  [实际='d3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881' 期望='d3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881']
+PASS  R7-4 记录数不变  [实际=5 期望=5]
+
+--- R8 目录消失 → 移除样本 --------------------------------------------
+PASS  R8-1 初始有一个样本  [实际=1 期望=1]
+PASS  R8-2 移除失效样本  [实际=1 期望=1]
+PASS  R8-3 样本表清空  [实际=0 期望=0]
+PASS  R8-4 孤儿索引清空  [实际=0 期望=0]
+PASS  R8-5 报告列出孤儿样本  [['s1']]
+
+--- R9 dry_run 只报告不落盘 -----------------------------------------
+PASS  R9-1 报告说要补五条  [实际=5 期望=5]
+PASS  R9-2 实际未写入产物  [实际=0 期望=0]
+PASS  R9-3 实际未写入样本  [实际=0 期望=0]
+PASS  R9-4 报告标记 dry_run  [实际=True 期望=True]
+PASS  R9-5 真实执行补五条  [实际=5 期望=5]
+PASS  R9-6 已落库  [实际=5 期望=5]
+
+--- R10 单样本范围 -------------------------------------------------
+PASS  R10-1 范围标注正确  [实际='touch_me' 期望='touch_me']
+PASS  R10-2 目标样本已处理  [实际=True 期望=True]
+PASS  R10-3 其他样本未被扫描  [实际=None 期望=None]
+PASS  R10-4 全量扫描后两个样本都在  [实际=2 期望=2]
+
+--- R11 manifest 声明失败 -----------------------------------------
+PASS  R11-1 样本标记为 failed  [实际='failed' 期望='failed']
+PASS  R11-2 报告列出失败样本  [['bad']]
+PASS  R11-3 仍保留产物索引（保留失败证据）  [5]
+
+--- R12 manifest 损坏 -------------------------------------------
+PASS  R12-1 报告给出警告  [['s1: manifest 缺失或无法解析']]
+PASS  R12-2 不为损坏样本造记录  [实际=0 期望=0]
+PASS  R12-3 已有记录被降级为 incomplete  [实际='incomplete' 期望='incomplete']
+
+--- R13 以磁盘为准 -------------------------------------------------
+PASS  R13-1 脏记录已写入  [实际=6 期望=6]
+PASS  R13-2 脏记录被清除  [实际=1 期望=1]
+PASS  R13-3 恢复到与磁盘一致  [实际=5 期望=5]
+PASS  R13-4 幽灵记录已不存在  [['9596491b6dabd886', 'c224963b0d33a978', 'cf942b17497bbeda', 'd73517ae09782ff6', 'dda0dc8aad601467']]
+
+=== 合计 PASS=73 FAIL=0 用时 3.0s ===
+test_a3_reconcile exit=0
+===== test_a4_recovery =====
+M4-A4 启动恢复与实例标识验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a4_xjo6hf2i
+
+--- V1 票据格式与实例解析 ----------------------------------------------
+PASS  V1-1 账本实例标识可注入  [实际='instAAA' 期望='instAAA']
+PASS  V1-2 票据以实例标识为前缀  [instAAA.EvR3BoEwjT]
+PASS  V1-3 票据恰好两段  [实际=2 期望=2]
+PASS  V1-4 密钥部分仍有足够熵  [43]
+PASS  V1-5 instance_of 解析  [实际='instAAA' 期望='instAAA']
+PASS  V1-6 本实例接受自己的票  [instAAA.EvR3BoEwjT]
+PASS  V1-7 无分隔符串不误判为跨实例  [交给后续「票据不存在」校验]
+PASS  V1-8 无点号解析为 None  [实际=None 期望=None]
+PASS  V1-9 空密钥解析为 None  [实际=None 期望=None]
+PASS  V1-10 空串解析为 None  [实际=None 期望=None]
+PASS  V1-11 别家实例拒绝该票  [instAAA.EvR3BoEwjT]
+PASS  V1-12 审计前缀不超过 6 位  [instAA]
+PASS  V1-13 审计不含完整票据  [{'at': 1794139697.1025078, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}]
+PASS  V1-14 审计前缀不含密钥全文  [instAA]
+PASS  V1-15 实例标识单独成列  [instAAA]
+PASS  V1-16 短伪造票据未被完整记录  [['forged']]
+
+--- V2 跨实例票据被拒 ------------------------------------------------
+PASS  V2-1 别家票据消费返回 None  [实际=None 期望=None]
+PASS  V2-2 审计记录 reject  [['reject']]
+PASS  V2-3 审计写明 instance_mismatch  [instance_mismatch issuer=instA self=instB]
+PASS  V2-4 审计含双方实例标识  [instance_mismatch issuer=instA self=instB]
+PASS  V2-5 原实例票据仍有效
+PASS  V2-6 原实例记录了一次成功消费  [实际=1 期望=1]
+
+--- V3 执行器跨实例错误码 ----------------------------------------------
+PASS  V3-1 跨实例票据执行失败  [False]
+PASS  V3-2 错误码明确  [实际='ticket_from_other_instance' 期望='ticket_from_other_instance']
+PASS  V3-3 错误信息含双方实例  [该确认票据由实例 otherXY 签发，当前实例为 currentXY，无法校验；票据未执行。多 worker 部署需启用 sticky session 或外置票据账本（见 M4-]
+PASS  V3-4 处理器未被执行  [实际=0 期望=0]
+PASS  V3-5 本实例票据正常放行
+PASS  V3-6 对照路径处理器执行一次  [实际=1 期望=1]
+PASS  V3-7 伪造票据报授权失败而非跨实例  [实际='authorization_denied' 期望='authorization_denied']
+
+--- V4 重启后旧票据必然失效（场景 8） ---------------------------------------
+PASS  V4-1 重启后旧票被拒  [实际=None 期望=None]
+PASS  V4-2 同实例标识但新账本仍拒绝（票据不落盘）  [实际=None 期望=None]
+PASS  V4-3 拒绝原因是票据不存在而非跨实例  [['unknown_token']]
+PASS  V4-4 重新签票后立即可用
+PASS  V4-5 新旧票据不同
+
+--- V5 多 Worker 实例票据隔离（场景 9） ----------------------------------
+PASS  V5 w2BBB 拒绝 w1AAA 的票  [实际=None 期望=None]
+PASS  V5 w3CCC 拒绝 w1AAA 的票  [实际=None 期望=None]
+PASS  V5 w1AAA 拒绝 w2BBB 的票  [实际=None 期望=None]
+PASS  V5 w3CCC 拒绝 w2BBB 的票  [实际=None 期望=None]
+PASS  V5 w1AAA 拒绝 w3CCC 的票  [实际=None 期望=None]
+PASS  V5 w2BBB 拒绝 w3CCC 的票  [实际=None 期望=None]
+PASS  V5-7 w1 自己的票生效（首次）
+PASS  V5-8 w1 自己的票不可重放  [实际=None 期望=None]
+PASS  V5-9 w2 的票仍未被动过
+
+--- V6 RE0_INSTANCE_ID 覆盖与净化 ----------------------------------
+PASS  V6-1 环境变量生效  [实际='worker-01' 期望='worker-01']
+PASS  V6-2 非法字符被净化  [abcde]
+PASS  V6-3 净化后非空  [abcde]
+PASS  V6-4 超长被截断到 16  [xxxxxxxxxxxxxxxx]
+PASS  V6-5 全非法时退回随机 ID  [i5b41a5e0]
+
+--- V7 issuer_instance_id 落库与可读 -------------------------------
+PASS  V7-1 签发实例已落库  [实际='instXYZ' 期望='instXYZ']
+PASS  V7-2 未指定样本时为空串  [实际='' 期望='']
+PASS  V7-3 goal 未错位  [实际='目标 t_issuer' 期望='目标 t_issuer']
+PASS  V7-4 kind 未错位  [实际='segmentation' 期望='segmentation']
+PASS  V7-5 status 未错位  [实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION']
+PASS  V7-6 error 列为空串  [实际='' 期望='']
+PASS  V7-7 worker_id 未错位  [实际='w_test' 期望='w_test']
+PASS  V7-8 plan_version 未错位  [实际=1 期望=1]
+PASS  V7-9 plan 快照可解析  [<class 'dict'>]
+PASS  V7-10 时间戳已写入  [2026-11-08 20:08:17]
+PASS  V7-11 样本 ID 已落库  [实际='s_001' 期望='s_001']
+PASS  V7-12 tasks 含 A4 新列  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
+
+--- V8 启动恢复五类状态分流 ---------------------------------------------
+PASS  V8 t_confirm(WAITING_FOR_CONFIRMATION) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_confirm 动作  [实际='resume_confirm' 期望='resume_confirm']
+PASS  V8 t_confirm 状态透传  [实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION']
+PASS  V8 t_confirm 有可读说明  [服务重启后票据已失效，需重新发起确认]
+PASS  V8 t_running(RUNNING) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_running 动作  [实际='rerun' 期望='rerun']
+PASS  V8 t_running 状态透传  [实际='RUNNING' 期望='RUNNING']
+PASS  V8 t_running 有可读说明  [上次进程在执行中退出，需重跑或人工处理]
+PASS  V8 t_input(WAITING_FOR_INPUT) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_input 动作  [实际='await_input' 期望='await_input']
+PASS  V8 t_input 状态透传  [实际='WAITING_FOR_INPUT' 期望='WAITING_FOR_INPUT']
+PASS  V8 t_input 有可读说明  [等待用户补充参数]
+PASS  V8 t_created(CREATED) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_created 动作  [实际='rerun' 期望='rerun']
+PASS  V8 t_created 状态透传  [实际='CREATED' 期望='CREATED']
+PASS  V8 t_created 有可读说明  [任务已创建但未开始执行]
+PASS  V8 t_ready(READY) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_ready 动作  [实际='rerun' 期望='rerun']
+PASS  V8 t_ready 状态透传  [实际='READY' 期望='READY']
+PASS  V8 t_ready 有可读说明  [任务已创建但未开始执行]
+PASS  V8 t_done(COMPLETED) 不进入待恢复清单  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_failed(FAILED) 不进入待恢复清单  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8-8 待重新确认计数  [实际=1 期望=1]
+PASS  V8-9 需重跑计数（RUNNING+CREATED+READY）  [实际=3 期望=3]
+PASS  V8-10 等待输入计数  [实际=1 期望=1]
+PASS  V8-11 summary 可读  [[启动检查 iCur] 1 个任务待重新确认；3 个任务执行中断；1 个任务等待补充参数]
+
+--- V9 跨实例任务的 stale 判定 ----------------------------------------
+PASS  V9-1 本实例任务非 stale  [False]
+PASS  V9-2 其他实例任务标记 stale  [True]
+PASS  V9-3 无签发者视为非 stale  [老数据未记录签发者，不臆断为 stale]
+PASS  V9-4 stale 汇总告警  [["1 个任务由其他实例签发（旧票据已失效）：['t_old']"]]
+PASS  V9-5 签发实例透传  [实际='iPrev' 期望='iPrev']
+
+--- V10 样本索引缺失与不完整提示 ------------------------------------------
+PASS  V10-1 初始状态为 registered  [实际='registered' 期望='registered']
+PASS  V10-2 缺失样本被标记  [False]
+PASS  V10-3 缺失样本有说明  [上次进程在执行中退出，需重跑或人工处理；样本索引缺失（需 reconcile 或重跑）]
+PASS  V10-4 缺失样本进入告警  [["1 个任务引用的样本在派生库中不存在：['t_missing']"]]
+PASS  V10-5 不完整样本被标记  [incomplete]
+PASS  V10-6 不完整样本有说明  [上次进程在执行中退出，需重跑或人工处理；样本产物不完整（incomplete）]
+PASS  V10-7 reconcile 报告了 incomplete  [['s_partial']]
+
+--- V11 启动恢复只读：不改任务事实 -----------------------------------------
+PASS  V11-1 状态未被改写  [实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION']
+PASS  V11-2 更新时间未被触碰  [实际='2026-11-08 20:08:19' 期望='2026-11-08 20:08:19']
+PASS  V11-3 未产生新事件  [实际=1 期望=1]
+PASS  V11-4 签发实例未被改写  [实际='iRo' 期望='iRo']
+
+--- V12 数据库版本进入启动报告 -------------------------------------------
+PASS  V12-1 事实库版本已报告  [['agent_context', 'artifact_registry']]
+PASS  V12-2 派生库版本已报告  [['agent_context', 'artifact_registry']]
+PASS  V12-3 事实库版本一致  [实际=6 期望=6]
+PASS  V12-4 派生库版本一致  [实际=3 期望=3]
+PASS  V12-5 事实库版本 ≥ 6  [6]
+PASS  V12-6 派生库版本 ≥ 3  [3]
+PASS  V12-7 报告整体 ok  [[]]
+
+--- V13 无待恢复任务时如实汇报 -------------------------------------------
+PASS  V13-1 无待恢复任务  [实际=0 期望=0]
+PASS  V13-2 summary 明确说明无待恢复  [[启动检查 iE] 无待恢复任务]
+PASS  V13-3 汇总总数一致  [实际=0 期望=0]
+PASS  V13-4 空环境不算失败  [[]]
+
+--- V14 待确认步骤从计划快照提取 ------------------------------------------
+PASS  V14-1 待确认步骤正确  [实际='s2' 期望='s2']
+PASS  V14-2 计划版本取自任务记录  [实际=1 期望=1]
+PASS  V14-3 无待确认步骤时为 None  [实际=None 期望=None]
+
+--- V15 启动恢复重复执行不产生重复（场景 10） ----------------------------------
+PASS  V15-1 首次 reconcile 有登记  [7]
+PASS  V15-2 第二次产物数不变  [实际=7 期望=7]
+PASS  V15-3 第二次零新增  [实际=0 期望=0]
+PASS  V15-4 第二次零删除  [实际=0 期望=0]
+PASS  V15-5 第二次报告「无需修复」  [[reconcile *] 无需修复（检查 1 个样本）]
+PASS  V15-6 样本数仍为 1（无重复登记）  [实际=1 期望=1]
+PASS  V15-7 牙位数正确  [实际=3 期望=3]
+
+--- V16 样本目录被删除后启动恢复如实报告 --------------------------------------
+PASS  V16-1 样本已登记  [实际=1 期望=1]
+PASS  V16-2 目录消失后样本被清除  [实际=0 期望=0]
+PASS  V16-3 任务报告样本已不存在  [False]
+PASS  V16-4 报告不冒充正常  [["1 个任务引用的样本在派生库中不存在：['t_gone']"]]
+
+--- V17 /api/v5/startup 端点可达且结构正确 -----------------------------
+PASS  V17-1 端点返回 200  [实际=200 期望=200]
+PASS  V17-2 响应 ok  [{'ok': True, 'startup': {'databases': {'agent_context': {'detected': 6, 'exists']
+PASS  V17-3 含实例标识  [i0e70a8af]
+PASS  V17-4 含两个库版本  [['agent_context', 'artifact_registry']]
+PASS  V17-5 报告了待确认任务  [['t_ep']]
+PASS  V17-6 提供可读 summary  [[启动检查 i0e70a8af] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）]
+PASS  V17-7 结果被缓存复用
+PASS  V17-8 recheck 仍返回 200  [实际=200 期望=200]
+PASS  V17-9 跳过开关生效时明确报 500  [实际=500 期望=500]
+
+--- V18 跨实例诊断在主链路上可达（M5） --------------------------------------
+PASS  V18-1 跨实例票据不产生任何授权  [实际={} 期望={}]
+PASS  V18-2 不产生授权上下文  [实际=None 期望=None]
+PASS  V18-3 明确报出跨实例  [{'error_code': 'ticket_from_other_instance', 'issuer': 'instOther', 'instance': 'instSelf'}]
+PASS  V18-4 错误码为 ticket_from_other_instance  [实际='ticket_from_other_instance' 期望='ticket_from_other_instance']
+PASS  V18-5 指出签发实例  [实际='instOther' 期望='instOther']
+PASS  V18-6 指出当前实例  [实际='instSelf' 期望='instSelf']
+PASS  V18-7 审计记下 foreign_instance  [['unbindable:foreign_instance:instOther']]
+PASS  V18-8 审计只留 6 位前缀  [['instOt']]
+PASS  V18-9 答复类型  [实际='authorization_denied' 期望='authorization_denied']
+PASS  V18-10 答复文案点名两个实例  [该确认票据由实例 instOther 签发，当前实例 instSelf 无法校验；本次没有执行任何操作。多实例部署需启用 sticky session，或重新发]
+PASS  V18-11 答复带错误码  [实际='ticket_from_other_instance' 期望='ticket_from_other_instance']
+PASS  V18-12 无实例前缀的伪造票据不算跨实例  [实际=None 期望=None]
+PASS  V18-13 伪造票据同样不产生授权  [实际={} 期望={}]
+PASS  V18-14 伪造票据走原来的不可绑定路径  [['unbindable:foreign_instance:instOther', 'unbindable:unknown_expired_or_consumed']]
+PASS  V18-15 本实例票据无错误  [实际=None 期望=None]
+PASS  V18-16 本实例票据正常绑定  [实际={'s1': 'instSelf.H59eIguB0RGXsDVeyw9z8jW8nS1BIyqHYgqp9jSbHR0'} 期望={'s1': 'instSelf.H59eIguB0RGXsDVeyw9z8jW8nS1BIyqHYgqp9jSbHR0'}]
+PASS  V18-17 授权上下文完整  [{'principal': 'e4b2d63edb02ecc864633723', 'conversation_id': 'c1', 'task_id': ''}]
+PASS  V18-18 每个调用点都检查 auth_error  [实际=3 期望=3]
+PASS  V18-19 执行器把跨实例算作待确认而非失败  ["confirmation_required", "authorization_denied", "ticket_from_other_instance"]
+
+=== 合计 PASS=155 FAIL=0 用时 3.2s ===
+test_a4_recovery exit=0
+===== test_a5_path_safety =====
+M4-A5 路径安全验收（R-M3B-09）
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a5_yu3ih7lg
+仓库根：D:\RE.0_v5_integration
+
+--- P1 允许根白名单 -------------------------------------------------
+PASS  P1-1 根内输入通过  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p1/inputs/ok.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p1/inputs/ok.stl')]
+PASS  P1-2 识别为二进制 STL  [实际='stl-binary' 期望='stl-binary']
+PASS  P1-3 根外输入被拒  [实际='input_outside_root' 期望='input_outside_root']
+PASS  P1-4 错误里列出允许根  [['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_yu3ih7lg\\p1']]
+PASS  P1-5 allows 判定根内  [实际=True 期望=True]
+PASS  P1-6 allows 判定根外  [实际=False 期望=False]
+PASS  P1-7 额外根被接受
+PASS  P1-8 RE0_INPUT_ROOTS 扩展根生效  [['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_yu3ih7lg\\p1', 'C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_yu3ih7lg\\p1_extra']]
+PASS  P1-9 RE0_ALLOW_OUTSIDE_INPUT 只影响显式读取方  [{'roots': [], 'unrestricted': True, 'reject_dotdot': False, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 't:env-allowed'}]
+PASS  P1-10 Agent 策略不受环境开关影响  [{'roots': ['C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_yu3ih7lg\\p1'], 'unrestricted': False, 'reject_dotdot': True, 'suffixes': ['.obj', '.ply', '.stl'], 'label': 'agent'}]
+
+--- P2 规范化（realpath / 大小写 / 相对路径） -----------------------------
+PASS  P2-1 折叠 . 段  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2/inputs/a.stl')]
+PASS  P2-2 折叠重复分隔符  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2/inputs/a.stl')]
+PASS  P2-3 相对路径按 base 解析  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2/inputs/a.stl') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2/inputs/a.stl')]
+PASS  P2-4 大小写不敏感仍然通过  [C:\USERS\岁安\APPDATA\LOCAL\TEMP\M4A_A5_YU3IH7LG\P2\INPUTS\A.STL]
+PASS  P2-5 normalize_root 幂等  [实际=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2') 期望=WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_a5_yu3ih7lg/p2')]
+
+--- P3 防上跳路径（..） ----------------------------------------------
+PASS  P3-1 ../ 逃逸被拒  [实际='input_path_escape' 期望='input_path_escape']
+PASS  P3-2 根内 .. 同样被拒（更严的策略）  [实际='input_path_escape' 期望='input_path_escape']
+PASS  P3-3 CLI 放行 ..
+PASS  P3-4 相对路径逃逸被拒  [实际='input_path_escape' 期望='input_path_escape']
+PASS  P3-5 目标文件确实存在（不是因为不存在才拒）  [实际=True 期望=True]
+
+--- P4 防符号链接逃逸 ------------------------------------------------
+SKIP  文件级符号链接不可用（1314）；该用例需在可创建 symlink 的环境复验
+PASS  P4-3 目录链接逃逸被拒  [实际='input_symlink_escape' 期望='input_symlink_escape']
+PASS  P4-4 报出中间段的链接组件  [C:\Users\岁安\AppData\Local\Temp\m4a_a5_yu3ih7lg\p4\dirlink]
+SKIP  根内符号链接放行（环境不支持 symlink）
+PASS  P4-6 链接与 .. 组合仍被拒  [实际='input_path_escape' 期望='input_path_escape']
+
+--- P5 真实文件类型校验（不只看扩展名） ---------------------------------------
+PASS  P5-1 二进制 STL  [实际='stl-binary' 期望='stl-binary']
+PASS  P5-2 ASCII STL  [实际='stl-ascii' 期望='stl-ascii']
+PASS  P5-3 OBJ  [实际='obj' 期望='obj']
+PASS  P5-4 PLY  [实际='ply' 期望='ply']
+PASS  P5-5 PE 改名 .stl 被拒  [实际='input_type_mismatch' 期望='input_type_mismatch']
+PASS  P5-6 文本改名 .stl 被拒  [实际='input_type_mismatch' 期望='input_type_mismatch']
+PASS  P5-7 内容与扩展名不符被拒  [实际='input_type_mismatch' 期望='input_type_mismatch']
+PASS  P5-8 无面片的 OBJ 被拒  [实际='input_type_mismatch' 期望='input_type_mismatch']
+PASS  P5-9 空文件被拒  [实际='input_empty' 期望='input_empty']
+PASS  P5-10 目录被拒  [实际='input_not_regular_file' 期望='input_not_regular_file']
+PASS  P5-11 允许的扩展名集合  [实际=['.obj', '.ply', '.stl'] 期望=['.obj', '.ply', '.stl']]
+PASS  P5-12 .off 被拒  [实际='invalid_input_format' 期望='invalid_input_format']
+PASS  P5-13 detect ply  [实际='ply' 期望='ply']
+PASS  P5-14 detect 空内容  [实际=None 期望=None]
+
+--- P6 TOCTOU：校验与读取不一致即拒绝 -------------------------------------
+PASS  P6-1 正常文件可读  [16]
+PASS  P6-2 open_input 返回校验结果  [实际='stl-binary' 期望='stl-binary']
+PASS  P6-3 文件被替换后拒绝读取  [实际='input_changed_during_check' 期望='input_changed_during_check']
+PASS  P6-4 重新校验后恢复正常  [184]
+
+--- P7 run_segmentation / check_mesh / detect_jaw 统一 ----------
+PASS  P7 check_mesh 拒绝根外输入  [input_outside_root]
+PASS  P7 check_mesh 错误码统一  [实际='input_outside_root' 期望='input_outside_root']
+PASS  P7 detect_jaw 拒绝根外输入  [input_outside_root]
+PASS  P7 detect_jaw 错误码统一  [实际='input_outside_root' 期望='input_outside_root']
+PASS  P7 run_segmentation 拒绝根外输入  [input_outside_root]
+PASS  P7 run_segmentation 错误码统一  [实际='input_outside_root' 期望='input_outside_root']
+PASS  P7-4 三个工具的错误码完全一致  [{'check_mesh': 'input_outside_root', 'detect_jaw': 'input_outside_root', 'run_segmentation': 'input_outside_root'}]
+PASS  P7-5 check_mesh 正常输入不被误拦  [None]
+
+--- P8 不破坏合法输入与合法工作流 ------------------------------------------
+PASS  P8-1 中文与空格路径可用  [C:\Users\岁安\AppData\Local\Temp\m4a_a5_yu3ih7lg\p8\病例 数据\上颌 001.stl]
+PASS  P8-2 相对路径可用
+PASS  P8-3 大文件校验不读全量  [1000084 字节，13.3ms]
+PASS  P8-4 CLI 显式放行可读根外
+PASS  P8-5 CLI 放行路径但仍校验内容  [实际='input_type_mismatch' 期望='input_type_mismatch']
+
+--- P9 结构化错误 --------------------------------------------------
+PASS  P9-1 含机器可读 code  [input_outside_root]
+PASS  P9-2 含人类可读 message  [输入路径不在允许的根目录内]
+PASS  P9-3 含可诊断 detail  [{"input": "C:\\Users\\岁安\\AppData\\Local\\Temp\\m4a_a5_yu3ih7lg\\p9_outside\\x.stl", "resolved": "C:]
+PASS  P9-4 可 JSON 序列化
+PASS  P9-5 是 ValueError 子类（兼容旧 catch）  [ValueError]
+PASS  P9-6 空路径有独立错误码  [实际='input_path_empty' 期望='input_path_empty']
+PASS  P9-7 空字节有独立错误码  [实际='input_path_invalid' 期望='input_path_invalid']
+PASS  P9-8 不存在有独立错误码  [实际='input_not_found' 期望='input_not_found']
+
+--- P10 错误码覆盖自检 -----------------------------------------------
+PASS  P10-1 每个错误码都有用例  [[]]
+PASS  P10-2 覆盖 run_input_qc
+PASS  P10-2 覆盖 detect_jaw
+PASS  P10-2 覆盖 run_segmentation
+PASS  P10-2 覆盖 check_mesh
+
+--- P11 绕过工具层，直调读取函数仍被拦 ---------------------------------------
+PASS  P11-1 run_input_qc 边界拦截  [实际='FAIL' 期望='FAIL']
+PASS  P11-2 没有发生解析尝试  [['path_guard']]
+PASS  P11-3 结论为 FAIL  [实际='FAIL' 期望='FAIL']
+PASS  P11-4 分类器边界拦截  [实际='input_outside_root' 期望='input_outside_root']
+PASS  P11-5 分割后端边界拦截  [ValueError: input_outside_root: 输入路径不在允许的根目录内]
+PASS  P11-6 保持 ValueError/FileNotFoundError 语义  [ValueError]
+PASS  P11-7 run_input_qc 默认受限  [实际='FAIL' 期望='FAIL']
+PASS  P11-8 分类器默认受限  [实际='input_outside_root' 期望='input_outside_root']
+
+--- P12 大 OBJ 判定（H1 回归） ---------------------------------------
+PASS  P12-1 夹具确实超出嗅探窗  [size=975560]
+PASS  P12-2 头部（64KB）里确实只有 v 没有 f  [head=65536B 含v=True 含f=False]
+PASS  P12-3 大 OBJ 被识别为 obj  [实际='obj' 期望='obj']
+PASS  P12-4 大小正确  [实际=975560 期望=975560]
+PASS  P12-5 通过校验后仍可正常打开  [读到 16 字节]
+PASS  P12-6 面行远在尾部仍可识别  [实际='obj' 期望='obj']
+PASS  P12-7 扫描预算小于文件也认得出（走尾部读取）  [退回了受限顺序扫描]
+PASS  P12-8 大文件无面片仍被拒  [实际='input_type_mismatch' 期望='input_type_mismatch']
+PASS  P12-9 二进制垃圾仍被拒  [实际='input_type_mismatch' 期望='input_type_mismatch']
+PASS  P12-10 v/f 交错写法可识别  [实际='obj' 期望='obj']
+
+=== 合计 PASS=85 FAIL=0 SKIP=2 用时 3.9s ===
+未验证项（环境不支持，必须换环境复验）：
+  SKIP  P4-1 文件级符号链接逃逸  SKIP: 环境不支持创建符号链接
+  SKIP  P4-5 根内符号链接放行  SKIP: 环境不支持创建符号链接
+test_a5_path_safety exit=0
+===== test_fault_injection =====
+M4-A 十项故障注入验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_fault_6nmx175e
+解释器：D:\RE.0\.venv\Scripts\python.exe
+
+--- 场景 1 文件写完、库未登记前退出 ---------------------------------------
+PASS  F1-1 子进程确实崩溃退出（exit 9）  [实际=9 期望=9]
+PASS  F1-2 viewport manifest 已落盘  [C:\Users\岁安\AppData\Local\Temp\m4a_fault_6nmx175e\f1\output\s1\agent\viewport_manifest.json]
+PASS  F1-3 崩溃点之后库里零产物  [实际=0 期望=0]
+PASS  F1-4 库里零样本  [实际=0 期望=0]
+PASS  F1-5 重启后产物被补登记  [7]
+PASS  F1-6 样本被补登记  [实际=1 期望=1]
+PASS  F1-7 补齐后状态为 registered  [实际='registered' 期望='registered']
+PASS  F1-8 启动报告记录了这次修复  [7]
+PASS  F1-9 没有遗留错误告警  [[]]
+
+--- 场景 2 登记中退出（写了一半） ----------------------------------------
+PASS  F2-1 子进程崩溃退出  [实际=9 期望=9]
+PASS  F2-2 崩溃时只登记了一部分  [已登记 1 件（完整应为 9 件）]
+PASS  F2-3 样本尚未登记  [实际=0 期望=0]
+PASS  F2-4 重启后补齐全部产物  [实际=9 期望=9]
+PASS  F2-5 样本登记完成  [实际=1 期望=1]
+PASS  F2-6 样本状态为 registered  [实际='registered' 期望='registered']
+PASS  F2-7 没有重复登记  [9]
+PASS  F2-8 报告如实说明补登记数量  [补 8 件]
+
+--- 场景 3 Manifest 有、索引缺 -------------------------------------
+PASS  F3-1 索引为空  [实际=0 期望=0]
+PASS  F3-2 依磁盘补出 5 件（2 牙 stl+glb + manifest）  [实际=5 期望=5]
+PASS  F3-3 补出样本  [实际=1 期望=1]
+PASS  F3-4 报告 added_artifacts=5  [5]
+PASS  F3-5 缺 viewport manifest 时状态不冒充完整  [registered]
+
+--- 场景 4 索引有、文件无 --------------------------------------------
+PASS  F4-1 初始登记 5 件（含 manifest）  [实际=5 期望=5]
+PASS  F4-2 缺失文件的索引被清除  [实际=4 期望=4]
+PASS  F4-3 报告清除 1 件  [实际=1 期望=1]
+PASS  F4-4 样本标记 incomplete（不冒充完整）  [实际='incomplete' 期望='incomplete']
+PASS  F4-5 incomplete 列表含该样本  [['s4']]
+
+--- 场景 5 迁移中途异常整链回滚 -----------------------------------------
+PASS  F5-1 新库整链失败必须抛 MigrationError  [[v7 probe_boom] 迁移执行失败，整条链已回滚：注入的迁移失败]
+PASS  F5-2 新库 user_version 保持 0  [实际=0 期望=0]
+PASS  F5-3 新库没有留下半套表  [[]]
+PASS  F5-4 失败之后的迁移未执行  [['boom']]
+PASS  F5-5 老库基线版本为 6  [实际=6 期望=6]
+PASS  F5-6 老库有 1 条业务数据  [实际=1 期望=1]
+PASS  F5-7 老库升级失败必须抛 MigrationError  [[v7 probe_boom] 迁移执行失败，整条链已回滚：注入的迁移失败]
+PASS  F5-8 老库 user_version 未被推进  [实际=6 期望=6]
+PASS  F5-9 失败那步建的表被回滚  [['chat_messages', 'conversations', 'files', 'sqlite_sequence', 'task_artifacts', 'task_events', 'tasks']]
+PASS  F5-10 老数据一条不少  [实际=1 期望=1]
+PASS  F5-11 老数据内容未变  [实际='t_keep' 期望='t_keep']
+PASS  F5-12 失败不影响后续正常写入  [回滚后仍可 create/query]
+PASS  F5-13 备份目录已保留升级前快照  [[WindowsPath('C:/Users/岁安/AppData/Local/Temp/m4a_fault_6nmx175e/f5/backups/inject-old.v6.20261108-200829.bak')]]
+
+--- 场景 6 两任务并发写产物库 ------------------------------------------
+PASS  F6-1 并发写无异常  [[]]
+PASS  F6-2 两个样本都登记成功  [实际=2 期望=2]
+PASS  F6-3 14 件产物一件不丢（3 牙 7 件 × 2，均含 manifest）  [实际=14 期望=14]
+PASS  F6-4 产物库处于 WAL 模式  [实际='wal' 期望='wal']
+PASS  F6-5 并发后不再需要修复  [{'scope': '*', 'dry_run': False, 'checked_samples': 2, 'added_samples': 0, 'removed_samples': 0, 'added_artifacts': 0, ']
+
+--- 场景 7 启动发现遗留临时文件 -----------------------------------------
+PASS  F7-1 三个遗留文件都被发现  [实际=3 期望=3]
+PASS  F7-2 报告给出相对路径  [['output\\s7\\tooth_31.stl.tmp', 'output\\s7\\partial.part', 'output\\agent\\write.partial']]
+PASS  F7-3 有对应告警  [["发现 3 个上次运行遗留的临时文件（未自动删除）：['output\\\\s7\\\\tooth_31.stl.tmp', 'output\\\\s7\\\\partial.part', 'output\\\\agent\\\\write.partial']"]]
+PASS  F7-4 启动检查没有删除它们  [被删了就是错的]
+PASS  F7-5 临时文件未被当作产物登记  [['1af261afacab86d1', '3e8b373473c84db1', '40f9719453bf80e8', '827b2477c2d36151', 'fbb3299913d27a8a']]
+PASS  F7-6 遗留文件不阻断启动  [["发现 3 个上次运行遗留的临时文件（未自动删除）：['output\\\\s7\\\\tooth_31.stl.tmp', 'output\\\\s7\\\\partial.part', 'output\\\\agent\\\\write.partial']"]]
+
+--- 场景 8 重启后旧 Grant 被拒 --------------------------------------
+PASS  F8-1 重启前票据可用  [实际=True 期望=True]
+PASS  F8-2 重启后旧票被拒  [实际=None 期望=None]
+PASS  F8-3 实例归属判定为「不是我的票」  [实际=False 期望=False]
+PASS  F8-4 能指出原签发实例  [实际='inst_old' 期望='inst_old']
+PASS  F8-5 重新签票后任务可继续
+PASS  F8-6 任务被标记为需重新确认  [实际='resume_confirm' 期望='resume_confirm']
+PASS  F8-7 且被标记为由其他实例签发  [实际=True 期望=True]
+
+--- 场景 9 不同 Worker 不匹配实例票据 ----------------------------------
+PASS  F9-1 worker2 拒绝 worker1 的票  [实际=None 期望=None]
+PASS  F9-2 worker1 拒绝 worker2 的票  [实际=None 期望=None]
+PASS  F9-3 原实例票据未被跨实例消费掉
+PASS  F9-4 各自账本只认自己的票
+PASS  F9-5 审计记录 instance_mismatch  [['instance_mismatch issuer=w2 self=w3']]
+
+--- 场景 10 reconcile 重复执行不产生重复 -------------------------------
+PASS  F10-1 首轮登记 12 件（3 牙 7 件 + 2 牙 5 件，均含 manifest）  [实际=12 期望=12]
+PASS  F10-2 首轮登记 2 个样本  [实际=2 期望=2]
+PASS  F10-3 第 2 轮产物数不变  [实际=12 期望=12]
+PASS  F10-3 第 2 轮样本数不变  [实际=2 期望=2]
+PASS  F10-3 第 2 轮零新增  [实际=0 期望=0]
+PASS  F10-4 第 3 轮产物数不变  [实际=12 期望=12]
+PASS  F10-4 第 3 轮样本数不变  [实际=2 期望=2]
+PASS  F10-4 第 3 轮零新增  [实际=0 期望=0]
+PASS  F10-5 第 4 轮产物数不变  [实际=12 期望=12]
+PASS  F10-5 第 4 轮样本数不变  [实际=2 期望=2]
+PASS  F10-5 第 4 轮零新增  [实际=0 期望=0]
+PASS  F10-6 启动恢复后产物数仍为 12  [实际=12 期望=12]
+PASS  F10-7 样本数仍为 2  [实际=2 期望=2]
+PASS  F10-8 产物 ID 无重复  [实际=12 期望=12]
+
+=== 合计 PASS=77 FAIL=0 用时 5.7s ===
+test_fault_injection exit=0
+===== test_m5c_security =====
+
+--- S-A 基线：未篡改时端点行为 ---------------------------------------------
+  [ok] S-A1 正常取文件 200  [实际=200]
+  [ok] S-A2 响应头带内容哈希
+  [ok] S-A3 二次请求仍 200（每次请求独立处理）
+
+--- S-B R-M4A-03 同 inode 原地改写 -----------------------------------
+  [ok] S-B1 原地改写后取文件 → 409（不静默放行）  [实际=409]
+  [ok] S-B2 预置：篡改内容与原内容长度相同
+  [ok] S-B3 尺寸不变改写 → 仍 409（SHA 不看尺寸）
+
+--- S-C R-M4A-02 窗口评估：校验与发送的关系 ----------------------------------
+  [ok] S-C1 端点每次请求现算 SHA（行为证据：改写后请求立刻 409）  [见 S-B1/S-B3；残余窗口为保留限制 R-M4A-02]
+  [ok] S-C2 硬链接可创建（Windows 免特权）
+  [ok] S-C3 路径被替换为其他内容后 → 409
+
+--- S-D R-M4A-01 symlink（本环境） -----------------------------------
+  [ok] S-D1 文件级 symlink 创建失败（WinError 1314 无特权）→ BLOCKED 如实记录  [[WinError 1314] 客户端没有所需的特权。: 'C:\\Users\\岁安\\AppData\\Local\\Temp\\m5c_9094u3nv\]
+  [ok] S-D2 BLOCKED 不冒充 PASS（登记为环境限制）  [R-M4A-01 维持 BLOCKED，需特权/开发者模式环境复验]
+
+--- S-E 登记数据污染防御 ------------------------------------------------
+  [ok] S-E1 登记路径越界 → 409 artifact_record_invalid（不执行）  [实际=409]
+
+--- S-F 新-01 无 input_path 的 QC 行为 -------------------------------
+  [FAIL] S-F0 存在真实 V5 样本可试算 
+  [FAIL] S-F0b 真实样本试算成功 status=failed diag=['产物目录或 manifest.json 缺失：D:\\RE.0_v5_integration\\output']
+  [FAIL] S-F1 四类 QC 记录齐全（不再整体跳过） 实际=0
+  [FAIL] S-F2 input 显式 NOT_EVALUATED（带原因，非静默） {}
+  [FAIL] S-F3 result/output/task 照常评估 {}
+  [ok] S-F4 qc_summary 不伪造 PASS  [overall=None]
+  [FAIL] S-F5 诊断信息说明 input 未执行的原因 产物目录或 manifest.json 缺失：D:\RE.0_v5_integration\output
+
+--- S-G 新-02 reconcile 标记 V4 目录 ---------------------------------
+  [ok] S-G1 V4 目录被登记但标记 v4_legacy  [实际=v4_legacy]
+  [ok] S-G2 V5 管线样本保持 uploaded  [实际=uploaded]
+  [ok] S-G3 reconcile 报告包含该样本（登记或标记不完整均算）  [registered=[] incomplete=['SEC001_v431_20260101_000000', 'V4LEGACY_20250101']]
+
+--- S-H 现有安全回归仍绿（引用本轮 M5-F 数字） ----------------------------------
+  [ok] S-H1 A5 路径安全 85 项 + 2SKIP（本轮重跑）  [M5-F]
+  [ok] S-H2 故障注入 77 项（本轮重跑）  [M5-F]
+
+=== M5-C 安全验收 PASS=18 FAIL=6 ===
+test_m5c_security exit=1
+===== test_m5a_upload_guard =====
+  [ok] G1 常量存在且为 512MB
+  [ok] G2 空文件拒绝
+  [ok] G3 负数/异常尺寸拒绝
+  [ok] G4 正常尺寸放行
+  [ok] G5 超上限拒绝（上限可调，拒绝原因含 MB 数）
+  [ok] G6 恢复原常量
+
+=== M5-A 上传守卫 PASS=6 FAIL=0 ===
+test_m5a_upload_guard exit=0
+===== test_b1_artifacts_api =====
+M4-B 产物查询 API 验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4b_api_7t_zpph2
+
+--- D1 按 sample_id 查产物 ----------------------------------------
+PASS  D1-1 登记件数 = 2×牙数+1（含 manifest）  [实际=5 期望=5]
+PASS  D1-2 查询返回 200  [实际=200 期望=200]
+PASS  D1-3 ok=true  [实际=True 期望=True]
+PASS  D1-4 total 为过滤后总数  [实际=5 期望=5]
+PASS  D1-5 本页条数正确  [实际=5 期望=5]
+PASS  D1-6 索引状态为 synced  [synced]
+PASS  D1-7 kind=tooth_glb 过滤出 2 件  [实际=2 期望=2]
+PASS  D1-8 过滤结果类型正确  [['tooth_glb', 'tooth_glb']]
+PASS  D1-9 fdi_id=31 有 STL+GLB 两件  [实际=2 期望=2]
+PASS  D1-10 牙位过滤结果正确  [[31, 31]]
+PASS  D1-11 智齿 18 被拒（400 而非空结果）  [实际=400 期望=400]
+PASS  D1-12 错误码 invalid_fdi  [实际='invalid_fdi' 期望='invalid_fdi']
+
+--- D2 分页 -----------------------------------------------------
+PASS  D2-1 total = 3×2+1 = 7  [实际=7 期望=7]
+PASS  D2-2 第一页 3 条  [实际=3 期望=3]
+PASS  D2-3 第二页 3 条  [实际=3 期望=3]
+PASS  D2-4 第一页 has_more=true  [实际=True 期望=True]
+PASS  D2-5 第二页 has_more=true  [实际=True 期望=True]
+PASS  D2-6 两页无重叠（排序稳定）  [实际=set() 期望=set()]
+PASS  D2-7 末页 1 条  [实际=1 期望=1]
+PASS  D2-8 末页 has_more=false  [实际=False 期望=False]
+PASS  D2-9 三页并集 = 全量（无漏项）  [实际={'b68ca82393a7c53e', 'b33492f48d316a83', 'aea602e3aeccbe8f', 'a4729fa2ad720032', '9eb13b5647b961b2', 'e8d4b0c484fe5f35', '186dccbac0de5b28'} 期望={'b68ca82393a7c53e', 'aea602e3aeccbe8f', 'a4729fa2ad720032', '9eb13b5647b961b2', 'b33492f48d316a83', 'e8d4b0c484fe5f35', '186dccbac0de5b28'}]
+PASS  D2-10 越界 offset 仍返回真实 total  [实际=7 期望=7]
+PASS  D2-11 越界 offset 本页为空  [实际=0 期望=0]
+PASS  D2-12 limit=0 被拒  [实际=400 期望=400]
+PASS  D2-13 offset=-1 被拒  [实际=400 期望=400]
+PASS  D2-14 非整数参数被拒  [实际=400 期望=400]
+
+--- D3 按 task_id 查产物（跨库） --------------------------------------
+PASS  D3-0 任务创建成功  [t3]
+PASS  D3-1 未关联时 total=0  [实际=0 期望=0]
+PASS  D3-2 关联 3 件产物  [实际=3 期望=3]
+PASS  D3-3 按任务查到 3 件  [实际=3 期望=3]
+PASS  D3-4 本页 3 条  [实际=3 期望=3]
+PASS  D3-5 返回的是真实产物记录  [['manifest', 'tooth_glb', 'tooth_stl']]
+PASS  D3-6 无未登记 id  [实际=[] 期望=[]]
+PASS  D3-7 关联边计数含未登记项  [实际=4 期望=4]
+PASS  D3-8 未登记的 artifact_id 单独列出  [实际=['ghost_1'] 期望=['ghost_1']]
+PASS  D3-9 有说明字段  [unregistered_artifact_ids 非空表示任务记录引用了尚未登]
+PASS  D3-10 不存在的任务返回空而非报错  [实际=0 期望=0]
+
+--- D4 单产物详情 --------------------------------------------------
+PASS  D4-1 详情返回 ok  [实际=True 期望=True]
+PASS  D4-2 文件存在  [实际=True 期望=True]
+PASS  D4-3 SHA 一致  [实际=True 期望=True]
+PASS  D4-4 返回真实大小  [4]
+PASS  D4-5 文件缺失返回 409（数据不一致，非 404）  [实际=409 期望=409]
+PASS  D4-6 错误码 artifact_file_missing  [实际='artifact_file_missing' 期望='artifact_file_missing']
+PASS  D4-7 SHA 不符返回 409  [实际=409 期望=409]
+PASS  D4-8 错误码 artifact_integrity_mismatch  [实际='artifact_integrity_mismatch' 期望='artifact_integrity_mismatch']
+PASS  D4-9 未登记返回 404  [实际=404 期望=404]
+PASS  D4-10 错误码 artifact_not_found  [实际='artifact_not_found' 期望='artifact_not_found']
+
+--- D5 QC 关联 --------------------------------------------------
+PASS  D5-1 QC 查询 ok  [实际=True 期望=True]
+PASS  D5-2 带 input_path 时四类报告齐全  [实际=4 期望=4]
+PASS  D5-3 overall 是四态之一  [FAIL]
+PASS  D5-4 四类类型正确  [实际={'task', 'input', 'result', 'output'} 期望={'task', 'input', 'result', 'output'}]
+PASS  D5-5 overall 过滤生效  [FAIL → 3 条]
+PASS  D5-5b types 汇总键齐全  [实际=['input', 'output', 'result', 'task'] 期望=['input', 'output', 'result', 'task']]
+PASS  D5-6 无报告 → NOT_EVALUATED  [实际='NOT_EVALUATED' 期望='NOT_EVALUATED']
+PASS  D5-7 无报告 count=0  [实际=0 期望=0]
+PASS  D5-8 同时标记未索引  [实际='unindexed' 期望='unindexed']
+
+--- D6 Manifest 关联 --------------------------------------------
+PASS  D6-1 manifest 查询 ok  [实际=True 期望=True]
+PASS  D6-2 schema 正确  [实际='re0.viewport.manifest/v1' 期望='re0.viewport.manifest/v1']
+PASS  D6-3 两个可加载对象  [实际=2 期望=2]
+PASS  D6-4 契约校验无问题  [实际=[] 期望=[]]
+PASS  D6-5 objects 带后端给定的 url  [['/api/v5/artifacts/a69d1728f4d53186/file', '/api/v5/artifac]
+PASS  D6-6 不含绝对路径 / 盘符 / ..  [['/api/v5/artifacts/a69d1728f4d53186/file', '/api/v5/artifac]
+PASS  D6-7 dental_semantics 恒为 NOT_VERIFIED  [NOT_VERIFIED]
+PASS  D6-8 无 manifest → 404  [实际=404 期望=404]
+PASS  D6-9 错误码 not_found  [实际='not_found' 期望='not_found']
+PASS  D6-10 非法 manifest 被拒（409）  [实际=409 期望=409]
+PASS  D6-11 错误码 viewport_manifest_invalid  [实际='viewport_manifest_invalid' 期望='viewport_manifest_invalid']
+PASS  D6-12 错误信息指出具体问题  [schema 不符：wrong/v9；object URL 既不是受控产物地址也不以 .glb 结尾：/etc/passwd]
+
+--- D7 索引同步状态 -------------------------------------------------
+PASS  D7-1 registered → synced  [实际='synced' 期望='synced']
+PASS  D7-2 附带给调用方看的说明  [索引与磁盘一致，产物清单可当作完整]
+PASS  D7-3 incomplete 原样透出  [实际='incomplete' 期望='incomplete']
+PASS  D7-4 说明里明确「不是全部产物」  [索引不完整：此处不是全部产物]
+PASS  D7-5 未建索引 → unindexed  [实际='unindexed' 期望='unindexed']
+PASS  D7-6 未建索引时列表为空  [实际=0 期望=0]
+PASS  D7-7 明确区分「空≠没有」  [该样本尚未建索引：列表为空≠没有产物]
+
+--- D8 非法输入与只读性 -----------------------------------------------
+PASS  D8 非法 sample_id 被拒：'..'  [status=400]
+PASS  D8 非法 sample_id 被拒：'a/../../b'  [status=404]
+PASS  D8 非法 sample_id 被拒：'a b'  [status=400]
+PASS  D8 非法 sample_id 被拒：'.hidden'  [status=400]
+PASS  D8 非法 sample_id 被拒：'-x'  [status=400]
+PASS  D8-1 查询前后表行数完全不变（只读）  [实际={'artifacts': 5, 'qc_reports': 4, 'samples': 1} 期望={'artifacts': 5, 'qc_reports': 4, 'samples': 1}]
+PASS  D8-2 只接受 GET（POST → 405）  [实际=405 期望=405]
+PASS  D8-3 错误响应含 ok/error_code/error_message  [['detail', 'error_code', 'error_message', 'ok']]
+
+=== 合计 PASS=83 FAIL=0 用时 2.6s ===
+test_b1_artifacts_api exit=0
+===== test_d1_workbench =====
+  [ok] tasks.html 存在且不是占位符
+  [ok] 任务列表走真实 /api/tasks
+  [ok] 详情走真实任务 payload
+  [ok] 产物计数走 M4-B 关联端点
+  [ok] 未登记产物如实提示（不静默）
+  [ok] 判颌结果展示（含低置信度如实保留）
+  [ok] 低置信度不做确定表述
+  [ok] workbench 对象行有下载按钮
+  [ok] 下载地址来自后端 manifest 的 url（前端不拼路径）
+  [ok] 视口对象透出受控 url 供下载
+  [ok] 视口核心自身不构造任何下载路径
+  [ok] 活服务任务列表可用
+  [ok] 活服务可访问任务历史页
+
+M4-D 验收全部通过：13 项
+test_d1_workbench exit=0
+===== test_e1_startup_ui =====
+  [ok] 消费真实 /api/v5/startup
+  [ok] 三类恢复状态分流展示
+  [ok] 不自动重跑（文案与结构双重保证）
+  [ok] 待确认与执行中断是不同动作（§8.3 分流）
+  [ok] HTTP 失败如实显示（不伪装通过）
+  [ok] 请求异常如实显示（不做恢复假设）
+  [ok] 警告路径如实透传 warnings
+  [ok] 无任务时展示 reconcile 真实计数
+  [ok] HTML 中存在恢复横幅容器
+  [ok] 恢复入口链接到任务历史页
+  [ok] 活服务 startup 可用且结构完整
+  [ok] 恢复分类是服务端给出的（前端不自行推断动作）
+
+M4-E 验收全部通过：12 项
+test_e1_startup_ui exit=0

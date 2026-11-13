@@ -1,0 +1,106 @@
+{
+  "phase": "workbench",
+  "startedAt": "2026-11-08T02:49:15.011Z",
+  "finishedAt": "2026-11-08T02:49:23.110Z",
+  "url": "http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json",
+  "pass": 15,
+  "fail": 1,
+  "results": [
+    {
+      "name": "W1 未配置数据源时视口为真实空态、不伪造成功",
+      "ok": true,
+      "detail": "phase=idle loaded=0"
+    },
+    {
+      "name": "W2 无病例数据时牙位图谱 0 个「已检出」",
+      "ok": true,
+      "detail": "hasRealData=false detected=0 empty=14"
+    },
+    {
+      "name": "W3 空态文案明确而非\"待接入\"占位",
+      "ok": false,
+      "detail": "视口：idle"
+    },
+    {
+      "name": "W4 工作台视口真实加载 5 个对象",
+      "ok": true,
+      "detail": "loaded=5 tris=41006"
+    },
+    {
+      "name": "W5 canvas 位于中央视口容器内",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "W6 视口加载不伪造牙位检出（fdi 为空）",
+      "ok": true,
+      "detail": "detected=0"
+    },
+    {
+      "name": "W7 工具栏 8 个按钮全部真实绑定",
+      "ok": true,
+      "detail": "wbVpReset:true,wbVpWire:true,wbVpSpin:true,wbVpShot:true,wbVpFit:true,wbVpShowAll:true,wbVpSelect:true,wbVpFocus:true"
+    },
+    {
+      "name": "W8 页面不再有静态占位（SVG 立方体 / 待接入 / 阶段 3 接入）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "W9 缩略图 3 处显示明确空态文字",
+      "ok": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "W10 工作台线框按钮真实作用于材质",
+      "ok": true,
+      "detail": "{\"flag\":true,\"mat\":true}"
+    },
+    {
+      "name": "W11 工作台选择按钮产生真实选中态",
+      "ok": true,
+      "detail": "selected=glb-01"
+    },
+    {
+      "name": "W12 工作台视口真实鼠标拖拽可旋转",
+      "ok": true,
+      "detail": "delta=35.9439"
+    },
+    {
+      "name": "N1 页面无 JS 异常",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "N2 three.js 本地模块均由 127.0.0.1 提供",
+      "ok": true,
+      "detail": "18 modules: 200 /v5/vendor/three/addons/loaders/OBJLoader.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js, 200 /v5/vendor/three/addons/controls/TrackballControls.js"
+    },
+    {
+      "name": "N3 无外网 CDN 请求",
+      "ok": true,
+      "detail": "offline"
+    },
+    {
+      "name": "N4 除故意注入的失败 URL 外无网络失败",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "consoleErrors": [],
+  "netFailures": [],
+  "expectedApiStubs": [
+    "501 http://127.0.0.1:8099/api/v5/sessions/s_e47fa00a/messages?after_seq=0&limit=200",
+    "501 http://127.0.0.1:8099/api/v5/health",
+    "501 http://127.0.0.1:8099/api/v5/sessions/s_e47fa00a/messages?after_seq=0&limit=200",
+    "501 http://127.0.0.1:8099/api/v5/health"
+  ],
+  "netOkCount": 50,
+  "screenshots": [
+    "m1_interaction_final.png",
+    "m1_interaction_wireframe.png",
+    "m1_load_partial_failure.png",
+    "m1_load_ready.png",
+    "m1_workbench_viewport.png"
+  ]
+}

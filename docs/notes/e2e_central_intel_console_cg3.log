@@ -1,0 +1,15 @@
+=== (--skip-ab) 跳过场景 A/B（前三轮已全绿，见既有记录） ===
+
+=== 场景 C：缺牙 + 修复方案（修复未接入） ===
+    (1s, type=chat)
+  [PASS] C: 未编造修复结果
+  [FAIL] C: 响应真实有效（非假成功） <- chat
+Traceback (most recent call last):
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 246, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 168, in main
+    check("C: 响应真实有效（非假成功）",
+  File "D:\RE.0_central_intel\tests\e2e_central_intel.py", line 44, in check
+    raise AssertionError(name + (f" <- {detail}" if detail else ""))
+AssertionError: C: 响应真实有效（非假成功） <- chat

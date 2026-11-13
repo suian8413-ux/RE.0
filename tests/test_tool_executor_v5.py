@@ -150,12 +150,52 @@ def test_invalid_arguments_rejected():
 
 
 def test_confirmation_required():
+    """M3-A P0-02 之后的确认门禁：裸 confirm 不再构成授权。
+
+    本用例原先断言「confirm=True 即可放行高风险工具」，那正是 P0-02
+    要修掉的旁路。现在的要求更高：必须出示服务端签发并绑定参数的一次性
+    票据，且票据被消费后不可重放。
+    """
+    from src.agent.v5.authorization import get_authority
+
     reg = _build_registry()
     result = reg.call("need_confirm", {"text": "x"})
     assert not result.ok, result
     assert result.error.code == "confirmation_required"
-    ok = reg.call("need_confirm", {"text": "x"}, confirm=True)
+
+    # 裸 confirm 布尔仍然被拒（这正是 P0-02 的修复点）
+    bare = reg.call("need_confirm", {"text": "x"}, confirm=True)
+    assert not bare.ok, bare
+    assert bare.error.code == "confirmation_required", bare.error
+
+    # 服务端签票后放行
+    authority = get_authority()
+    gctx = {"principal": "u_test", "conversation_id": "c_test",
+            "plan_id": "p_test", "plan_version": 1, "step_id": "s_test",
+            "task_id": "t_test"}
+    token = authority.issue(
+        principal="u_test", conversation_id="c_test", plan_id="p_test",
+        plan_version=1, step_id="s_test", tool_id="need_confirm",
+        arguments={"text": "x"}, task_id="t_test").token
+    ok = reg.call("need_confirm", {"text": "x"}, confirm=True,
+                  confirmation_token=token, grant_context=gctx)
     assert ok.ok, ok.error
+
+    # 票据一次性：同一张票不能再用第二次
+    replay = reg.call("need_confirm", {"text": "x"}, confirm=True,
+                      confirmation_token=token, grant_context=gctx)
+    assert not replay.ok, replay
+    assert replay.error.code == "authorization_denied", replay.error
+
+    # 参数被换掉则拒（票据绑定参数摘要）
+    other_token = authority.issue(
+        principal="u_test", conversation_id="c_test", plan_id="p_test",
+        plan_version=1, step_id="s_test", tool_id="need_confirm",
+        arguments={"text": "x"}, task_id="t_test").token
+    tampered = reg.call("need_confirm", {"text": "y"}, confirm=True,
+                        confirmation_token=other_token, grant_context=gctx)
+    assert not tampered.ok, tampered
+    assert tampered.error.code == "authorization_denied", tampered.error
 
 
 def test_unavailable_tool_not_executed():

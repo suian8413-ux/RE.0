@@ -101,6 +101,31 @@ export const api = {
   },
   cancelTask(taskId) { return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/cancel`); },
   eventSource(taskId) { return new EventSource(`/api/tasks/${encodeURIComponent(taskId)}/events`); },
+  confirmTask(taskId, token, sessionId = '') {
+    return request('POST', `/api/tasks/${encodeURIComponent(taskId)}/confirm`,
+      { body: { confirmation_token: token, session_id: sessionId } });
+  },
+
+  // ── 产物与视口（central 线 M4-B / M4-C；全部只读 GET） ──────────
+  // 注意：不要在这里拼产物文件地址。文件 URL 由 manifest 的 objects[].url 提供。
+  sampleArtifacts(sampleId, params = {}) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/artifacts`, { params });
+  },
+  taskArtifacts(taskId, params = {}) {
+    return request('GET', `/api/v5/tasks/${encodeURIComponent(taskId)}/artifacts`, { params });
+  },
+  artifact(artifactId) {
+    return request('GET', `/api/v5/artifacts/${encodeURIComponent(artifactId)}`);
+  },
+  sampleQc(sampleId, overall) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/qc`, { params: overall ? { overall } : undefined });
+  },
+  sampleMissing(sampleId) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/missing`);
+  },
+  viewportManifest(sampleId) {
+    return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/viewport-manifest`);
+  },
 
   // ── 病例与产物（只读目录扫描 + 静态产物） ──
   samples() { return request('GET', '/api/samples', { timeout: 25000 }); },

@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Callable
 
 from src.agent.config.assistant_identity import identity_text
@@ -15,7 +16,6 @@ from src.agent.tools.protocol import ToolCallRequest, ToolCallResult
 from src.agent.tools.registry import ToolRegistry
 from src.agent.tools.unified import UnifiedToolService
 from src.agent.v5.capability_resolver import CapabilityResolver
-from src.agent.v5.confirmation import ConfirmationLedger
 from src.agent.v5.context import WorkspaceContext
 from src.agent.v5.executor_v5 import V5Executor
 from src.agent.v5.intent import (
@@ -24,9 +24,12 @@ from src.agent.v5.intent import (
     CLARIFICATION,
     IDENTITY,
     KNOWLEDGE,
+    RESTORATION,
     classify,
 )
 from src.agent.v5.planner_v5 import PlanningError, V5Planner
+from src.agent.v5.authorization import GrantError, get_authority, session_principal
+from src.agent.state_vocab import PLAN_TO_TASK_V5
 
 
 class V5Agent:
@@ -45,27 +48,103 @@ class V5Agent:
         self._on_event = on_event or (lambda event: None)
         # A1：统一任务落库入口（TaskService），None 时保持原内存行为（测试兼容）
         self._service = task_service
-        # B005-R02：服务端确认授权账本——确认授权的唯一权威来源
-        self.confirmations = ConfirmationLedger()
+        # M3-A：统一服务端确认授权账本（票据签发/消费/撤销）
+        self._authority = get_authority()
+        # 中央智能决策引擎（4B）：auto 模式下尽力决策、失败回退规则
+        from src.agent.v5.brain.engine import V5Brain
+        self.brain = V5Brain(root_dir, self._registry, self.resolver)
 
     @staticmethod
     def _default_registry(root_dir: str) -> ToolRegistry:
-        from src.agent.tools.project_tools import ProjectToolbox
-        return ProjectToolbox(root_dir=root_dir).registry
+        from src.agent.tools.v5_registry import build_v5_registry
+        return build_v5_registry(root_dir)
 
     # ------------------------------------------------------------------
     # 主入口：返回结构化响应（不直接面向 HTTP，供上层适配）
     # ------------------------------------------------------------------
 
-    def handle(self, text: str, context: WorkspaceContext,
-               should_cancel: Callable[[], bool] | None = None
-               ) -> dict[str, Any]:
-        """对话主入口。
+    def _prepare_grants(self, context: WorkspaceContext,
+                        token: str | None, session_id: str
+                        ) -> tuple[dict[str, str], dict[str, Any] | None,
+                                   dict[str, Any] | None]:
+        """把服务端签发的票据绑定到「当前等待确认的步骤」。
 
-        B005-R02：移除 confirm_step 参数——确认授权一律经 ConfirmationLedger
-        签发的一次性凭据（confirm_and_continue），首条消息携带的任何"确认"
-        声明不再具有授权效力。
+        M3-C：不再假设「全局只有一个待确认步骤」。分割链要确认两次
+        （segment → collect），若仍要求唯一，多确认计划将永远推进不下去。
+        现在以**票据自身绑定的 step_id** 为准，只校验该步骤确实处于
+        待确认状态；票据无效或绑定步骤不在等待列表时返回空授权，
+        由统一 ToolExecutor 判定拒绝（不猜测、不放行）。
+
+        M5：第三个返回值专门报告「票据属于别的实例」。这种票据在本账本里
+        根本不存在，`inspect()` 只会说「查不到」，于是主链路给出的是含糊的
+        「票据无效」，A4 在 Executor 侧加的 `ticket_from_other_instance`
+        诊断永远走不到——多 worker 部署恰恰最需要说清这一种拒绝。
         """
+        if not token:
+            return {}, None, None
+        # `accepts()` 只在**能解析出实例前缀且与本实例不同**时返回 False；
+        # 无法解析的伪造字符串会被放行到后面的「票据不存在」路径，
+        # 所以这里不会把伪造票据误报成跨实例。
+        accepts = getattr(self._authority, "accepts", None)
+        if callable(accepts) and not accepts(token):
+            issuer = getattr(self._authority, "instance_of",
+                             lambda t: None)(token) or "?"
+            self._authority.reject(token, f"foreign_instance:{issuer}")
+            return {}, None, {
+                "error_code": "ticket_from_other_instance",
+                "issuer": issuer,
+                "instance": getattr(self._authority, "instance_id", "?"),
+            }
+        cur = context.current_plan or {}
+        waiting = {str(s.get("step_id")) for s in (cur.get("steps") or [])
+                   if s.get("status") == "needs_confirmation"}
+        bound = self._authority.inspect(token) or {}
+        step_id = str(bound.get("step_id") or "")
+        if not step_id:
+            # 票据无效/过期/已消费/已撤销：记审计后拒绝，不猜测绑定目标
+            self._authority.reject(token, "unknown_expired_or_consumed")
+            return {}, None, None
+        if step_id not in waiting:
+            self._authority.reject(token, f"step_not_waiting:{step_id}")
+            return {}, None, None
+        return ({step_id: token}, {
+            "principal": session_principal(session_id),
+            "conversation_id": session_id,
+            "task_id": context.current_task_id or "",
+        }, None)
+
+    @staticmethod
+    def _foreign_ticket_answer(err: dict[str, Any]) -> dict[str, Any]:
+        """跨实例票据的拒绝答复：说清是谁签的，而不是「票据无效」。"""
+        issuer = str(err.get("issuer") or "?")
+        me = str(err.get("instance") or "?")
+        return {
+            "type": "authorization_denied",
+            "text": (f"该确认票据由实例 {issuer} 签发，当前实例 {me} 无法校验；"
+                     "本次没有执行任何操作。多实例部署需启用 sticky session，"
+                     "或重新发起确认以取得本实例签发的票据。"),
+            "data": {"error_code": "ticket_from_other_instance",
+                     "issuer": issuer, "instance": me},
+        }
+
+    def handle(self, text: str, context: WorkspaceContext,
+               confirm_step: str | None = None,
+               should_cancel: Callable[[], bool] | None = None,
+               confirmation_token: str | None = None,
+               session_id: str = ""
+               ) -> dict[str, Any]:
+        # M3-C：会话标识只能来自服务端。调用方未显式传入时回落到上下文
+        # 自带的 conversation_id（同样是服务端分配的），绝不使用客户端
+        # 传入的 user_id 或空串——空会话无法签发可审计票据。
+        session_id = session_id or context.conversation_id or ""
+        # M3-A：票据只能由服务端签发；这里只把「已签发 token」交给 Executor，
+        # 客户端提供的裸 confirm_step 不再是授权。
+        grants, gctx, auth_error = self._prepare_grants(
+            context, confirmation_token, session_id)
+        if auth_error:
+            # 跨实例票据：直接拒绝并说清原因。若照常往下走，Executor 只会
+            # 报「需要确认」并再签一张票，用户会卡在确认↔票据不认的循环里。
+            return self._foreign_ticket_answer(auth_error)
         context.last_instruction = text
         intent = classify(text, self.root_dir,
                           context_files=context.files)
@@ -82,106 +161,266 @@ class V5Agent:
                                 data={"capabilities": self.resolver.report()})
         if intent.kind == KNOWLEDGE:
             return self._knowledge(intent, context)
+        if intent.kind == RESTORATION:
+            # 牙齿修复能力未接入（dental_restoration=NOT_IMPLEMENTED）：
+            # 确定性诚实答复——明确说明未接入、不产生任何修复结果
+            return self._answer(
+                "capability_unavailable",
+                "牙齿修复能力尚未接入：修复方向的模型还在研发中"
+                "（dental_restoration 工具当前只是契约预留，状态"
+                " NOT_IMPLEMENTED），我不能生成任何修复方案或修复体设计。\n"
+                "当前可以做的：牙齿分割、质量检查、产物查看/导出、"
+                "以及基于几何证据的缺牙分析（缺牙分析对已完成分割的病例可用）。\n"
+                "修复模型完成研发后将按既有工具契约接入，届时本功能自动可用。")
+
+        # ---- 中央智能决策（Phase 3）：4B 先行，规则回退 ----
+        # 规则分类器不认识的消息同样交给 brain——这正是中央智能的意义。
+        brain_plan: Any = None
+        brain_notes: list[str] = []
+        if self.brain.enabled():
+            brain_plan, brain_notes, brain_ask, brain_deliver = \
+                self._brain_initial_plan(text, context)
+            if brain_ask:
+                context.pending_question = brain_ask
+                return {"type": "clarification", "text": brain_ask,
+                        "intent": "brain_ask"}
+            if brain_plan is None and brain_deliver:
+                return self._answer("brain_deliver", brain_deliver,
+                                    data={"brain_notes": brain_notes})
 
         # ---- 任务类 ----
+        plan = brain_plan
         if intent.is_task:
-            if intent.missing:
+            # 用户在本次指令里明确点名的病例成为「当前工作样本」，
+            # 后续「查看结果 / 再检查一次」不必重复报 sample_id。
+            if intent.sample_id:
+                context.sample_id = intent.sample_id
+            if plan is None and intent.missing:
                 context.pending_question = "；".join(intent.missing)
                 return self._clarify(context, intent)
-            # G2：规划期阶段提示（无 planning 事件词，见 state_mapper B006R2-R09）
-            self._set_phase_hint(context, "planning")
-            try:
-                plan = self.planner.build_plan(intent, context)
-            except PlanningError as exc:
-                self._set_phase_hint(context, "")
-                return self._answer("plan_rejected", str(exc),
-                                    data={"kind": intent.kind})
-            context.set_plan(plan.to_dict())
-            task_id = self._ensure_task(plan, context,
-                                        reason="plan_created")
+            if plan is None:
+                # G2：规划期阶段提示（无 planning 事件词，见 state_mapper B006R2-R09）；
+                # V5Brain 决策耗时较长（W1），PLANNING 提示让前端有真实反馈。
+                self._set_phase_hint(context, "planning")
+                try:
+                    plan = self.planner.build_plan(intent, context)
+                except PlanningError as exc:
+                    self._set_phase_hint(context, "")
+                    return self._answer("plan_rejected", str(exc),
+                                        data={"kind": intent.kind,
+                                              "brain_notes": brain_notes})
+        elif plan is None:
+            # ---- 澄清（brain 未接管时的历史行为不变） ----
+            question = ("您想完成什么目标？可以要求：查看病例信息、判断上/下颌、"
+                        "牙齿分割、质量检查、导出报告。")
+            context.pending_question = question
+            return self._clarify(context, intent, question)
+
+        context.set_plan(plan.to_dict())
+        report, task_id, brain_notes2 = self._execute_plan_flow(
+            plan, context, text, grants, gctx, confirm_step,
+            should_cancel)
+        brain_notes.extend(brain_notes2)
+        data = {"plan": plan.to_dict(), "report": report.to_dict()}
+        if brain_notes:
+            data["brain_notes"] = brain_notes
+        if report.status == "waiting_confirmation":
+            return self._await_confirmation(plan, report, task_id,
+                                            session_id)
+        answer_text = self._summarize(plan, report)
+        for note in brain_notes:
+            if note.startswith("brain_deliver: "):
+                answer_text = note[len("brain_deliver: "):]
+                break
+            if note.startswith("brain_ask: "):
+                answer_text = note[len("brain_ask: "):]
+                break
+        return self._answer(
+            "task_result", answer_text, data=data)
+
+    # ------------------------------------------------------------------
+    # 中央智能决策（Phase 3）：4B 决策 + 有界观察循环
+    # Runtime 约束：模型只出决策；校验/授权/执行全部走既有链路；
+    # 循环有界（max_rounds）；失败不自动重执行。
+    # ------------------------------------------------------------------
+
+    def _brain_initial_plan(self, text: str, context: WorkspaceContext,
+                            ) -> tuple[Any, list[str], str, str]:
+        """4B 初始决策。返回 (plan|None, notes, ask_question, deliver_text)。
+
+        模型不可用/输出无效 → (None, notes, "", "")，调用方回退规则规划器；
+        回退原因保留在 notes 中随响应暴露（不静默降级）。
+        """
+        notes: list[str] = []
+        if not self.brain.enabled():
+            return None, notes, "", ""
+        try:
+            outcome = self.brain.decide_initial(text, context)
+        except Exception as exc:  # noqa: BLE001 — 决策层故障不阻断主链
+            notes.append(f"brain_error: {type(exc).__name__}: {exc}"[:200])
+            return None, notes, "", ""
+        notes.extend(outcome.notes)
+        if not outcome.used or outcome.decision is None:
+            return None, notes, "", ""
+        d = outcome.decision
+        if d.action == "ask_user":
+            return None, notes, (d.question_to_user or "请补充更多信息。"), ""
+        if d.action in ("deliver", "stop"):
+            return None, notes, "", (d.summary_for_user
+                                     or "该目标当前无法推进。")
+        if d.action not in ("plan", "call_tool") or (
+                d.action == "plan" and not d.plan_steps):
+            notes.append("brain_no actionable plan → 回退规则规划器")
+            return None, notes, "", ""
+        return outcome.plan, notes, "", ""
+
+    def _execute_plan_flow(self, plan, context: WorkspaceContext,
+                           user_text: str, grants, gctx,
+                           confirm_step: str | None,
+                           should_cancel) -> tuple[Any, str, list[str]]:
+        """执行 + 观察决策循环（有界）。返回 (report, task_id, notes)。"""
+        notes: list[str] = []
+        report: Any = None
+        task_id = ""
+        max_rounds = 2  # 任务书 §7.3：限制单次循环次数
+        for round_no in range(1, max_rounds + 1):
+            task_id = self._ensure_task(
+                plan, context,
+                reason="plan_created" if round_no == 1 else "brain_followup")
             if plan.status == "pending" and all(
                     s.status != "needs_confirmation" for s in plan.steps):
                 plan.status = "running"
             self._set_phase_hint(context, "")  # 此后事件流（EXECUTING 等）接管
             report = self.executor.execute(
-                plan, context, confirmed_steps=None,   # B005-R02：首跑无预授权
+                plan, context, confirm_step=confirm_step,
                 should_cancel=should_cancel,
-                on_event=self._task_event_emitter(task_id))
+                on_event=self._task_event_emitter(task_id),
+                step_grants=grants, grant_context=gctx)
             self._sync_plan(plan, report)
-            context.current_plan = plan.to_dict()  # 执行后状态回写上下文
+            self._sync_context_sample(plan, context, task_id)
+            context.current_plan = plan.to_dict()
             self._persist_task_state(task_id, plan)
             if report.status == "waiting_confirmation":
-                return self._answer(
-                    "waiting_confirmation",
-                    f"步骤 {report.needs_confirm_step} 需要您确认后执行："
-                    f"{self._describe_step(plan, report.needs_confirm_step)}",
-                    data={"plan": plan.to_dict(), "report": report.to_dict(),
-                          **self._issue_confirmation(context, plan, report)})
+                return report, task_id, notes  # 确认流程交既有链路
+            if not self.brain.enabled():
+                return report, task_id, notes
+            try:
+                outcome = self.brain.decide_next(user_text, context,
+                                                 report, plan)
+            except Exception as exc:  # noqa: BLE001
+                notes.append(
+                    f"brain_observe_error: {type(exc).__name__}"[:160])
+                return report, task_id, notes
+            notes.extend(outcome.notes)
+            d = outcome.decision
+            if d is None or not outcome.used:
+                return report, task_id, notes
+            if report.status == "completed":
+                if (d.action == "plan" and d.plan_steps
+                        and round_no < max_rounds):
+                    follow = self.brain.followup_plan(d, outcome)
+                    if follow is not None:
+                        notes.append(
+                            f"brain_followup: 观察后继续执行 "
+                            f"{len(follow.steps)} 步")
+                        plan = follow
+                        context.set_plan(plan.to_dict())
+                        confirm_step = None
+                        continue
+                notes.append(self._brain_deliver_note(d))
+                return report, task_id, notes
+            # failed/cancelled：不自动重执行——恢复建议只作为文本
+            rec = self.brain.recovery_note(d)
+            if rec:
+                notes.append(f"brain_recovery_suggestion: {rec[:400]}")
+            return report, task_id, notes
+        return report, task_id, notes
+
+    @staticmethod
+    def _brain_deliver_note(d) -> str:
+        if d.action == "ask_user" and d.question_to_user:
+            return f"brain_ask: {d.question_to_user[:500]}"
+        if d.summary_for_user:
+            return f"brain_deliver: {d.summary_for_user[:800]}"
+        return ""
+
+    # ------------------------------------------------------------------
+    # 等待确认的统一出口 / 重规划入口（2-F）
+    # ------------------------------------------------------------------
+
+    def _await_confirmation(self, plan, report, task_id: str,
+                            session_id: str) -> dict[str, Any]:
+        """等待确认时的统一出口：由服务端签发一次性票据。
+
+        客户端只能原样出示票据，不能自行构造或猜测 step_id。
+        handle / replan_and_execute 共用，保证两条路径票据语义一致。
+        """
+        step = next((s for s in plan.steps
+                     if s.step_id == report.needs_confirm_step), None)
+        try:
+            grant = self._authority.issue(
+                principal=session_principal(session_id),
+                conversation_id=session_id,
+                plan_id=plan.plan_id,
+                plan_version=plan.plan_version,
+                step_id=report.needs_confirm_step or "",
+                tool_id=step.action if step else "",
+                arguments=dict(step.args) if step else {},
+                task_id=task_id)
+        except GrantError as exc:
+            # 没有服务端会话标识就签不出可审计票据：
+            # 明确拒绝，而不是抛异常让上层拿到 500。
             return self._answer(
-                "task_result",
-                self._summarize(plan, report),
-                data={"plan": plan.to_dict(), "report": report.to_dict()})
-
-        # ---- 澄清 ----
-        question = ("您想完成什么目标？可以要求：查看病例信息、判断上/下颌、"
-                    "牙齿分割、质量检查、导出报告。")
-        context.pending_question = question
-        return self._clarify(context, intent, question)
-
-    # ------------------------------------------------------------------
-    # B005-R02：服务端确认凭据签发
-    # ------------------------------------------------------------------
-
-    def _issue_confirmation(self, context: WorkspaceContext, plan,
-                            report) -> dict[str, Any]:
-        """待确认暂停时签发一次性服务端凭据（挂入响应 data.confirmation）。"""
-        record = self.confirmations.issue(
-            conversation_id=context.conversation_id,
-            plan_id=str(plan.plan_id or ""),
-            plan_version=int(plan.plan_version or 0),
-            step_id=str(report.needs_confirm_step or ""))
-        return {"confirmation": {
-            "token": record.token,
-            "plan_id": record.plan_id,
-            "plan_version": record.plan_version,
-            "step_id": record.step_id,
-            "expires_in_s": int(record.expires_at - record.issued_at)}}
-
-    # ------------------------------------------------------------------
-    # 重规划入口（2-F）：用户改目标 / 失败后调整
-    # ------------------------------------------------------------------
+                "authorization_denied",
+                f"当前会话缺少服务端授权的会话标识，无法签发"
+                f"确认票据（{exc}）；该操作未执行。",
+                data={"plan": plan.to_dict(),
+                      "report": report.to_dict()})
+        return self._answer(
+            "waiting_confirmation",
+            f"步骤 {report.needs_confirm_step} 需要您确认后执行："
+            f"{self._describe_step(plan, report.needs_confirm_step)}",
+            data={"plan": plan.to_dict(), "report": report.to_dict(),
+                  "confirmation": grant.public_view()})
 
     def replan_and_execute(self, context: WorkspaceContext,
                            new_goal: str | None = None,
-                           drop_steps: list[str] | None = None) -> dict[str, Any]:
+                           drop_steps: list[str] | None = None,
+                           confirm_step: str | None = None,
+                           confirmation_token: str | None = None,
+                           session_id: str = "") -> dict[str, Any]:
         current = context.current_plan
         if not current:
             return self._answer("plan_rejected", "当前没有可调整的计划")
+        session_id = session_id or context.conversation_id or ""
+        # M3-A：真正的重规划（改目标/删步骤）使旧计划票据全部失效，
+        # 防止旧票据在新计划上重放。
+        if new_goal or drop_steps:
+            self._authority.revoke_plan(str(current.get("plan_id") or ""))
+        grants, gctx, auth_error = self._prepare_grants(
+            context, confirmation_token, session_id)
+        if auth_error:
+            return self._foreign_ticket_answer(auth_error)
         from src.agent.planner import TaskPlan
         prev = TaskPlan.from_dict(current)
-        # B005-R02：旧计划的待确认凭据全部作废——replan 生成新 plan_id，
-        # 旧 token 即便未过期也无法匹配新计划（双保险：显式失效）
-        self.confirmations.invalidate_plan(str(prev.plan_id or ""))
         plan = self.planner.replan(prev, new_goal=new_goal,
                                    drop_steps=drop_steps, context=context)
         context.set_plan(plan.to_dict())
         task_id = self._ensure_task(plan, context, reason="plan_revised")
         report = self.executor.execute(
-            plan, context, confirmed_steps=None,   # 重规划后确认需重新授权
-            on_event=self._task_event_emitter(task_id))
+            plan, context, confirm_step=confirm_step,
+            on_event=self._task_event_emitter(task_id),
+            step_grants=grants, grant_context=gctx)
         self._sync_plan(plan, report)
+        self._sync_context_sample(plan, context, task_id)
         context.current_plan = plan.to_dict()  # 执行后状态回写上下文
         self._persist_task_state(task_id, plan)
         if report.status == "waiting_confirmation":
-            # B005-R02：重规划后的暂停与首跑暂停同构——返回 waiting_confirmation
-            # 类型并下发新凭据（否则前端拿不到 token，确认按钮无法授权）
-            return self._answer(
-                "waiting_confirmation",
-                f"重规划完成。步骤 {report.needs_confirm_step} 需要您确认后执行："
-                f"{self._describe_step(plan, report.needs_confirm_step)}",
-                data={"plan": plan.to_dict(), "report": report.to_dict(),
-                      "replanned": True,
-                      **self._issue_confirmation(context, plan, report)})
+            # 重规划后旧票据已被 revoke，必须重新签发绑定新计划的票据，
+            # 否则用户改完参数会卡在「需要确认但拿不到票」的死角。
+            out = self._await_confirmation(plan, report, task_id, session_id)
+            (out.get("data") or {})["replanned"] = True
+            return out
         return self._answer(
             "task_result",
             self._summarize(plan, report),
@@ -189,45 +428,57 @@ class V5Agent:
                   "replanned": True})
 
     def confirm_and_continue(self, context: WorkspaceContext,
-                             token: str) -> dict[str, Any]:
-        """用户确认后继续执行等待中的计划（B005-R02：凭据授权）。
+                             step_id: str = "",
+                             confirmation_token: str | None = None,
+                             session_id: str = "") -> dict[str, Any]:
+        """用户确认后继续执行等待中的计划。
 
-        token 必须是本账本为当前计划的待确认步骤签发的未消费凭据；
-        step_id 由账本记录反查——客户端自报的 step_id 不再是授权依据。
+        M3-A：必须出示服务端签发的票据；裸 step_id / 客户端布尔标记都不是授权。
+        不经过 replan，保证票据绑定的 plan_id / plan_version 不被改变。
         """
-        plan_dict = context.current_plan
-        if not plan_dict:
-            return self._answer("plan_rejected", "当前没有可确认的计划")
-        # 审查 P2（取消传播）：任务已终态（取消/失败/中断等）时凭据不得放行
-        task_id = str(context.current_task_id or "")
+        if not confirmation_token:
+            return self._answer(
+                "authorization_denied",
+                "该操作需要服务端签发的确认票据；请重新发起确认流程")
+        session_id = session_id or context.conversation_id or ""
+        current = context.current_plan
+        if not current:
+            return self._answer("plan_rejected", "当前没有等待确认的计划")
+        grants, gctx, auth_error = self._prepare_grants(
+            context, confirmation_token, session_id)
+        if auth_error:
+            return self._foreign_ticket_answer(auth_error)
+        if not grants:
+            return self._answer(
+                "authorization_denied",
+                "确认票据无效、已失效，或与当前待确认步骤不匹配，已拒绝执行")
+        if step_id and step_id not in grants:
+            return self._answer(
+                "authorization_denied",
+                "客户端声明的 step_id 与票据绑定不一致，已拒绝执行")
+        from src.agent.planner import TaskPlan
+        plan = TaskPlan.from_dict(current)
+        task_id = context.current_task_id or ""
+        # 审查 P2（取消传播，自 main 移植 · CORE-CONTRACT-FUSION-001 P4/P8）：
+        # 任务已终态（取消/失败/中断/完成）时票据不得放行。检查在票据
+        # 消费（executor 工具门禁）之前完成——票据保持未消费
+        # （未消费=未授权）；重规划恢复流不受影响（重规划会把任务状态
+        # 置回 WAITING_FOR_CONFIRMATION 并重签新票）。
         if self._service is not None and task_id:
             try:
                 task = self._service.tasks.get(task_id) or {}
                 if str(task.get("status") or "") in getattr(
                         self._service.tasks, "TERMINAL", set()):
                     return self._answer(
-                        "confirmation_invalid",
-                        "任务已终止，确认凭据随之作废。",
-                        data={"plan": plan_dict})
+                        "authorization_denied",
+                        "任务已终止，确认票据随之作废，操作未执行；"
+                        "如需继续请重新发起或重规划任务。",
+                        data={"plan": current})
             except Exception:
                 pass    # 状态查询失败不阻断正常确认流（fail open 于查询、fail closed 于授权）
-        record = self.confirmations.consume(
-            token, conversation_id=context.conversation_id,
-            plan_id=str(plan_dict.get("plan_id") or ""),
-            plan_version=int(plan_dict.get("plan_version") or 0))
-        if record is None:
-            # 伪造/重放/过期/跨计划/跨会话 → 拒绝放行，计划保持等待
-            return self._answer(
-                "confirmation_invalid",
-                "确认凭据无效或已过期。请重新确认（页面将获取新的确认凭据）。",
-                data={"plan": plan_dict})
-        from src.agent.planner import TaskPlan
-        plan = TaskPlan.from_dict(plan_dict)
-        task_id = str(context.current_task_id or "")
         base_emit = self._task_event_emitter(task_id)
-        # 长任务可观测性：确认请求会同步等待分割结束。旧实现只在全部结束后
-        # 回写计划，前端轮询期间只能看到 WAITING_FOR_CONFIRMATION。
-        # 这里在确认时先推进 RUNNING，并在每个步骤事件后同步计划快照，
+        # 长任务可观测性（fusion 线成果移植）：确认请求会同步等待分割结束。
+        # 确认时先推进 RUNNING，并在每个步骤事件后同步计划快照，
         # 让 /api/tasks/<id> 能实时反映 running / succeeded / failed。
         if self._service is not None and task_id:
             try:
@@ -235,7 +486,7 @@ class V5Agent:
                     task_id, plan.to_dict(), status="RUNNING")
                 self._service.record_event(
                     task_id, "task_confirmed",
-                    detail=f"步骤 {record.step_id} 已授权执行")
+                    detail="确认票据校验通过，继续执行")
             except Exception:  # noqa: BLE001 — 状态同步失败不阻断执行
                 pass
 
@@ -250,25 +501,32 @@ class V5Agent:
                     pass
 
         report = self.executor.execute(
-            plan, context, confirmed_steps={record.step_id},
-            on_event=_emit_with_progress)
+            plan, context, on_event=_emit_with_progress,
+            step_grants=grants, grant_context=gctx)
         self._sync_plan(plan, report)
+        self._sync_context_sample(plan, context, task_id)
         context.current_plan = plan.to_dict()
         self._persist_task_state(task_id, plan)
-        extra = (self._issue_confirmation(context, plan, report)
-                 if report.status == "waiting_confirmation" else {})
         if report.status == "waiting_confirmation":
-            return self._answer(
-                "waiting_confirmation",
-                f"步骤 {report.needs_confirm_step} 需要您确认后执行："
-                f"{self._describe_step(plan, report.needs_confirm_step)}",
-                data={"plan": plan.to_dict(), "report": report.to_dict(),
-                      **extra})
+            denied = next((f for f in report.failures
+                           if f.get("authorization")), {})
+            if denied:
+                # 票据未通过校验：工具没有执行，计划保持可确认状态。
+                return self._answer(
+                    "authorization_denied",
+                    "确认票据未通过校验，操作未执行："
+                    + str(denied.get("reason") or "票据无效或已失效")
+                    + "。计划仍保持待确认状态，请重新发起确认。",
+                    data={"plan": plan.to_dict(),
+                          "report": report.to_dict()})
+            # 票据本身有效，但前面还有未确认的步骤（多确认计划，
+            # 如分割链 segment → collect）：按执行顺序推进到下一个确认点。
+            return self._await_confirmation(plan, report, task_id,
+                                            session_id)
         return self._answer(
-            "task_result",
-            self._summarize(plan, report),
+            "task_result", self._summarize(plan, report),
             data={"plan": plan.to_dict(), "report": report.to_dict(),
-                  "confirmed": record.step_id, **extra})
+                  "confirmed": True})
 
     # ------------------------------------------------------------------
 
@@ -276,7 +534,7 @@ class V5Agent:
     # A1：任务落库辅助（经 TaskService，不绕过统一入口）
     # ------------------------------------------------------------------
 
-    # 词表单源（RE0-FUSION-DESIGN-001 §2.1）：V5 语义映射见 src/agent/state_vocab.py
+    # 状态词表单源：src/agent/state_vocab.py（V5 语义映射，拼写收敛）
     _PLAN_STATUS_TO_TASK = PLAN_TO_TASK_V5
 
     def _ensure_task(self, plan, context, reason: str = "plan_created"
@@ -293,7 +551,8 @@ class V5Agent:
             return task_id
         try:
             payload = self._service.create_task(
-                plan, conversation_id=str(context.conversation_id or ""))
+                plan, conversation_id=str(context.conversation_id or ""),
+                sample_id=str(context.sample_id or ""))
         except Exception:  # noqa: BLE001 — 落库失败不阻断对话主链路
             return ""
         task_id = str(payload.get("task_id") or "")
@@ -389,14 +648,121 @@ class V5Agent:
         return next((s.description or s.action for s in plan.steps
                      if s.step_id == step_id), step_id)
 
+    def _sync_context_sample(self, plan, context, task_id: str = "") -> None:
+        """分割成功后把真实产物目录写成当前样本，供后续「查看结果/QC」使用。
+
+        只认 `run_segmentation` 的 succeeded 结果里的 `output_dir`，
+        不从用户文本或计划参数猜样本名。
+
+        同时把 sample_id 回写到任务记录（M4-A4）：否则「分割前创建的任务」
+        在库里永远没有样本线索，重启后无法判断它产出的东西该和谁对上。
+        回写失败不影响主链路——样本索引本身可由 reconcile 从磁盘重建。
+        """
+        # M4-B：先把「任务↔产物」的边补上。它独立于 sample 回写，
+        # 所以放在最前面，避免下面按 run_segmentation 命中后提前 return。
+        self._sync_task_artifacts(plan, task_id)
+        for step in reversed(plan.steps):
+            if step.action == "run_segmentation" and step.status == "succeeded":
+                result = step.result if isinstance(step.result, dict) else {}
+                out_dir = result.get("output_dir")
+                if out_dir:
+                    sample = Path(str(out_dir)).name
+                    context.sample_id = sample
+                    context.note_artifact(sample)
+                    if task_id and self._service is not None:
+                        try:
+                            self._service.set_task_sample(task_id, sample)
+                        except Exception:  # noqa: BLE001
+                            pass
+                return
+
+    def _sync_task_artifacts(self, plan, task_id: str) -> None:
+        """把 collect 真实登记的产物关联到任务（M4-A2 的表终于有了写入路径）。
+
+        M4-A2 建了 `task_artifacts` 与 `link_artifacts()`，但**全项目零调用**，
+        于是「按 task_id 查产物」在真实链路上永远返回空——表是真的、边是假的。
+        单测造边、所以测不出来；G3 真跑一次才暴露：collect 登记 29 件产物，
+        任务侧 0 条边。
+
+        artifact_id 从**产物库按 sample_id 查真实登记行**，不从步骤 summary 拼：
+        summary 只是线索，登记表才是事实。
+        """
+        if not task_id or self._service is None:
+            return
+        collect = None
+        for step in plan.steps:
+            if (step.action == "collect_imaging_result"
+                    and step.status == "succeeded"):
+                collect = step
+        if collect is None:
+            return
+        result = collect.result if isinstance(collect.result, dict) else {}
+        sample_id = str(result.get("sample_id") or "")
+        if not sample_id:
+            return
+        store = getattr(self._service, "tasks", None)
+        if store is None:
+            return
+        try:
+            from src.imaging.artifacts import ArtifactStore
+            db = Path(self.root_dir) / "artifacts" / "artifact_registry.sqlite3"
+            rows = ArtifactStore(db).records(sample_id)
+            ids = [str(r.get("artifact_id")) for r in rows if r.get("artifact_id")]
+            if ids:
+                store.link_artifacts(task_id, sample_id, ids,
+                                     step_id=collect.step_id)
+        except Exception:  # noqa: BLE001
+            # 关联失败不阻断主链路：产物本身已登记，边可由 reconcile 重建。
+            # 这里刻意不重试——写库失败多半是锁竞争，重试只会拖长确认响应。
+            pass
+
     @staticmethod
     def _summarize(plan, report) -> str:
         ok = [s for s in report.steps if s["status"] == "succeeded"]
-        if report.status == "completed":
-            return (f"任务完成（计划 {plan.plan_id} v{plan.plan_version}）："
-                    f"{len(ok)}/{len(plan.steps)} 步成功。")
         if report.status == "failed":
             reason = report.failures[0]["reason"] if report.failures else ""
             return (f"任务未完成：{reason}"
                     + ("（建议重规划）" if report.replan_hint else ""))
-        return f"任务状态：{report.status}"
+        if report.status != "completed":
+            return f"任务状态：{report.status}"
+
+        details: list[str] = []
+        for step in report.steps:
+            if step["status"] != "succeeded":
+                continue
+            summary = step.get("summary") or {}
+            if summary.get("jaw"):
+                conf = summary.get("confidence")
+                details.append(
+                    f"颌位判断：{'下颌' if summary['jaw'] == 'lower' else '上颌'}"
+                    + (f"（置信度 {conf:.2f}）" if isinstance(conf, (int, float))
+                       else ""))
+            if summary.get("tooth_count") is not None:
+                details.append(f"分割出 {summary['tooth_count']} 颗牙")
+            elif summary.get("sample_teeth") is not None:
+                details.append(f"病例含 {summary['sample_teeth']} 颗牙")
+            elif summary.get("report_path"):
+                details.append(f"报告已导出到 {summary['report_path']}")
+            elif "artifact_count" in summary:
+                details.append(
+                    f"登记产物 {summary['artifact_count']} 个"
+                    f"（三维对象 {summary.get('object_count', 0)} 个，"
+                    f"QC {summary.get('qc')}）")
+            elif "object_count" in summary:
+                details.append(f"视口可加载对象 {summary['object_count']} 个")
+            elif "zip_rel_path" in summary:
+                details.append(
+                    f"导出 {summary.get('count')} 个产物到 "
+                    f"{summary.get('zip_rel_path')}")
+            elif "total" in summary and "count" in summary:
+                details.append(f"产物 {summary['count']}/{summary['total']} 条")
+            elif summary.get("qc"):
+                details.append(f"QC {summary['qc']}")
+            elif "faces" in summary:
+                details.append(
+                    f"输入校验通过（{summary.get('format')}，"
+                    f"{summary.get('vertices')} 顶点 / {summary.get('faces')} 面）")
+
+        head = (f"任务完成（计划 {plan.plan_id} v{plan.plan_version}）："
+                f"{len(ok)}/{len(plan.steps)} 步成功。")
+        return head + ("　" + "；".join(details) + "。" if details else "")

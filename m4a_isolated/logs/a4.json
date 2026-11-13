@@ -1,0 +1,782 @@
+{
+  "pass": 155,
+  "fail": 0,
+  "elapsed": 4.0,
+  "results": [
+    {
+      "name": "V1-1 账本实例标识可注入",
+      "ok": true,
+      "detail": "实际='instAAA' 期望='instAAA'"
+    },
+    {
+      "name": "V1-2 票据以实例标识为前缀",
+      "ok": true,
+      "detail": "instAAA.Lw6PSUvVAA"
+    },
+    {
+      "name": "V1-3 票据恰好两段",
+      "ok": true,
+      "detail": "实际=2 期望=2"
+    },
+    {
+      "name": "V1-4 密钥部分仍有足够熵",
+      "ok": true,
+      "detail": "43"
+    },
+    {
+      "name": "V1-5 instance_of 解析",
+      "ok": true,
+      "detail": "实际='instAAA' 期望='instAAA'"
+    },
+    {
+      "name": "V1-6 本实例接受自己的票",
+      "ok": true,
+      "detail": "instAAA.Lw6PSUvVAA"
+    },
+    {
+      "name": "V1-7 无分隔符串不误判为跨实例",
+      "ok": true,
+      "detail": "交给后续「票据不存在」校验"
+    },
+    {
+      "name": "V1-8 无点号解析为 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V1-9 空密钥解析为 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V1-10 空串解析为 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V1-11 别家实例拒绝该票",
+      "ok": true,
+      "detail": "instAAA.Lw6PSUvVAA"
+    },
+    {
+      "name": "V1-12 审计前缀不超过 6 位",
+      "ok": true,
+      "detail": "instAA"
+    },
+    {
+      "name": "V1-13 审计不含完整票据",
+      "ok": true,
+      "detail": "{'at': 1794144541.4388514, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}"
+    },
+    {
+      "name": "V1-14 审计前缀不含密钥全文",
+      "ok": true,
+      "detail": "instAA"
+    },
+    {
+      "name": "V1-15 实例标识单独成列",
+      "ok": true,
+      "detail": "instAAA"
+    },
+    {
+      "name": "V1-16 短伪造票据未被完整记录",
+      "ok": true,
+      "detail": "['forged']"
+    },
+    {
+      "name": "V2-1 别家票据消费返回 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V2-2 审计记录 reject",
+      "ok": true,
+      "detail": "['reject']"
+    },
+    {
+      "name": "V2-3 审计写明 instance_mismatch",
+      "ok": true,
+      "detail": "instance_mismatch issuer=instA self=instB"
+    },
+    {
+      "name": "V2-4 审计含双方实例标识",
+      "ok": true,
+      "detail": "instance_mismatch issuer=instA self=instB"
+    },
+    {
+      "name": "V2-5 原实例票据仍有效",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V2-6 原实例记录了一次成功消费",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V3-1 跨实例票据执行失败",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "name": "V3-2 错误码明确",
+      "ok": true,
+      "detail": "实际='ticket_from_other_instance' 期望='ticket_from_other_instance'"
+    },
+    {
+      "name": "V3-3 错误信息含双方实例",
+      "ok": true,
+      "detail": "该确认票据由实例 otherXY 签发，当前实例为 currentXY，无法校验；票据未执行。多 worker 部署需启用 sticky session 或外置票据账本（见 M4-"
+    },
+    {
+      "name": "V3-4 处理器未被执行",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "V3-5 本实例票据正常放行",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V3-6 对照路径处理器执行一次",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V3-7 伪造票据报授权失败而非跨实例",
+      "ok": true,
+      "detail": "实际='authorization_denied' 期望='authorization_denied'"
+    },
+    {
+      "name": "V4-1 重启后旧票被拒",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V4-2 同实例标识但新账本仍拒绝（票据不落盘）",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V4-3 拒绝原因是票据不存在而非跨实例",
+      "ok": true,
+      "detail": "['unknown_token']"
+    },
+    {
+      "name": "V4-4 重新签票后立即可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V4-5 新旧票据不同",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V5 w2BBB 拒绝 w1AAA 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V5 w3CCC 拒绝 w1AAA 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V5 w1AAA 拒绝 w2BBB 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V5 w3CCC 拒绝 w2BBB 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V5 w1AAA 拒绝 w3CCC 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V5 w2BBB 拒绝 w3CCC 的票",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V5-7 w1 自己的票生效（首次）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V5-8 w1 自己的票不可重放",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V5-9 w2 的票仍未被动过",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V6-1 环境变量生效",
+      "ok": true,
+      "detail": "实际='worker-01' 期望='worker-01'"
+    },
+    {
+      "name": "V6-2 非法字符被净化",
+      "ok": true,
+      "detail": "abcde"
+    },
+    {
+      "name": "V6-3 净化后非空",
+      "ok": true,
+      "detail": "abcde"
+    },
+    {
+      "name": "V6-4 超长被截断到 16",
+      "ok": true,
+      "detail": "xxxxxxxxxxxxxxxx"
+    },
+    {
+      "name": "V6-5 全非法时退回随机 ID",
+      "ok": true,
+      "detail": "i188d5fb2"
+    },
+    {
+      "name": "V7-1 签发实例已落库",
+      "ok": true,
+      "detail": "实际='instXYZ' 期望='instXYZ'"
+    },
+    {
+      "name": "V7-2 未指定样本时为空串",
+      "ok": true,
+      "detail": "实际='' 期望=''"
+    },
+    {
+      "name": "V7-3 goal 未错位",
+      "ok": true,
+      "detail": "实际='目标 t_issuer' 期望='目标 t_issuer'"
+    },
+    {
+      "name": "V7-4 kind 未错位",
+      "ok": true,
+      "detail": "实际='segmentation' 期望='segmentation'"
+    },
+    {
+      "name": "V7-5 status 未错位",
+      "ok": true,
+      "detail": "实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION'"
+    },
+    {
+      "name": "V7-6 error 列为空串",
+      "ok": true,
+      "detail": "实际='' 期望=''"
+    },
+    {
+      "name": "V7-7 worker_id 未错位",
+      "ok": true,
+      "detail": "实际='w_test' 期望='w_test'"
+    },
+    {
+      "name": "V7-8 plan_version 未错位",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V7-9 plan 快照可解析",
+      "ok": true,
+      "detail": "<class 'dict'>"
+    },
+    {
+      "name": "V7-10 时间戳已写入",
+      "ok": true,
+      "detail": "2026-11-08 21:29:01"
+    },
+    {
+      "name": "V7-11 样本 ID 已落库",
+      "ok": true,
+      "detail": "实际='s_001' 期望='s_001'"
+    },
+    {
+      "name": "V7-12 tasks 含 A4 新列",
+      "ok": true,
+      "detail": "['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']"
+    },
+    {
+      "name": "V8 t_confirm(WAITING_FOR_CONFIRMATION) 已分类",
+      "ok": true,
+      "detail": "['t_confirm', 't_created', 't_input', 't_ready', 't_running']"
+    },
+    {
+      "name": "V8 t_confirm 动作",
+      "ok": true,
+      "detail": "实际='resume_confirm' 期望='resume_confirm'"
+    },
+    {
+      "name": "V8 t_confirm 状态透传",
+      "ok": true,
+      "detail": "实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION'"
+    },
+    {
+      "name": "V8 t_confirm 有可读说明",
+      "ok": true,
+      "detail": "服务重启后票据已失效，需重新发起确认"
+    },
+    {
+      "name": "V8 t_running(RUNNING) 已分类",
+      "ok": true,
+      "detail": "['t_confirm', 't_created', 't_input', 't_ready', 't_running']"
+    },
+    {
+      "name": "V8 t_running 动作",
+      "ok": true,
+      "detail": "实际='rerun' 期望='rerun'"
+    },
+    {
+      "name": "V8 t_running 状态透传",
+      "ok": true,
+      "detail": "实际='RUNNING' 期望='RUNNING'"
+    },
+    {
+      "name": "V8 t_running 有可读说明",
+      "ok": true,
+      "detail": "上次进程在执行中退出，需重跑或人工处理"
+    },
+    {
+      "name": "V8 t_input(WAITING_FOR_INPUT) 已分类",
+      "ok": true,
+      "detail": "['t_confirm', 't_created', 't_input', 't_ready', 't_running']"
+    },
+    {
+      "name": "V8 t_input 动作",
+      "ok": true,
+      "detail": "实际='await_input' 期望='await_input'"
+    },
+    {
+      "name": "V8 t_input 状态透传",
+      "ok": true,
+      "detail": "实际='WAITING_FOR_INPUT' 期望='WAITING_FOR_INPUT'"
+    },
+    {
+      "name": "V8 t_input 有可读说明",
+      "ok": true,
+      "detail": "等待用户补充参数"
+    },
+    {
+      "name": "V8 t_created(CREATED) 已分类",
+      "ok": true,
+      "detail": "['t_confirm', 't_created', 't_input', 't_ready', 't_running']"
+    },
+    {
+      "name": "V8 t_created 动作",
+      "ok": true,
+      "detail": "实际='rerun' 期望='rerun'"
+    },
+    {
+      "name": "V8 t_created 状态透传",
+      "ok": true,
+      "detail": "实际='CREATED' 期望='CREATED'"
+    },
+    {
+      "name": "V8 t_created 有可读说明",
+      "ok": true,
+      "detail": "任务已创建但未开始执行"
+    },
+    {
+      "name": "V8 t_ready(READY) 已分类",
+      "ok": true,
+      "detail": "['t_confirm', 't_created', 't_input', 't_ready', 't_running']"
+    },
+    {
+      "name": "V8 t_ready 动作",
+      "ok": true,
+      "detail": "实际='rerun' 期望='rerun'"
+    },
+    {
+      "name": "V8 t_ready 状态透传",
+      "ok": true,
+      "detail": "实际='READY' 期望='READY'"
+    },
+    {
+      "name": "V8 t_ready 有可读说明",
+      "ok": true,
+      "detail": "任务已创建但未开始执行"
+    },
+    {
+      "name": "V8 t_done(COMPLETED) 不进入待恢复清单",
+      "ok": true,
+      "detail": "['t_confirm', 't_created', 't_input', 't_ready', 't_running']"
+    },
+    {
+      "name": "V8 t_failed(FAILED) 不进入待恢复清单",
+      "ok": true,
+      "detail": "['t_confirm', 't_created', 't_input', 't_ready', 't_running']"
+    },
+    {
+      "name": "V8-8 待重新确认计数",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V8-9 需重跑计数（RUNNING+CREATED+READY）",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "V8-10 等待输入计数",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V8-11 summary 可读",
+      "ok": true,
+      "detail": "[启动检查 iCur] 1 个任务待重新确认；3 个任务执行中断；1 个任务等待补充参数"
+    },
+    {
+      "name": "V9-1 本实例任务非 stale",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "name": "V9-2 其他实例任务标记 stale",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "V9-3 无签发者视为非 stale",
+      "ok": true,
+      "detail": "老数据未记录签发者，不臆断为 stale"
+    },
+    {
+      "name": "V9-4 stale 汇总告警",
+      "ok": true,
+      "detail": "[\"1 个任务由其他实例签发（旧票据已失效）：['t_old']\"]"
+    },
+    {
+      "name": "V9-5 签发实例透传",
+      "ok": true,
+      "detail": "实际='iPrev' 期望='iPrev'"
+    },
+    {
+      "name": "V10-1 初始状态为 registered",
+      "ok": true,
+      "detail": "实际='registered' 期望='registered'"
+    },
+    {
+      "name": "V10-2 缺失样本被标记",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "name": "V10-3 缺失样本有说明",
+      "ok": true,
+      "detail": "上次进程在执行中退出，需重跑或人工处理；样本索引缺失（需 reconcile 或重跑）"
+    },
+    {
+      "name": "V10-4 缺失样本进入告警",
+      "ok": true,
+      "detail": "[\"1 个任务引用的样本在派生库中不存在：['t_missing']\"]"
+    },
+    {
+      "name": "V10-5 不完整样本被标记",
+      "ok": true,
+      "detail": "incomplete"
+    },
+    {
+      "name": "V10-6 不完整样本有说明",
+      "ok": true,
+      "detail": "上次进程在执行中退出，需重跑或人工处理；样本产物不完整（incomplete）"
+    },
+    {
+      "name": "V10-7 reconcile 报告了 incomplete",
+      "ok": true,
+      "detail": "['s_partial']"
+    },
+    {
+      "name": "V11-1 状态未被改写",
+      "ok": true,
+      "detail": "实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION'"
+    },
+    {
+      "name": "V11-2 更新时间未被触碰",
+      "ok": true,
+      "detail": "实际='2026-11-08 21:29:04' 期望='2026-11-08 21:29:04'"
+    },
+    {
+      "name": "V11-3 未产生新事件",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V11-4 签发实例未被改写",
+      "ok": true,
+      "detail": "实际='iRo' 期望='iRo'"
+    },
+    {
+      "name": "V12-1 事实库版本已报告",
+      "ok": true,
+      "detail": "['agent_context', 'artifact_registry']"
+    },
+    {
+      "name": "V12-2 派生库版本已报告",
+      "ok": true,
+      "detail": "['agent_context', 'artifact_registry']"
+    },
+    {
+      "name": "V12-3 事实库版本一致",
+      "ok": true,
+      "detail": "实际=6 期望=6"
+    },
+    {
+      "name": "V12-4 派生库版本一致",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "V12-5 事实库版本 ≥ 6",
+      "ok": true,
+      "detail": "6"
+    },
+    {
+      "name": "V12-6 派生库版本 ≥ 3",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "V12-7 报告整体 ok",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "V13-1 无待恢复任务",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "V13-2 summary 明确说明无待恢复",
+      "ok": true,
+      "detail": "[启动检查 iE] 无待恢复任务"
+    },
+    {
+      "name": "V13-3 汇总总数一致",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "V13-4 空环境不算失败",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "V14-1 待确认步骤正确",
+      "ok": true,
+      "detail": "实际='s2' 期望='s2'"
+    },
+    {
+      "name": "V14-2 计划版本取自任务记录",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V14-3 无待确认步骤时为 None",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V15-1 首次 reconcile 有登记",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "name": "V15-2 第二次产物数不变",
+      "ok": true,
+      "detail": "实际=7 期望=7"
+    },
+    {
+      "name": "V15-3 第二次零新增",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "V15-4 第二次零删除",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "V15-5 第二次报告「无需修复」",
+      "ok": true,
+      "detail": "[reconcile *] 无需修复（检查 1 个样本）"
+    },
+    {
+      "name": "V15-6 样本数仍为 1（无重复登记）",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V15-7 牙位数正确",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "V16-1 样本已登记",
+      "ok": true,
+      "detail": "实际=1 期望=1"
+    },
+    {
+      "name": "V16-2 目录消失后样本被清除",
+      "ok": true,
+      "detail": "实际=0 期望=0"
+    },
+    {
+      "name": "V16-3 任务报告样本已不存在",
+      "ok": true,
+      "detail": "False"
+    },
+    {
+      "name": "V16-4 报告不冒充正常",
+      "ok": true,
+      "detail": "[\"1 个任务引用的样本在派生库中不存在：['t_gone']\"]"
+    },
+    {
+      "name": "V17-1 端点返回 200",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "V17-2 响应 ok",
+      "ok": true,
+      "detail": "{'ok': True, 'startup': {'databases': {'agent_context': {'detected': 6, 'exists'"
+    },
+    {
+      "name": "V17-3 含实例标识",
+      "ok": true,
+      "detail": "i526f5ba8"
+    },
+    {
+      "name": "V17-4 含两个库版本",
+      "ok": true,
+      "detail": "['agent_context', 'artifact_registry']"
+    },
+    {
+      "name": "V17-5 报告了待确认任务",
+      "ok": true,
+      "detail": "['t_ep']"
+    },
+    {
+      "name": "V17-6 提供可读 summary",
+      "ok": true,
+      "detail": "[启动检查 i526f5ba8] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）"
+    },
+    {
+      "name": "V17-7 结果被缓存复用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V17-8 recheck 仍返回 200",
+      "ok": true,
+      "detail": "实际=200 期望=200"
+    },
+    {
+      "name": "V17-9 跳过开关生效时明确报 500",
+      "ok": true,
+      "detail": "实际=500 期望=500"
+    },
+    {
+      "name": "V18-1 跨实例票据不产生任何授权",
+      "ok": true,
+      "detail": "实际={} 期望={}"
+    },
+    {
+      "name": "V18-2 不产生授权上下文",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V18-3 明确报出跨实例",
+      "ok": true,
+      "detail": "{'error_code': 'ticket_from_other_instance', 'issuer': 'instOther', 'instance': 'instSelf'}"
+    },
+    {
+      "name": "V18-4 错误码为 ticket_from_other_instance",
+      "ok": true,
+      "detail": "实际='ticket_from_other_instance' 期望='ticket_from_other_instance'"
+    },
+    {
+      "name": "V18-5 指出签发实例",
+      "ok": true,
+      "detail": "实际='instOther' 期望='instOther'"
+    },
+    {
+      "name": "V18-6 指出当前实例",
+      "ok": true,
+      "detail": "实际='instSelf' 期望='instSelf'"
+    },
+    {
+      "name": "V18-7 审计记下 foreign_instance",
+      "ok": true,
+      "detail": "['unbindable:foreign_instance:instOther']"
+    },
+    {
+      "name": "V18-8 审计只留 6 位前缀",
+      "ok": true,
+      "detail": "['instOt']"
+    },
+    {
+      "name": "V18-9 答复类型",
+      "ok": true,
+      "detail": "实际='authorization_denied' 期望='authorization_denied'"
+    },
+    {
+      "name": "V18-10 答复文案点名两个实例",
+      "ok": true,
+      "detail": "该确认票据由实例 instOther 签发，当前实例 instSelf 无法校验；本次没有执行任何操作。多实例部署需启用 sticky session，或重新发"
+    },
+    {
+      "name": "V18-11 答复带错误码",
+      "ok": true,
+      "detail": "实际='ticket_from_other_instance' 期望='ticket_from_other_instance'"
+    },
+    {
+      "name": "V18-12 无实例前缀的伪造票据不算跨实例",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V18-13 伪造票据同样不产生授权",
+      "ok": true,
+      "detail": "实际={} 期望={}"
+    },
+    {
+      "name": "V18-14 伪造票据走原来的不可绑定路径",
+      "ok": true,
+      "detail": "['unbindable:foreign_instance:instOther', 'unbindable:unknown_expired_or_consumed']"
+    },
+    {
+      "name": "V18-15 本实例票据无错误",
+      "ok": true,
+      "detail": "实际=None 期望=None"
+    },
+    {
+      "name": "V18-16 本实例票据正常绑定",
+      "ok": true,
+      "detail": "实际={'s1': 'instSelf.GSLmc2BIbvFCqJTEaTGr9fL7s4lQgpgHczdGTptBl14'} 期望={'s1': 'instSelf.GSLmc2BIbvFCqJTEaTGr9fL7s4lQgpgHczdGTptBl14'}"
+    },
+    {
+      "name": "V18-17 授权上下文完整",
+      "ok": true,
+      "detail": "{'principal': '1143487a8166549916af5ebe', 'conversation_id': 'c1', 'task_id': ''}"
+    },
+    {
+      "name": "V18-18 每个调用点都检查 auth_error",
+      "ok": true,
+      "detail": "实际=3 期望=3"
+    },
+    {
+      "name": "V18-19 执行器把跨实例算作待确认而非失败",
+      "ok": true,
+      "detail": "\"confirmation_required\", \"authorization_denied\", \"ticket_from_other_instance\""
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "passed": 7,
+  "failed": 0,
+  "results": [
+    {
+      "name": "T1 票据生命周期（P0-05）",
+      "ok": true,
+      "detail": "issue/consume/replay/expire/revoke/tamper/audit"
+    },
+    {
+      "name": "T2 统一执行门禁（P0-04/05/06）",
+      "ok": true,
+      "detail": "unified gate + read-only regression"
+    },
+    {
+      "name": "T3 下载接口安全（P0-01/08）",
+      "ok": true,
+      "detail": "artifact_id only + root/hash/traversal checks"
+    },
+    {
+      "name": "T4 任务直驱与内部旁路（P0-02/07）",
+      "ok": true,
+      "detail": "no HTTP direct-drive / no internal bypass"
+    },
+    {
+      "name": "T5 自然语言授权（P0-03）",
+      "ok": true,
+      "detail": "natural language is not authorization"
+    },
+    {
+      "name": "T6 静态回归检查",
+      "ok": true,
+      "detail": "static checks for P0-01/03/04/06/08"
+    },
+    {
+      "name": "T7 替代执行旁路审查",
+      "ok": true,
+      "detail": "registry.call / router / skills share the single gate"
+    }
+  ]
+}

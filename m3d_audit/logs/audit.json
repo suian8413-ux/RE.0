@@ -1,0 +1,266 @@
+{
+  "pass": 52,
+  "fail": 0,
+  "results": [
+    {
+      "name": "R1-1 同一会话主体派生稳定",
+      "ok": true,
+      "detail": "'902808fb815f1916f84c0bf4'"
+    },
+    {
+      "name": "R1-2 不同会话主体不同",
+      "ok": true,
+      "detail": "902808fb vs 5f1c1ac5"
+    },
+    {
+      "name": "R1-3 主体为 24 位摘要（不泄露 session 原文）",
+      "ok": true,
+      "detail": "24"
+    },
+    {
+      "name": "R1-4 issue() 不接受客户端传入的 user_id / principal 覆盖",
+      "ok": true,
+      "detail": "['self', 'principal', 'conversation_id', 'plan_id', 'plan_version', 'step_id', 'tool_id', 'arguments', 'task_id', 'ttl_s']"
+    },
+    {
+      "name": "R1-5 跨会话主体出示票据被拒",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "R1-6 原主体可正常消费",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "R2-1 存在 write 标签工具",
+      "ok": true,
+      "detail": "6 个"
+    },
+    {
+      "name": "R2-2 write 但无需确认的工具清单（M5-C 后应为空；非空即新缺口）",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "R2-3 医学影像域 write 工具 100% 需确认",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "R2-4 run_segmentation 声明 write 且需确认",
+      "ok": true,
+      "detail": "tags=['segmentation', 'write'] confirm=True"
+    },
+    {
+      "name": "R2-4 render_sample 声明 write 且需确认",
+      "ok": true,
+      "detail": "tags=['render', 'write'] confirm=True"
+    },
+    {
+      "name": "R2-4 prepare_report 声明 write 且需确认",
+      "ok": true,
+      "detail": "tags=['report', 'render', 'write'] confirm=True"
+    },
+    {
+      "name": "R2-4 export_report 声明 write 且需确认",
+      "ok": true,
+      "detail": "tags=['report', 'write'] confirm=True"
+    },
+    {
+      "name": "R2-5 无票据调用被拦下（缺口已闭合，须 CONFIRMATION_REQUIRED）",
+      "ok": true,
+      "detail": "ok=False code=CONFIRMATION_REQUIRED"
+    },
+    {
+      "name": "R3-1 正常签发并消费",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3-2 二次消费被拒（一次性）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3-3 revoke_plan 返回撤销数",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "R3-4 撤销后的票据不可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3-5 revoke_all 后不可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3-6 TTL 内可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3-7 过期后不可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3-8 参数被篡改后不可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R3-9 审计记录含 issue",
+      "ok": true,
+      "detail": "['consume', 'issue', 'reject', 'revoke']"
+    },
+    {
+      "name": "R3-9 审计记录含 consume",
+      "ok": true,
+      "detail": "['consume', 'issue', 'reject', 'revoke']"
+    },
+    {
+      "name": "R3-9 审计记录含 revoke",
+      "ok": true,
+      "detail": "['consume', 'issue', 'reject', 'revoke']"
+    },
+    {
+      "name": "R3-10 审计不含完整票据",
+      "ok": true,
+      "detail": "prefix<=6"
+    },
+    {
+      "name": "R4-1 旧票在重新签发后失效",
+      "ok": true,
+      "detail": "旧票应被 superseded"
+    },
+    {
+      "name": "R4-2 新票可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R4-3 新票二次消费被拒",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R4-4 不同步骤互不影响",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R4-5 不同计划版本互不影响",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R4-6 重复请求确认会签发新票",
+      "ok": true,
+      "detail": "ia7b0048 vs ia7b0048"
+    },
+    {
+      "name": "R4-7 旧票（被新签发取代）不可执行",
+      "ok": true,
+      "detail": "'authorization_denied'"
+    },
+    {
+      "name": "R4-8 最新票据可执行",
+      "ok": true,
+      "detail": "'task_result'"
+    },
+    {
+      "name": "R5-1 16 线程并发消费同一票据，恰好 1 次成功",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "R5-2 另一进程无法消费本进程签发的票据",
+      "ok": true,
+      "detail": "rc=0 out={'consumed': False} err="
+    },
+    {
+      "name": "R5-3 进程内账本为单例",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R5-4 账本不落盘（无跨进程持久化）",
+      "ok": true,
+      "detail": "无持久化文件"
+    },
+    {
+      "name": "R6-1 未登记 artifact_id 被拒",
+      "ok": true,
+      "detail": "ARTIFACT_NOT_FOUND"
+    },
+    {
+      "name": "R6-2 上跳路径（..）被拒",
+      "ok": true,
+      "detail": "ARTIFACT_RECORD_INVALID"
+    },
+    {
+      "name": "R6-2b 错误码指明「记录非法」，不误导为 path_escape",
+      "ok": true,
+      "detail": "ARTIFACT_RECORD_INVALID"
+    },
+    {
+      "name": "R6-3 绝对路径被拒",
+      "ok": true,
+      "detail": "ARTIFACT_RECORD_INVALID"
+    },
+    {
+      "name": "R6-4 symlink 越界被拒",
+      "ok": true,
+      "detail": "环境不支持 symlink，跳过"
+    },
+    {
+      "name": "R6-5 哈希与登记值不一致被拒",
+      "ok": true,
+      "detail": "ARTIFACT_INTEGRITY_MISMATCH"
+    },
+    {
+      "name": "R6-5b 污染记录已清理（测试之间隔离）",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "R6-6 非法导出名一律被拒（且带票，排除「无票」干扰）",
+      "ok": true,
+      "detail": "{'../evil': 'INVALID_DEST_NAME', 'a/b': 'INVALID_DEST_NAME', '.hidden': 'INVALID_DEST_NAME', 'xxxxxxxxxxxxxx': 'INVALID_ARGUMENTS', 'with space': 'INVALID_DEST_NAME'}"
+    },
+    {
+      "name": "R6-6b 拒绝原因均为「命名/参数非法」（超长名由参数模型先拦）",
+      "ok": true,
+      "detail": "{'../evil': 'INVALID_DEST_NAME', 'a/b': 'INVALID_DEST_NAME', '.hidden': 'INVALID_DEST_NAME', 'xxxxxxxxxxxxxx': 'INVALID_ARGUMENTS', 'with space': 'INVALID_DEST_NAME'}"
+    },
+    {
+      "name": "R6-7 合法导出名仍可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R6-8 非法 sample_id 被拒: ../m3c_ok",
+      "ok": true,
+      "detail": "INVALID_SAMPLE_ID"
+    },
+    {
+      "name": "R6-8 非法 sample_id 被拒: a/../b",
+      "ok": true,
+      "detail": "INVALID_SAMPLE_ID"
+    },
+    {
+      "name": "R6-8 非法 sample_id 被拒: ..",
+      "ok": true,
+      "detail": "INVALID_SAMPLE_ID"
+    },
+    {
+      "name": "R6-8 非法 sample_id 被拒: .",
+      "ok": true,
+      "detail": "INVALID_SAMPLE_ID"
+    }
+  ]
+}
