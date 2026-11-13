@@ -1,0 +1,149 @@
+/* ═══ agent_island.css — RE0-DYNAMIC-ISLAND-001 灵动岛正式组件样式 ═══
+   选型：混合方案（原型 1 克制骨架 × 原型 3 活动卡），零新依赖。
+   全部为新增规则；三态尺寸表 + 状态色 + 展开活动卡 + 降级矩阵。 */
+
+/* ── 容器：fixed 右上，全局常驻（避开 rail 与页面标题区） ── */
+.agent-island {
+  position: fixed;
+  top: calc(var(--shell-inset, 14px) + 14px);
+  right: calc(var(--shell-inset, 14px) + 18px);
+  z-index: 70;
+  height: 36px;
+  border-radius: 18px;
+  background: rgba(18, 22, 29, .88);
+  border: 1px solid rgba(255, 255, 255, .13);
+  box-shadow: 0 8px 22px -14px rgba(0, 0, 0, .75),
+              inset 0 1px 0 rgba(255, 255, 255, .1);
+  display: flex; align-items: center; gap: 9px;
+  padding: 0 14px;
+  max-width: min(46vw, 560px);
+  cursor: pointer; user-select: none;
+  transition: width var(--dur-3) var(--ease-liquid),
+              height var(--dur-3) var(--ease-liquid),
+              border-radius var(--dur-3) var(--ease-liquid),
+              border-color var(--dur-3) var(--ease-out),
+              box-shadow var(--dur-3);
+  overflow: hidden;
+}
+.agent-island * { white-space: nowrap; }
+.agent-island:hover { border-color: rgba(255, 255, 255, .22); }
+.agent-island:focus-visible {
+  outline: 2px solid rgba(122, 220, 180, .55); outline-offset: 2px;
+}
+
+/* ── 状态 → 边框色（呼应 Character/Dock 语义色） ── */
+.agent-island[data-st="think"],
+.agent-island[data-st="plan"]   { border-color: rgba(155, 140, 232, .5); }
+.agent-island[data-st="run"],
+.agent-island[data-st="tool"]   { border-color: rgba(79, 163, 227, .5); }
+.agent-island[data-st="confirm"]{ border-color: rgba(232, 164, 92, .62); }
+.agent-island[data-st="done"]   { border-color: rgba(122, 220, 180, .6); }
+.agent-island[data-st="fail"]   { border-color: rgba(232, 160, 184, .6); }
+
+/* 等待确认：琥珀脉冲 1.6s ×2 后常亮（不过度催促） */
+.agent-island[data-st="confirm"] { animation: islandPulse 1.6s 2; }
+@keyframes islandPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 164, 92, 0); }
+  50%      { box-shadow: 0 0 0 10px rgba(232, 164, 92, .16); }
+}
+
+/* ── AI 标 / 状态符号 ── */
+.island-ai {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800;
+  color: var(--island-c, var(--dim));
+  border: 1.4px solid var(--island-c, var(--dim));
+  transition: color var(--dur-2), border-color var(--dur-2);
+}
+.island-ring {
+  width: 15px; height: 15px; border-radius: 50%; flex: none;
+  border: 2.2px solid rgba(255, 255, 255, .12);
+  border-top-color: var(--island-c, var(--cyan));
+  animation: islandSpin 1s linear infinite;
+}
+@keyframes islandSpin { to { transform: rotate(360deg); } }
+.island-dots { display: flex; gap: 4px; flex: none; }
+.island-dots i {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--island-c, var(--lav)); animation: islandDot 1.15s infinite;
+}
+.island-dots i:nth-child(2) { animation-delay: .15s; }
+.island-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes islandDot { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+/* ── 文本 ── */
+.island-lbl { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.island-sub { font-size: 10.5px; color: var(--faint); }
+.island-kbd { margin-left: 2px; font-size: 9px; color: var(--faint);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 5px; padding: 1px 5px; }
+
+/* ── 展开态：活动卡 ── */
+.agent-island[data-st="expand"] {
+  height: 196px; width: min(46vw, 440px);
+  border-radius: 16px; align-items: flex-start; cursor: default;
+  padding: 12px 14px; flex-direction: column; gap: 9px;
+  background: rgba(18, 22, 29, .94);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+}
+.agent-island .island-exp { display: none; }
+.agent-island[data-st="expand"] .island-exp { display: flex; }
+.agent-island[data-st="expand"] .island-compact { display: none; }
+.agent-island[data-st="expand"] .island-x { display: block; }
+.island-x {
+  position: absolute; top: 8px; right: 10px;
+  font-size: 11px; color: var(--faint); cursor: pointer;
+  padding: 2px 5px; border-radius: 6px; display: none;
+}
+.island-x:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
+
+.island-exp {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  flex-direction: column; gap: 8px;
+  font-size: 11.5px; color: var(--dim);
+  overflow-y: auto; scrollbar-width: thin;
+}
+.island-sum {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 14px;
+  font-size: 11.5px;
+}
+.island-sum .k { color: var(--faint); }
+.island-sum .v { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.island-evs {
+  display: flex; flex-direction: column; gap: 4px;
+  border-top: 1px solid rgba(255, 255, 255, .06); padding-top: 8px;
+}
+.island-ev { display: flex; gap: 8px; font-size: 10.5px; min-width: 0; }
+.island-ev b { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.island-ev span { margin-left: auto; color: var(--faint); flex: none; }
+.island-ops { display: flex; gap: 8px; }
+.island-op {
+  border-radius: 8px; padding: 3px 11px; font-size: 11px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06); color: var(--text);
+  transition: filter var(--dur-1);
+}
+.island-op:hover { filter: brightness(1.3); }
+.island-op.pri {
+  background: rgba(122, 220, 180, .16);
+  border-color: rgba(122, 220, 180, .45); color: var(--mint);
+}
+
+/* ── 降级矩阵 ── */
+@media (prefers-reduced-motion: reduce) {
+  .agent-island { transition: none; animation: none !important; }
+  .island-ring, .island-dots i { animation: none; opacity: .8; }
+}
+/* 窄屏：岛置于顶栏下方独立行（不与 rail 争位） */
+@media (max-width: 760px) {
+  .agent-island {
+    top: calc(var(--shell-inset, 14px) + 8px);
+    right: 10px; left: 10px;
+    max-width: none;
+  }
+  .agent-island[data-st="expand"] { width: auto; }
+}
+/* viewer 等深色影像页：紧凑且低调（性能预算减半） */
+body[data-page="viewer"] .agent-island,
+body[data-page="workbench"] .agent-island { backdrop-filter: none; -webkit-backdrop-filter: none; }

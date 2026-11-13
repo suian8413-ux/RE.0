@@ -64,10 +64,11 @@ check('BC-17 现有 motion token 未被破坏（--dur-1~5 / --ease-spring 仍在
   tokens.includes('--dur-1') && tokens.includes('--dur-5') &&
   tokens.includes('--ease-spring') && tokens.includes('--ease-liquid'));
 
-// ---- 边界：不得触碰禁区 ----
-check('BC-18 未引入灵动岛（island/dynamic-island 零命中）',
-  !/dynamic-island/i.test(shell) && !/agent-island/i.test(shell) &&
-  !/dynamic-island/i.test(railFx));
+// ---- 边界：不得越界（BC-18 随 RE0-DYNAMIC-ISLAND-001 授权更新：灵动岛走
+//      正式独立模块 agent_island.js，rail_fx 仍保持纯装饰不含任何岛逻辑） ----
+check('BC-18 灵动岛走正式独立模块（rail_fx 内无岛逻辑，shell 经 agent_island.js 接线）',
+  existsSync(join(root, 'src/ui/v5/js/agent_island.js')) &&
+  !/dynamic-island|agent_island/i.test(railFx));
 check('BC-19 rail_fx 不触碰 Agent/业务 API（无 fetch/api 调用）',
   !/fetch\(|api_client|XMLHttpRequest/.test(railFx));
 

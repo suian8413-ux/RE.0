@@ -7,6 +7,7 @@ import { icon, esc, toast, hydrateIcons, initNumberTicker, prefersReducedMotion 
 import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js';
 import { NavPillController } from './liquid_nav.js';
 import { mountRailFx } from './rail_fx.js';
+import { mountAgentIsland } from './agent_island.js';
 import { playEnter, startLeave, resetTransition } from './page_transition.js';
 import { navigate as routeNavigate, shouldHandleClick, start as startRouter } from './router.js';
 
@@ -391,6 +392,9 @@ export function mountShell({ active = '', title = '', sub = '', actions = '', pa
   initNavMotion(activeId);
   initChrome();
   startHealthPolling();
+  // RE0-DYNAMIC-ISLAND-001：全局灵动岛（消费 /api/v5/character 共享轮询；
+  // 回退开关 localStorage['re0.island.off']='1'；样式由模块动态注入）
+  mountAgentIsland();
   // SPA 路由启动：以当前文档作为首个路由状态，接管后续站内导航。
   startRouter();
   // 首帧完成后再收缩液体圆幕：此时导航选中项与页面内容均已落位。
