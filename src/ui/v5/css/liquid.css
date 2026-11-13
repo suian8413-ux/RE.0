@@ -1110,3 +1110,44 @@ html[data-leaving="1"] .rail { opacity: .92; }
   .rail, .topbar { animation: none; }
   .page > *, .page > *:nth-child(n) { animation: none; }
 }
+
+/* ═══ RE0-BC-INTERACTION-001 · B+C 动态交互微效果（纯增量块） ═══ */
+/* B：rail 玻璃光斑 —— --mx/--my 由 rail_fx.js 写入；装饰层不拦截指针 */
+.rail-glare {
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(170px 130px at var(--mx, 50%) var(--my, -30%),
+              rgba(255, 255, 255, .08), transparent 70%);
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-out);
+  pointer-events: none;
+  z-index: 2;
+}
+.rail-glare.on { opacity: 1; }
+
+/* C：导航项轻磁吸 —— 位移通道由 --mag-x/--mag-y 承载（rail_fx.js spring 驱动） */
+.nav-item { transform: translate(var(--mag-x, 0px), var(--mag-y, 0px)); }
+/* 磁吸进行中：transform 由 JS 逐帧驱动，CSS 不再对 transform 过渡（防打架），
+   背景/文字/阴影过渡保留。松开后 JS 弹簧归零，transition 自动恢复。 */
+.nav-item.magnet-on { transition-property: background, color, box-shadow; }
+
+/* B：统一键盘焦点环（:focus-visible 仅键盘聚焦出现，不干扰鼠标点击） */
+:where(.nav-item, .nav-link, button, a, .chip, .tab, input, select, textarea, [role="button"]):focus-visible {
+  outline: 2px solid rgba(122, 220, 180, .55);
+  outline-offset: 2px;
+}
+
+/* B：悬浮面板玻璃描边高光（hover 时边缘微亮，克制） */
+.panel { transition: border-color var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out); }
+.panel:hover { border-color: rgba(255, 255, 255, .16); }
+
+/* C：弹性悬停统一 —— 卡片族 hover lift 改用 spring 曲线（覆盖旧默认缓动） */
+.stat:hover, .mini-stat:hover, .chart-card:hover, .file-card:hover, .kb-hit:hover, .cw-card:hover {
+  transition: transform var(--dur-2) var(--ease-spring), box-shadow var(--dur-3) var(--ease-out);
+}
+
+/* 降级：低动态下光斑与磁吸位移全部禁用（JS 侧同样守卫，双保险） */
+@media (prefers-reduced-motion: reduce) {
+  .rail-glare { display: none !important; }
+  .nav-item { transform: none !important; }
+}

@@ -6,6 +6,7 @@ import { api } from './api_client.js';
 import { icon, esc, toast, hydrateIcons, initNumberTicker, prefersReducedMotion } from './ui.js';
 import { morphMarkup, hydrateMorphIcons, morphTo } from './morphicon.js';
 import { NavPillController } from './liquid_nav.js';
+import { mountRailFx } from './rail_fx.js';
 import { playEnter, startLeave, resetTransition } from './page_transition.js';
 import { navigate as routeNavigate, shouldHandleClick, start as startRouter } from './router.js';
 
@@ -152,6 +153,8 @@ function initNavMotion(activeId) {
 
   navPill = new NavPillController({ rail, main, nav, pill, reduced: prefersReducedMotion() });
   navPill.mount();
+  // RE0-BC-INTERACTION-001：玻璃光斑 + 轻磁吸（装饰层，独立生命周期，可 destroy）
+  mountRailFx({ rail, nav, reduced: prefersReducedMotion() });
   const target = navItemOf(activeId);
   if (target) { paintNav(target); navPill.setActive(target, { instant: true }); }
 
