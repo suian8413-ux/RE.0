@@ -26,6 +26,7 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from src.agent.planner import TaskPlan
@@ -190,6 +191,9 @@ class V5Brain:
     # 内部：提案 → 计划（Runtime 校验层）
     # ------------------------------------------------------------------
 
+    _PATH_ARG_KEYS = ("path", "input_path")
+
+
     def _plan_from_proposals(self, goal: str, proposals, outcome: BrainOutcome
                              ) -> TaskPlan | None:
         from src.agent.planner import PlanStep
@@ -220,7 +224,8 @@ class V5Brain:
             step_id = f"b{i + 1}"
             depends = [prev_id] if (prev_id and steps) else []
             steps.append(PlanStep(
-                step_id=step_id, action=tool_id, args=dict(prop.args),
+                step_id=step_id, action=tool_id,
+                args=_normalize_path_args(prop.args),
                 description=(prop.why or tool_id)[:200],
                 depends_on=depends,
                 status="needs_confirmation"
@@ -275,6 +280,28 @@ def _canon(args: dict[str, Any]) -> str:
         return json.dumps(args, ensure_ascii=False, sort_keys=True)
     except (TypeError, ValueError):
         return str(args)
+
+
+def _normalize_path_args(args: dict[str, Any]) -> dict[str, Any]:
+    """4B 计划路径归一（融合集成修复）。
+
+    `validate_imaging_input` / `collect_imaging_result` 只接受相对隔离根
+    的路径（safe_join 拒绝绝对路径）。规则规划器在规划期做 _rel_to_root，
+    brain 计划此前没有归一 —— 4B 给出的绝对路径会原样下发、执行期被
+    路径守卫正确拒绝，表现为"工具坏了"。此处在 Runtime 校验层统一归一：
+    项目根内的绝对路径 → 相对化；根外路径原样保留（执行器 fail-closed
+    拒绝，不放宽安全边界）。
+    """
+    from src.agent.v5.planner_v5 import _rel_to_root
+    root = Path(__file__).resolve().parents[4]
+    out = dict(args)
+    for key in V5Brain._PATH_ARG_KEYS:
+        val = out.get(key)
+        if isinstance(val, str) and val:
+            rel = _rel_to_root(val, root)
+            if rel:
+                out[key] = rel
+    return out
 
 
 def _brief(result: Any, limit: int = 240) -> str:

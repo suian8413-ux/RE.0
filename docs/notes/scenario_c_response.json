@@ -1,0 +1,1 @@
+﻿{"data":{},"error":null,"message":{"role":"agent","seq":2,"text":"请上传或提供 sample_id 00OMSZGW 对应的牙齿网格文件（.obj/.stl/.ply），以便启动分割流程。若尚未上传，请确认文件路径或重新上传。","type":"clarify"},"ok":true,"plan":null,"session_id":"e2e-scenario-c-unified","task_id":null,"task_status":null,"type":"clarify"}
