@@ -13,7 +13,7 @@
  * 能力：GLB/STL/OBJ 真实加载、旋转缩放平移、视角重置、多对象、
  *       对象选择/显隐/聚焦、线框、自动旋转、截图、完整资源释放。
  */
-import * as THREE from 'three';
+import * as THREE from '/v5/vendor/three/three.module.js';
 import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
