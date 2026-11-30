@@ -25,7 +25,24 @@ SUPPORTED_FDI: tuple[int, ...] = (
     31, 32, 33, 34, 35, 36, 37,
     41, 42, 43, 44, 45, 46, 47,
 )
+# 上颌 14 类（v1.1 颌位感知扩展；与 label_parser FDI_TO_CLASS_UPPER 同源语义）
+SUPPORTED_FDI_UPPER: tuple[int, ...] = (
+    11, 12, 13, 14, 15, 16, 17,
+    21, 22, 23, 24, 25, 26, 27,
+)
 WISDOM_FDI: tuple[int, ...] = (18, 28, 38, 48)
+WISDOM_FDI_LOWER: tuple[int, ...] = (38, 48)
+WISDOM_FDI_UPPER: tuple[int, ...] = (18, 28)
+
+
+def get_supported_fdi(jaw: str) -> tuple[int, ...]:
+    """按颌位返回该颌 14 类 FDI（lower→SUPPORTED_FDI；upper→SUPPORTED_FDI_UPPER）。"""
+    return SUPPORTED_FDI_UPPER if str(jaw).lower() == "upper" else SUPPORTED_FDI
+
+
+def get_wisdom_fdi(jaw: str) -> tuple[int, ...]:
+    """按颌位返回该颌智齿位（报告中只应出现本颌牙位）。"""
+    return WISDOM_FDI_UPPER if str(jaw).lower() == "upper" else WISDOM_FDI_LOWER
 
 
 class ToothState(str, Enum):

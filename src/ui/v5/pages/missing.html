@@ -3,24 +3,14 @@
 <title>缺牙分析工作区 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css"><link rel="stylesheet" href="/v5/css/app.css"><link rel="stylesheet" href="/v5/css/liquid.css"><link rel="stylesheet" href="/v5/css/character.css">
 <script src="/v5/js/boot-transition.js"></script>
 <style>
-body { padding: 28px; }
-.page { max-width: 1120px; margin: 0 auto; }
-.back { font-size: 13px; color: var(--ink-2); text-decoration: none; }
-.back:hover { color: #0d9488; }
-.head-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; gap: 12px; }
-.head-row h2 { margin: 0; }
-.sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 16px; }
+/* V5 精修：外壳/卡片/留白统一复用主应用组件类，本页只保留业务特有样式。 */
 .engine-note { font-size: 12.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a;
                border-radius: 10px; padding: 8px 12px; margin: 0 0 14px; }
 .query { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .query input { flex: 1; min-width: 220px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
-.grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
-@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-.card { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px 18px; }
-.card h3 { margin: 0 0 10px; font-size: 15px; }
-.kv { display: grid; grid-template-columns: 100px 1fr; gap: 3px 10px; font-size: 13px; margin-bottom: 8px; }
-.kv .k { color: var(--ink-3); }
-.teeth-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 8px 0; }
+.split-missing { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .split-missing { grid-template-columns: 1fr; } }
+.teeth-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 8px 0; }
 .tooth { text-align: center; font-size: 11.5px; padding: 7px 2px; border-radius: 8px;
          border: 1px solid var(--line); background: var(--surface-2); }
 .tooth .fdi { font-weight: 800; font-size: 12px; }
@@ -41,9 +31,6 @@ body { padding: 28px; }
 .viewer-empty strong { color: var(--ink-2); }
 .human-review { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; font-size: 13px; color: var(--ink-2); }
 .human-review .mark { color: #92400e; font-weight: 700; }
-.state-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800;
-              padding: 3px 12px; border-radius: 999px; background: #fef3c7; color: #92400e; }
-[hidden] { display: none !important; }
 </style>  <script type="importmap">
 { "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
 </script>
@@ -54,52 +41,62 @@ body { padding: 28px; }
   <aside class="rail" id="rail"></aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
-    <main class="page" style="padding-bottom:110px">
-<div class="head-row">
-  <h2>缺牙分析工作区</h2>
-  <span class="state-chip">能力状态：几何证据引擎 v1（trained 模型未接入）</span>
+    <main class="page">
+<div class="page-head">
+  <div>
+    <h1>缺牙分析工作区</h1>
+    <p class="sub">基于分割产物与几何证据分析各牙位是否存在缺牙；证据不足时如实标注「证据不足」，不编造结论。</p>
+  </div>
+  <div class="actions"><a class="btn btn-sm" href="/v5/pages/results.html">结果包 →</a></div>
 </div>
-<p class="sub">FDI 牙位七态结论来自 src/missing 决策引擎（分割产物证据 + 邻间隙 + 嵴顶骨证据）。
-证据不足时如实返回 UNDETERMINED——不编造缺牙结论。</p>
-<div class="engine-note">⚠ v1 证据链限制：修复体/阻生检测器未接入，UNDETERMINED 占比预期偏高（诚实优先）。
-缺牙识别模型完成研发后将按既有工具契约（missing_tooth_analysis）接入，本页面结构不变。</div>
+<div class="engine-note">⚠ 当前为第一版分析引擎：修复体、阻生牙等复杂情况尚未覆盖，「证据不足」的占比会偏高；后续模型升级后自动改进。</div>
 
 <div class="query">
-  <input id="sid" placeholder="输入 sample_id（如 00OMSZGW）" value="">
+  <input id="sid" placeholder="输入病例编号" value="">
+  <select id="jaw">
+    <option value="lower">下颌</option>
+    <option value="upper">上颌</option>
+  </select>
   <button class="v5-btn" id="load">加载分析</button>
+  <button class="v5-btn v5-btn-ghost" id="analyze">执行七态分析</button>
   <button class="v5-btn v5-btn-ghost" id="askAgent">让助手分析</button>
 </div>
 
-<div class="grid">
-  <div>
-    <div class="card">
-      <h3>病例与影像区</h3>
-      <div class="kv" id="caseKv"><div class="empty" style="grid-column:1/-1">加载后显示病例信息</div></div>
-      <h3 style="margin-top:14px;">FDI 牙位状态</h3>
-      <div class="teeth-grid" id="teeth"><div class="empty" style="grid-column:1/-1">未加载</div></div>
-    </div>
-    <div class="card" style="margin-top:16px;">
-      <h3>三维 Viewer 区</h3>
-      <div class="viewer-empty" id="viewer">
-        <strong>原始 CBCT 读取：未接入</strong><br>
-        系统当前输入为 OBJ/STL/PLY 网格（审计 G7）。<br>
-        CBCT/DICOM 管线接入后此处展示原始体数据与缺牙空间定位。
+<div class="split-missing">
+  <div class="viewer-col">
+    <section class="panel">
+      <div class="panel-head"><h3>病例与影像区</h3></div>
+      <div class="panel-body">
+        <div class="kv" id="caseKv"><div class="empty" style="grid-column:1/-1">加载后显示病例信息</div></div>
+        <div class="divider"></div>
+        <h3 style="margin:0 0 10px;font-size:14px">FDI 牙位状态</h3>
+        <div class="teeth-grid" id="teeth"><div class="empty" style="grid-column:1/-1">未加载</div></div>
       </div>
-    </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>三维 Viewer 区</h3></div>
+      <div class="panel-body">
+        <div class="viewer-empty" id="viewer">
+          <strong>三维影像查看请使用「三维工作站」</strong><br>
+          本页聚焦缺牙结论与证据；原始影像的空间定位查看将在后续版本提供。
+        </div>
+      </div>
+    </section>
   </div>
-  <div>
-    <div class="card">
-      <h3>证据展示区</h3>
-      <div id="findings"><div class="empty">未加载分析报告</div></div>
-      <div class="human-review" id="review">
-        人工复核区：<span class="mark">待分析</span>——分析完成后在此复核 UNDETERMINED /
-        SUSPECTED_MISSING 牙位；人工标注（annotations 版本化存储）不可被自动结论覆盖。
+  <div class="viewer-col">
+    <section class="panel">
+      <div class="panel-head"><h3>证据展示区</h3></div>
+      <div class="panel-body">
+        <div id="findings"><div class="empty">未加载分析报告</div></div>
+        <div class="human-review" id="review">
+          人工复核区：<span class="mark">待分析</span>——分析完成后在此复核「证据不足 / 疑似缺失」的牙位；人工标注一旦确认，不会被自动结论覆盖。
+        </div>
       </div>
-    </div>
-    <div class="card" style="margin-top:16px;">
-      <h3>预期缺牙位置展示区</h3>
-      <div id="positions"><div class="empty">未加载</div></div>
-    </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>预期缺牙位置展示区</h3></div>
+      <div class="panel-body"><div id="positions"><div class="empty">未加载</div></div></div>
+    </section>
   </div>
 </div>
     </main>
@@ -107,91 +104,19 @@ body { padding: 28px; }
 </div>
 
 <script type="module">
-import { api, normalizeError } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
+import { registerCleanup } from '/v5/js/ui.js';
+import { mountMissingFeature } from '/v5/js/missing_feature.js';
 
 mountShell({ active: 'missing', title: '缺牙分析', parent: '影像分析', showWidget: false });
 
-const $ = (id) => document.getElementById(id);
+// 流畅度专项：换页后丢弃在途分析请求。
+let mounted = true;
+registerCleanup(() => { mounted = false; });
 
-const STATE_CLS = { PRESENT: 't-present', MISSING: 't-missing', SUSPECTED_MISSING: 't-suspect',
-                    UNDETERMINED: 't-undetermined' };
-const BADGE = { MISSING: 'b-missing', SUSPECTED_MISSING: 'b-suspect', UNDETERMINED: 'b-undetermined' };
-const ZH = { PRESENT: '在位', MISSING: '缺失', SUSPECTED_MISSING: '疑似缺失',
-             UNDETERMINED: '证据不足', OUT_OF_SCAN: '视野外',
-             IMPACTED_OR_UNERUPTED: '阻生/未萌出', UNSUPPORTED: '不支持评估' };
-
-function renderEmpty(msg) {
-  $('findings').innerHTML = `<div class="empty">${msg}</div>`;
-  $('teeth').innerHTML = `<div class="empty" style="grid-column:1/-1">未加载</div>`;
-  $('positions').innerHTML = `<div class="empty">未加载</div>`;
-  $('caseKv').innerHTML = `<div class="empty" style="grid-column:1/-1">${msg}</div>`;
-}
-
-async function load() {
-  const sid = $('sid').value.trim();
-  if (!sid) { renderEmpty('请输入 sample_id'); return; }
-  try {
-    const res = await api.sampleMissing(sid);
-    render(sid, res.report || {});
-  } catch (e) {
-    const norm = normalizeError(e);
-    if (norm && norm.errorCode === 'not_analyzed') {
-      renderEmpty(`sample_id=${sid}：尚未执行缺牙分析（空态——不展示任何虚构数据）。` +
-        ` 可在工作台对已完成分割的样本让助手执行缺牙分析。`);
-    } else {
-      renderEmpty(`加载失败：${(norm && norm.message) || e}`);
-    }
-  }
-}
-
-function render(sid, report) {
-  const findings = report.findings || [];
-  const kv = [
-    ['sample_id', sid],
-    ['牙弓', report.jaw || '?'],
-    ['分析牙位数', findings.length],
-    ['模型来源', (report.model_registry || [])[0]?.name || '几何证据 v1'],
-  ];
-  $('caseKv').innerHTML = kv.map(([k, v]) =>
-    `<div class="k">${k}</div><div>${String(v)}</div>`).join('');
-
-  const sorted = [...findings].sort((a, b) => a.fdi - b.fdi);
-  $('teeth').innerHTML = sorted.map(f => {
-    const cls = STATE_CLS[f.state] || 't-unsupported';
-    return `<div class="tooth ${cls}"><div class="fdi">${f.fdi}</div>` +
-           `<div class="st">${ZH[f.state] || f.state}</div></div>`;
-  }).join('') || `<div class="empty" style="grid-column:1/-1">无牙位结论</div>`;
-
-  const notable = sorted.filter(f => f.state !== 'PRESENT' && f.state !== 'UNSUPPORTED');
-  $('findings').innerHTML = (notable.length ? notable : sorted.slice(0, 6)).map(f => {
-    const badge = BADGE[f.state] ? `<span class="badge ${BADGE[f.state]}">${ZH[f.state]}</span>`
-                                 : `<span class="badge b-undetermined">${ZH[f.state]}</span>`;
-    const ev = (f.evidence || []).map(e => e.kind).join('、') || '—';
-    return `<div class="finding"><span class="fdi">${f.fdi}</span>${badge}` +
-           `<span>置信 ${f.confidence ?? '?'}｜证据：${ev}</span>` +
-           `<span style="color:var(--ink-3)">${(f.rationale || '').slice(0, 80)}</span></div>`;
-  }).join('') || `<div class="empty">无异常牙位</div>`;
-
-  const gaps = notable.filter(f => f.state === 'MISSING' || f.state === 'SUSPECTED_MISSING');
-  $('positions').innerHTML = gaps.length ? gaps.map(f => {
-    const pe = f.position_estimate || {};
-    return `<div class="finding"><span class="fdi">${f.fdi}</span>` +
-      `<span>${pe.center_mm != null ? `估计中心 ${JSON.stringify(pe.center_mm)}` : '无空间估计'}` +
-      `（${pe.method || '—'}，置信 ${pe.confidence ?? '?'}）</span></div>`;
-  }).join('') : `<div class="empty">无 MISSING / SUSPECTED_MISSING 牙位` +
-    `（${notable.filter(f => f.state === 'UNDETERMINED').length} 个 UNDETERMINED 待补充证据）</div>`;
-
-  const undet = notable.filter(f => f.state === 'UNDETERMINED').length;
-  $('review').innerHTML = `人工复核区：<span class="mark">${undet ? `${undet} 个 UNDETERMINED 牙位待复核` : '无需复核项'}</span>` +
-    `——结论可追溯（报告含 model_registry 溯源与 evidence 明细）。`;
-}
-
-$('load').addEventListener('click', load);
-$('sid').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
-$('askAgent').addEventListener('click', () => {
-  location.href = '/v5/pages/workbench.html?intent=' +
-    encodeURIComponent('分析当前病例有没有缺牙');
-});
+// 缺牙功能逻辑全部外置于 missing_feature.js（RE0-DENTAL-FEATURES-001 集成契约）：
+// 绑定既有挂接 ID（sid/jaw/load/analyze/teeth/findings/review/positions/caseKv），
+// 七态宫格、证据明细、人工复核回写、标注叠加由模块接管，不改主题页面结构。
+mountMissingFeature();
 </script>
 </body></html>

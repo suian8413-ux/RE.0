@@ -42,7 +42,12 @@ EVIDENCE_WEIGHTS: dict[str, float] = {
 }
 
 # 末端牙位（14 类体系内远中端点）与连续缺牙降级规则（决策 D4）
-TERMINAL_FDI = (37, 47)
+TERMINAL_FDI_LOWER = (37, 47)
+TERMINAL_FDI_UPPER = (17, 27)
+
+
+def _terminal_fdi(jaw: str) -> tuple[int, ...]:
+    return TERMINAL_FDI_UPPER if str(jaw).lower() == "upper" else TERMINAL_FDI_LOWER
 
 
 @dataclass(frozen=True)
@@ -150,7 +155,7 @@ def decide_fdi(ctx: SlotContext,
     if bone_missing and seq_ok and sym_ok:
         # D4：连续缺牙 / 末端磨牙 → 不硬判 MISSING
         continuous = len(ctx.neighbor_gaps) > 0
-        terminal = fdi in TERMINAL_FDI
+        terminal = fdi in _terminal_fdi(ctx.jaw)
         if not (continuous or terminal):
             return DecideResult(ToothFinding(
                 fdi=fdi, state=ToothState.MISSING,

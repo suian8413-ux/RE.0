@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["SLOT_T", "ToothCandidate", "match_slots"]
+__all__ = ["SLOT_T", "UPPER_SLOT_T", "slot_table", "ToothCandidate", "match_slots"]
 
 # 14 槽位模板（|t| 值，镜像对称；按临床位宽比例归一化：中切牙窄、磨牙宽）。
 # 右半（41-47）t<0，左半（31-37）t>0；37/47 为远中端（|t| 最大）。
@@ -24,6 +24,20 @@ SLOT_T: dict[int, float] = {
     31: 0.0071, 32: 0.0357, 33: 0.1429, 34: 0.3286, 35: 0.5143,
     36: 0.7571, 37: 0.9286,
 }
+
+# 上颌槽位模板（v1.1）：象限 1（11-17，右上）t<0、象限 2（21-27，左上）t>0，
+# |t| 复用下颌位宽模板（上下颌位宽差异 v2 再细分；当前保证两颌同构可分析）。
+UPPER_SLOT_T: dict[int, float] = {
+    17: -0.9286, 16: -0.7571, 15: -0.5143, 14: -0.3286, 13: -0.1429,
+    12: -0.0357, 11: -0.0071,
+    21: 0.0071, 22: 0.0357, 23: 0.1429, 24: 0.3286, 25: 0.5143,
+    26: 0.7571, 27: 0.9286,
+}
+
+
+def slot_table(jaw: str) -> dict[int, float]:
+    """按颌位返回槽位模板（lower→SLOT_T；upper→UPPER_SLOT_T）。"""
+    return UPPER_SLOT_T if str(jaw).lower() == "upper" else SLOT_T
 
 
 @dataclass(frozen=True)
@@ -52,9 +66,10 @@ def match_slots(candidates: list[ToothCandidate],
         return {}, []
     try:
         from scipy.optimize import linear_sum_assignment
-    except ImportError:                # pragma: no cover - scipy 为生产依赖
-        from .greedy import _greedy_match
-        return _greedy_match(candidates, slots, max_dist)
+    except ImportError as exc:         # scipy 为生产依赖——不再留悬空回退
+        raise ImportError(
+            "缺牙槽位匹配依赖 scipy（requirements 生产依赖）；"
+            "旧版 greedy 回退已移除（原引用不存在 greedy.py，属审计 G8 断链）") from exc
     fdis = sorted(slots)
     sizes = np.array([c.size for c in candidates], dtype=float)
     med = float(np.median(sizes)) if len(sizes) else 1.0

@@ -81,36 +81,39 @@ class AnnotationStore:
 
         人工覆盖保护：source=auto 的写入不得改变既有 human 确认的状态——
         human 记录原样保留到新版本（自动分析结果与之并存时以 human 为准）。
+        写入临界区带目录级互斥锁（P4 对抗审计修复：并发写丢更新窗口；
+        与 src/restoration/store.py 同一模式，共享 src/utils/filelock.py）。
         """
         if source not in ("auto", "human"):
             raise ValueError(f"source 只允许 auto/human：{source}")
-        self.root.mkdir(parents=True, exist_ok=True)
-        cur_v = self.latest_version()
-        current = self.load(cur_v) if cur_v else {}
-        stamp = _now()
-        nxt = cur_v + 1
-        merged: dict[int, AnnotationRecord] = dict(current)
-        for rec in records:
-            if rec.source == "auto" and current.get(rec.fdi) and \
-                    current[rec.fdi].source == "human":
-                # 人工确认不可被自动分析覆盖：保留 human，自动结果记入
-                # note 链（不替换状态）
-                continue
-            merged[rec.fdi] = AnnotationRecord(
-                fdi=rec.fdi, state=rec.state, source=rec.source,
-                updated_at=stamp, note=rec.note,
-                supersede=f"v{cur_v}#{rec.fdi}" if cur_v else None)
-        payload = {
-            "schema_version": "1.0",
-            "version": nxt,
-            "written_at": stamp,
-            "written_by": source,
-            "records": {str(k): v.to_dict() for k, v in sorted(merged.items())},
-        }
-        tmp = self._version_path(nxt).with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-                       encoding="utf-8")
-        tmp.replace(self._version_path(nxt))
+        from src.utils.filelock import store_lock
+        with store_lock(self.root):
+            cur_v = self.latest_version()
+            current = self.load(cur_v) if cur_v else {}
+            stamp = _now()
+            nxt = cur_v + 1
+            merged: dict[int, AnnotationRecord] = dict(current)
+            for rec in records:
+                if rec.source == "auto" and current.get(rec.fdi) and \
+                        current[rec.fdi].source == "human":
+                    # 人工确认不可被自动分析覆盖：保留 human，自动结果记入
+                    # note 链（不替换状态）
+                    continue
+                merged[rec.fdi] = AnnotationRecord(
+                    fdi=rec.fdi, state=rec.state, source=rec.source,
+                    updated_at=stamp, note=rec.note,
+                    supersede=f"v{cur_v}#{rec.fdi}" if cur_v else None)
+            payload = {
+                "schema_version": "1.0",
+                "version": nxt,
+                "written_at": stamp,
+                "written_by": source,
+                "records": {str(k): v.to_dict() for k, v in sorted(merged.items())},
+            }
+            tmp = self._version_path(nxt).with_suffix(".tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
+            tmp.replace(self._version_path(nxt))
         return nxt
 
     def human_confirm(self, fdi: int, state: str, note: str = "") -> int:

@@ -232,6 +232,17 @@ _CHARACTER_TEST_TARGETS = {
 from src.server.v5_agent_api import register_v5_blueprint
 register_v5_blueprint(app, _get_task_service)
 
+# 缺牙分析写入型 API（RE0-DENTAL-FEATURES-001 主树集成）：
+# /api/missing/analyze + /api/missing/tasks/<id>[/annotations] + 样例级标注读取，
+# 真实 TaskService 任务、失败如实落库、人工标注版本链（human 确认不可被 auto 覆盖）。
+from src.server.missing_api import register_missing_blueprint
+register_missing_blueprint(app, _get_task_service)
+
+# 修复管理 API（RE0-DENTAL-FEATURES-001 主树集成）：
+# /api/restoration/samples/<id>[/state|/needs|/records|/history|/plan]，
+# 医生记录版本链（human 不可被自动/上游覆盖）、修复方案记录单生成。
+from src.server.restoration_api import register_restoration_blueprint
+register_restoration_blueprint(app)
 _chat_toolbox = None
 _chat_vlm_router = None
 _chat_vlm_failed = False

@@ -44,7 +44,10 @@ class FakeBrainClient:
         self._script = list(script)
         self.calls = 0
 
-    def decide(self, system_prompt, user_message, *, max_attempts=2):
+    # known_tool_ids：主树 engine.py 并行改动会在调用时传入工具目录快照，
+    # 测试桩按签名兼容接收（不影响断言语义）。
+    def decide(self, system_prompt, user_message, *, max_attempts=2,
+               known_tool_ids=None):
         self.calls += 1
         payload = self._script.pop(0) if self._script else None
         if isinstance(payload, Exception):

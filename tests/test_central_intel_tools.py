@@ -35,7 +35,14 @@ def main() -> int:
     reg = build_v5_registry(ROOT)
 
     # ── 注册与状态 ──
-    check("注册表含 24 个工具", len(reg.names()) == 24, str(len(reg.names())))
+    # 24(基线) + 3(restoration_status/record/plan,RE0-DENTAL-FILLING-001) = 27
+    # 主树集成（RE0-DENTAL-FEATURES-001）：并行线的 imaging_tools 未提交改动
+    # 额外注册 verify_sample_artifacts → 主树当前基线为 28（精确计数断言保留）
+    check("注册表含 28 个工具", len(reg.names()) == 28, str(len(reg.names())))
+    spec_restoration = reg.get("restoration_status")
+    check("restoration_status 状态 AVAILABLE（人工记录通道已接入）",
+          spec_restoration is not None
+          and spec_restoration.status == ToolStatus.AVAILABLE)
     spec_missing = reg.get("missing_tooth_analysis")
     check("missing_tooth_analysis 状态 AVAILABLE（真实引擎已接入）",
           spec_missing.status == ToolStatus.AVAILABLE)

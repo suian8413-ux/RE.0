@@ -3,19 +3,7 @@
 <title>牙齿修复工作区 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css"><link rel="stylesheet" href="/v5/css/app.css"><link rel="stylesheet" href="/v5/css/liquid.css"><link rel="stylesheet" href="/v5/css/character.css">
 <script src="/v5/js/boot-transition.js"></script>
 <style>
-body { padding: 28px; }
-.page { max-width: 1120px; margin: 0 auto; }
-.back { font-size: 13px; color: var(--ink-2); text-decoration: none; }
-.back:hover { color: #0d9488; }
-.head-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; gap: 12px; }
-.head-row h2 { margin: 0; }
-.sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 16px; }
-.state-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800;
-              padding: 3px 12px; border-radius: 999px; background: #fee2e2; color: #b91c1c; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-.card { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-card); padding: 16px 18px; }
-.card h3 { margin: 0 0 10px; font-size: 15px; }
+/* V5 精修：统一复用主应用 .page-head/.panel 视觉，仅保留业务特有空态与类型卡。 */
 .types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .type { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center;
         font-size: 12.5px; background: var(--surface-2); color: var(--ink-3); }
@@ -27,7 +15,6 @@ body { padding: 28px; }
              border-radius: 10px; padding: 8px 12px; margin-top: 12px; }
 .contract { font-size: 12px; color: var(--ink-2); line-height: 1.7; }
 .contract code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: 11.5px; }
-[hidden] { display: none !important; }
 </style>  <script type="importmap">
 { "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
 </script>
@@ -38,68 +25,30 @@ body { padding: 28px; }
   <aside class="rail" id="rail"></aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
-    <main class="page" style="padding-bottom:110px">
-<div class="head-row">
-  <h2>牙齿修复工作区</h2>
-  <span class="state-chip">能力状态：未接入（dental_restoration = NOT_IMPLEMENTED）</span>
-</div>
-<p class="sub">修复方向模型尚未研发。本页面是未来真实能力接入的布局预留——
-所有结果区域为空态，不展示任何虚构修复体或假成功状态。</p>
-
-<div class="grid">
+    <main class="page">
+<div class="page-head">
   <div>
-    <div class="card">
-      <h3>病例选择</h3>
-      <div class="empty"><strong>未接入</strong><br>修复模型接入后在此选择病例与目标牙位</div>
-    </div>
-    <div class="card" style="margin-top:16px;">
-      <h3>修复任务类型（业务边界，任务书 §9.2 调查结果）</h3>
-      <div class="types">
-        <div class="type"><b>龋损充填</b>filling</div>
-        <div class="type"><b>缺失牙修复</b>missing_replacement</div>
-        <div class="type"><b>牙冠修复</b>crown</div>
-        <div class="type"><b>固定桥修复</b>bridge</div>
-        <div class="type"><b>种植修复</b>implant</div>
-        <div class="type"><b>修复体三维设计</b>prosthesis_design</div>
-      </div>
-      <div class="plan-note">六类业务不统称“补牙模型”——真实模型接入时按类型分别声明能力边界。</div>
-    </div>
+    <h1>牙齿修复工作区</h1>
+    <p class="sub">修复体记录与补牙方案管理已开放（医生记录、版本链、方案单，结果自动进入结果包）；修复体自动识别与临床诊断未接入，能力边界在页内如实标注。</p>
   </div>
-  <div>
-    <div class="card">
-      <h3>三维设计预览区</h3>
-      <div class="empty"><strong>未接入</strong><br>无修复体数据——此处不会展示占位假模型</div>
-    </div>
-    <div class="card" style="margin-top:16px;">
-      <h3>修复方案展示区</h3>
-      <div class="empty">未接入</div>
-      <h3 style="margin-top:14px;">质量检查区</h3>
-      <div class="empty">未接入</div>
-      <h3 style="margin-top:14px;">结果交付区</h3>
-      <div class="empty">未接入</div>
-    </div>
-  </div>
+  <span class="badge b-neutral">方案管理已开放 · 识别能力未接入</span>
+  <div class="actions"><a class="btn btn-sm" href="/v5/pages/results.html">结果包 →</a></div>
 </div>
 
-<div class="card" style="margin-top:16px;">
-  <h3>接入契约（已预留）</h3>
-  <div class="contract">
-    工具 ID：<code>dental_restoration</code>（状态 NOT_IMPLEMENTED，执行器拒绝执行）。<br>
-    预留输入：<code>sample_id / target_fdi / restoration_type /
-    available_segmentation / defect_notes</code>；<br>
-    预留输出：修复方案 / 设计对象 / 三维产物引用 / 质量检查结果 /
-    适用条件 / 不确定性 / 人工确认状态。<br>
-    真实模型完成后按 <code>src/agent/tools/reserved_tools.py</code> 契约注册，
-    状态置 AVAILABLE 并附 model_info——本页面结构不变。
-  </div>
-</div>
+<div id="restorationFeatureMount"></div>
     </main>
   </div>
 </div>
 
 <script type="module">
 import { mountShell } from '/v5/js/shell.js';
+import { mountRestorationFeature } from '/v5/js/restoration_feature.js?v=20261129a';
 
 mountShell({ active: 'restoration', title: '修复工作区', parent: '影像分析', showWidget: false });
+
+// 修复管理功能逻辑全部外置于 restoration_feature.js（RE0-DENTAL-FEATURES-001 集成契约）：
+// 七类修复现状宫格 / 五态需求视图 / 医生记录编辑器 / 版本历史 / 方案单
+// 渲染进 #restorationFeatureMount，能力边界声明由模块自带。
+mountRestorationFeature();
 </script>
 </body></html>

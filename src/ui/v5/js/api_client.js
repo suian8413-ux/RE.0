@@ -123,6 +123,38 @@ export const api = {
   sampleMissing(sampleId) {
     return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/missing`);
   },
+  // ── 缺牙分析（写入型 API：真实 TaskService 任务 + 样例级标注版本链） ──
+  missingAnalyze(sampleId, jaw = 'lower') {
+    return request('POST', '/api/missing/analyze',
+      { body: { sample_id: sampleId, jaw }, timeout: 180000 });
+  },
+  missingSampleAnnotations(sampleId) {
+    return request('GET', `/api/missing/samples/${encodeURIComponent(sampleId)}/annotations`);
+  },
+  missingAnnotate(taskId, fdi, state, note = '') {
+    return request('POST',
+      `/api/missing/tasks/${encodeURIComponent(taskId)}/annotations`,
+      { body: { fdi, state, note } });
+  },
+
+  // ── 修复管理（RE0-DENTAL-FILLING-001：医生记录版本链 + 方案） ──
+  restorationState(sampleId) {
+    return request('GET', `/api/restoration/samples/${encodeURIComponent(sampleId)}/state`);
+  },
+  restorationNeeds(sampleId) {
+    return request('GET', `/api/restoration/samples/${encodeURIComponent(sampleId)}/needs`);
+  },
+  restorationRecord(sampleId, payload) {
+    return request('POST', `/api/restoration/samples/${encodeURIComponent(sampleId)}/records`,
+      { body: payload });
+  },
+  restorationHistory(sampleId) {
+    return request('GET', `/api/restoration/samples/${encodeURIComponent(sampleId)}/history`);
+  },
+  restorationPlan(sampleId) {
+    return request('POST', `/api/restoration/samples/${encodeURIComponent(sampleId)}/plan`,
+      { timeout: 30000 });
+  },
   viewportManifest(sampleId) {
     return request('GET', `/api/v5/samples/${encodeURIComponent(sampleId)}/viewport-manifest`);
   },
