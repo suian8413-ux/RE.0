@@ -1,0 +1,35 @@
+{
+  "tag": "round_r11_m3e_resume",
+  "kind": "round_backup",
+  "created_at": "2026-12-12 10:15:12",
+  "project_root": "D:\\RE.0",
+  "objective": "M3-E 接手补全：修复 summarizer 中断缺陷 + 前端牙科意图标签 + scale-out 测试",
+  "phase": "M3-E/r11-resume",
+  "variable": "汇总方法与前端口径",
+  "files": [
+    {
+      "path": "src/agent/v5/agent_core.py",
+      "pre_sha256": "87433af4226e7356cf2a9997dcf52499a510f72968fa3bc76c9dff010cdfb080",
+      "pre_size": 53360,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/js/agent_console.js",
+      "pre_sha256": "8e0b8293342fa12853539fbbd7e3f7540d20406068c7e27e455d07d072281a3b",
+      "pre_size": 52070,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/js/character_page.js",
+      "pre_sha256": "d6842c0f0da7d041a4856a175ff146a288f397d58778c64e08a6518b7dcec4ad",
+      "pre_size": 6267,
+      "existed": true
+    },
+    {
+      "path": "tests/test_m3e_dental_agent_integration.py",
+      "pre_sha256": "b9af5d69308ec8e8177def519f1e1aa936f68ed7abce88dd0b480cd7812ac9f3",
+      "pre_size": 29985,
+      "existed": true
+    }
+  ]
+}

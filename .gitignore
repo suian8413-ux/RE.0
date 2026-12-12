@@ -63,6 +63,8 @@ RE0_Layer_Experiment/
 RE0_LAYER_QA_002/
 # Agent 工具私有会话记录
 .dsh/
+# 上游调研克隆（内含独立 .git；作为本地参考，不作为子模块入库）
+research/ui_morphicons/vendor/morphicons-upstream/
 # SQLite 临时文件（-shm/-wal 不随库入库）
 *.sqlite3-shm
 *.sqlite3-wal

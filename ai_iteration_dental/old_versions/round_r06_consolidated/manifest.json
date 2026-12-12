@@ -1,0 +1,155 @@
+{
+  "tag": "round_r06_consolidated",
+  "kind": "round_backup",
+  "created_at": "2026-12-10 14:27:31",
+  "project_root": "D:\\RE.0",
+  "objective": "为后续修改建立可回滚基线",
+  "phase": "phase2_3_consolidated",
+  "variable": "post-r02..r06 verified state (for future rollback)",
+  "files": [
+    {
+      "path": "src/server/app.py",
+      "pre_sha256": "ce714a437ad15363e15419583a62d7e6fb0bfc841911d82130e59da506d594c4",
+      "pre_size": 11752,
+      "existed": true
+    },
+    {
+      "path": "src/config.py",
+      "pre_sha256": "268f151c1fe8ce772cae09b395057f251e7d369d7d252b60a690e8cc39282865",
+      "pre_size": 7745,
+      "existed": true
+    },
+    {
+      "path": "src/missing/engine.py",
+      "pre_sha256": "232cd6449d3f5d7d5dd2d8baaa999be4f03067047df3c22de395c0bbc26403cf",
+      "pre_size": 10709,
+      "existed": true
+    },
+    {
+      "path": "src/missing/pipeline.py",
+      "pre_sha256": "737429235b679537f51c7dec8cdb9bf21fc16b9ccb0ba47426b94dca16a84b0d",
+      "pre_size": 26601,
+      "existed": true
+    },
+    {
+      "path": "src/missing/span.py",
+      "pre_sha256": "bdf4c8123d574abc91f6c0356a21739091f990b14800a6af241906cf749983f2",
+      "pre_size": 9211,
+      "existed": true
+    },
+    {
+      "path": "src/inference/predictor.py",
+      "pre_sha256": "5b057b7e64c11efc3e9d6c869997a09e3c93e85efaa77b7b4eadd1cdf24ea2e0",
+      "pre_size": 103432,
+      "existed": true
+    },
+    {
+      "path": "src/inference/mesh_quality.py",
+      "pre_sha256": "2bd09ce619df6e5f976b0e1ad406a53cc00580101b3bed800668827b727c4638",
+      "pre_size": 13545,
+      "existed": true
+    },
+    {
+      "path": "src/restoration/geometry.py",
+      "pre_sha256": "f104100a3736589581a13182b845c77d55558f2cae768db3810e0f9f52c6d28c",
+      "pre_size": 22458,
+      "existed": true
+    },
+    {
+      "path": "src/restoration/service.py",
+      "pre_sha256": "7604f7941a0d9d6d12232438c414cbe30b3a18a6dd21dc9fad1902a6e6c90a3c",
+      "pre_size": 3258,
+      "existed": true
+    },
+    {
+      "path": "src/services/dental_chain.py",
+      "pre_sha256": "376142c418b1fcbf7d8ca23c2f5702bb244333bfcd230be371a588259b004753",
+      "pre_size": 8186,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/__init__.py",
+      "pre_sha256": "66140f30486b91a85de5ce0132d90e179a93b4d16c8ad492858d0d73ec204e1a",
+      "pre_size": 652,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/_bindings.py",
+      "pre_sha256": "ef003fb2c9366af161646988aca423e2c0c7955fa63e7eb17eb2ebf273a9293f",
+      "pre_size": 1281,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/agent_chat.py",
+      "pre_sha256": "7fe6b0cd8d3ce36ea184b680d05a03cf0677e5502c8c900061a7e005ff0a4b72",
+      "pre_size": 14045,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/character.py",
+      "pre_sha256": "5d1af46db04ef0a40b338bdc958d218107a4545dd41d5f0570427e639c8c8c7d",
+      "pre_size": 7272,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/downloads.py",
+      "pre_sha256": "11d893998e1ff18bd98e8592f2630b3a63ca290af65f11ec5d4811d5aab2ed8d",
+      "pre_size": 3101,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/pages.py",
+      "pre_sha256": "363383d573936a316c3e2940db40860657136f064a9b4bcd994dce84c2da9e69",
+      "pre_size": 1361,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/segmentation.py",
+      "pre_sha256": "990639b08943ecd4c3f8b6b91b579dd4fd670af170515e2f15c37ddf1ad551a8",
+      "pre_size": 18437,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/tasks.py",
+      "pre_sha256": "539f09d18148070d7c1477cf41c94f9702d073482e0d76d3d6031dbc69637cf4",
+      "pre_size": 9692,
+      "existed": true
+    },
+    {
+      "path": "src/server/runtime.py",
+      "pre_sha256": "835d29d29a586c0eeb8dc527c52c7b37f9daeff786b9b4d050e4380f2e58ce51",
+      "pre_size": 5597,
+      "existed": true
+    },
+    {
+      "path": "src/server/restoration_plan_api.py",
+      "pre_sha256": "21ddcb896b93df1388696acb1a9618c6eb88be281f8bc9c33435f6230e174569",
+      "pre_size": 5690,
+      "existed": true
+    },
+    {
+      "path": "src/server/dental_chain_api.py",
+      "pre_sha256": "215e1e4c308fae6c273cb3cd484c13906ed4a6660f0eb20d1d83f686a7d1b916",
+      "pre_size": 4110,
+      "existed": true
+    },
+    {
+      "path": "run.py",
+      "pre_sha256": "3f693e7161e91d34969f9afcaa6c1d15733b3a514ce288dae33e85344a7e7ea0",
+      "pre_size": 9165,
+      "existed": true
+    },
+    {
+      "path": "README.md",
+      "pre_sha256": "e9804dc76f463b3ce4a21bb4abe781ebb5d73ded496b1a2cec195bf4c1655889",
+      "pre_size": 9965,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints",
+      "pre_sha256": null,
+      "pre_size": 0,
+      "existed": false
+    }
+  ]
+}

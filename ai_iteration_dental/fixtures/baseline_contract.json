@@ -1,0 +1,801 @@
+{
+  "captured_from": "D:\\RE.0",
+  "goldens": {
+    "arch_curve": {
+      "fit": {
+        "coef": {
+          "x": [
+            -9.059503604353914,
+            -13.350589399863173,
+            0.0
+          ],
+          "y": [
+            23.208075234790506,
+            2.5960567947494066,
+            0.0
+          ],
+          "z": [
+            -2.4463734922828166,
+            7.546659608857836,
+            0.0
+          ]
+        },
+        "n_points": 6,
+        "residual_mm": 0.547
+      },
+      "points": [
+        [
+          -30.672,
+          -5.604,
+          0.0
+        ],
+        [
+          -16.315,
+          2.911,
+          0.0
+        ],
+        [
+          -2.446,
+          7.547,
+          0.0
+        ],
+        [
+          6.893,
+          5.507,
+          0.0
+        ],
+        [
+          11.103,
+          -0.931,
+          0.0
+        ]
+      ]
+    },
+    "bone_evidence_gap36": {
+      "detail_has_depth": true,
+      "value": 0.15
+    },
+    "boundary_loop_two_blobs": {
+      "inner": []
+    },
+    "calibrate_depth": {
+      "0.0": 0.85,
+      "0.5": 0.85,
+      "1.0": 0.85,
+      "2.0": 0.575,
+      "3.0": 0.3,
+      "5.0": 0.19999999999999998
+    },
+    "decide_fdi_cases": [
+      {
+        "confidence": 1.0,
+        "fdi": 38,
+        "name": "R0_wisdom",
+        "position": null,
+        "rationale_prefix": "智齿牙位：自研 14 类体系不支持，文献主流同样",
+        "rule": "R0",
+        "state": "UNSUPPORTED"
+      },
+      {
+        "confidence": 0.9,
+        "fdi": 36,
+        "name": "R1_out_of_scan",
+        "position": null,
+        "rationale_prefix": "牙位位于扫描范围边界之外，几何信息不足，不判缺失",
+        "rule": "R1",
+        "state": "OUT_OF_SCAN"
+      },
+      {
+        "confidence": 0.8,
+        "fdi": 38,
+        "name": "R2_impacted",
+        "position": null,
+        "rationale_prefix": "检出偏离牙弓线的骨内牙冠证据，判阻生/未萌出而非",
+        "rule": "R2",
+        "state": "IMPACTED_OR_UNERUPTED"
+      },
+      {
+        "confidence": 0.95,
+        "fdi": 36,
+        "name": "R3_present",
+        "position": null,
+        "rationale_prefix": "牙弓槽位匹配到牙实例",
+        "rule": "R3",
+        "state": "PRESENT"
+      },
+      {
+        "confidence": 0.9,
+        "fdi": 36,
+        "name": "R4_restoration",
+        "position": null,
+        "rationale_prefix": "该牙位检出修复体/种植体证据（冠桥替代），不判缺",
+        "rule": "R4",
+        "state": "PRESENT"
+      },
+      {
+        "confidence": 0.75,
+        "fdi": 36,
+        "name": "R5_missing",
+        "position": {
+          "arch_t": 0.7571,
+          "confidence": 0.5,
+          "method": "arch_interpolation_v1",
+          "note": "牙弓插值估计位，非真实缺牙中心"
+        },
+        "rationale_prefix": "无牙实例，牙槽嵴呈缺牙形态，邻间隙与该位标准一致",
+        "rule": "R5",
+        "state": "MISSING"
+      },
+      {
+        "confidence": 0.209,
+        "fdi": 36,
+        "name": "R6_continuous",
+        "position": {
+          "arch_t": 0.7571,
+          "confidence": 0.35,
+          "method": "arch_interpolation_v1",
+          "note": "牙弓插值估计位，非真实缺牙中心"
+        },
+        "rationale_prefix": "存在相邻缺位（连续缺牙），邻牙推断不可靠（Bay",
+        "rule": "R6",
+        "state": "UNDETERMINED"
+      },
+      {
+        "confidence": 0.209,
+        "fdi": 37,
+        "name": "R6_terminal",
+        "position": {
+          "arch_t": 0.9286,
+          "confidence": 0.5,
+          "method": "arch_interpolation_v1",
+          "note": "牙弓插值估计位，非真实缺牙中心"
+        },
+        "rationale_prefix": "末端磨牙位缺牙证据的邻牙引导不足（Bayrakd",
+        "rule": "R6",
+        "state": "UNDETERMINED"
+      },
+      {
+        "confidence": 0.209,
+        "fdi": 36,
+        "name": "R7_symmetric",
+        "position": {
+          "arch_t": 0.7571,
+          "confidence": 0.5,
+          "method": "arch_interpolation_v1",
+          "note": "牙弓插值估计位，非真实缺牙中心"
+        },
+        "rationale_prefix": "牙槽嵴低平且对侧同名位亦缺——先天缺牙倾向线索；",
+        "rule": "R7",
+        "state": "SUSPECTED_MISSING"
+      },
+      {
+        "confidence": 0.227,
+        "fdi": 36,
+        "name": "R8_undetermined",
+        "position": {
+          "arch_t": 0.7571,
+          "confidence": 0.5,
+          "method": "arch_interpolation_v1",
+          "note": "牙弓插值估计位，非真实缺牙中心"
+        },
+        "rationale_prefix": "证据不足或互相矛盾（分割漏检/骨证据不一致等），",
+        "rule": "R8",
+        "state": "UNDETERMINED"
+      }
+    ],
+    "match_slots": {
+      "matched": {
+        "31": {
+          "arch_t": 0.0071,
+          "source": "g"
+        },
+        "35": {
+          "arch_t": 0.5,
+          "source": "g"
+        },
+        "36": {
+          "arch_t": 0.7571,
+          "source": "g"
+        }
+      },
+      "unmatched": []
+    },
+    "split_two_blobs": {
+      "1": {
+        "faces": {
+          "dtype": "int64",
+          "sha256": "91c8dc19a7e82c5124bf08e39f0bfe9830c4054e98501f4670f950294c138d27",
+          "shape": [
+            12,
+            3
+          ]
+        },
+        "verts": {
+          "dtype": "float64",
+          "sha256": "e9f28c6bc6e2644a82da4d74358847b9634525c2eafd7f827046303751bac2c5",
+          "shape": [
+            8,
+            3
+          ]
+        }
+      },
+      "2": {
+        "faces": {
+          "dtype": "int64",
+          "sha256": "91c8dc19a7e82c5124bf08e39f0bfe9830c4054e98501f4670f950294c138d27",
+          "shape": [
+            12,
+            3
+          ]
+        },
+        "verts": {
+          "dtype": "float64",
+          "sha256": "4c1213a569a6ba8ff9968e1087370358b5a554332ce2686838794231b7311a81",
+          "shape": [
+            8,
+            3
+          ]
+        }
+      }
+    },
+    "weld_two_blobs": {
+      "faces": {
+        "dtype": "int64",
+        "sha256": "b9f11ff837e8ee1c6929d7302cf14b7c539f49fd3cc52a4c658d345b2fa9eefd",
+        "shape": [
+          24,
+          3
+        ]
+      },
+      "inverse": {
+        "dtype": "int64",
+        "sha256": "1c3fff9f6999757a6449b8a79e09a8dbacc987c3819a35415115e14968bd1700",
+        "shape": [
+          16
+        ]
+      },
+      "verts": {
+        "dtype": "float64",
+        "sha256": "3e5775bf6351e3eb15ce85487a1d39d642957d94c5d4ce9ad13a24f2d33987f9",
+        "shape": [
+          16,
+          3
+        ]
+      }
+    }
+  },
+  "routes": [
+    {
+      "endpoint": "index",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/"
+    },
+    {
+      "endpoint": "agent_chat",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/agent/chat"
+    },
+    {
+      "endpoint": "agent_v3_chat",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/agent/v3/chat"
+    },
+    {
+      "endpoint": "agent_vlm_status",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/agent/vlm/status"
+    },
+    {
+      "endpoint": "download_all_to_desktop",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/download-all-to-desktop"
+    },
+    {
+      "endpoint": "download_to_desktop",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/download-to-desktop"
+    },
+    {
+      "endpoint": "api_upload_file",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/files"
+    },
+    {
+      "endpoint": "api_get_file",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/files/<file_id>"
+    },
+    {
+      "endpoint": "gpu_governance.gpu_events",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/gpu/events"
+    },
+    {
+      "endpoint": "gpu_governance.gpu_snapshot",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/gpu/snapshot"
+    },
+    {
+      "endpoint": "api_identity",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/identity"
+    },
+    {
+      "endpoint": "api_mcp_status",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/mcp/status"
+    },
+    {
+      "endpoint": "missing_api.missing_analyze",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/missing/analyze"
+    },
+    {
+      "endpoint": "missing_api.missing_analyze_async",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/missing/analyze-async"
+    },
+    {
+      "endpoint": "missing_api.missing_annotation_history",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/missing/samples/<sample_id>/annotation-history"
+    },
+    {
+      "endpoint": "missing_api.missing_sample_annotations",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/missing/samples/<sample_id>/annotations"
+    },
+    {
+      "endpoint": "missing_api.missing_sample_annotate",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/missing/samples/<sample_id>/annotations"
+    },
+    {
+      "endpoint": "missing_api.missing_task_detail",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/missing/tasks/<task_id>"
+    },
+    {
+      "endpoint": "missing_api.missing_annotations",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/missing/tasks/<task_id>/annotations"
+    },
+    {
+      "endpoint": "missing_api.missing_annotate",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/missing/tasks/<task_id>/annotations"
+    },
+    {
+      "endpoint": "api_qc",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/qc/<sample_id>"
+    },
+    {
+      "endpoint": "restoration_api.restoration_history",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/restoration/samples/<sample_id>/history"
+    },
+    {
+      "endpoint": "restoration_api.restoration_needs",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/restoration/samples/<sample_id>/needs"
+    },
+    {
+      "endpoint": "restoration_api.restoration_plan",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/restoration/samples/<sample_id>/plan"
+    },
+    {
+      "endpoint": "restoration_api.restoration_records_at",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/restoration/samples/<sample_id>/records"
+    },
+    {
+      "endpoint": "restoration_api.restoration_record",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/restoration/samples/<sample_id>/records"
+    },
+    {
+      "endpoint": "restoration_api.restoration_restore",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/restoration/samples/<sample_id>/records/restore"
+    },
+    {
+      "endpoint": "restoration_api.restoration_state",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/restoration/samples/<sample_id>/state"
+    },
+    {
+      "endpoint": "list_samples",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/samples"
+    },
+    {
+      "endpoint": "api_tasks",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/tasks"
+    },
+    {
+      "endpoint": "api_task_detail",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/tasks/<task_id>"
+    },
+    {
+      "endpoint": "api_task_cancel",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/tasks/<task_id>/cancel"
+    },
+    {
+      "endpoint": "api_task_confirm",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/tasks/<task_id>/confirm"
+    },
+    {
+      "endpoint": "api_task_events",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/tasks/<task_id>/events"
+    },
+    {
+      "endpoint": "get_sample_teeth",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/teeth/<sample_name>"
+    },
+    {
+      "endpoint": "v5_artifacts.artifact_detail",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/artifacts/<artifact_id>"
+    },
+    {
+      "endpoint": "v5_artifacts.artifact_file",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/artifacts/<artifact_id>/file"
+    },
+    {
+      "endpoint": "asr.asr_health",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/asr/health"
+    },
+    {
+      "endpoint": "asr.asr_transcribe",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/asr/transcribe"
+    },
+    {
+      "endpoint": "v5_agent.v5_capabilities",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/capabilities"
+    },
+    {
+      "endpoint": "api_v5_character",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/character"
+    },
+    {
+      "endpoint": "api_v5_avatar_interact",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/character/avatar/interact"
+    },
+    {
+      "endpoint": "api_v5_avatar_reset",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/character/avatar/reset"
+    },
+    {
+      "endpoint": "api_v5_avatar_state",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/character/avatar/state"
+    },
+    {
+      "endpoint": "api_v5_avatar_switch",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/character/avatar/switch"
+    },
+    {
+      "endpoint": "api_v5_character_test",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/character/test"
+    },
+    {
+      "endpoint": "v5_agent.v5_chat",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/chat"
+    },
+    {
+      "endpoint": "v5_agent.v5_upload_files",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/files"
+    },
+    {
+      "endpoint": "v5_agent.v5_health",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/health"
+    },
+    {
+      "endpoint": "v5_agent.v5_plan",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/plans/<plan_id>"
+    },
+    {
+      "endpoint": "v5_artifacts.sample_artifacts",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/artifacts"
+    },
+    {
+      "endpoint": "dental_visualization_api.dental_visualization",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/dental-visualization"
+    },
+    {
+      "endpoint": "dental_visualization_api.dental_visualization_snapshot",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/dental-visualization/snapshot"
+    },
+    {
+      "endpoint": "v5_artifacts.sample_missing",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/missing"
+    },
+    {
+      "endpoint": "v5_artifacts.sample_qc",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/qc"
+    },
+    {
+      "endpoint": "dental_3d_api.raw_model_file",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/raw-model"
+    },
+    {
+      "endpoint": "dental_3d_api.raw_model_info",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/raw-model-info"
+    },
+    {
+      "endpoint": "dental_3d_api.tooth_model_file",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/tooth-model"
+    },
+    {
+      "endpoint": "dental_3d_api.tooth_model_info",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/tooth-model-info"
+    },
+    {
+      "endpoint": "v5_artifacts.sample_viewport_manifest",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/samples/<sample_id>/viewport-manifest"
+    },
+    {
+      "endpoint": "v5_agent.v5_sessions",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/sessions"
+    },
+    {
+      "endpoint": "v5_agent.v5_messages",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/sessions/<session_id>/messages"
+    },
+    {
+      "endpoint": "v5_agent.v5_startup",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/startup"
+    },
+    {
+      "endpoint": "v5_agent.v5_stats",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/stats"
+    },
+    {
+      "endpoint": "v5_artifacts.task_artifacts",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/api/v5/tasks/<task_id>/artifacts"
+    },
+    {
+      "endpoint": "cut_preview",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/cut-preview"
+    },
+    {
+      "endpoint": "health",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/health"
+    },
+    {
+      "endpoint": "serve_output",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/output/<path:filepath>"
+    },
+    {
+      "endpoint": "preprocess_view",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/preprocess-view"
+    },
+    {
+      "endpoint": "segment",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/segment"
+    },
+    {
+      "endpoint": "segment_enhanced",
+      "methods": [
+        "POST"
+      ],
+      "rule": "/segment-enhanced"
+    },
+    {
+      "endpoint": "viewer_v4",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/v4"
+    },
+    {
+      "endpoint": "v5_agent.v5_index",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/v5"
+    },
+    {
+      "endpoint": "v5_agent.v5_index",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/v5/"
+    },
+    {
+      "endpoint": "v5_agent.v5_static",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/v5/<path:filename>"
+    },
+    {
+      "endpoint": "viewer",
+      "methods": [
+        "GET"
+      ],
+      "rule": "/viewer"
+    }
+  ]
+}

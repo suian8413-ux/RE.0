@@ -1,0 +1,94 @@
+{
+  "created_at": "2026-12-10 14:29:01",
+  "mode": "apply",
+  "moved": [
+    {
+      "path": "logs_asr_stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "reason": "ASR 进程遗留 stderr 日志（0 字节，无内容可保留）",
+      "moved_to": "ai_iteration_dental/quarantine_archive/root_20261210/logs_asr_stderr.log"
+    },
+    {
+      "path": "logs_asr_stdout.log",
+      "sha256": "c70792bf176bf1a6e9d406abf4b9a30e367ab5a2d5e6142ee6243fd4600f177f",
+      "size": 142,
+      "reason": "ASR 进程遗留 stdout 日志（临时运行输出）",
+      "moved_to": "ai_iteration_dental/quarantine_archive/root_20261210/logs_asr_stdout.log"
+    },
+    {
+      "path": "logs_flask_stderr.log",
+      "sha256": "eab5936a442062435d4cab4e1d8497d9554439217b919eb1a3fa8b08a5f58095",
+      "size": 12319,
+      "reason": "Flask 进程遗留 stderr 日志（临时运行输出）",
+      "moved_to": "ai_iteration_dental/quarantine_archive/root_20261210/logs_flask_stderr.log"
+    },
+    {
+      "path": "logs_flask_stdout.log",
+      "sha256": "bfb154f0a0212394778b07b91fc15f62175c3dbf33d57ece26de77a26959334a",
+      "size": 1517,
+      "reason": "Flask 进程遗留 stdout 日志（临时运行输出）",
+      "moved_to": "ai_iteration_dental/quarantine_archive/root_20261210/logs_flask_stdout.log"
+    },
+    {
+      "path": "tempCodeRunnerFile.py",
+      "sha256": "177973c8a71ed9f1dc04bbf2bfeaa9240f6701fb7956d4adcdb8b99c738c1710",
+      "size": 20,
+      "reason": "VS Code Code Runner 临时文件（20 字节，非项目代码）",
+      "moved_to": "ai_iteration_dental/quarantine_archive/root_20261210/tempCodeRunnerFile.py"
+    }
+  ],
+  "pending_review": [
+    {
+      "path": "verify-cases-scroll.json",
+      "exists": true,
+      "reason": "UI 验收快照，可能被前端证据引用"
+    },
+    {
+      "path": "verify-fixes.json",
+      "exists": true,
+      "reason": "UI 验收快照"
+    },
+    {
+      "path": "verify-nested-scroll.json",
+      "exists": true,
+      "reason": "UI 验收快照"
+    },
+    {
+      "path": "verify-reverse-veil.json",
+      "exists": true,
+      "reason": "UI 验收快照"
+    },
+    {
+      "path": "modelzoo.txt",
+      "exists": true,
+      "reason": "模型动物园清单，可能被脚本文档引用"
+    },
+    {
+      "path": "modelzoo_models.json",
+      "exists": true,
+      "reason": "模型动物园数据，可能被脚本引用"
+    },
+    {
+      "path": "meshsegnet_LICENSE.txt",
+      "exists": true,
+      "reason": "第三方许可证，必须保留"
+    },
+    {
+      "path": "分割进展汇报.doc",
+      "exists": true,
+      "reason": "科研汇报材料，保留"
+    },
+    {
+      "path": "组会报告_牙齿分割进展_2026-10-01至10-07.docx",
+      "exists": true,
+      "reason": "科研汇报材料，保留"
+    },
+    {
+      "path": "组会报告_牙齿分割进展_2026-10-01至10-20.docx",
+      "exists": true,
+      "reason": "科研汇报材料，保留"
+    }
+  ],
+  "skipped": []
+}

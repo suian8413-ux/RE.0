@@ -1,0 +1,41 @@
+{
+  "tag": "round_r01_blueprints",
+  "kind": "round_backup",
+  "created_at": "2026-12-10 12:53:27",
+  "project_root": "D:\\RE.0",
+  "objective": "拆分路由、集中配置、app.py 瘦身，API 契约不变",
+  "phase": "phase1_architecture",
+  "variable": "app.py -> Flask Blueprints + src/config.py",
+  "files": [
+    {
+      "path": "src/server/app.py",
+      "pre_sha256": "1771583b98686ccd289373ed2283cf61a3892b84840a5fae01493af112d5ea4f",
+      "pre_size": 71592,
+      "existed": true
+    },
+    {
+      "path": "run.py",
+      "pre_sha256": "5bad17baa5970825d3d34c9dd3a47b1dabe57a6d2dd8bb51c0d6dbd40a9d30b5",
+      "pre_size": 9025,
+      "existed": true
+    },
+    {
+      "path": "src/config.py",
+      "pre_sha256": "f27921238aba30a4be02c19822ce4ce1ba8df1d8ee5c1c15a2196f0284231bc4",
+      "pre_size": 6965,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints/_bindings.py",
+      "pre_sha256": "ef003fb2c9366af161646988aca423e2c0c7955fa63e7eb17eb2ebf273a9293f",
+      "pre_size": 1281,
+      "existed": true
+    },
+    {
+      "path": "src/server/blueprints",
+      "pre_sha256": null,
+      "pre_size": 0,
+      "existed": false
+    }
+  ]
+}

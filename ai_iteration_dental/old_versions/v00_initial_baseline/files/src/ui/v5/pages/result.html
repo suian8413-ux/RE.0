@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>结果包详情 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<style>
+  .rp-hero { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .rp-hero h2 { font-size: var(--fs-xl); word-break: break-all; line-height: 1.4; }
+  .rp-sec { margin-bottom: 24px; }
+  .rp-sec > .panel-head h3 { font-size: var(--fs-lg); }
+  .rp-preview { height: 460px; background: radial-gradient(circle at 50% 40%, #1c2b30, #0d1417); border-radius: var(--r-lg); position: relative; overflow: hidden; }
+  .rp-preview .vp-canvas { width: 100%; height: 100%; display: block; }
+  .rp-preview .rp-preview-empty { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(223,233,230,.5); font-size: 13px; }
+  .rp-views { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+  .rp-views figure { margin: 0; text-align: center; }
+  .rp-views img { width: 100%; height: 200px; object-fit: contain; background: #0d1417; border-radius: var(--r-sm); cursor: zoom-in; border: 1px solid var(--line); }
+  .rp-views figcaption { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 6px; }
+  .rp-qc-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 8px 16px; }
+  .rp-qc-check { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+  .rp-qc-check .detail { color: var(--ink-3); font-size: var(--fs-xs); }
+  .rp-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 10px; }
+  .rp-file { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
+  .rp-file .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+  .rp-file a { color: var(--teal-deep); font-size: var(--fs-xs); text-decoration: none; }
+  @media (max-width: 1100px) { .rp-views { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 720px) { .rp-views { grid-template-columns: 1fr; } .rp-preview { height: 320px; } }
+</style>
+<script src="/v5/js/boot-transition.js"></script>
+<script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div><h1>结果包详情</h1><div class="sub">本次任务的全部成果，集中在一页查看</div></div>
+        <div class="actions"><a class="btn btn-sm" href="/v5/pages/results.html">← 结果包列表</a></div>
+      </div>
+      <div id="rpRoot"><div class="panel"><div class="empty-inline">读取结果包中…</div></div></div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+import { api } from '/v5/js/api_client.js';
+import { icon, esc, relTime, emptyState, qcBadge, jawLabel, modeLabel, registerCleanup } from '/v5/js/ui.js';
+import { getManifest, getQc, getMetrics, reportImages, artifactsOf, caseTimestamp, sampleFromTask } from '/v5/js/data/cases.js';
+import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js';
+
+mountShell({ active: 'results', title: '结果包详情', parent: '结果包' });
+
+const $ = id => document.getElementById(id);
+const root = $('rpRoot');
+const sid = new URLSearchParams(location.search).get('id') || '';
+let viewport = null;
+registerCleanup(() => { try { viewport?.dispose(); } catch {} });
+
+function sec(title, inner, badge = '') {
+  return `<section class="panel rp-sec"><div class="panel-head"><h3>${title}</h3>${badge ? `<span class="tail">${badge}</span>` : ''}</div><div class="panel-body">${inner}</div></section>`;
+}
+function kv(pairs) {
+  return `<div class="kv">${pairs.map(([k,v]) => `<span class="k">${esc(k)}</span><span class="v">${v}</span>`).join('')}</div>`;
+}
+function previewImage(url) {
+  const mask = document.createElement('div');
+  mask.className = 'preview-mask';
+  mask.innerHTML = `<img src="${url}" alt="预览">`;
+  mask.onclick = () => mask.remove();
+  document.body.appendChild(mask);
+}
+
+async function render() {
+  if (!sid) { root.innerHTML = emptyState({ title: '缺少结果包编号', desc: '请从结果包列表进入。', iconName: 'alert' }); return; }
+  root.innerHTML = '<div class="panel"><div class="empty-inline">读取结果包中…</div></div>';
+  const [manifest, qc, metrics] = await Promise.all([
+    getManifest(sid), getQc(sid).catch(() => null), getMetrics(sid)
+  ]);
+  if (!manifest) { root.innerHTML = emptyState({ title: '未找到结果包', desc: `未读取到 ${esc(sid)} 的 manifest。`, iconName: 'alert' }); return; }
+
+  const fdis = manifest.fdi_ids || [];
+  const ts = caseTimestamp(sid);
+  const detected = manifest.detected;
+  let html = '';
+
+  // 头部
+  html += `<section class="panel rp-sec"><div class="panel-body rp-hero">
+    <div style="flex:1;min-width:260px"><h2>${esc(sid)}</h2>
+      <div class="sub" style="margin-top:6px">${jawLabel(manifest.jaw)} · ${esc(manifest.mode || '—')} · ${fdis.length} 颗牙 · ${ts ? relTime(new Date(ts).toISOString()) : ''}</div></div>
+    <div>${qcBadge(qc?.overall)}${manifest.status === 'success' ? ' <span class="badge b-success">已完成</span>' : ''}</div>
+  </div></section>`;
+
+  // 1 AI 模型输出与检测结果
+  const det = detected ? kv([
+    ['颌位', esc(detected.jaw || manifest.jaw || '—')],
+    ['置信度', detected.jaw_confidence != null ? Number(detected.jaw_confidence).toFixed(4) : '—'],
+    ['检出牙数', fdis.length],
+  ]) : `<div class="small muted">本次未记录自动判颌结果（manifest.detected 为空），牙位信息以 manifest 为准。</div>`;
+  html += sec('AI 模型输出与检测结果', det + (metrics?.summary ? `<div class="small muted" style="margin-top:10px">指标摘要：${esc(typeof metrics.summary === 'string' ? metrics.summary : JSON.stringify(metrics.summary).slice(0,300))}</div>` : '') + ((manifest.warnings||[]).length ? `<div class="notice" style="margin-top:10px"><span class="i">!</span><span>${esc(manifest.warnings.join('；'))}</span></div>` : ''));
+
+  // 2 三维牙齿分割模型（轻量预览 + 跳转完整版）
+  html += sec('三维牙齿分割模型', `<div class="rp-preview" id="rpPreview"><div class="rp-preview-empty">${supportsWebGL() ? '正在加载三维模型…' : '当前环境不支持 WebGL，请使用三维工作站查看'}</div></div>
+    <div style="margin-top:10px"><a class="btn btn-sm btn-primary" href="/v5/pages/viewer.html?sample=${encodeURIComponent(sid)}">在三维工作站打开完整交互 →</a></div>`);
+
+  // 3 医学影像与三视图
+  const imgs = reportImages(sid);
+  html += sec('医学影像与三视图', `<div class="rp-views">${imgs.map(im => `<figure><img src="${im.url}" alt="${esc(im.name)}" data-zoom="${im.url}"><figcaption>${esc(im.name)}</figcaption></figure>`).join('')}</div>`);
+
+  // 4 分析报告与质量检查
+  const reports = qc?.reports || [];
+  const checks = reports.flatMap(r => (r.checks || []).map(c => `<div class="rp-qc-check"><span class="badge ${c.status === 'PASS' ? 'b-success' : c.status === 'FAIL' ? 'b-danger' : 'b-warning'}">${esc(c.status)}</span><span>${esc(c.name)}</span><span class="detail">${esc(c.detail || '')}</span></div>`)).join('');
+  html += sec('分析报告与质量检查',
+    kv([['总评', qcBadge(qc?.overall || 'NOT_EVALUATED')], ['检查项', reports.reduce((n,r)=>n+(r.checks||[]).length,0)]])
+    + (checks ? `<div class="rp-qc-checks" style="margin-top:12px">${checks}</div>` : '<div class="small muted" style="margin-top:8px">暂无质检项</div>')
+    + (qc?.note ? `<div class="notice" style="margin-top:12px"><span class="i">i</span><span>${esc(qc.note)}</span></div>` : ''));
+
+  // 5 原始文件、单牙模型及统一下载
+  const files = artifactsOf({ name: sid, manifest });
+  html += sec('原始文件与单牙模型', `<div class="rp-files">${files.map(f => `<div class="rp-file"><span class="nm mono">${esc(f.name)}</span><a href="${f.url}" download>下载</a></div>`).join('') || '<div class="empty-inline">暂无产物文件</div>'}</div>
+    <div class="small muted" style="margin-top:10px">共 ${files.length} 个文件。批量导出请前往 <a href="/v5/pages/artifacts.html?sample=${encodeURIComponent(sid)}">文件与产物 →</a></div>`);
+
+  // 5.5 缺牙与补牙结果（RE0-DENTAL-FEATURES-001：登记进结果包的牙科产物）
+  // 诚实语义：未分析 / 无记录时如实显示，不编造数据。
+  let dentalHtml = '<div class="small muted">本病例暂无缺牙分析或补牙方案记录。</div>';
+  let dentalFilesHtml = '';
+  try {
+    const [missRes, restoRes, artsRes, vizRes] = await Promise.all([
+      api.sampleMissing(sid).catch(e => ({ _err: e })),
+      api.restorationState(sid).catch(e => ({ _err: e })),
+      api.sampleArtifacts(sid, { limit: 1000 }).catch(() => ({ artifacts: [] })),
+      api.dentalVisualization(sid).catch(() => null),
+    ]);
+    const dentalArts = (artsRes.artifacts || [])
+      .filter(a => String(a.kind || '').startsWith('missing_')
+        || String(a.kind || '').startsWith('restoration_')
+        || String(a.kind || '') === 'dental_visualization');
+
+    // 缺牙分析结论
+    let missBlock = '';
+    if (missRes && missRes.ok && missRes.report) {
+      const rep = missRes.report;
+      const fs = rep.findings || [];
+      const cnt = s => fs.filter(f => f.state === s).length;
+      missBlock = `<div class="kv"><span class="k">牙弓</span><span class="v">${esc(rep.jaw || '—')}</span><span class="k">分析牙位</span><span class="v">${fs.length}</span><span class="k">缺失</span><span class="v">${cnt('MISSING')}</span><span class="k">疑似缺失</span><span class="v">${cnt('SUSPECTED_MISSING')}</span><span class="k">证据不足</span><span class="v">${cnt('UNDETERMINED')}</span></div>
+      <div class="small muted" style="margin-top:6px">结论与骨证据明细、人工复核请前往 <a href="/v5/pages/missing.html">缺牙分析工作区 →</a></div>`;
+    } else {
+      missBlock = '<div class="small muted">尚未执行缺牙分析（可在缺牙分析工作区执行）。</div>';
+    }
+
+    // 补牙方案与版本
+    let restoBlock = '';
+    if (restoRes && restoRes.ok && restoRes.records) {
+      const recs = Object.values(restoRes.records || {});
+      const human = recs.filter(r => r.source === 'human').length;
+      const confirmed = recs.filter(r => r.need_status === 'CONFIRMED_NEED' || r.need_status === 'TREATED').length;
+      let versions = '';
+      try {
+        const h = await api.restorationHistory(sid);
+        versions = (h.history || []).length;
+      } catch {}
+      restoBlock = `<div class="kv"><span class="k">记录牙位</span><span class="v">${recs.length}</span><span class="k">医生记录</span><span class="v">${human}</span><span class="k">确认/治疗</span><span class="v">${confirmed}</span><span class="k">记录版本</span><span class="v">${esc(String(versions || restoRes.version || '—'))}</span></div>
+      <div class="small muted" style="margin-top:6px">方案管理、版本历史与恢复请前往 <a href="/v5/pages/restoration.html">修复工作区 →</a></div>`;
+    } else {
+      restoBlock = '<div class="small muted">尚无补牙方案记录（医生在修复工作区记录后自动进入此处）。</div>';
+    }
+
+    // P6 图形化结果：实时数据绑定快照 + 可打印图形报告
+    const vizArts = dentalArts.filter(a => a.kind === 'dental_visualization');
+    const threeD = vizRes?.snapshot?.three_d || null;
+    const raw3d = threeD?.raw_model;
+    const vizBlock = `<div class="kv"><span class="k">图形化结果</span><span class="v">`
+      + (vizArts.length
+        ? `${vizArts.length} 个快照 · 最新 ${esc(String(vizArts[vizArts.length - 1].rel_path || '').split('/').pop())}`
+        : '尚未保存快照（可在缺牙/修复工作区点「保存图形化结果」）')
+      + `</span><span class="k">三维预览层级</span><span class="v">${esc(threeD?.preview_level || '无')}${threeD?.geometry_generated ? ' · 已生成几何' : ' · 未生成修复体几何'}</span>`
+      + `<span class="k">原始口扫</span><span class="v mono">${raw3d ? `${esc(raw3d.format)} · ${esc(String(raw3d.sha256 || '').slice(0, 12))}…` : '未登记'}</span>`
+      + `<span class="k">单牙网格</span><span class="v">${threeD?.tooth_models?.length || 0} 颗（真实分割产物）</span>`
+      + `</div>`
+      + `<div class="small muted" style="margin-top:6px">`
+      + `<a href="/v5/pages/dental_visualization.html?sample=${encodeURIComponent(sid)}">查看牙位图图形化结果 →</a>`
+      + ` · 可查看数据版本、AI/人工差异并打印导出。</div>`;
+
+    // 登记的牙科产物文件（走受控文件端点下载）
+    if (dentalArts.length) {
+      const KIND_ZH = { missing_analysis: '缺牙分析报告', missing_annotations: '缺牙标注版本',
+                        restoration_plan: '补牙方案单', restoration_records: '补牙记录版本',
+                        dental_visualization: '牙位图图形化快照' };
+      dentalFilesHtml = `<div class="rp-files" style="margin-top:12px">${dentalArts.map(a =>
+        `<div class="rp-file"><span class="nm mono" title="${esc(a.rel_path)}">${esc(KIND_ZH[a.kind] || a.kind)} · ${esc(String(a.rel_path || '').split('/').pop())}</span>
+         <a href="/api/v5/artifacts/${encodeURIComponent(a.artifact_id)}/file?download=1" download>下载</a></div>`).join('')}</div>
+        <div class="small muted" style="margin-top:8px">共 ${dentalArts.length} 件牙科产物（登记于结果包产物库，SHA-256 校验后下载）。</div>`;
+    }
+    dentalHtml = `<div class="rp-qc-checks"><div>${missBlock}</div><div>${restoBlock}</div><div>${vizBlock}</div></div>${dentalFilesHtml}`;
+  } catch (e) {
+    dentalHtml = `<div class="small muted">缺牙/补牙结果读取失败：${esc(e?.message || e)}（不影响其他结果包内容）</div>`;
+  }
+  html += sec('缺牙与补牙结果', dentalHtml);
+
+  // 6 历史追溯
+  let tasksHtml = '<div class="small muted">暂无关联任务记录</div>';
+  try {
+    const d = await api.taskList({ limit: 200 });
+    const rel = (d.tasks || []).filter(t => (t.sample_ids || []).includes(sid));
+    if (rel.length) tasksHtml = `<div class="kv">${rel.map(t => `<span class="k">${esc(relTime(t.recorded_at || t.created_at))}</span><span class="v">${esc(String(t.goal || t.task_id).slice(0,60))} · ${esc(t.status)} · <a href="/v5/pages/tasks.html?task=${encodeURIComponent(t.task_id)}">查看</a></span>`).join('')}</div>`;
+  } catch {}
+  html += sec('历史追溯', tasksHtml);
+
+  root.innerHTML = html;
+
+  // 图片放大
+  root.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => previewImage(im.dataset.zoom));
+
+  // 轻量 3D 预览
+  const host = $('rpPreview');
+  if (host && supportsWebGL()) {
+    try {
+      const teeth = (await api.teeth(sid)).teeth || [];
+      viewport = new ToothViewport(host, { onError: () => {} });
+      host.querySelector('.rp-preview-empty')?.remove();
+      await viewport.loadSample(sid, teeth);
+    } catch (e) {
+      host.innerHTML = `<div class="rp-preview-empty">三维预览加载失败：${esc(e?.message || '')}<br><a href="/v5/pages/viewer.html?sample=${encodeURIComponent(sid)}">前往三维工作站 →</a></div>`;
+    }
+  }
+}
+render();
+</script>
+</body>
+</html>

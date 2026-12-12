@@ -1,0 +1,61 @@
+W1120 07:58:39.849000 44212 Lib\site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+W1120 07:58:42.631000 44212 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+D:\RE.0_vlm_spike\.venv\Lib\site-packages\transformers\modeling_utils.py:5118: UserWarning: expandable_segments not supported on this platform (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\c10/cuda/CUDAAllocatorConfig.h:39.)
+  _ = torch.empty(int(byte_count // 2), dtype=torch.float16, device=device, requires_grad=False)
+Loading weights:   0%|          | 0/729 [00:00<?, ?it/s]Loading weights:   0%|          | 1/729 [00:01<24:07,  1.99s/it]Loading weights:   0%|          | 3/729 [00:02<07:24,  1.63it/s]Loading weights:   1%|          | 4/729 [00:02<05:17,  2.28it/s]Loading weights:   1%|          | 5/729 [00:02<03:57,  3.04it/s]Loading weights:   2%|¨‡         | 15/729 [00:02<00:49, 14.51it/s]Loading weights:   3%|¨†         | 19/729 [00:02<00:44, 16.05it/s]Loading weights:   4%|¨†         | 27/729 [00:02<00:28, 24.36it/s]Loading weights:   4%|¨…         | 31/729 [00:03<00:30, 23.21it/s]Loading weights:   5%|¨„         | 39/729 [00:03<00:22, 30.96it/s]Loading weights:   6%|¨„         | 43/729 [00:03<00:24, 27.82it/s]Loading weights:   7%|¨ƒ         | 51/729 [00:03<00:19, 35.27it/s]Loading weights:   8%|¨‚         | 56/729 [00:03<00:20, 32.38it/s]Loading weights:   9%|¨‚         | 63/729 [00:03<00:17, 37.62it/s]Loading weights:   9%|¨         | 68/729 [00:04<00:19, 34.07it/s]Loading weights:  10%|¨€         | 75/729 [00:04<00:16, 39.42it/s]Loading weights:  11%|¨€         | 80/729 [00:04<00:18, 34.84it/s]Loading weights:  12%|¨€¨‡        | 87/729 [00:04<00:16, 39.42it/s]Loading weights:  13%|¨€¨†        | 92/729 [00:04<00:18, 34.99it/s]Loading weights:  14%|¨€¨†        | 99/729 [00:04<00:15, 40.12it/s]Loading weights:  14%|¨€¨…        | 104/729 [00:05<00:17, 35.49it/s]Loading weights:  15%|¨€¨„        | 111/729 [00:05<00:15, 40.39it/s]Loading weights:  16%|¨€¨„        | 116/729 [00:05<00:17, 35.70it/s]Loading weights:  17%|¨€¨ƒ        | 123/729 [00:05<00:14, 40.54it/s]Loading weights:  18%|¨€¨‚        | 128/729 [00:05<00:17, 35.04it/s]Loading weights:  19%|¨€¨‚        | 135/729 [00:05<00:14, 39.89it/s]Loading weights:  19%|¨€¨        | 140/729 [00:06<00:16, 35.04it/s]Loading weights:  20%|¨€¨€        | 147/729 [00:06<00:14, 40.01it/s]Loading weights:  21%|¨€¨€        | 152/729 [00:06<00:15, 36.49it/s]Loading weights:  22%|¨€¨€¨‡       | 159/729 [00:06<00:13, 42.19it/s]Loading weights:  22%|¨€¨€¨‡       | 164/729 [00:06<00:14, 38.24it/s]Loading weights:  23%|¨€¨€¨†       | 171/729 [00:06<00:12, 43.47it/s]Loading weights:  24%|¨€¨€¨…       | 176/729 [00:06<00:14, 38.40it/s]Loading weights:  25%|¨€¨€¨„       | 183/729 [00:07<00:12, 43.69it/s]Loading weights:  26%|¨€¨€¨„       | 188/729 [00:07<00:14, 37.89it/s]Loading weights:  27%|¨€¨€¨ƒ       | 195/729 [00:07<00:12, 41.71it/s]Loading weights:  27%|¨€¨€¨ƒ       | 200/729 [00:07<00:14, 35.37it/s]Loading weights:  28%|¨€¨€¨‚       | 207/729 [00:07<00:12, 40.89it/s]Loading weights:  29%|¨€¨€¨       | 212/729 [00:07<00:14, 36.33it/s]Loading weights:  30%|¨€¨€¨€       | 219/729 [00:07<00:12, 40.53it/s]Loading weights:  31%|¨€¨€¨€       | 224/729 [00:08<00:14, 34.31it/s]Loading weights:  32%|¨€¨€¨€¨‡      | 231/729 [00:08<00:12, 38.65it/s]Loading weights:  32%|¨€¨€¨€¨‡      | 236/729 [00:08<00:14, 32.96it/s]Loading weights:  33%|¨€¨€¨€¨†      | 243/729 [00:08<00:13, 35.98it/s]Loading weights:  34%|¨€¨€¨€¨…      | 247/729 [00:08<00:17, 27.41it/s]Loading weights:  35%|¨€¨€¨€¨…      | 255/729 [00:09<00:14, 33.09it/s]Loading weights:  36%|¨€¨€¨€¨„      | 259/729 [00:09<00:17, 27.04it/s]Loading weights:  37%|¨€¨€¨€¨ƒ      | 267/729 [00:09<00:13, 33.38it/s]Loading weights:  37%|¨€¨€¨€¨ƒ      | 271/729 [00:09<00:16, 27.52it/s]Loading weights:  38%|¨€¨€¨€¨‚      | 279/729 [00:09<00:13, 32.80it/s]Loading weights:  39%|¨€¨€¨€¨      | 283/729 [00:10<00:16, 27.67it/s]Loading weights:  40%|¨€¨€¨€¨      | 291/729 [00:10<00:13, 33.41it/s]Loading weights:  40%|¨€¨€¨€¨€      | 295/729 [00:10<00:15, 28.66it/s]Loading weights:  42%|¨€¨€¨€¨€¨‡     | 303/729 [00:10<00:12, 34.11it/s]Loading weights:  42%|¨€¨€¨€¨€¨‡     | 307/729 [00:10<00:14, 28.73it/s]Loading weights:  43%|¨€¨€¨€¨€¨†     | 315/729 [00:11<00:12, 34.00it/s]Loading weights:  44%|¨€¨€¨€¨€¨…     | 319/729 [00:11<00:14, 28.40it/s]Loading weights:  45%|¨€¨€¨€¨€¨…     | 327/729 [00:11<00:11, 33.73it/s]Loading weights:  45%|¨€¨€¨€¨€¨„     | 331/729 [00:11<00:13, 29.05it/s]Loading weights:  47%|¨€¨€¨€¨€¨ƒ     | 342/729 [00:11<00:08, 43.59it/s]Loading weights:  48%|¨€¨€¨€¨€¨‚     | 348/729 [00:11<00:08, 45.30it/s]Loading weights:  49%|¨€¨€¨€¨€¨     | 356/729 [00:11<00:07, 51.93it/s]Loading weights:  50%|¨€¨€¨€¨€¨€     | 366/729 [00:12<00:05, 60.71it/s]Loading weights:  52%|¨€¨€¨€¨€¨€¨‡    | 376/729 [00:12<00:05, 67.67it/s]Loading weights:  53%|¨€¨€¨€¨€¨€¨†    | 384/729 [00:12<00:05, 62.21it/s]Loading weights:  54%|¨€¨€¨€¨€¨€¨…    | 392/729 [00:12<00:05, 64.08it/s]Loading weights:  55%|¨€¨€¨€¨€¨€¨„    | 402/729 [00:12<00:04, 71.38it/s]Loading weights:  57%|¨€¨€¨€¨€¨€¨ƒ    | 412/729 [00:12<00:04, 76.72it/s]Loading weights:  58%|¨€¨€¨€¨€¨€¨‚    | 420/729 [00:12<00:04, 68.89it/s]Loading weights:  59%|¨€¨€¨€¨€¨€¨‚    | 428/729 [00:12<00:04, 69.19it/s]Loading weights:  60%|¨€¨€¨€¨€¨€¨€    | 438/729 [00:13<00:03, 76.74it/s]Loading weights:  61%|¨€¨€¨€¨€¨€¨€    | 446/729 [00:13<00:03, 76.78it/s]Loading weights:  62%|¨€¨€¨€¨€¨€¨€¨‡   | 454/729 [00:13<00:04, 66.28it/s]Loading weights:  64%|¨€¨€¨€¨€¨€¨€¨†   | 464/729 [00:13<00:03, 70.87it/s]Loading weights:  65%|¨€¨€¨€¨€¨€¨€¨„   | 474/729 [00:13<00:03, 76.61it/s]Loading weights:  66%|¨€¨€¨€¨€¨€¨€¨„   | 482/729 [00:13<00:03, 76.76it/s]Loading weights:  67%|¨€¨€¨€¨€¨€¨€¨ƒ   | 490/729 [00:13<00:03, 65.90it/s]Loading weights:  69%|¨€¨€¨€¨€¨€¨€¨‚   | 500/729 [00:13<00:03, 73.96it/s]Loading weights:  70%|¨€¨€¨€¨€¨€¨€¨   | 510/729 [00:14<00:02, 79.59it/s]Loading weights:  71%|¨€¨€¨€¨€¨€¨€¨€   | 519/729 [00:14<00:02, 81.53it/s]Loading weights:  72%|¨€¨€¨€¨€¨€¨€¨€¨‡  | 528/729 [00:14<00:02, 70.71it/s]Loading weights:  74%|¨€¨€¨€¨€¨€¨€¨€¨…  | 538/729 [00:14<00:02, 70.12it/s]Loading weights:  75%|¨€¨€¨€¨€¨€¨€¨€¨„  | 550/729 [00:14<00:02, 74.93it/s]Loading weights:  77%|¨€¨€¨€¨€¨€¨€¨€¨ƒ  | 562/729 [00:14<00:02, 77.58it/s]Loading weights:  78%|¨€¨€¨€¨€¨€¨€¨€¨‚  | 572/729 [00:14<00:01, 82.07it/s]Loading weights:  80%|¨€¨€¨€¨€¨€¨€¨€¨  | 582/729 [00:14<00:01, 84.02it/s]Loading weights:  81%|¨€¨€¨€¨€¨€¨€¨€¨€  | 591/729 [00:15<00:01, 84.07it/s]Loading weights:  82%|¨€¨€¨€¨€¨€¨€¨€¨€¨‡ | 600/729 [00:15<00:01, 81.33it/s]Loading weights:  84%|¨€¨€¨€¨€¨€¨€¨€¨€¨† | 610/729 [00:15<00:01, 78.78it/s]Loading weights:  85%|¨€¨€¨€¨€¨€¨€¨€¨€¨„ | 622/729 [00:15<00:01, 82.12it/s]Loading weights:  87%|¨€¨€¨€¨€¨€¨€¨€¨€¨ƒ | 634/729 [00:15<00:01, 83.35it/s]Loading weights:  88%|¨€¨€¨€¨€¨€¨€¨€¨€¨‚ | 644/729 [00:15<00:00, 86.67it/s]Loading weights:  90%|¨€¨€¨€¨€¨€¨€¨€¨€¨ | 654/729 [00:15<00:00, 87.50it/s]Loading weights:  91%|¨€¨€¨€¨€¨€¨€¨€¨€¨€ | 664/729 [00:15<00:00, 88.33it/s]Loading weights:  92%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨‡| 673/729 [00:16<00:00, 79.98it/s]Loading weights:  94%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨†| 682/729 [00:16<00:00, 75.12it/s]Loading weights:  95%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨„| 694/729 [00:16<00:00, 78.08it/s]Loading weights:  97%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨ƒ| 704/729 [00:16<00:00, 81.94it/s]Loading weights:  98%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨‚| 716/729 [00:16<00:00, 82.62it/s]Loading weights: 100%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨| 726/729 [00:16<00:00, 66.15it/s]Loading weights: 100%|¨€¨€¨€¨€¨€¨€¨€¨€¨€¨€| 729/729 [00:16<00:00, 43.15it/s]
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:8000
+ * Running on http://192.168.8.31:8000
+Press CTRL+C to quit
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET / HTTP/1.1" 302 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/pages/overview.html HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/css/app.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/css/tokens.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/css/components.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/css/liquid.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/css/character.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/boot-transition.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/shell.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/api_client.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/ui.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/charts.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/data/cases.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/data/stats.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/liquid_nav.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/character_client.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/agent_island.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/morphicon.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:10] "GET /v5/js/rail_fx.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/gpu_panel.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/router.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/assistant/assistant_runtime.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/page_transition.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/fdi.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/icons.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/agent_console.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/js/states.js HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/css/island.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /api/v5/sessions/s_d62f2cdf/messages?after_seq=0&limit=200 HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/css/assistant_panel.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:11] "GET /v5/css/gpu_panel.css HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:12] "GET /v5/favicon.svg HTTP/1.1" 304 -
+127.0.0.1 - - [20/Nov/2026 07:59:12] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:12] "GET /api/v5/character HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:12] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /api/v5/stats HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /api/v5/character HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /api/tasks?limit=50 HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /api/samples HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /output/000MSZGW_v431_20261105_084830/manifest.json HTTP/1.1" 304 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /output/00OMSZGW/manifest.json HTTP/1.1" 304 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /output/000MSZGW_v431_20261105_085017/manifest.json HTTP/1.1" 304 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /output/00OMSZGW_chat_1023_220200/manifest.json HTTP/1.1" 304 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /output/00OMSZGW_chat_1023_222403/manifest.json HTTP/1.1" 304 -
+127.0.0.1 - - [20/Nov/2026 07:59:15] "GET /output/00OMSZGW_chat_1023_224038/manifest.json HTTP/1.1" 304 -
+127.0.0.1 - - [20/Nov/2026 07:59:21] "GET /api/v5/character HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:24] "GET /api/tasks?limit=50 HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:25] "GET /api/v5/health HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:29] "GET /api/v5/character HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:37] "GET /api/v5/character HTTP/1.1" 200 -
+127.0.0.1 - - [20/Nov/2026 07:59:41] "GET /api/v5/health HTTP/1.1" 200 -

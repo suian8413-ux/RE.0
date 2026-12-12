@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>资源中心 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js"></script>
+  <script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>资源中心 · 工具能力</h1>
+          <div class="sub">查看系统当前具备的处理能力，以及哪些操作需要您的确认</div>
+        </div>
+        <div class="actions"><button class="btn btn-sm" id="refreshAll">刷新全部</button></div>
+      </div>
+
+      <div class="stat-row" id="resStats">
+        <div class="stat tint-cyan"><span class="stat-ring" data-ico="server" data-ico-size="19"></span><span class="label">可用工具</span><span class="value" id="resTools">—</span><span class="meta" id="resToolsMeta">读取中…</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="layers" data-ico-size="19"></span><span class="label">扩展工具</span><span class="value" id="resMcp">—</span><span class="meta" id="resMcpMeta">读取中…</span></div>
+      </div>
+
+      <div class="settings-grid">
+        <section class="panel" style="grid-column:1/-1">
+          <div class="panel-head"><h3>工具能力</h3><span class="tail" id="capStat"></span></div>
+          <div class="panel-body" id="capBody"><div class="empty-inline">读取中…</div></div>
+        </section>
+
+        <section class="panel" style="grid-column:1/-1">
+          <div class="panel-head"><h3>扩展工具</h3><span class="tail" id="mcpBadge"><span class="badge b-muted">读取中</span></span></div>
+          <div class="panel-body" id="mcpBody"><div class="empty-inline">读取中…</div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+import { mountShell } from '/v5/js/shell.js';
+import { esc, toast, errorMessage, registerCleanup } from '/v5/js/ui.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
+
+mountShell({ active: 'resources', title: '资源中心', parent: '', showWidget: false });
+
+const $ = id => document.getElementById(id);
+
+// 数据来源：/api/v5/capabilities（工具能力）· /api/mcp/status（扩展工具）
+async function loadCapabilities() {
+  try {
+    const d = await api.capabilities();
+    const rows = d.capabilities || [];
+    const available = rows.filter(c => c.status === 'AVAILABLE').length;
+    const labels = d.tool_labels || {};
+    $('resTools').textContent = available;
+    $('resToolsMeta').textContent = `共 ${rows.length} 项能力`;
+    $('capStat').innerHTML = `<span class="badge b-success">${available} 项可用</span><span class="badge b-muted">${rows.length - available} 项筹备中</span>`;
+    const statusName = c => (c.status === 'AVAILABLE' ? '可用' : '筹备中');
+    const statusBadge = c => (c.status === 'AVAILABLE'
+      ? '<span class="badge b-success">可用</span>'
+      : '<span class="badge b-muted">筹备中</span>');
+    const shortName = l => {
+      const s = String(l || '');
+      const cuts = ['：', '（', '——'].map(m => s.indexOf(m)).filter(i => i > 0);
+      return cuts.length ? s.slice(0, Math.min(...cuts)).trim() : s;
+    };
+    $('capBody').innerHTML = `<table class="table compact">
+      <thead><tr><th>能力</th><th>确认</th><th>状态</th></tr></thead>
+      <tbody>${rows.map(c => {
+        const label = labels[c.tool_id] || c.tool_id;
+        return `<tr>
+        <td><span title="${esc(label)}" style="display:inline-block;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom">${esc(shortName(labels[c.tool_id]) || c.tool_id)}</span></td>
+        <td>${c.requires_confirmation ? '<span class="badge b-warning">需要确认</span>' : '<span class="small muted">无需确认</span>'}</td>
+        <td>${statusBadge(c)}</td>
+      </tr>`;
+      }).join('')}</tbody></table>`;
+  } catch (e) {
+    $('capBody').innerHTML = `<div class="empty-inline">能力读取失败：${esc(errorMessage(e))}</div>`;
+  }
+}
+
+async function loadMcp() {
+  try {
+    const d = await api.mcpStatus();
+    const tools = d.mcp_registered_tools || [];
+    const recent = d.local_tools_recent_calls || {};
+    $('resMcp').textContent = tools.length;
+    $('resMcpMeta').textContent = '供 Agent 使用的扩展工具';
+    $('mcpBadge').innerHTML = `<span class="badge b-neutral">${tools.length} 个扩展工具</span>`;
+    const recentEntries = Object.entries(recent);
+    $('mcpBody').innerHTML = `
+      <div class="small muted">以下扩展工具按需自动启动，供 Agent 在处理病例时使用，无需手动配置。</div>
+      <div style="margin-top:10px">${tools.map(t => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
+        <span>${esc(t.name)}</span>
+        <span class="badge ${t.read_only ? 'b-muted' : 'b-neutral'}">${t.read_only ? '只读' : '执行类'}</span>
+      </div>`).join('')}</div>
+      ${recentEntries.length ? `<details class="tech-details" style="margin-top:12px"><summary>扩展工具调用记录（${recentEntries.length}）</summary><div class="kv">
+        ${recentEntries.map(([name, info]) => `<span class="k">${esc(name)}</span><span class="v">${info.ok ? '成功' : '失败'} · ${esc(String(info.timestamp || '').slice(0, 19).replace('T', ' '))}</span>`).join('')}
+      </div></details>` : ''}`;
+  } catch (e) {
+    $('mcpBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
+    $('mcpBody').innerHTML = `<div class="empty-inline">扩展工具状态读取失败：${esc(errorMessage(e))}</div>`;
+  }
+}
+
+async function loadAll() {
+  await Promise.allSettled([loadCapabilities(), loadMcp()]);
+}
+bindRefreshMorph($('refreshAll'), async () => {
+  toast('正在刷新资源状态', 'info');
+  await loadAll();
+});
+loadAll();
+</script>
+</body>
+</html>

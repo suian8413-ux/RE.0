@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent 工作区 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js"></script>
+  <script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>Agent 工作区已并入 Character</h1>
+          <div class="sub">RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001 · 产品决策 1.1：Character 是唯一智能助手入口</div>
+        </div>
+      </div>
+      <section class="panel">
+        <div class="panel-body">
+          <div class="small muted" style="line-height:1.8">
+            Agent 对话、计划、授权、任务执行与历史已全部进入 Character 工作空间的「对话工作台」。
+            会话（v5_session_re0）、工具能力与一次性授权机制保持不变，本页仅作兼容跳转。
+          </div>
+          <a class="btn btn-primary" style="margin-top:12px" href="/v5/pages/character.html?view=chat" id="goCharacter">进入 Character 工作空间 →</a>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+  // 旧 URL 兼容：自动跳转（保留 ?sample= 等深链参数）。SPA 路由内由 router ALIASES 归并，不走本页。
+  (function () {
+    var q = location.search;
+    setTimeout(function () { location.replace('/v5/pages/character.html' + (q ? q + (q.indexOf('view=') < 0 ? '&view=chat' : '') : '?view=chat')); }, 600);
+  })();
+</script>
+</body>
+</html>

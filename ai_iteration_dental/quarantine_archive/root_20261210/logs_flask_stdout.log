@@ -1,0 +1,34 @@
+=======================================================
+  牙齿 3D 分割系统
+=======================================================
+  项目根目录: D:\RE.0
+  Python    : D:\RE.0\.venv\Scripts\python.exe
+  UI 默认版本: V5（入口 /v5/pages/overview.html）
+  V4 回退入口: /v4（或 /viewer）
+  回退开关  : RE0_DEFAULT_UI=v4
+  工作站地址: http://localhost:8000/
+  按 Ctrl+C 停止服务器
+=======================================================
+  VLM 解释器: D:\RE.0_vlm_spike\.venv\Scripts\python.exe
+  VLM 权重  : (默认 Qwen2-VL-2B / auto≥4GiB→NF4)
+  VLM 量化  : auto
+  VLM 分辨率: (不限制，原图)
+
+[*] 正在加载模型（上下颌各一份，首次可能较慢）...
+[OK] 模型已加载: D:\RE.0\models\finetuned\lower_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+[OK] 模型已加载: D:\RE.0\models\finetuned\upper_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+[OK] 模型加载完成!
+
+[VLM] 启动独立服务: D:\RE.0_vlm_spike\.venv\Scripts\python.exe
+[VLM] 目标模型 : D:\RE.0_vlm_spike\models\Qwen2-VL-2B-Instruct
+[VLM] 架构     : qwen2_vl / ['Qwen2VLForConditionalGeneration']
+[VLM] 权重体积 : 4.11 GB
+[VLM] 量化模式 : auto → NF4=开
+[VLM] 加载模型中 ...
+[VLM] 模型就绪  : Qwen2VLForConditionalGeneration | quantize=True | NVIDIA GeForce RTX 5060 Laptop GPU | 显存 1.42 GB
+[VLM] 服务地址  : http://127.0.0.1:8010  (/health /model /generate)
+[VLM] 空闲释放：已启用（阈值 120s，检查间隔 15s）
+[VLM] "GET /health HTTP/1.1" 200 -
+[OK] VLM 服务就绪: http://127.0.0.1:8010
+ * Serving Flask app 'server.app'
+ * Debug mode: off

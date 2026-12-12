@@ -1,0 +1,68 @@
+{
+  "tag": "round_r09_m3e_agent_tool",
+  "kind": "round_backup",
+  "created_at": "2026-12-11 16:36:25",
+  "project_root": "D:\\RE.0",
+  "objective": "M3-E 医学工具接入 Agent 试点：dental_case_pipeline 只读工具全链路",
+  "phase": "M3-E/pilot",
+  "variable": "缺失-牙科分析意图与规划路径",
+  "files": [
+    {
+      "path": "src/services/dental_chain.py",
+      "pre_sha256": "376142c418b1fcbf7d8ca23c2f5702bb244333bfcd230be371a588259b004753",
+      "pre_size": 8186,
+      "existed": true,
+      "post_sha256": "c48d8581e8c6af912c33b24444897a4d5550c1aebae022582ecbcc9465af89fd",
+      "post_size": 9062
+    },
+    {
+      "path": "src/agent/tools/chain_tools.py",
+      "pre_sha256": "bfbc5a2b3b5ea1af8b3487d8a7b2f9d13ab203912bbfd20b3b7b25c3b22e4b5d",
+      "pre_size": 7748,
+      "existed": true,
+      "post_sha256": "35068870f71b9b9f6b71ece882681f43868f0c19f468ce0e27b64a7bf24dca91",
+      "post_size": 9577
+    },
+    {
+      "path": "src/agent/v5/intent.py",
+      "pre_sha256": "8d67f6f3efb5a649d521e2c732b6bd5026263f7fbe43d924fba8f5688ba7ce87",
+      "pre_size": 14780,
+      "existed": true,
+      "post_sha256": "47e583250d23a4bae78a67952a9ad953bed23ddce780870f197db0b4fd97903b",
+      "post_size": 16645
+    },
+    {
+      "path": "src/agent/v5/capability_resolver.py",
+      "pre_sha256": "8af12db3dd93ceb47a2c685804d7dc863606b92e1becc149102b4587d5f8b625",
+      "pre_size": 3774,
+      "existed": true,
+      "post_sha256": "c5e56947ba8c9dbc0e5f02fa531583385addd203dd9a49e9bf39205b7ac74f8c",
+      "post_size": 3920
+    },
+    {
+      "path": "src/agent/v5/planner_v5.py",
+      "pre_sha256": "c9d0b6073d26bc9b6002b5f6f2d99b1b1f9547e5680d8ba95ada3d0a6b54679f",
+      "pre_size": 21474,
+      "existed": true,
+      "post_sha256": "cb651094175dcab610b40f64fde9457e62b2bc72ae41665501170b436c65664b",
+      "post_size": 23087
+    },
+    {
+      "path": "src/agent/v5/executor_v5.py",
+      "pre_sha256": "f22756827f949b32b74872ed2afef99884e5c8206577a96516492e58a5ed3dc4",
+      "pre_size": 28328,
+      "existed": true,
+      "post_sha256": "78d6b2e8b016ba1b7deb25581ed7b9e6b9e59e894225016634a75cdff500767d",
+      "post_size": 30664
+    },
+    {
+      "path": "src/agent/v5/agent_core.py",
+      "pre_sha256": "e207183cd39883ad1e3a4669d057c707da98be942588a75a7fd7180de4fc17b8",
+      "pre_size": 43717,
+      "existed": true,
+      "post_sha256": "23863ab442a904c196d89817b98086ef8d66fffaf310aa9ea04e182ace8f1c43",
+      "post_size": 46453
+    }
+  ],
+  "post_recorded_at": "2026-12-11 18:06:54"
+}

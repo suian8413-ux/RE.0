@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>缺牙分析工作区 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css"><link rel="stylesheet" href="/v5/css/app.css"><link rel="stylesheet" href="/v5/css/liquid.css"><link rel="stylesheet" href="/v5/css/character.css"><link rel="stylesheet" href="/v5/css/dental_chart.css">
+<script src="/v5/js/boot-transition.js"></script>
+<style>
+/* V5 精修：外壳/卡片/留白统一复用主应用组件类，本页只保留业务特有样式。 */
+.engine-note { font-size: 12.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a;
+               border-radius: 10px; padding: 8px 12px; margin: 0 0 14px; }
+.split-missing { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .split-missing { grid-template-columns: 1fr; } }
+.teeth-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 8px 0; }
+.tooth { text-align: center; font-size: 11.5px; padding: 7px 2px; border-radius: 8px;
+         border: 1px solid var(--line); background: var(--surface-2); }
+.tooth .fdi { font-weight: 800; font-size: 12px; }
+.tooth .st { font-size: 10px; margin-top: 2px; }
+.t-present { background: #ecfdf5; border-color: #a7f3d0; } .t-present .st { color: #047857; }
+.t-missing { background: #fef2f2; border-color: #fecaca; } .t-missing .st { color: #b91c1c; }
+.t-suspect { background: #fffbeb; border-color: #fde68a; } .t-suspect .st { color: #92400e; }
+.t-undetermined { background: #f1f5f9; border-color: #cbd5e1; } .t-undetermined .st { color: #475569; }
+.t-unsupported { background: var(--surface-2); border-color: var(--line); } .t-unsupported .st { color: var(--ink-3); }
+.finding { display: flex; gap: 10px; align-items: baseline; padding: 6px 10px; border-radius: 8px;
+           background: var(--surface-2); font-size: 12.5px; margin-bottom: 4px; flex-wrap: wrap; }
+.finding .fdi { font-weight: 800; }
+.badge { font-size: 10.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+.b-missing { background: #fee2e2; color: #b91c1c; } .b-suspect { background: #fef3c7; color: #92400e; }
+.b-undetermined { background: #e2e8f0; color: #475569; }
+.viewer-empty, .empty { border: 1.5px dashed var(--line); border-radius: 12px; padding: 26px 16px;
+                         text-align: center; color: var(--ink-3); font-size: 13px; background: var(--surface-2); }
+.viewer-empty strong { color: var(--ink-2); }
+.human-review { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; font-size: 13px; color: var(--ink-2); }
+.human-review .mark { color: #92400e; font-weight: 700; }
+</style>  <script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+<div class="page-head">
+  <div>
+    <h1>缺牙分析工作区</h1>
+    <p class="sub">基于分割产物与几何证据分析各牙位是否存在缺牙；证据不足时如实标注「证据不足」，不编造结论。</p>
+  </div>
+  <div class="actions"><a class="btn btn-sm" href="/v5/pages/results.html">结果包 →</a></div>
+</div>
+
+<div id="missingSteps"></div>
+
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+
+  <section class="panel">
+    <div class="panel-head"><h3>第一步 · 选择病例或导入扫描</h3>
+      <span class="tail"><div class="segmented" id="srcTabs">
+        <button class="active" data-src="cases">选择已有病例</button>
+        <button data-src="import">导入新扫描</button>
+      </div></span></div>
+    <div class="panel-body">
+      <div id="casePickerMount"></div>
+      <div id="importMount" hidden></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>第二步 · 确认扫描数据</h3>
+      <span class="tail small muted" id="step2Name">未选择病例</span></div>
+    <div class="panel-body" id="step2Body">
+      <div class="empty-inline">在第一步选择病例后，这里会显示扫描文件与颌位信息</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>第三步 · 分析结果</h3>
+      <span class="tail small muted" id="step3Hint">等待分析</span></div>
+    <div class="panel-body">
+      <div id="d3dMissing"></div>
+      <div id="realtimePanel" class="d-realtime" hidden>
+        <div class="d-realtime-head">
+          <b id="realtimeStatus">任务未启动</b>
+          <span class="d-hint" id="realtimeHint">算法为批量输出：仅展示真实任务阶段，不伪造逐牙进度</span>
+        </div>
+        <div class="d-phase-list" id="realtimePhases"></div>
+      </div>
+      <div class="d-toolbar">
+        <div class="segmented" id="missingViewTabs">
+          <button class="active" data-view="overview">牙列概览</button>
+          <button data-view="detail">单牙详情</button>
+        </div>
+        <span class="d-hint" id="missingDataHint">未选择病例 · 牙位颜色来自真实分析结果</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm btn-quiet" id="missingSnapshot" title="将当前牙位图绑定的真实数据快照登记进结果包">保存图形化结果</button>
+      </div>
+      <div class="d-chart-grid">
+        <div>
+          <div id="archMissing"><div class="empty">未选择病例——牙弓图将在读取分析结果后显示</div></div>
+          <div id="legendMissing"></div>
+          <div class="d-count-row" id="missingCounts"></div>
+        </div>
+        <div class="d-side">
+          <section class="panel" id="missingDetailPanel" hidden>
+            <div class="panel-head"><h3>单牙详情</h3><span class="tail small muted" id="mdTarget">未选择牙位</span></div>
+            <div class="panel-body">
+              <div id="singleTooth"></div>
+              <div id="toothDetail"></div>
+              <div class="d-block">
+                <div class="d-block-title">通过牙列图直接复核该牙位</div>
+                <div class="review-row" data-fdi="" id="mdReviewRow">
+                  <select class="rv-state" id="mdState" aria-label="复核状态"></select>
+                  <input class="rv-note" id="mdNote" placeholder="复核备注（可空）" aria-label="复核备注">
+                  <button class="btn btn-sm rv-save" id="mdSave">保存复核</button>
+                </div>
+                <div class="d-hint">人工状态立即覆盖牙弓图显示；AI 原始判断与历史记录同时保留。</div>
+              </div>
+            </div>
+          </section>
+          <section class="panel" id="missingListPanel">
+            <div class="panel-head"><h3>证据展示</h3><span class="tail small muted" id="findingCount">—</span></div>
+            <div class="panel-body" id="findings"><div class="empty">未选择病例</div></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h3>疑似缺牙位置</h3></div>
+            <div class="panel-body" id="positions"><div class="empty">未选择病例</div></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>第四步 · 人工复核与保存</h3>
+      <span class="tail"><a class="btn btn-sm btn-quiet" href="/v5/pages/results.html">在结果包中查看 →</a></span></div>
+    <div class="panel-body">
+      <div class="human-review" id="review">人工复核区：<span class="mark">请先完成分析</span></div>
+      <div class="small muted" style="margin-top:10px">分析完成后，结论与人工复核记录自动保存并进入该病例的结果包；人工确认不会被自动分析覆盖。</div>
+    </div>
+  </section>
+
+</div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+import { registerCleanup } from '/v5/js/ui.js';
+import { mountMissingFeature } from '/v5/js/missing_feature.js?v=20261201p6a';
+import { mountStepsBar, mountCasePicker, mountImportPanel } from '/v5/js/dental_common.js?v=20261201c';
+
+mountShell({ active: 'missing', title: '缺牙分析', parent: '影像分析', showWidget: false });
+
+// 流畅度专项：换页后丢弃在途分析请求。
+let mounted = true;
+registerCleanup(() => { mounted = false; });
+
+// 缺牙功能逻辑全部外置于 missing_feature.js（RE0-DENTAL-FEATURES-001 集成契约）。
+mountMissingFeature();
+</script>
+</body></html>

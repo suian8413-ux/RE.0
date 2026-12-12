@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+<script src="/v5/js/boot-transition.js"></script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page" style="max-width:none;padding-top:18px">
+    <div class="wb-page">
+      <div class="wb-head">
+        <div>
+          <h1>智能工作台</h1>
+          <div class="sub">同一工作面上完成病例选择、三维阅片、Agent 规划与授权、质控与产物查看</div>
+        </div>
+        <div class="actions">
+          <div class="search-box" style="min-width:min(250px,100%)">
+            <span id="caseSelIcon"></span>
+            <select id="caseSelect" class="select" style="border:none;background:transparent;height:30px;padding:0 22px 0 0" aria-label="选择病例">
+              <option value="">正在读取真实病例…</option>
+            </select>
+          </div>
+          <button class="btn btn-sm" id="reloadCase" title="重新读取 manifest 与产物">刷新</button>
+          <a class="btn btn-sm btn-primary" href="/v5/pages/segment.html">新建分割</a>
+        </div>
+      </div>
+
+      <div class="wb-body">
+        <div class="wb-left">
+          <div class="wb-stage-wrap">
+            <div class="vp-stage" id="stage">
+              <div class="vp-toolbar" role="toolbar" aria-label="视口工具">
+                <button class="img-btn" data-tool="fit" title="适配视图">适配</button>
+                <button class="img-btn" data-tool="reset" title="重置视角">重置</button>
+                <button class="img-btn" data-tool="wire" title="线框模式">线框</button>
+                <button class="img-btn" data-tool="isolate" title="隔离选中牙位">隔离</button>
+                <button class="img-btn" data-tool="all" title="显示全部牙位">全部</button>
+                <button class="img-btn" data-tool="shot" title="保存视口截图">截图</button>
+              </div>
+              <div class="vp-side">
+                <a class="vp-tool" id="openViewer" href="/v5/pages/viewer.html" title="在三维工作站打开" aria-label="在三维工作站打开"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>
+                <button class="vp-tool" data-tool="wire" title="线框" aria-label="线框模式"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4V4Z"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg></button>
+                <button class="vp-tool" data-tool="fit" title="适配" aria-label="适配视图"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg></button>
+<button class="vp-tool" data-tool="fullscreen" title="全屏" aria-label="全屏显示"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+              </div>
+              <div class="vp-corner c1"></div><div class="vp-corner c2"></div>
+              <div class="vp-corner c3"></div><div class="vp-corner c4"></div>
+              <div class="vp-meta" id="vpMeta"><b>未选择病例</b>从右上角选择病例，或拖入模型交给 Agent</div>
+              <div class="vp-status" id="vpStatus">
+                <span class="badge b-muted">视口待载入</span>
+              </div>
+              <div class="vp-empty" id="vpEmpty">
+                <span class="icon-ring" id="vpEmptyIcon"></span>
+                <b>三维影像视口</b>
+                <span>真实 STL 逐牙模型 · 旋转 / 缩放 / 平移<br>选择病例后自动加载，点击牙位可聚焦</span>
+              </div>
+              <div class="vp-loader" id="vpLoader" hidden>
+                <div class="progress bar"><i id="vpLoaderBar" style="width:0%"></i></div>
+                <span id="vpLoaderText">正在加载牙位模型…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="wb-insight" id="wbInsight" hidden></div>
+
+          <div class="wb-bottom">
+            <div class="wb-panel">
+              <div class="panel-title">工作流程 <span class="tail" id="flowTag"><span class="badge b-muted">Plan 待生成</span></span></div>
+              <div class="flow-steps" id="flowSteps"></div>
+            </div>
+            <div class="wb-panel">
+              <div class="panel-title">牙位图谱 <span class="tail" id="teethTag"><span class="badge b-muted">无病例</span></span></div>
+              <div id="teethMap"><div class="empty-inline">选择病例后展示真实 FDI 检出与网格质检状态</div></div>
+              <div class="arch-legend" id="teethLegend" hidden>
+                <span><i style="background:var(--st-success-bg);border:1px solid #bfe8da"></i>已检出</span>
+                <span><i style="background:var(--st-warning-bg);border:1px solid #efdfb9"></i>网格警告</span>
+                <span><i style="background:var(--st-danger-bg);border:1px solid #f3d2d0"></i>非流形</span>
+                <span><i style="border:1px dashed var(--line-strong)"></i>未检出</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="agent-console" id="agentConsole"></div>
+      </div>
+    </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+import { mountShell, afterTransition } from '/v5/js/shell.js';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, taskBadge, taskLabel, errorMessage, registerCleanup } from '/v5/js/ui.js';
+import { listCases, sortCases, getMetrics, getQc, getManifest, sampleFromTask } from '/v5/js/data/cases.js';
+import { archHTML, fdiName, teethState } from '/v5/js/fdi.js';
+import { ToothViewport, supportsWebGL } from '/v5/js/viewport.js';
+import { createAgentConsole } from '/v5/js/agent_console.js';
+import { fetchStats } from '/v5/js/data/stats.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
+
+mountShell({ active: 'workbench', title: '工作台', parent: '智能工作台', showWidget: false });
+document.getElementById('caseSelIcon').innerHTML = icon('cases', '', 15);
+document.getElementById('vpEmptyIcon').innerHTML = icon('cube', '', 22);
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+let viewport = null;
+// 流畅度专项：SPA 换页后丢弃在途请求，避免卸载 DOM 写入异常与无效渲染。
+let mounted = true;
+// SPA 离场清理：三维视口 dispose + Agent 控制台轮询/确认定时器停止。
+registerCleanup(() => {
+  mounted = false;
+  viewport?.dispose?.(); viewport = null;
+  try { agent?.dispose?.(); } catch { /* 控制台尚未创建 */ }
+});
+let currentCase = null;
+let currentMetrics = null;
+let currentQc = null;
+let selectedFdi = null;
+let isolating = false;
+
+const FLOW_DEFAULT = ['导入影像', '智能分割', '质量检查', '分析报告', '导出结果'];
+
+// ── 视口初始化 ──────────────────────────────────────────────
+function initViewport() {
+  // 流畅度专项：去掉临时 canvas 的 WebGL 探测（单次 ~180ms 长任务），
+  // 由真实视口构造的 try/catch 承担同一降级语义。
+  try {
+    const vp = new ToothViewport(stage, {
+      onSelect: (fdi) => {
+        selectedFdi = fdi;
+        updateVpMeta();
+        document.querySelectorAll('.tooth-tile[data-fdi]').forEach(el => {
+          el.classList.toggle('focused', Number(el.dataset.fdi) === Number(fdi));
+        });
+      },
+      onProgress: ({ loaded, total }) => {
+        $('vpLoader').hidden = false;
+        $('vpLoaderBar').style.width = `${Math.round((loaded / total) * 100)}%`;
+        $('vpLoaderText').textContent = `正在加载牙位模型 ${loaded}/${total}…`;
+      },
+      onError: ({ fdi }) => toast(`牙位 ${fdi} 模型加载失败`, 'error'),
+    });
+    return vp;
+  } catch (e) {
+    $('vpEmpty').innerHTML = `<b>浏览器不支持 WebGL 或三维视口初始化失败</b><span>${esc(errorMessage(e))}</span>`;
+    return null;
+  }
+}
+
+function updateVpMeta() {
+  const meta = $('vpMeta');
+  if (!currentCase) {
+    meta.innerHTML = '<b>未选择病例</b>从右上角选择病例，或拖入模型交给 Agent';
+    return;
+  }
+  const tooth = selectedFdi ? ` · 选中 ${selectedFdi} ${fdiName(selectedFdi)}` : '';
+  meta.innerHTML = `<b>${esc(currentCase.name)}</b>${esc(jawLabel(currentCase.jaw))} · ${esc(modeLabel(currentCase.mode))} · ${currentCase.tooth_count ?? currentCase.fdi_ids?.length ?? '—'} 颗牙${esc(tooth)}`;
+}
+
+function setStatus(html) { if (mounted && $('vpStatus')) $('vpStatus').innerHTML = html; }
+
+// ── 病例加载 ────────────────────────────────────────────────
+async function loadCase(sample, { announce = true } = {}) {
+  if (!sample) return;
+  currentCase = sample;
+  currentQc = null;
+  selectedFdi = null;
+  agent?.setChips([
+    `查看病例 ${sample.name} 的信息`,
+    `检查病例 ${sample.name} 的质量`,
+    `判断病例 ${sample.name} 是上颌还是下颌`,
+    '有哪些工具和能力',
+  ]);
+  agent?.setContext(`<div class="row" style="gap:6px;flex-wrap:wrap"><b>当前病例</b><span class="mono">${esc(sample.name)}</span>
+    <span class="small muted">${esc(jawLabel(sample.jaw))} · ${esc(modeLabel(sample.mode))}</span>
+    <a class="small" style="margin-left:auto" href="/v5/pages/viewer.html?sample=${encodeURIComponent(sample.name)}">三维工作站 →</a></div>`);
+  $('vpEmpty').hidden = true;
+  $('vpLoader').hidden = false;
+  $('vpLoaderBar').style.width = '0%';
+  $('vpLoaderText').textContent = '读取病例 manifest…';
+  setStatus('<span class="badge b-running"><span class="dot"></span>加载中</span>');
+  $('openViewer').href = `/v5/pages/viewer.html?sample=${encodeURIComponent(sample.name)}`;
+  updateVpMeta();
+
+  try {
+    const [teethRes, metrics] = await Promise.all([
+      api.teeth(sample.name),
+      getMetrics(sample.name),
+    ]);
+    if (!mounted) return;
+    currentMetrics = metrics;
+    // 连续性：WebGL 上下文创建与 three 解析是长任务，推迟到圆幕完全收尾后，
+    // 不再卡住离场/进场动画；三维模型完整加载时间单独记录。
+    await new Promise(resolve => afterTransition(resolve));
+    if (!mounted) return;
+    if (!viewport) viewport = initViewport();
+    if (!viewport) {
+      $('vpLoader').hidden = true;
+      renderTeethMap(sample, metrics);
+      return;
+    }
+    const count = await viewport.loadSample(sample.name, teethRes.teeth || []);
+    if (!mounted) return;
+    $('vpLoader').hidden = true;
+    setStatus(`<span class="badge b-success"><span class="dot"></span>STL ${count} 颗</span>
+      <span class="badge b-muted">${esc(jawLabel(sample.jaw))}</span>
+      <span class="badge b-muted">${esc(modeLabel(sample.mode))}</span>`);
+    renderTeethMap(sample, metrics);
+    // QC 是独立报告，按需加载；失败不影响三维阅片
+    loadQc(sample);
+    if (announce) toast(`已加载 ${sample.name}（${count} 颗牙）`, 'success');
+  } catch (e) {
+    if (!mounted) return;
+    $('vpLoader').hidden = true;
+    $('vpEmpty').hidden = false;
+    $('vpEmpty').innerHTML = `<b>病例加载失败</b><span>${esc(errorMessage(e))}</span>`;
+    setStatus('<span class="badge b-danger">加载失败</span>');
+    toast(errorMessage(e), 'error');
+  }
+}
+
+async function loadQc(sample) {
+  try {
+    const qc = await getQc(sample.name);
+    if (!mounted) return;
+    currentQc = qc;
+    const tag = $('teethTag');
+    if (tag) tag.innerHTML = qcBadge(qc.overall);
+    setStatus(`<span class="badge b-success"><span class="dot"></span>STL ${sample.fdi_ids?.length || sample.tooth_count || 0} 颗</span>
+      <span class="badge b-muted">${esc(jawLabel(sample.jaw))}</span>
+      ${qcBadge(qc.overall)}`);
+  } catch { /* QC 报告未生成时保持牙位计数徽标 */ }
+}
+
+function renderTeethMap(sample, metrics) {
+  const detected = sample.fdi_ids?.length ? sample.fdi_ids : [];
+  $('teethMap').innerHTML = archHTML({
+    detected,
+    metricsSummary: metrics?.summary || null,
+    selected: selectedFdi,
+    clickable: true,
+  });
+  $('teethLegend').hidden = false;
+  const tag = $('teethTag');
+  if (tag && !currentQc) tag.innerHTML = `<span class="badge b-neutral">检出 ${detected.length} 颗</span>`;
+  $('teethMap').querySelectorAll('.tooth-tile[data-fdi]').forEach(el => {
+    el.addEventListener('click', () => {
+      const fdi = Number(el.dataset.fdi);
+      if (el.classList.contains('missing')) return;
+      selectTooth(fdi, { isolate: true });
+    });
+  });
+}
+
+function selectTooth(fdi, { isolate = false } = {}) {
+  if (!viewport) return;
+  selectedFdi = fdi;
+  if (isolate) {
+    isolating = true;
+    viewport.isolate(fdi);
+  } else {
+    viewport.select(fdi);
+  }
+  document.querySelectorAll('.tooth-tile[data-fdi]').forEach(el => {
+    el.classList.toggle('focused', Number(el.dataset.fdi) === Number(fdi));
+  });
+  updateVpMeta();
+}
+
+// ── 底部工作流程 / 任务信息 ─────────────────────────────────
+// F3（P0 §三）：FLOW_DEFAULT 仅是无任务时的流程示意（明示"示意"）；
+// 有任务时严格渲染真实计划步骤（来自 /api/tasks/<id> plan.steps，
+// 经 agent_console.onTask 回调），等待确认步骤用 waiting 态高亮。
+function renderFlow(steps, status) {
+  const hasReal = steps && steps.length;
+  const tag = $('flowTag');
+  if (hasReal) {
+    const done = steps.filter(s => s.status === 'succeeded' || s.status === 'skipped').length;
+    const waiting = steps.some(s => s.status === 'needs_confirmation');
+    tag.innerHTML = `<span class="badge ${waiting ? 'b-warning' : 'b-neutral'}">真实计划 · ${done}/${steps.length} 步${waiting ? ' · 待您确认' : ''}</span>`;
+  } else {
+    tag.innerHTML = '<span class="badge b-muted">示意流程 · 尚无任务</span>';
+  }
+  const list = hasReal ? steps : FLOW_DEFAULT.map((label, i) => ({ description: label, status: '' }));
+  $('flowSteps').innerHTML = list.map((s, i) => {
+    const cls = s.status === 'succeeded' || s.status === 'skipped' ? 'done'
+      : s.status === 'running' ? 'cur'
+        : s.status === 'needs_confirmation' ? 'waiting'
+          : s.status === 'failed' ? 'failed' : '';
+    const statusText = {
+      succeeded: '已完成', skipped: '已跳过', running: '执行中',
+      needs_confirmation: '待确认', failed: '失败', pending: '待执行',
+      cancelled: '已取消', interrupted: '已中断', optional: '可选',
+    }[s.status] || (hasReal ? '—' : '');
+    return `<div class="fstep ${cls}" style="flex:1;width:auto" ${s.status === 'needs_confirmation' ? 'title="该步骤需要您在右侧对话确认条中授权后执行"' : ''}>
+      <i>${s.status === 'succeeded' || s.status === 'skipped' ? icon('check', '', 11) : i + 1}</i>
+      <span class="fl" title="${esc(s.description || '')}">${esc((s.description || `步骤 ${i + 1}`).slice(0, 12))}</span>
+      ${statusText ? `<span class="ft">${esc(statusText)}</span>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderTaskInfo(payload) {
+  if (!payload) return;
+  $('taskBadge').innerHTML = taskBadge(payload.status);
+  const steps = payload.plan?.steps || [];
+  renderFlow(steps, payload.status);
+  if (payload.result?.fdi_ids?.length) {
+    renderTeethMap({ ...currentCase, fdi_ids: payload.result.fdi_ids, tooth_count: payload.result.tooth_count }, currentMetrics);
+  }
+}
+
+// ── 病例下拉 ────────────────────────────────────────────────
+let allCases = [];
+async function loadCaseList() {
+  const sel = $('caseSelect');
+  try {
+    const rows = await listCases({ limit: 80 });
+    if (!mounted) return;
+    allCases = sortCases(rows, 'new');
+    const withManifest = allCases.filter(c => c.has_manifest);
+    const options = (withManifest.length ? withManifest : allCases).map(c =>
+      `<option value="${esc(c.name)}">${esc(c.name)} · ${esc(jawLabel(c.jaw))} · ${c.tooth_count} 颗</option>`);
+    sel.innerHTML = options.join('') || '<option value="">output/ 下暂无病例</option>';
+    const urlSample = new URLSearchParams(location.search).get('sample');
+    const initial = (urlSample && allCases.find(c => c.name === urlSample))
+      || allCases.find(c => c.has_manifest && c.status === 'success' && Number(c.tooth_count) >= 8)
+      || allCases.find(c => c.has_manifest && c.status === 'success')
+      || allCases[0];
+    if (initial) {
+      sel.value = initial.name;
+      await loadCase(initial, { announce: false });
+    }
+  } catch (e) {
+    if (!mounted) return;
+    sel.innerHTML = `<option value="">读取病例失败</option>`;
+    setStatus('<span class="badge b-danger">病例目录不可用</span>');
+  }
+}
+
+$('caseSelect').addEventListener('change', e => {
+  const hit = allCases.find(c => c.name === e.target.value);
+  if (hit) {
+    history.replaceState(null, '', `?sample=${encodeURIComponent(hit.name)}`);
+    loadCase(hit, { announce: false });
+  }
+});
+bindRefreshMorph($('reloadCase'), async () => {
+  const hit = allCases.find(c => c.name === $('caseSelect').value);
+  if (!hit) return;
+  const fresh = await listCases({ limit: 80, force: true });
+  allCases = sortCases(fresh, 'new');
+  const again = allCases.find(c => c.name === hit.name) || hit;
+  await loadCase(again, { announce: false });
+});
+
+// ── 视口工具 ────────────────────────────────────────────────
+const flashTool = btn => {
+  btn.classList.remove('ok-flash');
+  void btn.offsetWidth;
+  btn.classList.add('ok-flash');
+};
+document.querySelectorAll('[data-tool]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tool = btn.dataset.tool;
+    if (!viewport) { toast('视口尚未加载病例', 'error'); return; }
+    flashTool(btn);
+    if (tool === 'fit' || tool === 'reset') { viewport.resetView(); }
+    if (tool === 'wire') {
+      const on = !btn.classList.contains('active');
+      document.querySelectorAll('[data-tool="wire"]').forEach(b => b.classList.toggle('active', on));
+      viewport.setWireframe(on);
+    }
+    if (tool === 'isolate') {
+      isolating = !isolating;
+      btn.classList.toggle('active', isolating);
+      if (isolating && selectedFdi) viewport.isolate(selectedFdi);
+      else { viewport.showAll(); viewport.select(null); }
+    }
+    if (tool === 'all') {
+      isolating = false;
+      document.querySelector('[data-tool="isolate"]')?.classList.remove('active');
+      viewport.showAll();
+      viewport.select(null);
+    }
+    if (tool === 'shot') {
+      const data = viewport.snapshot();
+      const a = document.createElement('a');
+      a.href = data;
+      a.download = `${currentCase?.name || 're0'}_viewport.png`;
+      a.click();
+    }
+    // F4（P0 §四）：工作台三维视口全屏；不重载模型，ResizeObserver 自动适配。
+    if (tool === 'fullscreen') {
+      const st = $('stage');
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else st.requestFullscreen?.().catch(() => toast('当前环境不允许全屏', 'error'));
+    }
+
+  });
+});
+
+// 全屏按钮态同步（viewer 全屏期间工具栏仍可用）
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.querySelector('[data-tool="fullscreen"]');
+  if (btn) btn.classList.toggle('active', !!document.fullscreenElement);
+});
+
+// ── Agent ──────────────────────────────────────────────────
+renderFlow([], null);
+const agent = createAgentConsole({
+  root: $('agentConsole'),
+  sessionKey: 'v5_session_re0',
+  onTask: payload => {
+    renderTaskInfo(payload);
+  },
+  onResult: async payload => {
+    const rescued = sampleFromTask(payload);
+    const sampleId = rescued?.sampleId;
+    if (!sampleId) return;
+    try {
+      const m = await getManifest(sampleId);
+      if (!m) return;
+      const row = {
+        name: sampleId,
+        tooth_count: (m.fdi_ids || []).length,
+        jaw: m.jaw, mode: m.mode, status: m.status,
+        fdi_ids: m.fdi_ids || [], warnings: m.warnings || [],
+        detected: m.detected || null, has_manifest: true,
+      };
+      if (!allCases.some(c => c.name === sampleId)) {
+        allCases.unshift(row);
+        const sel = $('caseSelect');
+        const opt = document.createElement('option');
+        opt.value = sampleId;
+        opt.textContent = `${sampleId} · ${jawLabel(row.jaw)} · ${row.tooth_count} 颗`;
+        sel.appendChild(opt);
+      }
+      $('caseSelect').value = sampleId;
+      await loadCase(allCases.find(c => c.name === sampleId) || row, { announce: false });
+      if (rescued.warning) toast(rescued.warning, 'info');
+    } catch { /* 产物未生成时保持当前视图 */ }
+  },
+});
+
+// ── 视口下任务摘要：单行轻量状态（无事发生时整条隐藏，不占版面） ──
+fetchStats().then(stats => {
+  const by = stats.tasks?.by_status || {};
+  const sum = keys => keys.reduce((s, k) => s + (Number(by[k]) || 0), 0);
+  const running = sum(['RUNNING', 'PLANNING', 'CREATED', 'QUEUED', 'running', 'pending']);
+  const waiting = sum(['WAITING_FOR_CONFIRMATION', 'WAITING_FOR_INPUT', 'NEEDS_REVIEW', 'needs_review']);
+  const failed = sum(['FAILED', 'failed']);
+  if (!running && !waiting && !failed) return;   // 没有进行中的事：保持留白
+  $('wbInsight').innerHTML = `
+    ${running ? `<span class="wb-stat-chip tint-cyan" title="正在进行中的任务数">${icon('refresh', '', 13)}执行中 ${running}</span>` : ''}
+    ${waiting ? `<a class="wb-stat-chip tint-violet" href="/v5/pages/tasks.html" title="等待您确认的任务">${icon('shield', '', 13)}待确认 ${waiting} · 去处理 →</a>` : ''}
+    ${failed ? `<a class="wb-stat-chip tint-danger" href="/v5/pages/tasks.html" title="失败任务">${icon('alert', '', 13)}失败 ${failed} · 查看 →</a>` : ''}`;
+  $('wbInsight').hidden = false;
+}).catch(() => { $('wbInsight').hidden = true; });
+
+// 初始
+loadCaseList();
+window.__re0_workbench = { get viewport() { return viewport; }, get currentCase() { return currentCase; }, agent };
+</script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件与产物 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js"></script>
+  <script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>文件与产物</h1>
+          <div class="sub">浏览与下载病例的三维模型、清单与报告图像</div>
+        </div>
+        <div class="actions">
+          <select class="select" id="sampleSelect" style="height:34px;min-width:min(300px,100%)" aria-label="选择病例"></select>
+          <button class="btn btn-sm" id="refreshBtn">刷新</button>
+        </div>
+      </div>
+
+      <div class="stat-row" id="artifactStats">
+        <div class="stat tint-mint"><span class="stat-ring" data-ico="artifacts" data-ico-size="19"></span><span class="label">产物总数</span><span class="value" id="asTotal">—</span><span class="meta" id="asTotalMeta">读取中…</span></div>
+        <div class="stat tint-cyan"><span class="stat-ring" data-ico="tooth" data-ico-size="19"></span><span class="label">逐牙模型</span><span class="value" id="asTeeth">—</span><span class="meta" id="asTeethMeta">STL / GLB 文件</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="camera" data-ico-size="19"></span><span class="label">报告图像</span><span class="value" id="asImages">—</span><span class="meta" id="asImagesMeta">质检报告配图</span></div>
+      </div>
+
+      <div class="split">
+        <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>病例产物</h3>
+              <span class="sub" id="sampleSub">未选择病例</span>
+              <div class="tail">
+                <div class="segmented" id="typeFilter">
+                  <button class="active" data-type="">全部</button>
+                  <button data-type="stl">STL</button>
+                  <button data-type="glb">GLB</button>
+                  <button data-type="json">JSON</button>
+                  <button data-type="image">报告图</button>
+                </div>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="toolbar" style="margin-bottom:10px">
+                <div class="search-box" style="flex:1;max-width:340px"><span id="searchIcon"></span><input id="searchInput" placeholder="按文件名 / FDI 过滤" aria-label="过滤产物"></div>
+                <span class="spacer grow"></span>
+                <span class="small muted" id="artifactMeta">—</span>
+                <button class="btn btn-sm" id="downloadSelected" disabled>下载选中</button>
+              </div>
+              <div id="artifactGrid"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h3>报告图像</h3></div>
+            <div class="panel-body"><div class="report-strip report-strip-4" id="reportStrip"></div></div>
+          </section>
+        </div>
+
+        <aside style="display:flex;flex-direction:column;gap:14px">
+          <section class="panel">
+            <div class="panel-head"><h3>本会话上传</h3><span class="tail"><span class="badge b-muted" id="sessionBadge">—</span></span></div>
+            <div class="panel-body" id="sessionFiles"><div class="empty-inline">读取会话消息中的附件元信息…</div></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h3>下载说明</h3></div>
+            <div class="panel-body">
+              <div class="notice"><span class="i">i</span><span>点击文件卡片上的下载图标即可保存；需要批量下载时，先勾选文件再点「下载选中」。</span></div>
+              <div class="hint-row" style="margin-top:10px">大文件较多时可先筛选 STL 或单牙，再逐个下载。</div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+import { mountShell } from '/v5/js/shell.js';
+import { icon, esc, toast, jawLabel, modeLabel, fmtBytes, errorMessage, emptyState, registerCleanup } from '/v5/js/ui.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
+import { getManifest, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
+
+mountShell({ active: 'artifacts', title: '文件与产物', parent: '质量与交付' });
+document.getElementById('searchIcon').innerHTML = icon('search', '', 14);
+
+const $ = id => document.getElementById(id);
+// 流畅度专项：换页后丢弃在途 manifest/病例目录响应。
+let mounted = true;
+registerCleanup(() => { mounted = false; });
+let all = [];
+let meta = null;
+let filtered = [];
+let type = '';
+let selected = new Set();
+
+function buildList(manifest, sampleId) {
+  const list = artifactsOf({ manifest, name: sampleId });
+  const imgs = reportImages(sampleId).map((img, i) => ({
+    kind: 'image', name: `${img.url.split('/').pop()}`, url: img.url, label: img.name,
+  }));
+  return [...list, ...imgs].map(a => ({ ...a, type: a.kind }));
+}
+
+function render() {
+  const q = $('searchInput').value.trim().toLowerCase();
+  filtered = all.filter(a => {
+    if (type === 'json' && a.kind !== 'manifest') return false;
+    if (type && type !== 'json' && a.kind !== type) return false;
+    if (!q) return true;
+    return a.name.toLowerCase().includes(q);
+  });
+  $('artifactMeta').textContent = `${filtered.length} / ${all.length} 个文件`;
+  $('downloadSelected').disabled = selected.size === 0;
+  if (!filtered.length) {
+    $('artifactGrid').innerHTML = emptyState({ title: '没有匹配的产物', desc: all.length ? '调整类型或搜索条件。' : '该病例 manifest 未登记逐牙产物。', iconName: 'artifacts' });
+    return;
+  }
+  $('artifactGrid').innerHTML = `<div class="file-grid">${filtered.map((a, i) => `
+    <div class="file-card" title="${esc(a.name)}">
+      <input type="checkbox" data-pick="${esc(a.url)}" ${selected.has(a.url) ? 'checked' : ''} aria-label="选择 ${esc(a.name)}">
+      <span>${icon(a.kind === 'image' ? 'camera' : a.kind === 'manifest' ? 'file' : 'tooth', '', 13)}</span>
+      <span class="nm mono">${esc(a.name)}</span>
+      <a href="${a.url}" download title="下载">${icon('download', '', 13)}</a>
+    </div>`).join('')}</div>`;
+  $('artifactGrid').querySelectorAll('[data-pick]').forEach(cb => {
+    cb.onchange = () => {
+      if (cb.checked) selected.add(cb.dataset.pick); else selected.delete(cb.dataset.pick);
+      $('downloadSelected').disabled = selected.size === 0;
+    };
+  });
+}
+
+async function loadSample(name) {
+  if (!name) return;
+  $('sampleSub').textContent = `${name} · 读取中…`;
+  selected.clear();
+  try {
+    const m = await getManifest(name);
+    if (!mounted) return;
+    meta = m;
+    all = buildList(m, name);
+    const models = all.filter(a => a.kind === 'stl' || a.kind === 'glb').length;
+    $('asTeeth').textContent = models;
+    $('asImages').textContent = '—';
+    $('asImagesMeta').textContent = '加载中…';
+    $('asTotal').textContent = models;
+    $('asTotalMeta').textContent = '清单 + 逐牙模型';
+    $('sampleSub').textContent = `${name} · ${jawLabel(m?.jaw)} · ${modeLabel(m?.mode)} · ${all.length} 个文件`;
+    render();
+    const imgs = reportImages(name);
+    $('asImages').textContent = imgs.length;
+    $('asImagesMeta').textContent = `共 ${imgs.length} 张`;
+    $('asTotal').textContent = models + imgs.length;
+    $('asTotalMeta').textContent = '模型 + 报告图';
+    $('reportStrip').innerHTML = imgs.map(img => `
+      <div><img src="${img.url}" alt="${esc(img.name)}" loading="lazy" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#0d1417" data-url="${img.url}">
+      <div class="small muted" style="text-align:center;margin-top:2px">${esc(img.name)}</div></div>`).join('');
+    let loaded = 0;
+    $('reportStrip').querySelectorAll('img').forEach(img => {
+      img.onload = () => {
+        loaded++;
+        $('asImagesMeta').textContent = `已加载 ${loaded} / ${imgs.length}`;
+      };
+      img.onerror = () => { img.parentElement.style.display = 'none'; };
+      img.onclick = () => {
+        const mask = document.createElement('div');
+        mask.className = 'preview-mask';
+        mask.innerHTML = `<img src="${img.dataset.url}" alt="报告预览">`;
+        mask.onclick = () => mask.remove();
+        document.body.appendChild(mask);
+      };
+    });
+  } catch (e) {
+    if (!mounted) return;
+    $('sampleSub').textContent = `${name} · 读取失败`;
+    $('artifactGrid').innerHTML = emptyState({ title: '产物读取失败', desc: errorMessage(e), iconName: 'alert' });
+  }
+}
+
+async function loadSessionFiles() {
+  // 修复历史 bug：曾读取从未写入的 v5_session_agent/workbench/segment，导致会话文件面板恒为空。
+  const sid = sessionStorage.getItem('v5_session_re0');
+  $('sessionBadge').textContent = sid ? '本浏览器会话' : '无会话';
+  if (!sid) {
+    $('sessionFiles').innerHTML = '<div class="empty-inline">当前浏览器还没有 Agent 会话</div>';
+    return;
+  }
+  try {
+    const d = await api.messages(sid);
+    const files = [];
+    for (const m of d.messages || []) {
+      for (const a of m.metadata?.attachments || []) files.push(a);
+    }
+    const uniq = [...new Map(files.map(f => [f.file_id, f])).values()];
+    $('sessionFiles').innerHTML = uniq.length ? `<div class="file-grid" style="grid-template-columns:1fr">${uniq.map(f => `
+      <div class="file-card">
+        <span>${icon('file', '', 13)}</span>
+        <span class="nm" title="${esc(f.filename)}">${esc(f.filename)}</span>
+        <span class="sz">${esc(fmtBytes(f.file_size))}</span>
+      </div>`).join('')}</div>
+      <div class="hint-row" style="margin-top:10px">源文件保存在服务器上传目录，此处仅显示文件信息。</div>`
+      : '<div class="empty-inline">本会话没有上传附件</div>';
+  } catch (e) {
+    $('sessionFiles').innerHTML = `<div class="empty-inline">会话附件读取失败</div>`;
+  }
+}
+
+(async () => {
+  try {
+    const d = await api.samples();
+    const rows = (d.samples || []).slice(0, 120)
+      .sort((a, b) => caseTimestamp(b.name) - caseTimestamp(a.name));
+    $('sampleSelect').innerHTML = rows.map(r => `<option value="${esc(r.name)}">${esc(r.name)} · ${r.tooth_count} 颗</option>`).join('') || '<option value="">暂无病例</option>';
+    const urlSample = new URLSearchParams(location.search).get('sample');
+    const initial = (urlSample && rows.find(r => r.name === urlSample)) || pickPreferred(rows);
+    if (initial) {
+      $('sampleSelect').value = initial.name;
+      loadSample(initial.name);
+    } else {
+      ['asTotal', 'asTeeth', 'asImages'].forEach(id => { $(id).textContent = '0'; });
+      $('asTotalMeta').textContent = '暂无产物';
+      $('asTeethMeta').textContent = '尚无逐牙模型';
+      $('asImagesMeta').textContent = '尚无报告图像';
+      $('sampleSub').textContent = '暂无病例';
+      $('artifactMeta').textContent = '0 / 0 个文件';
+      $('artifactGrid').innerHTML = emptyState({
+        title: '暂无病例产物',
+        desc: '还没有分割产物。先到分割工作区创建任务，完成后逐牙模型与清单会出现在这里。',
+        iconName: 'artifacts',
+        action: '<a class="btn btn-primary" href="/v5/pages/segment.html">新建分割</a>',
+      });
+      $('reportStrip').innerHTML = '<div class="empty-inline" style="grid-column:1/-1">暂无报告图像</div>';
+    }
+  } catch (e) {
+    $('sampleSelect').innerHTML = '<option value="">病例目录不可用</option>';
+    $('artifactGrid').innerHTML = emptyState({ title: '病例目录不可用', desc: errorMessage(e), iconName: 'alert' });
+  }
+})();
+
+$('sampleSelect').addEventListener('change', e => {
+  if (!e.target.value) return;
+  if (location.pathname.endsWith('/artifacts.html')) history.replaceState(null, '', `?sample=${encodeURIComponent(e.target.value)}`);  // 嵌入模式下不覆写工作空间 URL
+  loadSample(e.target.value);
+});
+$('typeFilter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  type = b.dataset.type;
+  [...$('typeFilter').children].forEach(x => x.classList.toggle('active', x === b));
+  render();
+});
+$('searchInput').addEventListener('input', render);
+bindRefreshMorph($('refreshBtn'), async () => {
+  if ($('sampleSelect').value) await loadSample($('sampleSelect').value);
+  await loadSessionFiles();
+});
+$('downloadSelected').onclick = () => {
+  const urls = [...selected];
+  urls.forEach((url, i) => setTimeout(() => {
+    const a = document.createElement('a');
+    a.href = url; a.download = ''; a.click();
+  }, i * 350));
+  toast(`开始下载 ${urls.length} 个文件`, 'info');
+};
+
+loadSessionFiles();
+</script>
+</body>
+</html>
