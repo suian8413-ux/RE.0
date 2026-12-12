@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 产物与 QC 管理</title>
+<style>
+:root{--primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;--bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;--ok:#10B981;--ok-d:#047857;--wait:#F59E0B;--fail:#EF4444;--review:#8B5CF6;--r-card:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--primary-strong)}
+.logo .pulse{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.main{flex:1;display:flex;min-height:0}
+.nav{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav .item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.nav .item.active{background:var(--mint-soft);color:var(--primary-strong);font-weight:600}
+.content{flex:1;padding:16px;overflow-y:auto;display:flex;gap:16px}
+.left{flex:1.3;display:flex;flex-direction:column;gap:10px;min-width:0}
+.verdict{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:var(--r-card);padding:16px 18px}
+.verdict.warn{border-left-color:var(--wait)}
+.verdict .v{font-size:20px;font-weight:800;color:var(--ok-d)}
+.verdict.warn .v{color:#92400E}
+.verdict .sub{font-size:12px;color:var(--ink2)}
+.metric{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;display:flex;align-items:center;gap:12px}
+.metric .name{font-size:12.5px;font-weight:600;width:170px}
+.metric .val{font-family:ui-monospace;font-size:13px;font-weight:700}
+.metric .st{margin-left:auto;font-size:11px;font-weight:700;border-radius:6px;padding:3px 9px}
+.st-pass{background:#ECFDF5;color:#047857}.st-warn{background:#FFFBEB;color:#92400E}.st-fail{background:#FEF2F2;color:#B91C1C}.st-ne{background:#F3F4F6;color:#6B7280}.st-rev{background:#F5F3FF;color:#6D28D9}
+.right{width:320px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:13px}
+.card h3{font-size:12.5px;color:var(--primary-strong);margin-bottom:8px}
+.fd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cell{border:1px solid var(--line);border-radius:8px;text-align:center;padding:7px 2px;font-family:ui-monospace;font-size:11.5px}
+.cell small{display:block;font-size:9px;margin-top:2px;color:var(--ink2)}
+.c-ok{background:#F0FDF7;border-color:#A7F3D0}.c-warn{background:#FFFBEB;border-color:#FDE68A}.c-bad{background:#FEF2F2;border-color:#FECACA}.c-miss{color:#9CA3AF;background:#F9FAFB}
+.trace{font-size:11.5px;color:var(--ink2);line-height:1.7}
+.trace b{color:var(--ink);font-family:ui-monospace;font-weight:600}
+.btn{border-radius:8px;padding:8px 0;text-align:center;font-size:12.5px;font-weight:600;border:none}
+.btn.pri{background:var(--primary);color:#fff}.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span class="pulse">RE</span>RE.0 工作站</div>
+  <div style="font-size:14px;font-weight:600">产物与 QC 管理 · 00OMSZGW</div>
+</div>
+<div class="main">
+  <div class="nav">
+    <div class="item">智能工作台</div><div class="item">三维影像分析</div><div class="item">任务中心</div>
+    <div class="item active">文件与产物</div><div class="item">工具能力</div><div class="item">设置与运行状态</div>
+  </div>
+  <div class="content">
+    <div class="left">
+      <div class="verdict warn">
+        <div class="v">QC PASS · 待人工复核</div>
+        <div class="sub">qc_report_20261105.json · segmentation.qc 于今天 13:36 执行（三项状态相互独立）<br>
+        <b>① QC verdict（技术检查）</b>：PASS（带 2 项 WARNING）<br>
+        <b>② Review status（人工复核）</b>：PENDING_REVIEW —— 33 未检出待确认 · 35 边界存疑<br>
+        <b>③ Artifact acceptance（产物验收）</b>：未确认 —— 前端不将 QC PASS 自动转换为 ACCEPTED，验收由用户决定</div>
+      </div>
+      <div class="metric"><span class="name">牙数一致性（qc.py tooth_count）</span><span class="val">9 = 9</span><span class="st st-pass">PASS</span></div>
+      <div class="metric"><span class="name">缺失牙位分析（qc.py missing_teeth）</span><span class="val">missing: 33（38 = UNSUPPORTED 非缺失）</span><span class="st st-warn">WARNING → REVIEW</span></div>
+      <div class="metric"><span class="name">智齿契约（qc.py no_wisdom）</span><span class="val">18/28/38/48 未出现 ✓</span><span class="st st-pass">PASS</span></div>
+      <div class="metric"><span class="name">文件完整性（tooth_*.stl）</span><span class="val">9 / 9 存在</span><span class="st st-pass">PASS</span></div>
+      <div class="metric"><span class="name">manifest 一致性</span><span class="val">teeth 集合吻合</span><span class="st st-pass">PASS</span></div>
+      <div class="metric"><span class="name">非牙异物检测</span><span class="val">无对应检测能力</span><span class="st st-ne">NOT_EVALUATED</span></div>
+      <div class="metric"><span class="name">边界连通性</span><span class="val">35 边界存疑</span><span class="st st-rev">REVIEW（人工复核）</span></div>
+    </div>
+    <div class="right">
+      <div class="card"><h3>牙位状态（FDI · qc.py 规则推导 · 六态语义）</h3>
+        <div class="fd">
+          <div class="cell" style="background:#F5F3FF;border-color:#DDD6FE;color:#6D28D9">38<small>不支持</small></div><div class="cell c-ok">37<small>✓</small></div><div class="cell c-ok">36<small>✓</small></div><div class="cell c-warn">35<small>复核</small></div>
+          <div class="cell c-ok">34<small>✓</small></div><div class="cell c-miss" style="border-color:#FDE68A;background:#FFFBEB;color:#92400E">33<small>未检出·待复核</small></div><div class="cell c-bad">32<small>✗</small></div><div class="cell c-ok">31<small>✓</small></div>
+        </div>
+        <div style="font-size:10px;color:var(--ink2);margin-top:8px;line-height:1.6">DETECTED / NOT_DETECTED / UNSUPPORTED / NEEDS_REVIEW / CONFIRMED_MISSING / QC_FAILED 六态为<b>设计语义建议</b>（当前后端枚举以 qc.py Check 结果为准，尚未全部实现，见状态图集标注）。38 不支持依据 qc.py:143 no_wisdom 契约。</div>
+      </div>
+      <div class="card"><h3>产物追溯链</h3>
+        <div class="trace">
+          输入 <b>00OMSZGW.stl</b>（f_0092）<br>
+          → 任务 <b>seg_20261105_09</b>（计划 v1）<br>
+          → 工具 <b>segmentation.run</b>（audit 0097）<br>
+          → 产物 <b>tooth_31–37.stl ×9 + manifest</b>（不含 38）<br>
+          → 工具 <b>segmentation.qc</b>（audit 0098）<br>
+          → 导出 <b>export_20261105.zip</b>
+        </div>
+      </div>
+      <div class="card"><h3>操作</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn pri">导出完整 QC 报告</button>
+          <button class="btn ghost">下载全部产物（zip）</button>
+          <button class="btn ghost">重新运行 QC</button>
+        </div>
+        <div style="font-size:10.5px;color:var(--ink2);margin-top:8px">覆盖类操作（重新分割覆盖产物）将通过 Agent 确认门禁执行。</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

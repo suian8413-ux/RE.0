@@ -1,0 +1,87 @@
+G3 第一条真实业务链路验收
+仓库：D:\RE.0_v5_integration
+样本：00OMSZGW_lower
+
+--- Step 0 前置检查 -----------------------------------------------
+PASS  G3-0 真实输入存在  [00OMSZGW_lower.obj 19.7MB]
+
+--- Step 1-4 输入 / 判颌 / 模式 / 受控调用 ------------------------------
+PASS  G3-1 分割属高风险，暂停等确认（不绕过授权）  [实际='waiting_confirmation' 期望='waiting_confirmation']
+PASS  G3-2 选中真实分割工具  [实际='run_segmentation' 期望='run_segmentation']
+PASS  G3-3 未确认前未执行  [实际='needs_confirmation' 期望='needs_confirmation']
+PASS  G3-4 计划里带真实输入路径  [D:\RE.0_v5_integration\data\raw\train\lower\00OMSZGW_lower.obj]
+PASS  G3-5 判颌默认为 auto（交由真实分类器）  [auto]
+PASS  G3-6 未确认时没有任何产物落盘  [D:\RE.0_v5_integration\output\00OMSZGW_v431_20261108_204051]
+PASS  G3-7 计划携带产物登记步骤  [实际='collect_imaging_result' 期望='collect_imaging_result']
+PASS  G3-8 登记同样需要确认  [实际='needs_confirmation' 期望='needs_confirmation']
+PASS  G3-9 拿到服务端签发的一次性票据  [len=53]
+PASS  G3-10 任务已真实落库  [task_20261108_204051_a273aec2]
+
+--- Step 5 真实分割（U-Net 推理） -------------------------------------
+[OK] 模型已加载: D:\RE.0_v5_integration\models\finetuned\lower_unet_best.pth -> cuda（输入 2 通道：占据+凹度）
+[预处理] 读取 D:\RE.0_v5_integration\data\raw\train\lower\00OMSZGW_lower.obj ...
+[切割] 无同名标注（00OMSZGW_lower），按未切割旧口径继续
+  表面 23759 -> 实心 35774 (前景 0.017)
+[预处理] 体素 shape=(128, 128, 128), 前景占比=0.0171, 输入通道=2
+[推理] 设备: cuda
+[推理] 预测类别: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+[后处理] 类别: 14 -> 14, 前景体素: 789,458 -> 17,407 (移除 772,051)
+[导出] 按顶点标签切分原始网格（纹理保留模式）...
+[缝吸附] 凹槽切缝调整 644 个顶点（24 对相邻类）
+[导出] 补漏涂: 背景顶点 123,429 -> 123,182 (补回 247)
+  [切分] FDI #31: 3,527 顶点, 6,221 面 (原始网格, 纹理保留)
+  [切分] FDI #32: 4,081 顶点, 7,670 面 (原始网格, 纹理保留)
+  [切分] FDI #33: 4,601 顶点, 8,725 面 (原始网格, 纹理保留)
+  [切分] FDI #34: 5,852 顶点, 11,054 面 (原始网格, 纹理保留)
+  [切分] FDI #35: 2,785 顶点, 5,028 面 (原始网格, 纹理保留)
+  [切分] FDI #37: 1,034 顶点, 1,800 面 (原始网格, 纹理保留)
+  [切分] FDI #41: 5,198 顶点, 9,305 面 (原始网格, 纹理保留)
+  [切分] FDI #42: 4,307 顶点, 7,508 面 (原始网格, 纹理保留)
+  [切分] FDI #43: 6,096 顶点, 11,579 面 (原始网格, 纹理保留)
+  [切分] FDI #44: 10,664 顶点, 20,273 面 (原始网格, 纹理保留)
+  [切分] FDI #45: 4,344 顶点, 8,196 面 (原始网格, 纹理保留)
+  [切分] FDI #46: 7,660 顶点, 14,685 面 (原始网格, 纹理保留)
+  [切分] FDI #47: 6,068 顶点, 11,553 面 (原始网格, 纹理保留)
+[完成] 共 13 颗牙齿 -> D:\RE.0_v5_integration\output\00OMSZGW_v431_20261108_204051
+      推理耗时 45.2s
+PASS  G3-11 分割步骤真实成功  [实际='succeeded' 期望='succeeded']
+PASS  G3-12 自动判颌给出真实结论  [lower]
+PASS  G3-13 判颌带置信度（低置信度不得伪装成确定）  [0.929349]
+PASS  G3-14 真实产出 tooth_*.stl  [13 个：['tooth_31.stl', 'tooth_32.stl', 'tooth_33.stl', 'tooth_34.stl', 'tooth_35.stl', 'tooth_37.stl']]
+PASS  G3-15 真实产出 tooth_*.glb  [13 个]
+PASS  G3-16 产物非空（每颗牙都有真实几何）  [最小 tooth_37.stl=90084B]
+PASS  G3-17 牙位编号全部合法且与颌位一致  [fdi=[31, 32, 33, 34, 35, 37, 41, 42, 43, 44, 45, 46, 47] 非法=[]]
+PASS  G3-18 产物可被网格库真实解析  [v=18663 f=6221]
+
+--- Step 6-7 产物登记与 QC -----------------------------------------
+PASS  G3-19 推进到下一个确认点时给出新票据  [len=53]
+PASS  G3-20 第二次确认后任务返回结果  [实际='task_result' 期望='task_result']
+PASS  G3-21 登记件数 = 2×牙数+1（STL+GLB+manifest）  [实际=27 期望=27]
+PASS  G3-22 QC overall 是四态之一  [WARNING]
+PASS  G3-23 QC 四类齐全（真实执行，非伪造）  [{'input': 'PASS', 'result': 'PASS', 'output': 'WARNING', 'task': 'PASS'}]
+PASS  G3-24 manifest schema 正确  [实际='re0.viewport.manifest/v1' 期望='re0.viewport.manifest/v1']
+PASS  G3-25 manifest 契约校验无问题  [实际=[] 期望=[]]
+PASS  G3-26 manifest 对象数 = 牙数  [实际=13 期望=13]
+
+--- Step 8 视口数据（M4-B 端点） --------------------------------------
+PASS  G3-27 拿到真实 sample_id  [00OMSZGW_v431_20261108_204051]
+PASS  G3-28 manifest 端点可用  [实际=True 期望=True]
+PASS  G3-29 端点返回的对象数与牙数一致  [实际=13 期望=13]
+PASS  G3-30 每个对象都有后端给定的 URL  [['/api/v5/artifacts/ade7822347bde52e/file', '/api/v5/artifacts/4ecb5dba7b3355aa/file']]
+PASS  G3-31 医学语义如实标记 NOT_VERIFIED  [实际='NOT_VERIFIED' 期望='NOT_VERIFIED']
+PASS  G3-32 产物端点总数一致  [实际=27 期望=27]
+PASS  G3-33 索引状态为 synced  [实际='synced' 期望='synced']
+PASS  G3-34 QC 端点返回四类报告  [实际=4 期望=4]
+PASS  G3-35 全部产物文件存在且 SHA 一致  [实际=27 期望=27]
+
+--- Step 9 历史登记（任务 → 样本 → 产物） ---------------------------------
+PASS  G3-36 任务可按 task_id 查回  [task_20261108_204051_a273aec2]
+PASS  G3-37 任务记录了真实 sample_id  [实际='00OMSZGW_v431_20261108_204051' 期望='00OMSZGW_v431_20261108_204051']
+PASS  G3-38 任务→产物关联边数正确  [实际=27 期望=27]
+PASS  G3-39 按任务查产物端点一致  [实际=27 期望=27]
+PASS  G3-40 无「有边无行」的断裂记录  [实际=[] 期望=[]]
+
+真实产物目录：D:\RE.0_v5_integration\output\00OMSZGW_v431_20261108_204051
+医学结论：NOT_VERIFIED（本脚本只证明工程链路通）
+
+=== 合计 PASS=41 FAIL=0 用时 47.7s ===

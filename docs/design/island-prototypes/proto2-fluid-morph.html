@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>原型 2 · 流体活体 · RE.0 灵动岛概念 DEMO</title>
+<style>
+  /* ═══ 原型 2：流体形态（方向 B）——形态连续变形 + 状态符号 morph + 色彩流动 ═══
+     与原型 1 的实质区别：① 圆角/尺寸/内容三通道同时形变 ② AI 标是 SVG 符号 morph
+     ③ 边框为状态色流动渐变 ④ 弹性 overshoot 更明显。DEMO：模拟事件驱动。 */
+  :root{--bg:#0e1218;--mint:#7ADCB4;--cyan:#4FA3E3;--lav:#9B8CE8;--amber:#E8A45C;--pink:#E8A0B8;
+    --text:#E8EDF3;--faint:#5c6672;--dur:340ms;--spring:cubic-bezier(.3,1.35,.42,1)}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Microsoft YaHei',sans-serif}
+  .banner{position:fixed;top:0;left:0;right:0;z-index:50;background:repeating-linear-gradient(-45deg,#1a212b 0 14px,#161c25 14px 28px);
+    border-bottom:1px solid rgba(255,255,255,.08);padding:5px 14px;font-size:12px;color:var(--amber)}
+  .stage{height:240px;display:flex;align-items:flex-start;justify-content:center;padding-top:70px}
+  .island{height:38px;border-radius:19px;color:var(--text);cursor:pointer;user-select:none;position:relative;
+    display:flex;align-items:center;gap:10px;padding:0 15px;overflow:hidden;min-width:132px;
+    transition:width var(--dur) var(--spring),height var(--dur) var(--spring),
+      border-radius var(--dur) var(--spring),padding var(--dur) var(--spring);
+    background:#12161d;border:1.4px solid transparent;
+    box-shadow:0 8px 22px -14px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.1)}
+  /* 状态色流动边框：conic 渐变旋转（活动态才旋转，空闲静止） */
+  .island::before{content:'';position:absolute;inset:-1.4px;border-radius:inherit;padding:1.4px;z-index:0;
+    background:conic-gradient(from var(--ang,0deg),var(--lc),transparent 30%,var(--lc) 55%,transparent 80%,var(--lc));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;opacity:.75;transition:opacity var(--dur)}
+  .island[data-st=idle]::before{opacity:.18;animation:none}
+  .island[data-st=think]::before,.island[data-st=run]::before,.island[data-st=tool]::before,.island[data-st=plan]::before{animation:flow 3.2s linear infinite}
+  @keyframes flow{to{--ang:360deg}}
+  @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+  .island>*{position:relative;z-index:1;white-space:nowrap}
+  /* AI 标：SVG 符号 morph（圆→三点→环→锁→勾→叉），用两帧交叉+缩放近似 */
+  .orb{width:22px;height:22px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    border:1.6px solid var(--lc);color:var(--lc);font-size:11px;font-weight:800;
+    transition:border-color var(--dur),color var(--dur),transform var(--dur) var(--spring)}
+  .island[data-st=think] .orb,.island[data-st=run] .orb,.island[data-st=tool] .orb{transform:scale(1.12)}
+  /* 内容滑动交叉：旧内容滑出/新内容滑入 */
+  .content{display:flex;align-items:center;gap:9px;overflow:hidden;max-width:520px}
+  .lbl{font-size:12.5px;transition:opacity 160ms,transform 160ms}
+  .sub{font-size:10.5px;color:var(--faint)}
+  /* 形态：圆角随状态变化（胶囊→超椭→卡） */
+  .island[data-st=think]{border-radius:12px}
+  .island[data-st=confirm]{border-radius:19px 19px 19px 6px}
+  .island[data-st=expand]{height:128px;border-radius:18px;align-items:flex-start;padding:13px 16px}
+  /* 展开卡：步骤 timeline */
+  .exp{display:none;width:100%;flex-direction:column;gap:7px;font-size:11.5px;color:var(--dim)}
+  .island[data-st=expand] .exp{display:flex}
+  .island[data-st=expand] .content{display:none}
+  .steps{display:flex;flex-direction:column;gap:6px}
+  .step{display:flex;gap:9px;align-items:center}
+  .step i{width:8px;height:8px;border-radius:50%;flex:none;background:#2a3542;border:1.4px solid #3d4a5a}
+  .step.ok i{background:rgba(122,220,180,.2);border-color:var(--mint)}
+  .step.cur i{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(79,163,227,.18)}
+  .step.bad i{border-color:var(--pink)}
+  .step b{color:var(--text);font-weight:500}
+  .step span{margin-left:auto;color:var(--faint);font-size:10px}
+  .ops{display:flex;gap:8px}
+  .op{border-radius:8px;padding:3px 11px;font-size:11px;cursor:pointer;border:1px solid rgba(255,255,255,.16);color:var(--text);background:rgba(255,255,255,.06)}
+  .op.pri{background:rgba(122,220,180,.16);border-color:rgba(122,220,180,.45);color:var(--mint)}
+  .op:hover{filter:brightness(1.3)}
+  .dots{display:flex;gap:4px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--lc);animation:dt 1.15s infinite}
+  .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+  @keyframes dt{0%,100%{opacity:.2}50%{opacity:1}}
+  .ring{width:16px;height:16px;border-radius:50%;flex:none;border:2.4px solid rgba(255,255,255,.12);border-top-color:var(--lc);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .panel{padding:16px 24px 40px;max-width:980px;margin:0 auto}
+  .panel h2{font-size:14px;color:var(--dim);margin:14px 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:7px 12px;font-size:12.5px;color:var(--dim);cursor:pointer;transition:all 120ms}
+  .chip:hover{color:var(--text);transform:translateY(-2px)}
+  .chip.on{color:var(--mint);border-color:rgba(122,220,180,.5)}
+  .note{color:var(--faint);font-size:11px;line-height:1.8;margin-top:14px}
+  @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important;animation-duration:1ms!important}}
+</style></head>
+<body>
+<div class="banner">概念 DEMO · 模拟事件驱动 · 未接真实 Agent · 仅用于交互设计评审（原型 2 / 3：流体活体）</div>
+<div class="stage">
+  <div class="island" id="island" data-st="idle" role="status" aria-live="polite" tabindex="0">
+    <span class="orb" id="orb">AI</span>
+    <div class="content">
+      <span class="dots" id="dots" style="display:none"><i></i><i></i><i></i></span>
+      <span class="ring" id="ring" style="display:none"></span>
+      <span class="lbl" id="lbl">AI 待命</span>
+      <span class="sub" id="sub"></span>
+    </div>
+    <div class="exp">
+      <div class="steps" id="steps">
+        <div class="step ok"><i></i><b>run_segmentation · 牙齿分割</b><span>已完成</span></div>
+        <div class="step cur"><i></i><b>collect_imaging_result · 登记产物</b><span>运行中</span></div>
+        <div class="step"><i></i><b>run_quality_control · 质量检查</b><span>待执行</span></div>
+      </div>
+      <div class="ops">
+        <span class="op pri" onclick="event.stopPropagation();alert('进入既有确认流（概念）')">确认下一步</span>
+        <span class="op" onclick="event.stopPropagation();alert('跳转 Agent Workspace（概念）')">查看完整任务</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <h2>状态驱动（模拟事件 · 点击切换）</h2>
+  <div class="chips" id="chips">
+    <span class="chip on" data-s="idle">空闲</span><span class="chip" data-s="think">思考</span>
+    <span class="chip" data-s="plan">规划</span><span class="chip" data-s="run">执行</span>
+    <span class="chip" data-s="tool">工具调用</span><span class="chip" data-s="confirm">等待确认</span>
+    <span class="chip" data-s="done">成功</span><span class="chip" data-s="fail">失败</span>
+    <span class="chip" data-s="expand">展开（执行中）</span><span class="chip" data-s="switch">任务切换</span>
+  </div>
+  <p class="note">原型 2 特点：<b>形态连续变形</b>——① 状态色 conic 渐变沿边框流动（仅活动态旋转，空闲静止）
+  ② 圆角随状态改变（胶囊→12px 超椭→确认态右下角 6px「对话气泡」隐喻）③ 展开 128px 步骤 timeline
+  （ok/cur/bad 三色点）+ 快捷操作排。弹性 overshoot 1.35 明显强于原型 1。
+  展开快捷操作 = 步骤级确认入口（生产实现复用既有 chat 确认流，不新建授权路径）。</p>
+</div>
+<script>
+const LUT = {
+  idle:{c:'var(--dim)',lbl:'AI 待命',sub:'',ai:'AI',dots:0,ring:0},
+  think:{c:'var(--lav)',lbl:'正在理解目标',sub:'「检查 01343APK 是否缺牙」',ai:'AI',dots:1},
+  plan:{c:'var(--lav)',lbl:'正在规划 · 拆解 3 步依赖',sub:'',ai:'AI',dots:1},
+  run:{c:'var(--cyan)',lbl:'正在执行 · 牙齿分割',sub:'步骤 1/3',ai:'AI',ring:1},
+  tool:{c:'var(--cyan)',lbl:'collect_imaging_result',sub:'登记产物 · 生成 manifest',ai:'AI',ring:1},
+  confirm:{c:'var(--amber)',lbl:'run_segmentation 等待授权',sub:'',ai:'🔒'},
+  done:{c:'var(--mint)',lbl:'任务完成 · 14 颗牙',sub:'QC 94% · 报告已出',ai:'✓'},
+  fail:{c:'var(--pink)',lbl:'执行失败 · 输入校验未通过',sub:'点击查看详情',ai:'✕'},
+};
+let expanded=false, prev='run';
+function set(s){
+  if(s==='expand'){ if(!expanded){ if(island.dataset.st!=='expand') prev=island.dataset.st; expanded=true; render('run'); island.dataset.st='expand'; syncChips('expand'); } else { expanded=false; set(prev); } return; }
+  if(s==='switch'){ expanded=false; set('fail'); setTimeout(()=>{ set('tool'); syncChips('tool'); }, 900); return; }
+  expanded=false; render(s); island.dataset.st=s; syncChips(s);
+}
+function render(s){
+  const d=LUT[s]||LUT.idle;
+  orb.textContent=d.ai; orb.style.setProperty('--lc',d.c); orb.style.color=d.c; orb.style.borderColor=d.c;
+  dots.style.display=d.dots?'flex':'none'; ring.style.display=d.ring?'block':'none';
+  lbl.textContent=d.lbl; sub.textContent=d.sub||'';
+  document.querySelectorAll('.dots i').forEach(el=>el.style.background=d.c);
+  ring.style.borderTopColor=d.c;
+  // 展开态步骤按状态染色
+  const steps=document.querySelectorAll('#steps .step');
+  const map={idle:['','',''],think:['','cur',''],plan:['','cur',''],run:['ok','cur',''],tool:['ok','cur',''],
+    confirm:['ok','cur',''],done:['ok','ok','ok'],fail:['bad','','']};
+  const m=map[s]||['','',''];
+  steps.forEach((el,i)=>{el.className='step'+(m[i]?' '+m[i]:'');});
+}
+function syncChips(s){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.s===s));}
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>set(c.dataset.s)));
+island.addEventListener('click',()=>set('expand'));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&island.dataset.st==='expand'){expanded=false;set(prev);}});
+set('idle');
+</script>
+</body></html>

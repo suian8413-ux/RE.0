@@ -7,63 +7,82 @@
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js"></script>
+  <script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
 </head>
 <body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
 <div class="shell">
   <aside class="rail" id="rail"></aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
-    <main class="page">
+    <main class="page" style="max-width:none">
       <div class="page-head">
         <div>
           <h1>系统设置</h1>
-          <div class="sub">健康、工具能力、身份、MCP、VLM 与 Character 的真实状态；未知项如实显示，不伪造</div>
+          <div class="sub">查看系统运行状态，管理常规偏好与模型服务</div>
         </div>
         <div class="actions"><button class="btn btn-sm" id="refreshAll">刷新全部</button></div>
       </div>
 
-      <div class="settings-grid">
-        <section class="panel">
-          <div class="panel-head"><h3>六层健康检查</h3><span class="sub">GET /api/v5/health</span><span class="tail" id="healthBadge"><span class="badge b-muted">读取中</span></span></div>
-          <div class="panel-body" id="healthBody"><div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px"></div></div></div>
-        </section>
+      <!-- RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001 决策 1.3：知识库并入系统设置。
+           工具能力/MCP 生态迁往「资源中心」。 -->
+      <div class="cw-tabs" id="setTabs">
+        <button class="cw-tab active" data-view="status">系统状态</button>
+        <button class="cw-tab" data-view="general">常规设置</button>
+        <button class="cw-tab" data-view="model">模型与运行</button>
+        <button class="cw-tab" data-view="knowledge">知识库</button>
+      </div>
 
-        <section class="panel">
-          <div class="panel-head"><h3>助手身份</h3><span class="sub">/api/identity</span></div>
-          <div class="panel-body" id="identityBody"><div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:80%"></div></div></div>
-        </section>
+      <!-- 系统状态 -->
+      <div class="cw-panel active" data-panel="status">
+        <div class="stat-row" id="setStats">
+          <div class="stat tint-mint"><span class="stat-ring" data-ico="qc" data-ico-size="19"></span><span class="label">系统健康</span><span class="value" id="setHealth">—</span><span class="meta" id="setHealthMeta">读取中…</span></div>
+          <div class="stat tint-orange"><span class="stat-ring" data-ico="character" data-ico-size="19"></span><span class="label">助手组件</span><span class="value" id="setAdapters">—</span><span class="meta" id="setAdaptersMeta">读取中…</span></div>
+        </div>
+        <div class="settings-grid">
+          <section class="panel">
+            <!-- 数据来源：/api/v5/health（系统健康）· /api/identity（助手身份） -->
+            <div class="panel-head"><h3>系统健康</h3><span class="tail" id="healthBadge"><span class="badge b-muted">读取中</span></span></div>
+            <div class="panel-body" id="healthBody"><div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px"></div></div></div>
+          </section>
 
-        <section class="panel" style="grid-column:1/-1">
-          <div class="panel-head"><h3>工具能力（V5 注册表）</h3><span class="sub">/api/v5/capabilities · 权限与确认标记来自后端</span><span class="tail" id="capStat"></span></div>
-          <div class="panel-body" style="max-height:360px;overflow:auto" id="capBody"><div class="empty-inline">读取中…</div></div>
-        </section>
+          <section class="panel">
+            <div class="panel-head"><h3>助手组件</h3><span class="tail" id="charBadge"><span class="badge b-muted">读取中</span></span></div>
+            <div class="panel-body" id="charBody"><div class="empty-inline">读取中…</div></div>
+          </section>
+        </div>
+      </div>
 
-        <section class="panel">
-          <div class="panel-head"><h3>MCP 生态</h3><span class="sub">/api/mcp/status</span><span class="tail" id="mcpBadge"><span class="badge b-muted">读取中</span></span></div>
-          <div class="panel-body" id="mcpBody"><div class="empty-inline">读取中…</div></div>
-        </section>
+      <!-- 常规设置 -->
+      <div class="cw-panel" data-panel="general">
+        <div class="settings-grid">
+          <section class="panel">
+            <div class="panel-head"><h3>助手身份</h3></div>
+            <div class="panel-body" id="identityBody"><div class="skeleton-stack"><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:14px;width:80%"></div></div></div>
+          </section>
 
-        <section class="panel">
-          <div class="panel-head"><h3>VLM 服务</h3><span class="sub">/agent/vlm/status</span><span class="tail" id="vlmBadge"><span class="badge b-muted">读取中</span></span></div>
-          <div class="panel-body" id="vlmBody"><div class="empty-inline">读取中…</div></div>
-        </section>
+          <!-- RE0-SYSTEM-WIDE-AUDIT-001 P2：语音设置面板已随 TTS 系统移除 -->
+        </div>
+      </div>
 
-        <section class="panel">
-          <div class="panel-head"><h3>Character 运行时</h3><span class="sub">/api/v5/character</span><span class="tail" id="charBadge"><span class="badge b-muted">读取中</span></span></div>
-          <div class="panel-body" id="charBody"><div class="empty-inline">读取中…</div></div>
-        </section>
+      <!-- 模型与运行 -->
+      <div class="cw-panel" data-panel="model">
+        <div class="settings-grid">
+          <section class="panel">
+            <div class="panel-head"><h3>模型服务</h3><span class="tail" id="vlmBadge"><span class="badge b-muted">读取中</span></span></div>
+            <div class="panel-body" id="vlmBody"><div class="empty-inline">读取中…</div></div>
+          </section>
+        </div>
+      </div>
 
-        <section class="panel">
-          <div class="panel-head"><h3>入口与兼容</h3><span class="sub">保留真实可用入口</span></div>
-          <div class="panel-body">
-            <div class="layer-row"><span>V5 工作台</span><a class="small" href="/v5/pages/workbench.html">/v5/pages/workbench.html</a></div>
-            <div class="layer-row"><span>旧版查看器（V4 遗留）<div class="small muted">深色旧界面，不属 V5 新 UI；路由保留</div></span><span class="small muted mono">/viewer</span></div>
-            <div class="layer-row"><span>后端健康 JSON</span><a class="small" href="/" target="_blank" rel="noopener">/</a></div>
-            <div class="layer-row"><span>产物静态目录</span><span class="small muted mono">/output/&lt;sample&gt;/</span></div>
-            <div class="notice warn" style="margin-top:10px"><span class="i">!</span><span>本机单用户工作区：没有账户、角色权限或登录体系，界面不宣称这些能力。确认授权由任务级一次性凭据保障。</span></div>
-          </div>
-        </section>
+      <!-- 知识库：完整承载 knowledge.html 内容模块（检索 + 管理能力不缩减） -->
+      <div class="cw-panel" data-panel="knowledge">
+        <div id="setKbStage" style="min-height:50vh"><div class="empty-inline" style="padding:24px 0">点击上方「知识库」标签装载…</div></div>
       </div>
     </main>
   </div>
@@ -71,15 +90,23 @@
 
 <script type="module">
 import { api } from '/v5/js/api_client.js';
-import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, errorMessage } from '/v5/js/ui.js';
+import { mountShell, setShellRoute } from '/v5/js/shell.js';
+import { icon, esc, toast, errorMessage, registerCleanup } from '/v5/js/ui.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
+import { embedPageContent } from '/v5/js/router.js';
 
-mountShell({ active: 'settings', title: '系统设置', parent: '系统' });
+mountShell({ active: 'settings', title: '系统设置', parent: '', showWidget: false });
 
 const $ = id => document.getElementById(id);
+const IDENTITY_STATUS = { AVAILABLE: '可用', UNAVAILABLE: '不可用', DEGRADED: '降级' };
+const CHAR_STATE = {
+  IDLE: '空闲', THINKING: '思考中', WAITING_CONFIRMATION: '待您确认',
+  WAITING_INPUT: '等待输入', EXECUTING: '执行中', RUNNING: '执行中',
+  SPEAKING: '播报中', ERROR: '异常',
+};
 const LAYERS = {
-  flask_process: 'Flask 进程', api_reachable: 'API 可达', agent_core: 'Agent Core',
-  model_loaded: '模型加载', tools_registered: '工具注册', gpu: 'GPU 状态',
+  flask_process: '主服务', api_reachable: '接口连通', agent_core: '任务引擎',
+  model_loaded: '分割模型', tools_registered: '工具登记', gpu: 'GPU',
 };
 
 function layerBadge(status, extra = '') {
@@ -93,11 +120,13 @@ async function loadHealth() {
     const d = await api.health();
     const layers = d.layers || {};
     const okCount = Object.values(layers).filter(l => l.status === 'ok').length;
+    $('setHealth').textContent = `${okCount}/6`;
+    $('setHealthMeta').textContent = okCount === 6 ? '全部正常' : `${6 - okCount} 层需关注`;
     $('healthBadge').innerHTML = `<span class="badge b-success">${okCount}/6 正常</span>`;
     $('healthBody').innerHTML = Object.entries(LAYERS).map(([k, label]) => {
       const l = layers[k] || { status: 'unknown' };
       const extra = l.reason || (l.count != null ? `${l.count} 项` : '');
-      return `<div class="layer-row"><span>${label}<div class="small muted mono">${k}</div></span>${layerBadge(l.status, extra)}</div>`;
+      return `<div class="layer-row"><span>${label}</span>${layerBadge(l.status, extra)}</div>`;
     }).join('');
   } catch (e) {
     $('healthBadge').innerHTML = '<span class="badge b-danger">不可达</span>';
@@ -114,58 +143,11 @@ async function loadIdentity() {
       <div class="row" style="gap:8px;margin-bottom:6px"><b>${esc(ident.name || '—')}</b><span class="badge b-neutral">${esc(ident.role || '')}</span></div>
       <div class="small" style="color:var(--ink-2);line-height:1.65">${esc(ident.description || '')}</div>
       <div class="divider"></div>
-      <div class="chip-row">${Object.entries(stats).map(([k, v]) => `<span class="badge ${k === 'AVAILABLE' ? 'b-success' : k === 'UNAVAILABLE' ? 'b-danger' : k === 'DEGRADED' ? 'b-warning' : 'b-muted'}">${esc(k)} ${esc(v)}</span>`).join('')}</div>
+      <div class="chip-row">${Object.entries(stats).map(([k, v]) => `<span class="badge ${k === 'AVAILABLE' ? 'b-success' : k === 'UNAVAILABLE' ? 'b-danger' : k === 'DEGRADED' ? 'b-warning' : 'b-muted'}">${esc(IDENTITY_STATUS[k] || k)} ${esc(v)}</span>`).join('')}</div>
       <div class="divider"></div>
       <div class="small muted" style="line-height:1.65">${(ident.limitations || []).map(x => `· ${esc(x)}`).join('<br>')}</div>`;
   } catch (e) {
     $('identityBody').innerHTML = `<div class="empty-inline">身份读取失败：${esc(errorMessage(e))}</div>`;
-  }
-}
-
-async function loadCapabilities() {
-  try {
-    const d = await api.capabilities();
-    const rows = d.capabilities || [];
-    const available = rows.filter(c => c.status === 'AVAILABLE').length;
-    $('capStat').innerHTML = `<span class="badge b-success">${available} 可用</span><span class="badge b-muted">${rows.length} 总计</span>`;
-    $('capBody').innerHTML = `<table class="table compact">
-      <thead><tr><th>工具</th><th>权限</th><th>确认</th><th>超时</th><th>状态</th><th>说明</th></tr></thead>
-      <tbody>${rows.map(c => `<tr>
-        <td class="mono">${esc(c.tool_id)}</td>
-        <td><span class="badge ${c.permission === 'SAFE_ACTION' ? 'b-warning' : 'b-neutral'}">${esc(c.permission)}</span></td>
-        <td>${c.requires_confirmation ? '<span class="badge b-warning">需要</span>' : '<span class="small muted">否</span>'}</td>
-        <td class="small muted">${c.timeout_s != null ? `${esc(c.timeout_s)}s` : '—'}</td>
-        <td>${c.status === 'AVAILABLE' ? '<span class="badge b-success">可用</span>' : `<span class="badge b-muted">${esc(c.status)}</span>`}</td>
-        <td class="small muted">${esc(c.status_reason || '')}</td>
-      </tr>`).join('')}</tbody></table>`;
-  } catch (e) {
-    $('capBody').innerHTML = `<div class="empty-inline">能力读取失败：${esc(errorMessage(e))}</div>`;
-  }
-}
-
-async function loadMcp() {
-  try {
-    const d = await api.mcpStatus();
-    const tools = d.mcp_registered_tools || [];
-    const recent = d.local_tools_recent_calls || {};
-    $('mcpBadge').innerHTML = '<span class="badge b-neutral">stdio 按需</span>';
-    $('mcpBody').innerHTML = `
-      <div class="kv">
-        <span class="k">连接状态</span><span class="v">${esc(d.connection_state || '—')}</span>
-        <span class="k">Flask 进程内</span><span class="v">${d.in_flask_process ? '是' : '否'}</span>
-        <span class="k">注册工具</span><span class="v">${tools.length} 个</span>
-      </div>
-      <div class="divider"></div>
-      <div class="section-title">最近本地工具调用（审计日志）</div>
-      <div class="small" style="max-height:150px;overflow:auto">
-        ${Object.entries(recent).map(([name, info]) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)">
-          <span class="mono">${esc(name)}</span>
-          <span class="row" style="gap:6px">${info.ok ? '<span class="badge b-success">ok</span>' : '<span class="badge b-danger">fail</span>'}<span class="small muted">${esc(String(info.timestamp || '').slice(0, 19).replace('T', ' '))}</span></span>
-        </div>`).join('') || '<span class="muted">暂无调用记录</span>'}
-      </div>`;
-  } catch (e) {
-    $('mcpBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
-    $('mcpBody').innerHTML = `<div class="empty-inline">MCP 状态读取失败：${esc(errorMessage(e))}</div>`;
   }
 }
 
@@ -175,13 +157,11 @@ async function loadVlm() {
     const ok = d.available;
     $('vlmBadge').innerHTML = ok ? '<span class="badge b-success">可用</span>' : '<span class="badge b-muted">规则版可用</span>';
     $('vlmBody').innerHTML = `<div class="kv">
-      <span class="k">模型版</span><span class="v">${ok ? '可用' : '不可用/未启动'}</span>
-      <span class="k">服务地址</span><span class="v mono">${esc(d.service_url || '—')}</span>
-      <span class="k">模型</span><span class="v mono">${esc(d.model_path || d.model_type || '—')}</span>
-      <span class="k">设备</span><span class="v">${esc(d.device || '—')}</span>
-      <span class="k">错误</span><span class="v">${esc(d.error || '无')}</span>
+      <span class="k">影像理解</span><span class="v">${ok ? '已启用' : '未启用'}</span>
+      <span class="k">运行设备</span><span class="v">${esc(d.device || '—')}</span>
+      ${d.error ? `<span class="k">异常原因</span><span class="v">${esc(d.error)}</span>` : ''}
     </div>
-    <div class="hint-row" style="margin-top:8px">VLM 不可用时 Agent 自动使用规则版，不影响任务执行。</div>`;
+    <div class="hint-row" style="margin-top:8px">影像理解未启用时，Agent 自动使用内置规则，不影响任务执行。</div>`;
   } catch (e) {
     $('vlmBadge').innerHTML = '<span class="badge b-warning">未响应</span>';
     $('vlmBody').innerHTML = `<div class="empty-inline">VLM 状态未响应（${esc(errorMessage(e))}）；主服务仍可用。</div>`;
@@ -193,25 +173,77 @@ async function loadCharacter() {
     const d = await api.character();
     const snap = d.snapshot || {};
     const adapters = d.adapters || [];
-    $('charBadge').innerHTML = d.runtime_attached ? '<span class="badge b-success">已挂接</span>' : '<span class="badge b-muted">未挂接</span>';
+    const started = adapters.filter(a => a.started).length;
+    $('setAdapters').textContent = started;
+    $('setAdaptersMeta').textContent = `${adapters.length} 个组件 · ${d.runtime_attached ? '已接入界面' : '未接入界面'}`;
+    $('charBadge').innerHTML = d.runtime_attached ? '<span class="badge b-success">已接入</span>' : '<span class="badge b-muted">未接入</span>';
     $('charBody').innerHTML = `<div class="kv">
-      <span class="k">状态</span><span class="v">${esc(snap.state || '—')}</span>
-      <span class="k">任务</span><span class="v mono">${esc(snap.task_id || '—')}</span>
-      <span class="k">工具</span><span class="v mono">${esc(snap.tool || '—')}</span>
-      <span class="k">适配器</span><span class="v">${adapters.length ? adapters.map(a => `${a.type}${a.started ? '（已启动）' : '（未启动）'}`).join('、') : '无'}</span>
+      <span class="k">当前状态</span><span class="v">${esc(CHAR_STATE[String(snap.state || '').toUpperCase()] || snap.state || '—')}</span>
+      <span class="k">组件</span><span class="v">${adapters.filter(a => a.started).length} / ${adapters.length} 个已启动</span>
     </div>
-    <a class="btn btn-sm" style="margin-top:10px" href="/v5/pages/character.html">打开 Character 工作台</a>`;
+    <a class="btn btn-sm" style="margin-top:10px" href="/v5/pages/character.html">打开助手工作空间</a>`;
   } catch (e) {
     $('charBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
     $('charBody').innerHTML = `<div class="empty-inline">Character 状态读取失败：${esc(errorMessage(e))}</div>`;
   }
 }
 
-function loadAll() {
-  loadHealth(); loadIdentity(); loadCapabilities(); loadMcp(); loadVlm(); loadCharacter();
+async function loadAll() {
+  await Promise.allSettled([loadHealth(), loadIdentity(), loadVlm(), loadCharacter()]);
 }
-$('refreshAll').onclick = () => { loadAll(); toast('正在刷新全部真实状态', 'info'); };
+bindRefreshMorph($('refreshAll'), async () => {
+  toast('正在刷新全部真实状态', 'info');
+  await loadAll();
+});
 loadAll();
+
+// RE0-SYSTEM-WIDE-AUDIT-001 P2：语音设置脚本（偏好/试听/状态）已随 TTS 系统移除
+
+
+// ── 标签切换 + 知识库嵌入（完整 knowledge.html 内容模块，检索/管理能力不缩减）──
+let kbDisembed = null;
+let kbLoaded = false;
+
+async function showKnowledge() {
+  if (kbLoaded) return;
+  const stage = $('setKbStage');
+  stage.innerHTML = '<div class="empty-inline" style="padding:24px 0">正在装载知识库…</div>';
+  try {
+    const dis = await embedPageContent('/v5/pages/knowledge.html', stage);
+    kbDisembed = dis;
+    kbLoaded = true;
+  } catch (e) {
+    stage.innerHTML = `<div class="empty-inline" style="padding:24px 0">知识库装载失败：${esc(String(e?.message || e))}</div>`;
+  }
+}
+
+const params = new URLSearchParams(location.search);
+const initial = params.get('view') || 'status';
+
+function switchTab(view) {
+  document.querySelectorAll('#setTabs .cw-tab').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.cw-panel').forEach(p => p.classList.toggle('active', p.dataset.panel === view));
+  // 面包屑与导航选中态跟随（知识库是系统设置的二级导航项）。
+  if (view === 'knowledge') {
+    setShellRoute({ active: 'knowledge', title: '知识库', parent: '系统设置' });
+    showKnowledge();
+  } else {
+    setShellRoute({ active: 'settings', title: '系统设置', parent: '' });
+    if (kbDisembed) { try { kbDisembed(); } catch { /* 已清理 */ } kbDisembed = null; kbLoaded = false; }
+  }
+}
+
+document.querySelectorAll('#setTabs .cw-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    history.replaceState(history.state, '', `/v5/pages/settings.html?view=${btn.dataset.view}`);
+    switchTab(btn.dataset.view);
+  });
+});
+
+registerCleanup(() => { if (kbDisembed) { try { kbDisembed(); } catch { /* 已清理 */ } kbDisembed = null; } });
+
+const VIEWS = ['status', 'general', 'model', 'knowledge'];
+switchTab(VIEWS.includes(initial) ? initial : 'status');
 </script>
 </body>
 </html>

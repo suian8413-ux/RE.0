@@ -156,8 +156,11 @@ class ToolCallRequest:
     arguments: dict[str, Any] = field(default_factory=dict)
     task_id: str | None = None
     caller: str = "agent"
-    confirm: bool = False  # 用户确认标记（对应旧 confirm=True 语义）
+    confirm: bool = False  # 兼容字段；M3-A 起**不再构成授权**
     confirmation_token: str | None = None
+    # M3-A：服务端授权上下文（principal/conversation_id/plan_id/
+    # plan_version/step_id/task_id）。只能由服务端构造，客户端字段一律忽略。
+    grant_context: dict[str, Any] | None = None
 
 
 @dataclass

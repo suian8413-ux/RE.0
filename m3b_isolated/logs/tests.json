@@ -1,0 +1,388 @@
+{
+  "pass": 76,
+  "fail": 0,
+  "total": 76,
+  "results": [
+    {
+      "name": "工具总数 21（V4 14 + 影像 7）",
+      "ok": true,
+      "detail": "21"
+    },
+    {
+      "name": "7 个医学影像工具均已注册",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "影像域 ToolSpec 契约完备",
+      "ok": true,
+      "detail": "0 问题"
+    },
+    {
+      "name": "§4.3 十二项契约字段齐备",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "name": "高风险工具声明 output_schema",
+      "ok": true,
+      "detail": "collect/export 均有 output_schema"
+    },
+    {
+      "name": "specs() 冻结契约字段未变",
+      "ok": true,
+      "detail": "{'requires_confirmation', 'tags', 'permission', 'name', 'arguments_schema', 'description'}"
+    },
+    {
+      "name": "specs() 覆盖全部 21 个工具",
+      "ok": true,
+      "detail": "21"
+    },
+    {
+      "name": "collect_imaging_result 需确认 + 幂等声明=idempotent",
+      "ok": true,
+      "detail": "confirm=True idem=idempotent"
+    },
+    {
+      "name": "export_artifacts 需确认 + 幂等声明=non_idempotent",
+      "ok": true,
+      "detail": "confirm=True idem=non_idempotent"
+    },
+    {
+      "name": "validate_imaging_input 为 READ 且无需确认",
+      "ok": true,
+      "detail": "READ"
+    },
+    {
+      "name": "list_artifacts 为 READ 且无需确认",
+      "ok": true,
+      "detail": "READ"
+    },
+    {
+      "name": "get_artifact 为 READ 且无需确认",
+      "ok": true,
+      "detail": "READ"
+    },
+    {
+      "name": "get_qc_report 为 READ 且无需确认",
+      "ok": true,
+      "detail": "READ"
+    },
+    {
+      "name": "get_viewport_manifest 为 READ 且无需确认",
+      "ok": true,
+      "detail": "READ"
+    },
+    {
+      "name": "正常输入校验通过",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "返回真实顶点/面片数",
+      "ok": true,
+      "detail": "v=6144 f=2048"
+    },
+    {
+      "name": "返回 SHA-256",
+      "ok": true,
+      "detail": "565e3f2efe8cf05c..."
+    },
+    {
+      "name": "缺失文件被拒",
+      "ok": true,
+      "detail": "not_found"
+    },
+    {
+      "name": "不支持格式被拒",
+      "ok": true,
+      "detail": "unsupported_format"
+    },
+    {
+      "name": "损坏网格被拒",
+      "ok": true,
+      "detail": "mesh_invalid"
+    },
+    {
+      "name": "0 面片空网格被拒",
+      "ok": true,
+      "detail": "mesh_invalid"
+    },
+    {
+      "name": "上跳路径被拒",
+      "ok": true,
+      "detail": "path_escape"
+    },
+    {
+      "name": "绝对路径被拒",
+      "ok": true,
+      "detail": "path_escape"
+    },
+    {
+      "name": "超过大小上限被拒",
+      "ok": true,
+      "detail": "file_too_large"
+    },
+    {
+      "name": "空路径被拒",
+      "ok": true,
+      "detail": "unsupported_format"
+    },
+    {
+      "name": "未授权调用被拒",
+      "ok": true,
+      "detail": "confirmation_required"
+    },
+    {
+      "name": "导出未授权被拒",
+      "ok": true,
+      "detail": "confirmation_required"
+    },
+    {
+      "name": "跨计划串用票据被拒",
+      "ok": true,
+      "detail": "authorization_denied"
+    },
+    {
+      "name": "跨步骤串用票据被拒",
+      "ok": true,
+      "detail": "authorization_denied"
+    },
+    {
+      "name": "参数篡改（换 sample_id）被拒",
+      "ok": true,
+      "detail": "authorization_denied"
+    },
+    {
+      "name": "过期票据被拒",
+      "ok": true,
+      "detail": "authorization_denied"
+    },
+    {
+      "name": "撤销后票据被拒",
+      "ok": true,
+      "detail": "authorization_denied"
+    },
+    {
+      "name": "伪造票据被拒",
+      "ok": true,
+      "detail": "authorization_denied"
+    },
+    {
+      "name": "正常后处理成功",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "产物数量与 manifest 一致",
+      "ok": true,
+      "detail": "artifacts=5"
+    },
+    {
+      "name": "QC 结论为四态之一",
+      "ok": true,
+      "detail": "FAIL"
+    },
+    {
+      "name": "viewport manifest 含 2 个单牙对象",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "manifest schema 为 v1",
+      "ok": true,
+      "detail": "re0.viewport.manifest/v1"
+    },
+    {
+      "name": "产物/记录双向一致",
+      "ok": true,
+      "detail": "{\"ok\": true, \"checked_records\": 5, \"checked_files\": 5, \"missing_files\": [], \"hash_mismatch\": [], \"unregistered_files\": ["
+    },
+    {
+      "name": "重复执行幂等（不产生重复记录）",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "name": "viewport manifest 已持久化",
+      "ok": true,
+      "detail": "m3b_isolated\\output\\m3b_ok\\agent\\viewport_manifest.json"
+    },
+    {
+      "name": "产物列表可查询",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "name": "按 kind 过滤生效",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "limit 生效",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "非法 limit 被拒（参数校验）",
+      "ok": true,
+      "detail": "invalid_arguments"
+    },
+    {
+      "name": "非法 sample_id 被拒",
+      "ok": true,
+      "detail": "invalid_sample_id"
+    },
+    {
+      "name": "单产物查询通过 + 哈希一致",
+      "ok": true,
+      "detail": "caaf33ba60e7040c"
+    },
+    {
+      "name": "未登记产物被拒",
+      "ok": true,
+      "detail": "artifact_not_found"
+    },
+    {
+      "name": "QC 报告可查询",
+      "ok": true,
+      "detail": "count=4"
+    },
+    {
+      "name": "QC 结论非空且为四态",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "QC 四类齐全",
+      "ok": true,
+      "detail": "['input', 'output', 'result', 'task']"
+    },
+    {
+      "name": "无 QC 记录返回 NOT_EVALUATED（不升级为 PASS）",
+      "ok": true,
+      "detail": "NOT_EVALUATED"
+    },
+    {
+      "name": "viewport manifest 读取并校验通过",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "缺失 manifest 明确报错",
+      "ok": true,
+      "detail": "not_found"
+    },
+    {
+      "name": "无 manifest 且无票据 → 授权先失败",
+      "ok": true,
+      "detail": "confirmation_required"
+    },
+    {
+      "name": "无 manifest → manifest_missing",
+      "ok": true,
+      "detail": "manifest_missing"
+    },
+    {
+      "name": "产物不完整 → 整体判失败（不记成功）",
+      "ok": true,
+      "detail": "imaging_result_incomplete: viewport manifest: manifest 声明 fdi_ids=[31, 32]，实际可用产物=[32]；以真实文件为准，不补齐缺失牙位；QC 结"
+    },
+    {
+      "name": "manifest.status=failed → 不得记录为成功",
+      "ok": true,
+      "detail": "imaging_result_incomplete"
+    },
+    {
+      "name": "非法 sample_id 被拒",
+      "ok": true,
+      "detail": "confirmation_required"
+    },
+    {
+      "name": "记录指向不存在文件 → 明确失败",
+      "ok": true,
+      "detail": "artifact_file_missing"
+    },
+    {
+      "name": "获取 STL 产物 ID 成功",
+      "ok": true,
+      "detail": "ids=2"
+    },
+    {
+      "name": "按 artifact_id 导出成功",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "导出包 SHA-256 已计算",
+      "ok": true,
+      "detail": "output/_exports/m3b_export_test.zip"
+    },
+    {
+      "name": "导出不泄漏绝对路径",
+      "ok": true,
+      "detail": "output/_exports/m3b_export_test.zip"
+    },
+    {
+      "name": "导出文件真实存在",
+      "ok": true,
+      "detail": "output/_exports/m3b_export_test.zip"
+    },
+    {
+      "name": "重复导出拒绝覆盖",
+      "ok": true,
+      "detail": "export_exists"
+    },
+    {
+      "name": "导出目标目录注入被拒",
+      "ok": true,
+      "detail": "invalid_dest_name"
+    },
+    {
+      "name": "未登记 artifact_id 导出被拒",
+      "ok": true,
+      "detail": "artifact_not_found"
+    },
+    {
+      "name": "空 artifact_ids 参数校验被拒",
+      "ok": true,
+      "detail": "invalid_arguments"
+    },
+    {
+      "name": "output_schema 不符 → 判失败而非成功",
+      "ok": true,
+      "detail": "output_contract_violation"
+    },
+    {
+      "name": "output_schema 合规 → 成功",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "非法 idempotency 值被拒",
+      "ok": true,
+      "detail": "ValueError"
+    },
+    {
+      "name": "重复注册安全（幂等）",
+      "ok": true,
+      "detail": "21 -> 21"
+    },
+    {
+      "name": "所有影像工具共用同一 ToolExecutor",
+      "ok": true,
+      "detail": "ToolRegistry 单实例"
+    },
+    {
+      "name": "统一入口含票据门禁",
+      "ok": true,
+      "detail": "executor.execute 内联校验"
+    },
+    {
+      "name": "统一入口含输出契约校验",
+      "ok": true,
+      "detail": "executor.execute"
+    }
+  ],
+  "isolated_root": "D:\\RE.0_imaging_migration\\m3b_isolated"
+}

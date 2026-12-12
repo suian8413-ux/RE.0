@@ -163,7 +163,12 @@ def main():
             output_dir=args.out,
             overwrite=args.overwrite,
         )
-        result = SegmentationBackend().run(request)
+        # M4-A5：命令行参数是操作者自己敲的路径，信任来源与「模型从对话里
+        # 提取的路径」不同，所以这里显式放行根外输入。Agent 侧不走这条路，
+        # 它固定用 InputPolicy.for_project()，不受本开关影响。
+        from src.agent.security.path_guard import InputPolicy
+        result = SegmentationBackend(
+            policy=InputPolicy.unrestricted_policy(label="cli")).run(request)
 
         if args.json:
             print(result.model_dump_json(indent=2))

@@ -1,0 +1,69 @@
+{
+  "schema": "re0.viewport.manifest/v1",
+  "source": "m1-isolated-test-assets",
+  "note": "静态公开示例模型 + 隔离环境生成的测试网格；非患者数据、非 output/ 正式产物。fdi 恒为 null，不伪造牙位。",
+  "objects": [
+    {
+      "id": "glb-01",
+      "name": "Nefertiti",
+      "url": "/test-assets/Nefertiti.glb",
+      "format": "glb",
+      "color": "#14b8a6",
+      "fdi": null
+    },
+    {
+      "id": "glb-02",
+      "name": "LeePerrySmith",
+      "url": "/test-assets/LeePerrySmith.glb",
+      "format": "glb",
+      "color": "#06b6d4",
+      "fdi": null
+    },
+    {
+      "id": "glb-03",
+      "name": "test_tooth",
+      "url": "/test-assets/test_tooth.glb",
+      "format": "glb",
+      "color": "#0d9488",
+      "fdi": null
+    },
+    {
+      "id": "stl-01",
+      "name": "test_mesh (STL)",
+      "url": "/test-assets/test_mesh.stl",
+      "format": "stl",
+      "color": "#e8b45c",
+      "fdi": null
+    },
+    {
+      "id": "obj-01",
+      "name": "test_mesh (OBJ)",
+      "url": "/test-assets/test_mesh.obj",
+      "format": "obj",
+      "color": "#a78bfa",
+      "fdi": null
+    }
+  ],
+  "external_anim_models_for_compat": [
+    {
+      "name": "Flamingo.glb",
+      "url": "/test-assets/Flamingo.glb"
+    },
+    {
+      "name": "Horse.glb",
+      "url": "/test-assets/Horse.glb"
+    },
+    {
+      "name": "Parrot.glb",
+      "url": "/test-assets/Parrot.glb"
+    }
+  ],
+  "geometry_facts": {
+    "__glb_faces__": 1024,
+    "__glb_vertices__": 514,
+    "__stl_faces__": 1280,
+    "__stl_vertices__": 642,
+    "__obj_faces__": 1536,
+    "__obj_vertices__": 768
+  }
+}

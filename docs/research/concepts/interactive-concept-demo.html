@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 动态交互概念演示（非实现 · 概念板）</title>
+<style>
+  :root{
+    --bg:#0e1218; --panel:#161c25; --line:rgba(255,255,255,.08);
+    --mint:#7ADCB4; --cyan:#4FA3E3; --lav:#9B8CE8; --amber:#E8A45C; --pink:#E8A0B8;
+    --text:#E8EDF3; --dim:#8a94a0; --faint:#5c6672;
+    --dur1:120ms; --dur3:260ms; --dur4:320ms;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Microsoft YaHei',sans-serif;
+       display:flex;gap:20px;padding:24px;min-height:100vh}
+  .banner{position:fixed;top:0;left:0;right:0;background:repeating-linear-gradient(-45deg,#1a212b 0 14px,#161c25 14px 28px);
+       border-bottom:1px solid var(--line);padding:6px 16px;font-size:12px;color:var(--amber);z-index:99}
+  /* ===== 玻璃 rail ===== */
+  .rail{width:224px;border-radius:20px;background:rgba(26,33,43,.62);border:1px solid rgba(255,255,255,.12);
+        padding:14px 12px;position:relative;overflow:hidden;flex:none;height:calc(100vh - 72px);backdrop-filter:blur(20px) saturate(1.4)}
+  .rail::before{content:'';position:absolute;inset:0 0 auto 0;height:1.5px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent)}
+  .rail::after{content:'';position:absolute;inset:0;background:radial-gradient(180px 120px at var(--mx,30%) var(--my,12%),rgba(255,255,255,.06),transparent 70%);pointer-events:none;transition:none}
+  .brand{display:flex;gap:10px;align-items:center;padding:6px 8px 14px}
+  .logo{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--mint);background:rgba(122,220,180,.15);flex:none}
+  .brand b{font-size:15px}.brand small{display:block;color:var(--faint);font-size:9px;font-weight:400}
+  .cmdk{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+        border-radius:10px;padding:7px 10px;color:var(--dim);font-size:12px;margin-bottom:10px;cursor:pointer;transition:border-color var(--dur1)}
+  .cmdk:hover{border-color:rgba(122,220,180,.4);color:var(--text)}
+  .cmdk kbd{margin-left:auto;background:rgba(255,255,255,.07);border-radius:5px;padding:1px 6px;font-size:10px}
+  .group-label{color:#4a5461;font-size:10px;padding:10px 10px 6px}
+  .nav{position:relative}
+  .nav-item{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;color:var(--dim);
+        font-size:13px;cursor:pointer;position:relative;transition:color var(--dur1),background var(--dur1);user-select:none}
+  .nav-item:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  .nav-item.active{color:var(--mint);font-weight:600}
+  .nav-item svg{width:18px;height:18px;flex:none;transition:transform var(--dur1) var(--ease)}
+  .nav-item:hover svg{transform:scale(1.08)}
+  /* NavPill 胶囊 */
+  .pill{position:absolute;left:0;width:100%;height:38px;border-radius:11px;z-index:0;
+        background:linear-gradient(90deg,rgba(122,220,180,.22),rgba(79,163,227,.16));
+        border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+        transition:none;pointer-events:none}
+  .nav-item{z-index:1}
+  /* 二级展开 grid-rows */
+  .sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur3) var(--ease)}
+  .sub.open{grid-template-rows:1fr}
+  .sub-inner{overflow:hidden;min-height:0}
+  .sub-item{padding:7px 12px 7px 38px;font-size:12px;color:var(--dim);border-radius:8px;cursor:pointer;
+        opacity:0;transform:translateY(4px);transition:opacity var(--dur3),transform var(--dur3),color var(--dur1)}
+  .sub.open .sub-item{opacity:1;transform:none}
+  .sub.open .sub-item:nth-child(1){transition-delay:30ms}.sub.open .sub-item:nth-child(2){transition-delay:60ms}
+  .sub.open .sub-item:nth-child(3){transition-delay:90ms}
+  .sub-item:hover{color:var(--text)}
+  .sub-item.cur{color:var(--mint)}
+  /* ===== 主区 ===== */
+  .main{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+  .island{align-self:center;display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:22px;
+        background:rgba(26,33,43,.88);border:1px solid rgba(122,220,180,.35);backdrop-filter:blur(16px);
+        transition:width var(--dur4) cubic-bezier(.32,1.3,.4,1),border-color var(--dur3)}
+  .island .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .island .label{font-size:13px;white-space:nowrap}
+  .island .btn{margin-left:6px;background:var(--amber);color:#12161d;font-size:11px;font-weight:700;
+        border-radius:8px;padding:4px 10px;cursor:pointer;display:none;animation:pulse 1.6s 2}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,164,92,.5)}50%{box-shadow:0 0 0 8px rgba(232,164,92,0)}}
+  .island[data-state=idle]{border-color:rgba(122,220,180,.35)}
+  .island[data-state=think]{border-color:rgba(155,140,232,.45)}
+  .island[data-state=run]{border-color:rgba(79,163,227,.45)}
+  .island[data-state=confirm]{border-color:rgba(232,164,92,.55)}
+  .card{background:rgba(22,28,37,.7);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .card h3{font-size:13px;color:var(--dim);font-weight:600;margin-bottom:10px}
+  .row{display:flex;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .stat b{font-size:24px}.stat span{color:var(--faint);font-size:11px;display:block;margin-bottom:6px}
+  .hint{color:var(--faint);font-size:11px;line-height:1.7}
+  .hint b{color:var(--dim)}
+  .stager{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--dim);cursor:pointer;transition:all var(--dur1)}
+  .chip:hover{color:var(--text);transform:translateY(-2px);border-color:rgba(122,220,180,.35)}
+  .chip.on{color:var(--mint);border-color:rgba(122,220,180,.5)}
+  .three-d{height:300px;border-radius:14px;background:radial-gradient(120% 100% at 50% 40%,#171d27,#0d1117);
+        display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .arch{display:flex;gap:14px;align-items:flex-end;transform:rotate(-4deg)}
+  .tooth{width:26px;height:36px;border-radius:10px;background:#1a2230;border:1.4px solid #5f8db8;transition:transform var(--dur1) var(--ease),border-color var(--dur1)}
+  .three-d:hover .tooth{border-color:#7f9fc4}
+  .tooth.hl{background:rgba(122,220,180,.15);border-color:var(--mint)}
+  .tooth.miss{border-style:dashed;border-color:var(--pink)}
+  @media (prefers-reduced-motion: reduce){*{transition-duration:1ms !important;animation-duration:1ms !important}}
+</style>
+</head>
+<body>
+<div class="banner">概念演示 · 仅用于设计讨论 · 非已实现的 RE.0 页面 · 本演示未改动任何产品代码</div>
+
+<!-- ===== 玻璃 rail ===== -->
+<div class="rail" id="rail">
+  <div class="brand"><div class="logo"></div><div><b>RE.0 工作站</b><small>V5 · 玻璃流体（交互概念）</small></div></div>
+  <div class="cmdk" onclick="alert('概念演示：⌘K 命令面板（方案 E，未实现）')">🔍 搜索 · 命令 · 任务 <kbd>⌘K</kbd></div>
+  <div class="group-label">智能工作台</div>
+  <div class="nav" id="nav">
+    <div class="pill" id="pill"></div>
+    <div class="nav-item active" data-i="0"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="1.5" y="2" width="15" height="12" rx="2.5"/><path d="M6 17h6"/></svg>总览</div>
+    <div class="nav-item" data-i="1"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M9 5v4l3 2"/></svg>工作台</div>
+    <div class="nav-item" data-i="2" data-expand="g-imaging"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 16V6M9 16v-6M15 16V3"/><path d="M3 16h12"/></svg>影像分析 ▾</div>
+    <div class="sub" id="g-imaging">
+      <div class="sub-inner">
+        <div class="sub-item cur">三维工作站</div>
+        <div class="sub-item">牙齿分割</div>
+        <div class="sub-item">缺牙分析</div>
+      </div>
+    </div>
+    <div class="group-label">质量与交付</div>
+    <div class="nav-item" data-i="3"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 10l4 4 8-9"/></svg>质量检查</div>
+    <div class="nav-item" data-i="4"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="12" height="12" rx="2"/><path d="M7 8h4M7 11h4"/></svg>任务历史</div>
+    <div class="group-label">系统</div>
+    <div class="nav-item" data-i="5"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="3"/><path d="M9 2v3M9 13v3M2 9h3M13 9h3"/></svg>系统设置</div>
+  </div>
+  <div class="hint" style="margin-top:auto;padding:10px 6px">
+    <b>可交互体验：</b>点击导航看胶囊弹簧滑动（JS spring 模拟）；悬停「影像分析」看 grid-rows 展开与子项 stagger；移动鼠标看玻璃光斑。reduced-motion 自动降级。
+  </div>
+</div>
+
+<!-- ===== 主区 ===== -->
+<div class="main">
+  <!-- Agent 灵动岛 -->
+  <div class="island" data-state="run" id="island">
+    <span class="dot" id="idot" style="background:var(--cyan)"></span>
+    <span class="label" id="ilabel">正在运行 · 牙齿分割（2/3）</span>
+    <span class="btn" id="ibtn" onclick="setIsland('run')">点击确认</span>
+  </div>
+  <div class="card">
+    <h3>灵动岛四态切换（点击按钮模拟状态机 · spring 宽度过渡）</h3>
+    <div class="stager">
+      <span class="chip on" data-s="run">执行 · 青蓝</span>
+      <span class="chip" data-s="idle">空闲 · 薄荷绿</span>
+      <span class="chip" data-s="think">思考 · 薰衣草紫</span>
+      <span class="chip" data-s="confirm">待授权 · 柔和橙</span>
+    </div>
+    <p class="hint" style="margin-top:10px">待授权态出现「点击确认」按钮（脉冲 1.6s×2）——点击它将回到执行态，模拟 G4 授权流闭环。</p>
+  </div>
+  <div class="row">
+    <div class="card" style="flex:1">
+      <h3>三维视口（悬停看牙位反馈）</h3>
+      <div class="three-d" id="three">
+        <div class="arch" id="arch"></div>
+        <span style="position:absolute;left:14px;top:12px;color:var(--faint);font-size:11px">00OMSZGW · 下颌 · 36/47 已分割高亮 · 45? 缺牙待核（虚线）</span>
+      </div>
+    </div>
+    <div class="card" style="width:300px">
+      <h3>微交互演示</h3>
+      <div class="grid3 stat">
+        <div><span>活跃病例</span><b>24</b></div>
+        <div><span>等待授权</span><b style="color:var(--amber)">2</b></div>
+        <div><span>QC 通过率</span><b>94%</b></div>
+      </div>
+      <p class="hint" style="margin-top:12px">卡片 hover：translateY(-2px) + 边框亮起。<br>图标 hover：scale 1.08。<br>全部 ≤320ms · transform/opacity。</p>
+    </div>
+  </div>
+  <div class="card"><h3>对应概念文档</h3>
+    <p class="hint">概念板：docs/research/concepts/concept-A~E-*.svg · 分镜：storyboard-nav-activation.svg / storyboard-icon-agent-states.svg · 整合：workbench-integration.svg<br>
+    方案说明：RE0-DYNAMIC-NAVIGATION-CONCEPTS.md · 动效规范：RE0-MOTION-DESIGN-SYSTEM.md · 调研：DYNAMIC-INTERACTION-LIBRARY-RESEARCH.md</p>
+  </div>
+</div>
+
+<script>
+// —— NavPill 弹簧胶囊（概念演示版 spring 模拟，与 liquid_nav.js 同构） ——
+const nav = document.getElementById('nav'), pill = document.getElementById('pill');
+let cur = 0, x = 0, v = 0, target = 0, raf = null;
+function targetOf(i){ const it = nav.querySelectorAll('.nav-item')[i];
+  return it.offsetTop + (it.offsetHeight - 38)/2; }
+function tick(){
+  const k = 0.016; // dt
+  const stiffness = 320, damping = 26;
+  const a = stiffness * (target - x) - damping * v;
+  v += a * k; x += v * k;
+  pill.style.transform = `translateY(${x}px)`;
+  if (Math.abs(target - x) < .3 && Math.abs(v) < .3) { pill.style.transform = `translateY(${target}px)`; raf = null; return; }
+  raf = requestAnimationFrame(tick);
+}
+function setActive(i){
+  const items = nav.querySelectorAll('.nav-item');
+  items[cur].classList.remove('active'); items[i].classList.add('active');
+  cur = i; target = targetOf(i);
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+nav.querySelectorAll('.nav-item').forEach((it,i)=>{
+  it.addEventListener('click',()=>{
+    const ex = it.dataset.expand;
+    document.querySelectorAll('.sub').forEach(s=>{ if(s.id!==ex) s.classList.remove('open'); });
+    if (ex) document.getElementById(ex).classList.toggle('open');
+    setActive(i);
+  });
+});
+// 初始定位（布局完成后）
+requestAnimationFrame(()=>{ x = target = targetOf(0); pill.style.transform = `translateY(${x}px)`; });
+addEventListener('resize',()=>{ x = target = targetOf(cur); pill.style.transform = `translateY(${x}px)`; });
+
+// —— 玻璃光斑 ——
+const rail = document.getElementById('rail');
+rail.addEventListener('pointermove',e=>{ const r = rail.getBoundingClientRect();
+  rail.style.setProperty('--mx', (e.clientX-r.left)+'px'); rail.style.setProperty('--my', (e.clientY-r.top)+'px'); });
+
+// —— 灵动岛状态机（概念） ——
+const island = document.getElementById('island'), ilabel = document.getElementById('ilabel'), idot = document.getElementById('idot'), ibtn = document.getElementById('ibtn');
+const STATES = {
+  idle:  {c:'var(--mint)',  t:'在线 · 待命',                          w:null},
+  think: {c:'var(--lav)',   t:'正在理解「检查 01343APK 缺牙」…',        w:null},
+  run:   {c:'var(--cyan)',  t:'正在运行 · 登记产物（2/3）',             w:null},
+  confirm:{c:'var(--amber)',t:'run_segmentation 等待授权',            w:true},
+};
+function setIsland(s){
+  const st = STATES[s]; island.dataset.state = s;
+  idot.style.background = st.c; ilabel.textContent = st.t;
+  island.style.width = st.w ? '330px' : (s==='think' ? '360px' : '280px');
+  ibtn.style.display = st.w ? 'inline-block' : 'none';
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c.dataset.s===s));
+}
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>setIsland(c.dataset.s)));
+setIsland('run');
+
+// —— 牙弓微交互 ——
+const arch = document.getElementById('arch');
+const teeth = [{}, {}, {hl:1}, {}, {}, {}, {miss:1}, {}, {hl:1}, {}];
+teeth.forEach(t=>{ const d = document.createElement('div'); d.className = 'tooth'+(t.hl?' hl':'')+(t.miss?' miss':''); arch.appendChild(d); });
+</script>
+</body>
+</html>

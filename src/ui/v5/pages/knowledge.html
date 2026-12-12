@@ -7,9 +7,15 @@
 <link rel="stylesheet" href="/v5/css/tokens.css">
 <link rel="stylesheet" href="/v5/css/components.css">
 <link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
 <link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js"></script>
+  <script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
 </head>
 <body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
 <div class="shell">
   <aside class="rail" id="rail"></aside>
   <div class="main">
@@ -18,7 +24,7 @@
       <div class="page-head">
         <div>
           <h1>知识库</h1>
-          <div class="sub">项目文档 BM25 检索（<span class="mono">search_docs</span>）· 每条结果带 path / heading / lines 引用</div>
+          <div class="sub">检索项目文档，每条结果附原文出处</div>
         </div>
         <div class="actions"><a class="btn btn-sm" href="/v5/pages/agent.html">在 Agent 中继续</a></div>
       </div>
@@ -26,7 +32,8 @@
       <div class="kb-layout">
         <div>
           <section class="panel">
-            <div class="panel-head"><h3>检索项目知识</h3><span class="sub">经 Agent 调用，无独立 HTTP 搜索端点</span></div>
+                        <!-- 检索实现：查询经 /api/v5/chat 触发知识意图，由 Agent 调用工具 search_docs（无独立 HTTP 端点） -->
+            <div class="panel-head"><h3>检索项目知识</h3></div>
             <div class="panel-body">
               <div class="row" style="gap:8px">
                 <div class="search-box" style="flex:1;height:40px">
@@ -47,29 +54,31 @@
 
           <div id="resultMeta" style="margin:14px 2px 8px"></div>
           <div id="results">
-            <div class="panel"><div class="empty-inline">输入问题后检索项目文档；结果来自真实 BM25 索引。</div></div>
+            <div class="panel"><div class="empty-inline">输入问题后检索项目文档，结果附原文出处。</div></div>
           </div>
         </div>
 
         <aside style="display:flex;flex-direction:column;gap:14px">
           <section class="panel">
-            <div class="panel-head"><h3>检索范围</h3></div>
             <div class="panel-body">
-              <div class="kv">
-                <span class="k">语料</span><span class="v mono">docs/project_kb/*.md</span>
-                <span class="k">索引</span><span class="v mono">output/_agent/rag_index.json</span>
-                <span class="k">算法</span><span class="v">BM25（k1=1.5, b=0.75）</span>
-                <span class="k">引用</span><span class="v">path / heading / lines</span>
-                <span class="k">端点</span><span class="v">工具 search_docs（无 HTTP）</span>
-              </div>
+              <details class="tech-details">
+                <summary>检索范围与实现（内部）</summary>
+                <div class="kv">
+                  <span class="k">语料</span><span class="v mono">docs/project_kb/*.md</span>
+                  <span class="k">索引</span><span class="v mono">output/_agent/rag_index.json</span>
+                  <span class="k">算法</span><span class="v">BM25（k1=1.5, b=0.75）</span>
+                  <span class="k">引用</span><span class="v">path / heading / lines</span>
+                  <span class="k">端点</span><span class="v">工具 search_docs（无 HTTP）</span>
+                </div>
+              </details>
             </div>
           </section>
           <section class="panel">
             <div class="panel-head"><h3>说明</h3></div>
             <div class="panel-body">
               <div class="kb-note">
-                本页不伪造独立搜索 API：查询经 <span class="mono">/api/v5/chat</span> 触发知识意图，由 Agent 调用统一工具系统返回带引用的片段。<br><br>
-                索引缺失或源文档更新时会自动重建；结果按 BM25 分数排序，整句命中会加权。
+                查询由 Agent 调用统一工具系统完成，每条结果附文档出处。<br><br>
+                索引缺失或源文档更新时会自动重建；整句命中的结果排在前面。
               </div>
             </div>
           </section>
@@ -87,9 +96,12 @@
 import { api, newClientMsgId, newSessionId } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
 import { icon, esc, toast, errorMessage, emptyState } from '/v5/js/ui.js';
+import { morphMarkup, hydrateMorphIcons, morphTo } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'knowledge', title: '知识库', parent: '系统' });
+mountShell({ active: 'knowledge', title: '知识库', parent: '系统设置' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
+document.getElementById('searchBtn').innerHTML = `${morphMarkup('sparkle', { size: 15, spring: 'snappy', sw: 1.8 })}<span>检索</span>`;
+hydrateMorphIcons(document.getElementById('searchBtn'));
 
 const $ = id => document.getElementById(id);
 const SESSION_KEY = 'v5_session_knowledge';
@@ -115,7 +127,6 @@ function pushHistory(q) {
 function renderHits(query, payload) {
   const data = payload?.data || {};
   const hits = data.hits?.results || data.results || [];
-  const note = data.hits?.note || data.note || '';
   const count = data.hits?.document_count || data.document_count;
   $('resultMeta').innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
     <span class="small muted">查询：<b style="color:var(--ink)">${esc(query)}</b></span>
@@ -133,39 +144,43 @@ function renderHits(query, payload) {
           <h4>${esc(h.heading || '文档片段')}</h4>
           <div class="path">${esc(h.path || '')}${h.lines ? `:${esc(h.lines)}` : ''}</div>
         </div>
-        <span class="badge b-neutral nowrap">BM25 ${esc(h.score ?? '—')}</span>
+        <span class="badge b-neutral nowrap">引用片段</span>
       </div>
       <p>${esc(String(h.text || '').slice(0, 900))}${String(h.text || '').length > 900 ? '…' : ''}</p>
       <div class="row" style="margin-top:8px;gap:6px">
-        <button class="btn btn-sm btn-quiet" data-copy="${esc(h.path || '')}">${icon('file', '', 12)} 复制路径</button>
         <a class="btn btn-sm btn-quiet" href="/v5/pages/agent.html">继续追问</a>
       </div>
-    </article>`).join('')}
-    ${note ? `<div class="kb-note" style="margin-top:10px">${esc(note)}</div>` : ''}`;
-  $('results').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); toast('路径已复制', 'success'); }
-    catch { toast(b.dataset.copy, 'info'); }
-  });
+    </article>`).join('')}`;
 }
 
+let searchSeq = 0;
 async function search() {
   const q = $('queryInput').value.trim();
   if (!q || busy) return;
   busy = true;
+  const seq = ++searchSeq;
   const btn = $('searchBtn');
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 检索中';
-  $('results').innerHTML = '<div class="panel"><div class="empty-inline">正在经 Agent 调用项目文档检索…</div></div>';
+  const slot = btn.querySelector('.mico');
+  btn.disabled = true;
+  btn.classList.add('searching');
+  btn.lastElementChild.textContent = '检索中';
+  morphTo(slot, 'loader-circle');
+  $('results').innerHTML = '<div class="panel"><div class="empty-inline">正在检索项目文档…</div></div>';
   try {
     const d = await api.chat({ sessionId, message: `文档检索：${q}`, clientMsgId: newClientMsgId() });
     if (d.ok === false) throw new Error(d.error_message || '检索失败');
     pushHistory(q);
     renderHits(q, d);
+    if (seq === searchSeq) morphTo(slot, 'check');
   } catch (e) {
     $('results').innerHTML = `<div class="panel">${emptyState({ title: '检索失败', desc: errorMessage(e), iconName: 'alert' })}</div>`;
     toast(errorMessage(e), 'error');
   } finally {
     busy = false;
-    btn.disabled = false; btn.innerHTML = '检索';
+    btn.disabled = false;
+    btn.classList.remove('searching');
+    btn.lastElementChild.textContent = '检索';
+    if (seq === searchSeq) setTimeout(() => { if (seq === searchSeq) morphTo(slot, 'sparkle'); }, 1200);
   }
 }
 

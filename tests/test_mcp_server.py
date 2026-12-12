@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import anyio  # noqa: E402
+import pytest  # noqa: E402
 
 from src.agent.mcp_server.server import (  # noqa: E402
     build_server, get_file_outline, get_git_diff, get_git_status,
@@ -81,6 +82,26 @@ def with_temp_root(fn):
             fn(tmp)
     finally:
         guard.PROJECT_ROOT = saved
+
+
+@pytest.fixture
+def tmp():
+    """pytest 入口：本文件遮蔽 conftest 的通用 tmp。
+
+    这些用例断言的是「临时项目里的窄白名单行为」（只认 CASE01、只认
+    demo_unet_best.pth、非 git 目录如实报错），因此必须像 main() 那样
+    先 make_project() 建好夹具项目，并把 guard.PROJECT_ROOT 指过去；
+    用 conftest 的空临时目录会读到真实仓库，断言必然失败。
+    """
+    saved = guard.PROJECT_ROOT
+    with tempfile.TemporaryDirectory(prefix="re0_mcp_") as d:
+        base = Path(d)
+        make_project(base)
+        guard.PROJECT_ROOT = base.resolve()
+        try:
+            yield base
+        finally:
+            guard.PROJECT_ROOT = saved
 
 
 # ---------------------------------------------------------------- 单测

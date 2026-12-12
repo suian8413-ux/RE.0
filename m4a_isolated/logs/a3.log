@@ -1,0 +1,103 @@
+M4-A3 reconcile 与写序列验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a3_nw2ih_9n
+
+--- R1 prepare_sample 只读 --------------------------------------
+PASS  R1-1 计算成功  [实际='success' 期望='success']
+PASS  R1-2 未写入 samples 表  [实际=0 期望=0]
+PASS  R1-3 未写入 artifacts 表  [实际=0 期望=0]
+PASS  R1-4 未生成 viewport manifest  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_nw2ih_9n\r1\output\s1\agent\viewport_manifest.json]
+PASS  R1-5 样本目录无新增文件  [实际=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl'] 期望=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']]
+PASS  R1-6 计算结果里已带 viewport manifest  [re0.viewport.manifest/v1]
+PASS  R1-7 已扫描到真实产物  [5 个]
+PASS  R1-8 重复执行结果一致  [实际=5 期望=5]
+PASS  R1-9 重复执行状态一致  [实际='success' 期望='success']
+
+--- R2 文件先于库 --------------------------------------------------
+PASS  R2-1 落库操作确实发生过  [2]
+PASS  R2-2 每一次写库时 viewport manifest 都已存在  [[{'op': 'register', 'manifest_exists': True}, {'op': 'upsert_sample', 'manifest_exists': True}]]
+PASS  R2-3 写库顺序为 产物 → 样本  [['register', 'upsert_sample']]
+PASS  R2-4 文件确实落盘  [C:\Users\岁安\AppData\Local\Temp\m4a_a3_nw2ih_9n\r2\output\s1\agent\viewport_manifest.json]
+
+--- R3 process_sample 端到端 -------------------------------------
+PASS  R3-1 处理成功  [实际='success' 期望='success']
+PASS  R3-2 viewport manifest 已落盘  [agent/viewport_manifest.json]
+PASS  R3-3 samples 表有记录  [{'sample_id': 's1', 'sample_kind': 'synthetic', 'jaw': 'lower', 'mode': 'no_cut', 'status': 'registered', 'tooth_count': 2, 'source_path': 'inputs/a.stl', 'manifest_sha': '9fdca84aa97b5b7b3dfd8f40dab15d96f4aed8b99a3646a498a98eaf29a54df4', 'created_at': '2026-11-08T05:19:07+00:00', 'updated_at': '2026-11-08T05:19:07+00:00'}]
+PASS  R3-4 状态为 registered  [实际='registered' 期望='registered']
+PASS  R3-5 牙数正确  [实际=2 期望=2]
+PASS  R3-6 颌位正确  [实际='lower' 期望='lower']
+PASS  R3-7 模式正确  [实际='no_cut' 期望='no_cut']
+PASS  R3-8 产物索引五条（manifest+2×2）  [实际=5 期望=5]
+PASS  R3-9 一致性校验通过  [True]
+PASS  R3-10 重复处理不产生重复记录  [实际=5 期望=5]
+PASS  R3-11 样本不重复  [实际=1 期望=1]
+
+--- R4 从空库补登记 -------------------------------------------------
+PASS  R4-1 初始库为空  [实际=0 期望=0]
+PASS  R4-2 检查一个样本  [实际=1 期望=1]
+PASS  R4-3 补登记五条  [实际=5 期望=5]
+PASS  R4-4 新增样本记录  [实际=1 期望=1]
+PASS  R4-5 库中已有五条  [实际=5 期望=5]
+PASS  R4-6 状态正确  [实际='registered' 期望='registered']
+PASS  R4-7 报告成功  [实际=True 期望=True]
+
+--- R5 reconcile 幂等 -------------------------------------------
+PASS  R5-1 第二次零变更  [[reconcile *] 无需修复（检查 1 个样本）]
+PASS  R5-2 无新增  [实际=0 期望=0]
+PASS  R5-3 无删除  [实际=0 期望=0]
+PASS  R5-4 无更新  [实际=0 期望=0]
+PASS  R5-5 第三次仍零变更  [[reconcile *] 无需修复（检查 1 个样本）]
+PASS  R5-6 记录内容完全不变  [实际=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '96e4dea4cc1959f176f7d59128c62c3ad8211636d7595a705a9cc12fa8bba1e7', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)] 期望=[('9596491b6dabd886', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4), ('c224963b0d33a978', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('cf942b17497bbeda', '96e4dea4cc1959f176f7d59128c62c3ad8211636d7595a705a9cc12fa8bba1e7', 777), ('d73517ae09782ff6', 'd3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881', 15), ('dda0dc8aad601467', 'c74f919439792582aa4f0b188ec2a928675cdb3ba72797781ceb6dfaa86b313f', 4)]]
+
+--- R6 缺文件 → 清除孤儿 + 标 incomplete ------------------------------
+PASS  R6-1 初始为完整  [实际='registered' 期望='registered']
+PASS  R6-2 清除一条孤儿记录  [实际=1 期望=1]
+PASS  R6-3 标记为不完整  [实际='incomplete' 期望='incomplete']
+PASS  R6-4 报告列出不完整样本  [['s1']]
+PASS  R6-5 库里只剩四条  [实际=4 期望=4]
+PASS  R6-6 补登记回来  [实际=1 期望=1]
+PASS  R6-7 状态恢复  [实际='registered' 期望='registered']
+
+--- R7 内容变化 → 刷新哈希 --------------------------------------------
+PASS  R7-1 刷新一条  [实际=1 期望=1]
+PASS  R7-2 哈希已更新  [d3110ed2 → ef909dc4]
+PASS  R7-3 其他产物哈希未变  [实际='d3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881' 期望='d3110ed2580996367e19859b275de326b2a0e9203c4034cc7566929cd23ec881']
+PASS  R7-4 记录数不变  [实际=5 期望=5]
+
+--- R8 目录消失 → 移除样本 --------------------------------------------
+PASS  R8-1 初始有一个样本  [实际=1 期望=1]
+PASS  R8-2 移除失效样本  [实际=1 期望=1]
+PASS  R8-3 样本表清空  [实际=0 期望=0]
+PASS  R8-4 孤儿索引清空  [实际=0 期望=0]
+PASS  R8-5 报告列出孤儿样本  [['s1']]
+
+--- R9 dry_run 只报告不落盘 -----------------------------------------
+PASS  R9-1 报告说要补五条  [实际=5 期望=5]
+PASS  R9-2 实际未写入产物  [实际=0 期望=0]
+PASS  R9-3 实际未写入样本  [实际=0 期望=0]
+PASS  R9-4 报告标记 dry_run  [实际=True 期望=True]
+PASS  R9-5 真实执行补五条  [实际=5 期望=5]
+PASS  R9-6 已落库  [实际=5 期望=5]
+
+--- R10 单样本范围 -------------------------------------------------
+PASS  R10-1 范围标注正确  [实际='touch_me' 期望='touch_me']
+PASS  R10-2 目标样本已处理  [实际=True 期望=True]
+PASS  R10-3 其他样本未被扫描  [实际=None 期望=None]
+PASS  R10-4 全量扫描后两个样本都在  [实际=2 期望=2]
+
+--- R11 manifest 声明失败 -----------------------------------------
+PASS  R11-1 样本标记为 failed  [实际='failed' 期望='failed']
+PASS  R11-2 报告列出失败样本  [['bad']]
+PASS  R11-3 仍保留产物索引（保留失败证据）  [5]
+
+--- R12 manifest 损坏 -------------------------------------------
+PASS  R12-1 报告给出警告  [['s1: manifest 缺失或无法解析']]
+PASS  R12-2 不为损坏样本造记录  [实际=0 期望=0]
+PASS  R12-3 已有记录被降级为 incomplete  [实际='incomplete' 期望='incomplete']
+
+--- R13 以磁盘为准 -------------------------------------------------
+PASS  R13-1 脏记录已写入  [实际=6 期望=6]
+PASS  R13-2 脏记录被清除  [实际=1 期望=1]
+PASS  R13-3 恢复到与磁盘一致  [实际=5 期望=5]
+PASS  R13-4 幽灵记录已不存在  [['9596491b6dabd886', 'c224963b0d33a978', 'cf942b17497bbeda', 'd73517ae09782ff6', 'dda0dc8aad601467']]
+
+=== 合计 PASS=73 FAIL=0 用时 2.5s ===

@@ -1,0 +1,55 @@
+==================================================================
+B006-R01 前端源码静态守卫
+worktree: D:\RE.0
+==================================================================
+
+== G1 workbench.html 不得硬编码状态词比较 ==
+  [FAIL] 无 taskStatus === '<大写状态词>' 比较  → 实际 ["taskStatus === 'WAITING_CONFIRMATION'"]，期望 []
+  [ok]   无 '<大写状态词>' === taskStatus 比较
+  [ok]   canConfirm 赋值存在
+  [FAIL] canConfirm 由 taskState(...).actions 驱动  → taskStatus === 'WAITING_CONFIRMATION'
+  [FAIL] canConfirm 表达式不含状态词字面量  → taskStatus === 'WAITING_CONFIRMATION'
+
+== G2 workbench.html 仍使用统一状态出口 ==
+  [ok]   import { taskState, stepState } from '/v5/js/states.js'
+
+== G3 states.js TASK_STATES 保持 12 态契约 ==
+  [ok]   能定位 TASK_STATES 定义块
+  [ok]   TASK_STATES 恰好 12 个键
+  [ok]   TASK_STATES 内不含后端原生词 WAITING_FOR_CONFIRMATION
+  [ok]   TASK_STATES 内保留契约词 WAITING_CONFIRMATION
+
+== G4 别名层存在且独立 ==
+  [FAIL] STATUS_ALIASES 已定义并导出
+
+== G5 后端真实状态词仍是别名依据（契约一致性提醒） ==
+  [ok]   service.py 仍映射 needs_confirmation → WAITING_FOR_CONFIRMATION
+
+== G6 tasks.html 仍是占位页（不渲染任务，不会误触发） ==
+  [ok]   tasks.html 非空行 <= 30（占位页规模）
+  [ok]   tasks.html 不含任务渲染逻辑 store/api 调用
+
+== G7 测试中不得出现无参 ProjectToolbox() ==
+  [ok]   无条件调用检查通过
+
+== G8 本轮新增测试文件存在 ==
+  [FAIL] 存在 tests/test_v5_state_alias.mjs
+  [FAIL] 存在 tests/test_character_system.py
+  [FAIL] 存在 tests/test_character_adapters.py
+  [FAIL] 存在 tests/test_v5_state_source_guard.py
+
+== G9 测试文件不得引用生产数据路径 ==
+  [ok]   无生产路径引用
+
+==================================================================
+passed: 12   failed: 8   total: 20
+失败用例：
+  - 无 taskStatus === '<大写状态词>' 比较
+  - canConfirm 由 taskState(...).actions 驱动
+  - canConfirm 表达式不含状态词字面量
+  - STATUS_ALIASES 已定义并导出
+  - 存在 tests/test_v5_state_alias.mjs
+  - 存在 tests/test_character_system.py
+  - 存在 tests/test_character_adapters.py
+  - 存在 tests/test_v5_state_source_guard.py
+==================================================================

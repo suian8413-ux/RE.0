@@ -1,0 +1,174 @@
+M4-A4 启动恢复与实例标识验收
+临时目录：C:\Users\岁安\AppData\Local\Temp\m4a_a4_4083nhzv
+
+--- V1 票据格式与实例解析 ----------------------------------------------
+PASS  V1-1 账本实例标识可注入  [实际='instAAA' 期望='instAAA']
+PASS  V1-2 票据以实例标识为前缀  [instAAA.fd8ppsqrc6]
+PASS  V1-3 票据恰好两段  [实际=2 期望=2]
+PASS  V1-4 密钥部分仍有足够熵  [43]
+PASS  V1-5 instance_of 解析  [实际='instAAA' 期望='instAAA']
+PASS  V1-6 本实例接受自己的票  [instAAA.fd8ppsqrc6]
+PASS  V1-7 无分隔符串不误判为跨实例  [交给后续「票据不存在」校验]
+PASS  V1-8 无点号解析为 None  [实际=None 期望=None]
+PASS  V1-9 空密钥解析为 None  [实际=None 期望=None]
+PASS  V1-10 空串解析为 None  [实际=None 期望=None]
+PASS  V1-11 别家实例拒绝该票  [instAAA.fd8ppsqrc6]
+PASS  V1-12 审计前缀不超过 6 位  [instAA]
+PASS  V1-13 审计不含完整票据  [{'at': 1794117211.8345788, 'action': 'issue', 'token_prefix': 'instAA', 'detail': 'plan=p1 v1 step=s1 tool=run_segmentation', 'instance': 'instAAA'}]
+PASS  V1-14 审计前缀不含密钥全文  [instAA]
+PASS  V1-15 实例标识单独成列  [instAAA]
+PASS  V1-16 短伪造票据未被完整记录  [['forged']]
+
+--- V2 跨实例票据被拒 ------------------------------------------------
+PASS  V2-1 别家票据消费返回 None  [实际=None 期望=None]
+PASS  V2-2 审计记录 reject  [['reject']]
+PASS  V2-3 审计写明 instance_mismatch  [instance_mismatch issuer=instA self=instB]
+PASS  V2-4 审计含双方实例标识  [instance_mismatch issuer=instA self=instB]
+PASS  V2-5 原实例票据仍有效
+PASS  V2-6 原实例记录了一次成功消费  [实际=1 期望=1]
+
+--- V3 执行器跨实例错误码 ----------------------------------------------
+PASS  V3-1 跨实例票据执行失败  [False]
+PASS  V3-2 错误码明确  [实际='ticket_from_other_instance' 期望='ticket_from_other_instance']
+PASS  V3-3 错误信息含双方实例  [该确认票据由实例 otherXY 签发，当前实例为 currentXY，无法校验；票据未执行。多 worker 部署需启用 sticky session 或外置票据账本（见 M4-]
+PASS  V3-4 处理器未被执行  [实际=0 期望=0]
+PASS  V3-5 本实例票据正常放行
+PASS  V3-6 对照路径处理器执行一次  [实际=1 期望=1]
+PASS  V3-7 伪造票据报授权失败而非跨实例  [实际='authorization_denied' 期望='authorization_denied']
+
+--- V4 重启后旧票据必然失效（场景 8） ---------------------------------------
+PASS  V4-1 重启后旧票被拒  [实际=None 期望=None]
+PASS  V4-2 同实例标识但新账本仍拒绝（票据不落盘）  [实际=None 期望=None]
+PASS  V4-3 拒绝原因是票据不存在而非跨实例  [['unknown_token']]
+PASS  V4-4 重新签票后立即可用
+PASS  V4-5 新旧票据不同
+
+--- V5 多 Worker 实例票据隔离（场景 9） ----------------------------------
+PASS  V5 w2BBB 拒绝 w1AAA 的票  [实际=None 期望=None]
+PASS  V5 w3CCC 拒绝 w1AAA 的票  [实际=None 期望=None]
+PASS  V5 w1AAA 拒绝 w2BBB 的票  [实际=None 期望=None]
+PASS  V5 w3CCC 拒绝 w2BBB 的票  [实际=None 期望=None]
+PASS  V5 w1AAA 拒绝 w3CCC 的票  [实际=None 期望=None]
+PASS  V5 w2BBB 拒绝 w3CCC 的票  [实际=None 期望=None]
+PASS  V5-7 w1 自己的票生效（首次）
+PASS  V5-8 w1 自己的票不可重放  [实际=None 期望=None]
+PASS  V5-9 w2 的票仍未被动过
+
+--- V6 RE0_INSTANCE_ID 覆盖与净化 ----------------------------------
+PASS  V6-1 环境变量生效  [实际='worker-01' 期望='worker-01']
+PASS  V6-2 非法字符被净化  [abcde]
+PASS  V6-3 净化后非空  [abcde]
+PASS  V6-4 超长被截断到 16  [xxxxxxxxxxxxxxxx]
+PASS  V6-5 全非法时退回随机 ID  [ieeca3c37]
+
+--- V7 issuer_instance_id 落库与可读 -------------------------------
+PASS  V7-1 签发实例已落库  [实际='instXYZ' 期望='instXYZ']
+PASS  V7-2 未指定样本时为空串  [实际='' 期望='']
+PASS  V7-3 goal 未错位  [实际='目标 t_issuer' 期望='目标 t_issuer']
+PASS  V7-4 kind 未错位  [实际='segmentation' 期望='segmentation']
+PASS  V7-5 status 未错位  [实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION']
+PASS  V7-6 error 列为空串  [实际='' 期望='']
+PASS  V7-7 worker_id 未错位  [实际='w_test' 期望='w_test']
+PASS  V7-8 plan_version 未错位  [实际=1 期望=1]
+PASS  V7-9 plan 快照可解析  [<class 'dict'>]
+PASS  V7-10 时间戳已写入  [2026-11-08 13:53:32]
+PASS  V7-11 样本 ID 已落库  [实际='s_001' 期望='s_001']
+PASS  V7-12 tasks 含 A4 新列  [['conversation_id', 'created_at', 'error', 'file_id', 'goal', 'issuer_instance_id', 'kind', 'plan_json', 'plan_version', 'sample_id', 'status', 'task_id', 'updated_at', 'worker_id']]
+
+--- V8 启动恢复五类状态分流 ---------------------------------------------
+PASS  V8 t_confirm(WAITING_FOR_CONFIRMATION) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_confirm 动作  [实际='resume_confirm' 期望='resume_confirm']
+PASS  V8 t_confirm 状态透传  [实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION']
+PASS  V8 t_confirm 有可读说明  [服务重启后票据已失效，需重新发起确认]
+PASS  V8 t_running(RUNNING) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_running 动作  [实际='rerun' 期望='rerun']
+PASS  V8 t_running 状态透传  [实际='RUNNING' 期望='RUNNING']
+PASS  V8 t_running 有可读说明  [上次进程在执行中退出，需重跑或人工处理]
+PASS  V8 t_input(WAITING_FOR_INPUT) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_input 动作  [实际='await_input' 期望='await_input']
+PASS  V8 t_input 状态透传  [实际='WAITING_FOR_INPUT' 期望='WAITING_FOR_INPUT']
+PASS  V8 t_input 有可读说明  [等待用户补充参数]
+PASS  V8 t_created(CREATED) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_created 动作  [实际='rerun' 期望='rerun']
+PASS  V8 t_created 状态透传  [实际='CREATED' 期望='CREATED']
+PASS  V8 t_created 有可读说明  [任务已创建但未开始执行]
+PASS  V8 t_ready(READY) 已分类  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_ready 动作  [实际='rerun' 期望='rerun']
+PASS  V8 t_ready 状态透传  [实际='READY' 期望='READY']
+PASS  V8 t_ready 有可读说明  [任务已创建但未开始执行]
+PASS  V8 t_done(COMPLETED) 不进入待恢复清单  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8 t_failed(FAILED) 不进入待恢复清单  [['t_confirm', 't_created', 't_input', 't_ready', 't_running']]
+PASS  V8-8 待重新确认计数  [实际=1 期望=1]
+PASS  V8-9 需重跑计数（RUNNING+CREATED+READY）  [实际=3 期望=3]
+PASS  V8-10 等待输入计数  [实际=1 期望=1]
+PASS  V8-11 summary 可读  [[启动检查 iCur] 1 个任务待重新确认；3 个任务执行中断；1 个任务等待补充参数]
+
+--- V9 跨实例任务的 stale 判定 ----------------------------------------
+PASS  V9-1 本实例任务非 stale  [False]
+PASS  V9-2 其他实例任务标记 stale  [True]
+PASS  V9-3 无签发者视为非 stale  [老数据未记录签发者，不臆断为 stale]
+PASS  V9-4 stale 汇总告警  [["1 个任务由其他实例签发（旧票据已失效）：['t_old']"]]
+PASS  V9-5 签发实例透传  [实际='iPrev' 期望='iPrev']
+
+--- V10 样本索引缺失与不完整提示 ------------------------------------------
+PASS  V10-1 初始状态为 registered  [实际='registered' 期望='registered']
+PASS  V10-2 缺失样本被标记  [False]
+PASS  V10-3 缺失样本有说明  [上次进程在执行中退出，需重跑或人工处理；样本索引缺失（需 reconcile 或重跑）]
+PASS  V10-4 缺失样本进入告警  [["1 个任务引用的样本在派生库中不存在：['t_missing']"]]
+PASS  V10-5 不完整样本被标记  [incomplete]
+PASS  V10-6 不完整样本有说明  [上次进程在执行中退出，需重跑或人工处理；样本产物不完整（incomplete）]
+PASS  V10-7 reconcile 报告了 incomplete  [['s_partial']]
+
+--- V11 启动恢复只读：不改任务事实 -----------------------------------------
+PASS  V11-1 状态未被改写  [实际='WAITING_FOR_CONFIRMATION' 期望='WAITING_FOR_CONFIRMATION']
+PASS  V11-2 更新时间未被触碰  [实际='2026-11-08 13:53:34' 期望='2026-11-08 13:53:34']
+PASS  V11-3 未产生新事件  [实际=1 期望=1]
+PASS  V11-4 签发实例未被改写  [实际='iRo' 期望='iRo']
+
+--- V12 数据库版本进入启动报告 -------------------------------------------
+PASS  V12-1 事实库版本已报告  [['agent_context', 'artifact_registry']]
+PASS  V12-2 派生库版本已报告  [['agent_context', 'artifact_registry']]
+PASS  V12-3 事实库版本一致  [实际=6 期望=6]
+PASS  V12-4 派生库版本一致  [实际=3 期望=3]
+PASS  V12-5 事实库版本 ≥ 6  [6]
+PASS  V12-6 派生库版本 ≥ 3  [3]
+PASS  V12-7 报告整体 ok  [[]]
+
+--- V13 无待恢复任务时如实汇报 -------------------------------------------
+PASS  V13-1 无待恢复任务  [实际=0 期望=0]
+PASS  V13-2 summary 明确说明无待恢复  [[启动检查 iE] 无待恢复任务]
+PASS  V13-3 汇总总数一致  [实际=0 期望=0]
+PASS  V13-4 空环境不算失败  [[]]
+
+--- V14 待确认步骤从计划快照提取 ------------------------------------------
+PASS  V14-1 待确认步骤正确  [实际='s2' 期望='s2']
+PASS  V14-2 计划版本取自任务记录  [实际=1 期望=1]
+PASS  V14-3 无待确认步骤时为 None  [实际=None 期望=None]
+
+--- V15 启动恢复重复执行不产生重复（场景 10） ----------------------------------
+PASS  V15-1 首次 reconcile 有登记  [7]
+PASS  V15-2 第二次产物数不变  [实际=7 期望=7]
+PASS  V15-3 第二次零新增  [实际=0 期望=0]
+PASS  V15-4 第二次零删除  [实际=0 期望=0]
+PASS  V15-5 第二次报告「无需修复」  [[reconcile *] 无需修复（检查 1 个样本）]
+PASS  V15-6 样本数仍为 1（无重复登记）  [实际=1 期望=1]
+PASS  V15-7 牙位数正确  [实际=3 期望=3]
+
+--- V16 样本目录被删除后启动恢复如实报告 --------------------------------------
+PASS  V16-1 样本已登记  [实际=1 期望=1]
+PASS  V16-2 目录消失后样本被清除  [实际=0 期望=0]
+PASS  V16-3 任务报告样本已不存在  [False]
+PASS  V16-4 报告不冒充正常  [["1 个任务引用的样本在派生库中不存在：['t_gone']"]]
+
+--- V17 /api/v5/startup 端点可达且结构正确 -----------------------------
+PASS  V17-1 端点返回 200  [实际=200 期望=200]
+PASS  V17-2 响应 ok  [{'ok': True, 'startup': {'databases': {'agent_context': {'detected': 6, 'exists']
+PASS  V17-3 含实例标识  [i2c707d37]
+PASS  V17-4 含两个库版本  [['agent_context', 'artifact_registry']]
+PASS  V17-5 报告了待确认任务  [['t_ep']]
+PASS  V17-6 提供可读 summary  [[启动检查 i2c707d37] 1 个任务待重新确认；[reconcile *] 无需修复（检查 0 个样本）]
+PASS  V17-7 结果被缓存复用
+PASS  V17-8 recheck 仍返回 200  [实际=200 期望=200]
+PASS  V17-9 跳过开关生效时明确报 500  [实际=500 期望=500]
+
+=== 合计 PASS=136 FAIL=0 用时 4.6s ===

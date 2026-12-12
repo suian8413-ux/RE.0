@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 17 项状态设计图集</title>
+<style>
+:root{--primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;--bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;--ok:#10B981;--run:#3B82F6;--wait:#F59E0B;--fail:#EF4444;--neutral:#9CA3AF;--review:#8B5CF6;--r-card:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13px;padding:24px}
+h1{font-size:18px;margin-bottom:4px}.sub{color:var(--ink2);font-size:12px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.state{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.state .cap{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:12.5px}
+.state .cap small{display:block;font-weight:400;color:var(--ink2);font-size:10.5px;margin-top:2px}
+.demo{height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px}
+.badge{font-size:11px;font-weight:700;border-radius:6px;padding:3px 10px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--primary);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--run);box-shadow:0 0 0 4px rgba(59,130,246,.18)}
+.big{font-size:26px}
+.mini{font-size:11px;color:var(--ink2);text-align:center;line-height:1.5;max-width:220px}
+.btnrow{display:flex;gap:6px}
+.btn{border-radius:7px;padding:6px 13px;font-size:11.5px;font-weight:600;border:none}
+</style>
+</head>
+<body>
+<h1>状态设计图集（计划书 §6.4 · 17 项）</h1>
+<div class="sub">每项状态均定义：视觉呈现 + 文案 + 用户可执行动作。状态色语义全站统一。</div>
+<div class="grid">
+  <div class="state"><div class="cap">1 · 初始空工作区<small>尚未导入任何病例</small></div><div class="demo"><div class="big">🗂️</div><div class="mini">导入第一个医学影像开始工作<br>支持 .obj / .stl / .ply</div><button class="btn" style="background:var(--primary);color:#fff">导入影像</button></div></div>
+  <div class="state"><div class="cap">2 · 文件导入中<small>上传进行时</small></div><div class="demo"><div class="spin"></div><div class="mini">正在上传 00OMSZGW.stl · 12.4 MB（62%）</div></div></div>
+  <div class="state"><div class="cap">3 · 文件导入失败<small>格式或网络问题</small></div><div class="demo"><div class="big">⚠️</div><div class="mini">上传失败：仅支持 .obj / .stl / .ply<br>当前文件 model.dcm 不在白名单</div><div class="btnrow"><button class="btn" style="background:#fff;border:1px solid var(--line)">重试</button><button class="btn" style="background:var(--primary);color:#fff">更换文件</button></div></div></div>
+  <div class="state"><div class="cap">4 · Agent 规划中<small>意图理解与计划生成</small></div><div class="demo"><div class="pulse"></div><div class="mini">Agent 正在理解目标并生成执行计划…</div></div></div>
+  <div class="state"><div class="cap">5 · 等待用户补充信息<small>澄清优先于编造</small></div><div class="demo"><div class="badge" style="background:#FFFBEB;color:#92400E">需要补充信息</div><div class="mini">您想分割整个牙弓还是指定牙位（如 36–37）？</div><div class="btnrow"><button class="btn" style="background:#fff;border:1px solid var(--line)">整个牙弓</button><button class="btn" style="background:#fff;border:1px solid var(--line)">指定牙位</button></div></div></div>
+  <div class="state"><div class="cap">6 · 等待用户确认<small>计划确认门禁</small></div><div class="demo"><div class="badge" style="background:#FFFBEB;color:#92400E">计划等待确认 · v3</div><div class="mini">分割 + QC + 导出，共 5 步，预计 8 分钟</div><div class="btnrow"><button class="btn" style="background:var(--wait);color:#fff">确认执行</button><button class="btn" style="background:#fff;border:1px solid var(--line)">调整计划</button></div></div></div>
+  <div class="state"><div class="cap">7 · 任务排队<small>等待执行器</small></div><div class="demo"><div class="badge" style="background:#F3F4F6;color:#6B7280">排队中 · 前方 1 个任务</div><div class="mini">执行器单线程运行，预计等待 4 分钟</div></div></div>
+  <div class="state"><div class="cap">8 · 任务运行中<small>步骤实时反馈</small></div><div class="demo"><div class="badge" style="background:#EFF6FF;color:#1D4ED8">运行中 · 步骤 3/5</div><div class="mini">segmentation.run · 已运行 02:41</div></div></div>
+  <div class="state"><div class="cap">9 · 任务暂停<small>保留现场</small></div><div class="demo"><div class="badge" style="background:#F3F4F6;color:#6B7280">已暂停</div><div class="mini">已完成 2 步保留，恢复后从步骤 3 继续</div><div class="btnrow"><button class="btn" style="background:var(--primary);color:#fff">恢复执行</button></div></div></div>
+  <div class="state"><div class="cap">10 · 任务失败<small>原因可见 · 不谎报</small></div><div class="demo"><div class="badge" style="background:#FEF2F2;color:#B91C1C">失败 · 步骤 3</div><div class="mini">分割失败：CUDA 内存不足。已完成步骤保留，可重规划。</div><div class="btnrow"><button class="btn" style="background:var(--primary);color:#fff">重新规划</button><button class="btn" style="background:#fff;border:1px solid var(--line)">查看日志</button></div></div></div>
+  <div class="state"><div class="cap">11 · 任务取消<small>步骤边界生效（如实文案）</small></div><div class="demo"><div class="badge" style="background:#F3F4F6;color:#6B7280">已取消</div><div class="mini">在步骤边界安全停止，已生成产物保留。</div></div></div>
+  <div class="state"><div class="cap">12 · 工具不可用<small>四态如实展示</small></div><div class="demo"><div class="badge" style="background:#F3F4F6;color:#6B7280">NOT_IMPLEMENTED</div><div class="mini">牙齿状态识别尚未实现（Phase 4）。我不会提供模拟结果。</div><div class="btnrow"><button class="btn" style="background:#fff;border:1px solid var(--line)">查看可替代能力</button></div></div></div>
+  <div class="state"><div class="cap">13 · QC 通过<small>指标真实展示</small></div><div class="demo"><div class="badge" style="background:#ECFDF5;color:#047857">QC 通过</div><div class="mini">牙数一致性 9=9 · 文件完整 9/9 · manifest 吻合</div></div></div>
+  <div class="state"><div class="cap">14 · QC 未通过<small>阻断产物标记合格</small></div><div class="demo"><div class="badge" style="background:#FEF2F2;color:#B91C1C">QC 未通过</div><div class="mini">tooth_32 边界连通性异常 · 产物不会被标记为合格</div><div class="btnrow"><button class="btn" style="background:var(--primary);color:#fff">查看详情</button></div></div></div>
+  <div class="state"><div class="cap">15 · 需要人工复核<small>紫色系 · 不与失败混淆</small></div><div class="demo"><div class="badge" style="background:#F5F3FF;color:#6D28D9">待人工复核</div><div class="mini">missing_teeth=[33,38] 需确认是否为真实缺失</div><div class="btnrow"><button class="btn" style="background:#fff;border:1px solid var(--line)">标记真实缺失</button><button class="btn" style="background:#fff;border:1px solid var(--line)">重新分割</button></div></div></div>
+  <div class="state"><div class="cap">16 · 产物导出中<small>打包进行时</small></div><div class="demo"><div class="spin"></div><div class="mini">正在打包 9 个牙模 + QC 报告（export_20261105.zip）</div></div></div>
+  <div class="state"><div class="cap">17 · 产物完成<small>可下载 · 可追溯</small></div><div class="demo"><div class="big">✅</div><div class="mini">导出完成 · 含产物追溯链（任务→工具→产物）</div><div class="btnrow"><button class="btn" style="background:var(--primary);color:#fff">下载到桌面</button><button class="btn" style="background:#fff;border:1px solid var(--line)">查看追溯</button></div></div></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img">
+<title>RE.0 V5 整体架构</title>
+<desc>六层架构：前端页面、Flask 接口、自研 Agent 核心、工具与能力、AI 模型、存储。标注自研代码、模型数据资产、实验与未合入部分。</desc>
+<defs>
+<marker id="dn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+<marker id="up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#0F6E56" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+<style>
+text{font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif}
+.t{font-size:13px;font-weight:500}
+.s{font-size:11px}
+.ln{font-size:15px;font-weight:500}
+.lab{font-size:12px}
+</style>
+</defs>
+
+<rect width="1200" height="900" fill="#ffffff"/>
+
+<text x="40" y="42" font-size="21" font-weight="500" fill="#2C2C2A">RE.0 V5 整体架构</text>
+<text x="40" y="66" font-size="13" fill="#5F5E5A">当前 main 工作区 · 自研编排 + 本地 AI 模型 · 请求向下 / 结果向上</text>
+
+<rect x="40" y="84" width="14" height="14" rx="3" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="62" y="95" class="s" fill="#5F5E5A">自研代码</text>
+<rect x="150" y="84" width="14" height="14" rx="3" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="172" y="95" class="s" fill="#5F5E5A">模型 / 数据资产</text>
+<rect x="300" y="84" width="14" height="14" rx="3" fill="#ffffff" stroke="#888780" stroke-width="0.8" stroke-dasharray="3 2"/>
+<text x="322" y="95" class="s" fill="#5F5E5A">实验资产 / 候选方案（未合入）</text>
+<text x="1160" y="95" text-anchor="end" class="s" fill="#888780">医学质量：未验证</text>
+
+<rect x="40" y="116" width="140" height="96" rx="12" fill="#9FE1CB" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="110" y="156" text-anchor="middle" dominant-baseline="central" class="lab" fill="#085041">L1</text>
+<text x="110" y="178" text-anchor="middle" dominant-baseline="central" class="ln" fill="#04342C">前端</text>
+<rect x="200" y="132" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="312" y="154" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">12 个页面</text>
+<text x="312" y="176" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">原生 HTML + ES module</text>
+<rect x="445" y="132" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="557" y="154" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">工作台</text>
+<text x="557" y="176" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">左看结果 · 右看过程</text>
+<rect x="690" y="132" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="802" y="154" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">共用组件</text>
+<text x="802" y="176" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">shell · console · viewport</text>
+<rect x="935" y="132" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="1047" y="154" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">three.js 本地</text>
+<text x="1047" y="176" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">加载真实 STL</text>
+
+<line x1="670" y1="212" x2="670" y2="234" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#dn)"/>
+<line x1="690" y1="234" x2="690" y2="212" stroke="#0F6E56" stroke-width="1.2" marker-end="url(#up)"/>
+
+<rect x="40" y="236" width="140" height="96" rx="12" fill="#9FE1CB" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="110" y="276" text-anchor="middle" dominant-baseline="central" class="lab" fill="#085041">L2</text>
+<text x="110" y="298" text-anchor="middle" dominant-baseline="central" class="ln" fill="#04342C">接口</text>
+<rect x="200" y="252" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="312" y="274" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">api_client.js</text>
+<text x="312" y="296" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">前端唯一出口</text>
+<rect x="445" y="252" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="557" y="274" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">v5_agent_api.py</text>
+<text x="557" y="296" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">chat · files · sessions · stats</text>
+<rect x="690" y="252" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="802" y="274" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">app.py 旧链路</text>
+<text x="802" y="296" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">samples · teeth · qc · tasks</text>
+<rect x="935" y="252" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="1047" y="274" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">/output/...</text>
+<text x="1047" y="296" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">产物受控路径</text>
+
+<line x1="670" y1="332" x2="670" y2="354" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#dn)"/>
+<line x1="690" y1="354" x2="690" y2="332" stroke="#0F6E56" stroke-width="1.2" marker-end="url(#up)"/>
+
+<rect x="40" y="356" width="140" height="96" rx="12" fill="#9FE1CB" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="110" y="396" text-anchor="middle" dominant-baseline="central" class="lab" fill="#085041">L3</text>
+<text x="110" y="418" text-anchor="middle" dominant-baseline="central" class="ln" fill="#04342C">Agent 核心</text>
+<rect x="200" y="372" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="312" y="394" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">intent.py</text>
+<text x="312" y="416" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">规则判意图</text>
+<rect x="445" y="372" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="557" y="394" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">planner_v5.py</text>
+<text x="557" y="416" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">拆成 Plan 步骤</text>
+<rect x="690" y="372" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="802" y="394" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">executor_v5.py</text>
+<text x="802" y="416" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">执行 + 逐步验收</text>
+<rect x="935" y="372" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="1047" y="394" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">confirmation.py</text>
+<text x="1047" y="416" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">一次性授权票据</text>
+
+<line x1="670" y1="452" x2="670" y2="474" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#dn)"/>
+<line x1="690" y1="474" x2="690" y2="452" stroke="#0F6E56" stroke-width="1.2" marker-end="url(#up)"/>
+
+<rect x="40" y="476" width="140" height="96" rx="12" fill="#9FE1CB" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="110" y="516" text-anchor="middle" dominant-baseline="central" class="lab" fill="#085041">L4</text>
+<text x="110" y="538" text-anchor="middle" dominant-baseline="central" class="ln" fill="#04342C">工具与能力</text>
+<rect x="200" y="492" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="312" y="514" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">ToolRegistry</text>
+<text x="312" y="536" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">权限 · 超时 · 审计</text>
+<rect x="445" y="492" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="557" y="514" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">project_tools.py</text>
+<text x="557" y="536" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">分割 · QC · 报告</text>
+<rect x="690" y="492" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="802" y="514" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">skills（8 个）</text>
+<text x="802" y="536" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">专业流程手册</text>
+<rect x="935" y="492" width="225" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="1047" y="514" text-anchor="middle" dominant-baseline="central" class="t" fill="#04342C">MCP Server</text>
+<text x="1047" y="536" text-anchor="middle" dominant-baseline="central" class="s" fill="#085041">只读窗口</text>
+
+<line x1="670" y1="572" x2="670" y2="594" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#dn)"/>
+<line x1="690" y1="594" x2="690" y2="572" stroke="#0F6E56" stroke-width="1.2" marker-end="url(#up)"/>
+
+<rect x="40" y="596" width="140" height="96" rx="12" fill="#D3D1C7" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="110" y="636" text-anchor="middle" dominant-baseline="central" class="lab" fill="#444441">L5</text>
+<text x="110" y="658" text-anchor="middle" dominant-baseline="central" class="ln" fill="#2C2C2A">AI 模型</text>
+<rect x="200" y="612" width="225" height="64" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="312" y="634" text-anchor="middle" dominant-baseline="central" class="t" fill="#2C2C2A">U-Net 上 / 下颌</text>
+<text x="312" y="656" text-anchor="middle" dominant-baseline="central" class="s" fill="#5F5E5A">核心分牙 · 生产</text>
+<rect x="445" y="612" width="225" height="64" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="557" y="634" text-anchor="middle" dominant-baseline="central" class="t" fill="#2C2C2A">判颌分类器</text>
+<text x="557" y="656" text-anchor="middle" dominant-baseline="central" class="s" fill="#5F5E5A">生产</text>
+<rect x="690" y="612" width="225" height="64" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="802" y="634" text-anchor="middle" dominant-baseline="central" class="t" fill="#2C2C2A">Qwen3-VL-4B</text>
+<text x="802" y="656" text-anchor="middle" dominant-baseline="central" class="s" fill="#5F5E5A">独立 8010 · 失败回退</text>
+<rect x="935" y="612" width="225" height="64" rx="10" fill="#ffffff" stroke="#888780" stroke-width="0.8" stroke-dasharray="4 3"/>
+<text x="1047" y="634" text-anchor="middle" dominant-baseline="central" class="t" fill="#5F5E5A">LoRA v1~v4</text>
+<text x="1047" y="656" text-anchor="middle" dominant-baseline="central" class="s" fill="#888780">实验 · 未上生产</text>
+
+<line x1="670" y1="692" x2="670" y2="714" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#dn)"/>
+<line x1="690" y1="714" x2="690" y2="692" stroke="#0F6E56" stroke-width="1.2" marker-end="url(#up)"/>
+
+<rect x="40" y="716" width="140" height="96" rx="12" fill="#D3D1C7" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="110" y="756" text-anchor="middle" dominant-baseline="central" class="lab" fill="#444441">L6</text>
+<text x="110" y="778" text-anchor="middle" dominant-baseline="central" class="ln" fill="#2C2C2A">存储</text>
+<rect x="200" y="732" width="225" height="64" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="312" y="754" text-anchor="middle" dominant-baseline="central" class="t" fill="#2C2C2A">agent_context.db</text>
+<text x="312" y="776" text-anchor="middle" dominant-baseline="central" class="s" fill="#5F5E5A">tasks · events · messages</text>
+<rect x="445" y="732" width="225" height="64" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="557" y="754" text-anchor="middle" dominant-baseline="central" class="t" fill="#2C2C2A">output/病例/</text>
+<text x="557" y="776" text-anchor="middle" dominant-baseline="central" class="s" fill="#5F5E5A">STL · GLB · manifest</text>
+<rect x="690" y="732" width="225" height="64" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="802" y="754" text-anchor="middle" dominant-baseline="central" class="t" fill="#2C2C2A">QC 与指标</text>
+<text x="802" y="776" text-anchor="middle" dominant-baseline="central" class="s" fill="#5F5E5A">metrics · qc_report</text>
+<rect x="935" y="732" width="225" height="64" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.8"/>
+<text x="1047" y="754" text-anchor="middle" dominant-baseline="central" class="t" fill="#2C2C2A">models/</text>
+<text x="1047" y="776" text-anchor="middle" dominant-baseline="central" class="s" fill="#5F5E5A">权重文件</text>
+
+<rect x="40" y="828" width="1120" height="34" rx="8" fill="#ffffff" stroke="#B4B2A9" stroke-width="0.8" stroke-dasharray="4 3"/>
+<text x="56" y="845" dominant-baseline="central" class="s" fill="#5F5E5A">候选方案：LangGraph + LangChain 仅在隔离 worktree 验证（124/124 断言，工具与模型为 mock），未合入 main；生产编排层为自研。</text>
+
+<text x="40" y="884" class="s" fill="#888780">程序跑通不等于医学正确 · 分割质量仍为未验证 · 本图只描述当前 main 工作区</text>
+</svg>

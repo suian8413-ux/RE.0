@@ -37,9 +37,16 @@ def main() -> None:
         bad.write_text("", encoding="utf-8")
         r = run_input_qc(bad, tmp)
         statuses = {c.name: c.status for c in r.checks}
-        check("空 STL：格式 PASS 但解析 FAIL",
-              statuses.get("format") == PASS
-              and statuses.get("mesh_parse") == FAIL, str(statuses))
+        # M4-A5：format 不再只看扩展名。空文件的内容不是 STL，因此
+        # 「格式 PASS」是旧实现的假阳性；现在要求 format FAIL 且给出
+        # 结构化的拒绝原因（path_guard 里带 code）。
+        check("空 STL：格式与守卫均 FAIL",
+              statuses.get("format") == FAIL
+              and statuses.get("path_guard") == FAIL, str(statuses))
+        guard = next(c for c in r.checks if c.name == "path_guard")
+        check("空 STL：拒绝原因可诊断",
+              '"input_empty"' in guard.evidence or
+              '"input_type_mismatch"' in guard.evidence, guard.evidence)
 
     # ── 真实病例：00OMSZGW（14 颗、manifest 完整） ──
     full = run_full_qc("00OMSZGW", ROOT)

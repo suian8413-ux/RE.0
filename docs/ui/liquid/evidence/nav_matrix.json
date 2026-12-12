@@ -1,0 +1,1058 @@
+{
+  "results": [
+    {
+      "id": "workbench",
+      "navOk": true,
+      "tNav": 505,
+      "sampleCount": 5,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "layout-panel-left",
+        "dLen": 642,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1221,
+          "targetMi": "layout-panel-top",
+          "targetD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 9.3333 10 14.6667 10 20C10 20.5523 9.5523 21 9 21C7.3333 21 5.6667 21 4 21C3.4477 21 3 20.5523 3 20C3 14.6667 3 9.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.33",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "workbench"
+          ],
+          "pillVar": "79.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1410,
+          "targetMi": "layout-panel-top",
+          "targetD": "M20 3.05L20.13 3.79L20.24 4.54L20.34 5.29L20.45 6.03L20.56 6.78L20.67 7.53L20.77 8.27L20.54 8.97L19.9 9.33L19.15 9.43L18.4 9.54L17.66 9.65L16.91 9.76L16.16 9.87L15.42 9.97L14.67 10.08L13.92 10.19L13.18 10.3L12.43 10.4L11",
+          "oldMi": "layout-grid",
+          "oldD": "M4.38 3.01L4.79 3.01L5.21 3.01L5.62 3.01L6.04 3.01L6.46 3.01L6.87 3.01L7.29 3.01L7.7 3.01L8.12 3.01L8.54 3.01L8.95 3.01L9.36 3.08L9.7 3.3L9.93 3.65L10 4.05L10 4.47L10 4.88L10 5.3L10 5.71L10 6.13L10 6.55L10 6.96L10 7.38L1",
+          "active": [
+            "workbench"
+          ],
+          "pillVar": "79.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 70.6421)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 166.642)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.360906",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/workbench.html",
+        "page": "workbench",
+        "active": [
+          "workbench"
+        ],
+        "aria": [
+          "workbench"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-top",
+          "folder",
+          "box",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 176.75,
+        "activeTop": 176.75,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "cases",
+      "navOk": true,
+      "tNav": 1147,
+      "sampleCount": 20,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "folder",
+        "dLen": 332,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1206,
+          "targetMi": "folder-open",
+          "targetD": "M20 20C21.1046 20 22 19.1046 22 18C22 14.6667 22 11.3333 22 8C22 6.8954 21.1046 6 20 6C17.3667 6 14.7333 6 12.1 6C11.4203 6.0067 10.7838 5.6677 10.41 5.1C10.14 4.7 9.87 4.3 9.6 3.9C9.2301 3.3383 8.6026 3.0001 7.93 3C6.62",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "cases"
+          ],
+          "pillVar": "131.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1395,
+          "targetMi": "folder-open",
+          "targetD": "M7.31 13.39L7.73 12.45L8.19 11.49L8.8 10.54L9.88 10.02L11.13 9.96L12.39 9.9L13.65 9.85L14.91 9.79L16.17 9.74L17.43 9.68L18.66 9.66L19.82 9.67L20.9 9.83L21.72 10.65L21.93 11.86L21.69 13.11L21.46 14.37L21.22 15.63L20.99 16",
+          "oldMi": "layout-grid",
+          "oldD": "M4.35 3.01L4.77 3.01L5.19 3.01L5.61 3.01L6.03 3.01L6.45 3.01L6.87 3.01L7.29 3.01L7.71 3.01L8.13 3.01L8.55 3.01L8.97 3.02L9.38 3.09L9.72 3.33L9.93 3.68L10 4.09L10 4.51L10 4.93L10 5.35L10 5.77L10 6.19L10 6.61L10 7.03L10 7.",
+          "active": [
+            "cases"
+          ],
+          "pillVar": "131.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 107.129)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 203.129)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.380062",
+          "leaving": "1"
+        },
+        {
+          "t": 1546,
+          "targetMi": "folder-open",
+          "targetD": "M5.93 14.02L6.55 12.84L7.16 11.67L7.86 10.55L9.03 10.01L10.35 10L11.67 10L12.98 10L14.3 10.01L15.62 10.01L16.93 10.01L18.25 10.02L19.58 10.02L20.87 10.22L21.79 11.13L21.97 12.41L21.64 13.68L21.31 14.96L20.98 16.23L20.64 ",
+          "oldMi": "layout-grid",
+          "oldD": "M4.41 3L4.82 3L5.23 3L5.64 3L6.05 3L6.46 3L6.87 3L7.29 3L7.7 3L8.11 3L8.52 3L8.93 3L9.33 3.05L9.68 3.26L9.92 3.6L10 4L10 4.41L10 4.82L10 5.23L10 5.64L10 6.05L10 6.46L10 6.87L10 7.28L10 7.69L10 8.1L10 8.51L10 8.92L9.94 9.",
+          "active": [
+            "cases"
+          ],
+          "pillVar": "131.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 131.089)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 227.089)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.320115",
+          "leaving": "1"
+        },
+        {
+          "t": 1780,
+          "targetMi": "folder-open",
+          "targetD": "M6 14C6.5 13.0333 7 12.0667 7.5 11.1C7.8323 10.4401 8.5013 10.0171 9.24 10C12.8267 10 16.4133 10 20 10C20.6192 9.9989 21.204 10.2847 21.5836 10.7739C21.9632 11.263 22.0948 11.9005 21.94 12.5C21.4267 14.5 20.9133 16.5 20.",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 5.6667 10 7.3333 10 9C10 9.5523 9.5523 10 9 10C7.3333 10 5.6667 10 4 10C3.4477 10 3 9.5523 3 9C3 7.3333 3 5.6667 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333 3 2",
+          "active": [
+            "cases"
+          ],
+          "pillVar": "131.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 131.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 227.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.32",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/cases.html",
+        "page": "cases",
+        "active": [
+          "cases"
+        ],
+        "aria": [
+          "cases"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder-open",
+          "box",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 228.75,
+        "activeTop": 228.75,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "viewer",
+      "navOk": true,
+      "tNav": 1180,
+      "sampleCount": 21,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "box",
+        "dLen": 537,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1182,
+          "targetMi": "scan",
+          "targetD": "M21 8C20.9993 7.2862 20.6182 6.6269 20 6.27C17.6667 4.9367 15.3333 3.6033 13 2.27C12.3812 1.9127 11.6188 1.9127 11 2.27C8.6667 3.6033 6.3333 4.9367 4 6.27C3.3818 6.6269 3.0007 7.2862 3 8C3 10.6667 3 13.3333 3 16C3.0007 1",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "viewer"
+          ],
+          "pillVar": "183.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1365,
+          "targetMi": "scan",
+          "targetD": "M7.63 2.7L7.51 2.73L7.39 2.76L7.27 2.79L7.15 2.81L7.03 2.84L6.91 2.87L6.79 2.9L6.67 2.93L6.55 2.96L6.43 2.99L6.3 3.02L6.18 3.05L6.06 3.08L5.94 3.11L5.82 3.14L5.7 3.17L5.58 3.2L5.46 3.23L5.34 3.26L5.22 3.3L5.11 3.35L5 3.4",
+          "oldMi": "layout-grid",
+          "oldD": "M4.38 3.01L4.79 3.01L5.21 3.01L5.62 3.01L6.04 3.01L6.46 3.01L6.87 3.01L7.29 3.01L7.7 3.01L8.12 3.01L8.54 3.01L8.95 3.01L9.36 3.08L9.7 3.3L9.93 3.65L10 4.05L10 4.47L10 4.88L10 5.3L10 5.71L10 6.13L10 6.55L10 6.96L10 7.38L1",
+          "active": [
+            "viewer"
+          ],
+          "pillVar": "183.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 146.785)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 242.785)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.380133",
+          "leaving": "1"
+        },
+        {
+          "t": 1637,
+          "targetMi": "scan",
+          "targetD": "M3 7C3 6.3333 3 5.6667 3 5C3 3.8954 3.8954 3 5 3C5.6667 3 6.3333 3 7 3M17 3C17.6667 3 18.3333 3 19 3C20.1046 3 21 3.8954 21 5C21 5.6667 21 6.3333 21 7M21 17C21 17.6667 21 18.3333 21 19C21 20.1046 20.1046 21 19 21C18.3333",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 5.6667 10 7.3333 10 9C10 9.5523 9.5523 10 9 10C7.3333 10 5.6667 10 4 10C3.4477 10 3 9.5523 3 9C3 7.3333 3 5.6667 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333 3 2",
+          "active": [
+            "viewer"
+          ],
+          "pillVar": "183.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 183.863)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 279.863)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.32",
+          "leaving": "1"
+        },
+        {
+          "t": 1734,
+          "targetMi": "scan",
+          "targetD": "M3 7C3 6.3333 3 5.6667 3 5C3 3.8954 3.8954 3 5 3C5.6667 3 6.3333 3 7 3M17 3C17.6667 3 18.3333 3 19 3C20.1046 3 21 3.8954 21 5C21 5.6667 21 6.3333 21 7M21 17C21 17.6667 21 18.3333 21 19C21 20.1046 20.1046 21 19 21C18.3333",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 5.6667 10 7.3333 10 9C10 9.5523 9.5523 10 9 10C7.3333 10 5.6667 10 4 10C3.4477 10 3 9.5523 3 9C3 7.3333 3 5.6667 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333 3 2",
+          "active": [
+            "viewer"
+          ],
+          "pillVar": "183.75px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 183.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 279.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.32",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/viewer.html",
+        "page": "viewer",
+        "active": [
+          "viewer"
+        ],
+        "aria": [
+          "viewer"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "scan",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 280.75,
+        "activeTop": 280.75,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "agent",
+      "navOk": true,
+      "tNav": 1147,
+      "sampleCount": 20,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "bot",
+        "dLen": 372,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1208,
+          "targetMi": "sparkles",
+          "targetD": "M12 8C12 6.6667 12 5.3333 12 4C10.6667 4 9.3333 4 8 4M6 8C10 8 14 8 18 8C19.1046 8 20 8.8954 20 10C20 12.6667 20 15.3333 20 18C20 19.1046 19.1046 20 18 20C14 20 10 20 6 20C4.8954 20 4 19.1046 4 18C4 15.3333 4 12.6667 4 1",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "agent"
+          ],
+          "pillVar": "271.5px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1388,
+          "targetMi": "sparkles",
+          "targetD": "M18.69 6.28L18.69 6.22L18.69 6.15L18.69 6.08L18.69 6.01L18.69 5.95L18.69 5.88L18.69 5.81L18.69 5.74L18.69 5.67L18.69 5.61L18.69 5.54L18.69 5.47L18.7 5.4L18.7 5.34L18.7 5.27L18.7 5.2L18.7 5.13L18.7 5.06L18.7 5L18.7 4.93L1",
+          "oldMi": "layout-grid",
+          "oldD": "M4.35 3.01L4.77 3.01L5.19 3.01L5.61 3.01L6.03 3.01L6.45 3.01L6.87 3.01L7.29 3.01L7.71 3.01L8.13 3.01L8.55 3.01L8.97 3.02L9.38 3.09L9.72 3.33L9.93 3.68L10 4.09L10 4.51L10 4.93L10 5.35L10 5.77L10 6.19L10 6.61L10 7.03L10 7.",
+          "active": [
+            "agent"
+          ],
+          "pillVar": "271.5px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 213.674)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 309.674)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.380226",
+          "leaving": "1"
+        },
+        {
+          "t": 1535,
+          "targetMi": "sparkles",
+          "targetD": "M20.07 5.99L20.07 5.92L20.07 5.86L20.07 5.8L20.07 5.73L20.07 5.67L20.07 5.61L20.07 5.54L20.07 5.48L20.07 5.42L20.07 5.35L20.07 5.29L20.07 5.23L20.07 5.16L20.07 5.1L20.07 5.04L20.07 4.97L20.07 4.91L20.07 4.85L20.07 4.78L2",
+          "oldMi": "layout-grid",
+          "oldD": "M4.41 3L4.82 3L5.23 3L5.64 3L6.05 3L6.46 3L6.87 3L7.29 3L7.7 3L8.11 3L8.52 3L8.93 3L9.33 3.05L9.68 3.26L9.92 3.6L10 4L10 4.41L10 4.82L10 5.23L10 5.64L10 6.05L10 6.46L10 6.87L10 7.28L10 7.69L10 8.1L10 8.51L10 8.92L9.94 9.",
+          "active": [
+            "agent"
+          ],
+          "pillVar": "271.5px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 269.949)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 365.949)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.320115",
+          "leaving": "1"
+        },
+        {
+          "t": 1770,
+          "targetMi": "sparkles",
+          "targetD": "M11.017 2.814C11.1054 2.3407 11.5185 1.9976 12 1.9976C12.4815 1.9976 12.8946 2.3407 12.983 2.814C13.3333 4.6667 13.6837 6.5193 14.034 8.372C14.1868 9.1807 14.8193 9.8132 15.628 9.966C17.4807 10.3163 19.3333 10.6667 21.18",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 5.6667 10 7.3333 10 9C10 9.5523 9.5523 10 9 10C7.3333 10 5.6667 10 4 10C3.4477 10 3 9.5523 3 9C3 7.3333 3 5.6667 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333 3 2",
+          "active": [
+            "agent"
+          ],
+          "pillVar": "271.5px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 271.5)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 367.5)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.32",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/agent.html",
+        "page": "agent",
+        "active": [
+          "agent"
+        ],
+        "aria": [
+          "agent"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "sparkles",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 368.5,
+        "activeTop": 368.5,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "segment",
+      "navOk": true,
+      "tNav": 451,
+      "sampleCount": 5,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "sparkle",
+        "dLen": 884,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1220,
+          "targetMi": "scan-line",
+          "targetD": "M11.017 2.814C11.1054 2.3407 11.5185 1.9976 12 1.9976C12.4815 1.9976 12.8946 2.3407 12.983 2.814C13.3333 4.6667 13.6837 6.5193 14.034 8.372C14.1868 9.1807 14.8193 9.8132 15.628 9.966C17.4807 10.3163 19.3333 10.6667 21.18",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "segment"
+          ],
+          "pillVar": "323.5px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1356,
+          "targetMi": "scan-line",
+          "targetD": "M7.33 11.98L7.28 12.08L7.23 12.19L7.19 12.3L7.15 12.41L7.11 12.52L7.06 12.62L6.92 12.67L6.7 12.51L6.6 12.18L6.55 11.82L6.51 11.46L6.47 11.1L6.42 10.74L6.38 10.38L6.29 10.04L6.11 9.76L5.89 9.58L5.65 9.41L5.43 9.24L5.21 9.",
+          "oldMi": "layout-grid",
+          "oldD": "M4.21 3.03L4.65 3.03L5.1 3.03L5.54 3.03L5.98 3.03L6.42 3.03L6.86 3.03L7.3 3.03L7.74 3.03L8.18 3.03L8.63 3.03L9.07 3.03L9.48 3.16L9.8 3.45L9.97 3.84L10.01 4.27L10.01 4.72L10.01 5.16L10.01 5.6L10.01 6.04L10.01 6.48L10.01 6",
+          "active": [
+            "segment"
+          ],
+          "pillVar": "323.5px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 253.468)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 349.468)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.380081",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/segment.html",
+        "page": "segment",
+        "active": [
+          "segment"
+        ],
+        "aria": [
+          "segment"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "bot",
+          "scan-line",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 420.5,
+        "activeTop": 420.5,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "tasks",
+      "navOk": true,
+      "tNav": 451,
+      "sampleCount": 6,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "list-checks",
+        "dLen": 241,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1208,
+          "targetMi": "clipboard-check",
+          "targetD": "M13 5C15.6667 5 18.3333 5 21 5M13 12C15.6667 12 18.3333 12 21 12M13 19C15.6667 19 18.3333 19 21 19M3 17C3.6667 17.6667 4.3333 18.3333 5 19C6.3333 17.6667 7.6667 16.3333 9 15M3 7C3.6667 7.6667 4.3333 8.3333 5 9C6.3333 7.6",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "tasks"
+          ],
+          "pillVar": "411.25px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1334,
+          "targetMi": "clipboard-check",
+          "targetD": "M12.5 5.53L12.38 5.53L12.27 5.52L12.16 5.52L12.05 5.52L11.93 5.52L11.82 5.52L11.71 5.52L11.59 5.52L11.48 5.5L11.39 5.43L11.33 5.3L11.32 5.14L11.36 4.97L11.43 4.79L11.49 4.62L11.55 4.44L11.62 4.26L11.68 4.09L11.75 3.91L11",
+          "oldMi": "layout-grid",
+          "oldD": "M4.21 3.03L4.65 3.03L5.1 3.03L5.54 3.03L5.98 3.03L6.42 3.03L6.86 3.03L7.3 3.03L7.74 3.03L8.19 3.03L8.63 3.03L9.07 3.04L9.48 3.16L9.8 3.45L9.97 3.84L10.01 4.28L10.01 4.72L10.01 5.16L10.01 5.6L10.01 6.04L10.01 6.48L10.01 6",
+          "active": [
+            "tasks"
+          ],
+          "pillVar": "411.25px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 291.173)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 387.173)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.407485",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/tasks.html",
+        "page": "tasks",
+        "active": [
+          "tasks"
+        ],
+        "aria": [
+          "tasks"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "bot",
+          "sparkle",
+          "clipboard-check",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 508.25,
+        "activeTop": 508.25,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "qc",
+      "navOk": true,
+      "tNav": 434,
+      "sampleCount": 6,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "shield",
+        "dLen": 280,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1174,
+          "targetMi": "shield-check",
+          "targetD": "M20 13C20 18 16.5 20.5 12.34 21.95C12.1222 22.0238 11.8855 22.0203 11.67 21.94C7.5 20.5 4 18 4 13C4 10.6667 4 8.3333 4 6C4 5.4477 4.4477 5 5 5C7 5 9.5 3.8 11.24 2.28C11.6777 1.9061 12.3223 1.9061 12.76 2.28C14.51 3.81 17",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "qc"
+          ],
+          "pillVar": "463.25px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1358,
+          "targetMi": "shield-check",
+          "targetD": "M20 13L19.96 13.92L19.83 14.83L19.6 15.71L19.27 16.57L18.84 17.38L18.32 18.13L17.71 18.82L17.04 19.45L16.31 20L15.54 20.5L14.73 20.94L13.91 21.34L13.06 21.69L12.19 21.99L11.3 21.81L10.45 21.48L9.61 21.1L8.79 20.68L8.01 2",
+          "oldMi": "layout-grid",
+          "oldD": "M4.35 3.01L4.77 3.01L5.19 3.01L5.61 3.01L6.03 3.01L6.45 3.01L6.87 3.01L7.29 3.01L7.71 3.01L8.13 3.01L8.55 3.01L8.97 3.02L9.38 3.09L9.72 3.33L9.93 3.68L10 4.09L10 4.51L10 4.93L10 5.35L10 5.77L10 6.19L10 6.61L10 7.03L10 7.",
+          "active": [
+            "qc"
+          ],
+          "pillVar": "463.25px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 360.266)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 456.266)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.379975",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/qc.html",
+        "page": "qc",
+        "active": [
+          "qc"
+        ],
+        "aria": [
+          "qc"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield-check",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 560.25,
+        "activeTop": 560.25,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "artifacts",
+      "navOk": true,
+      "tNav": 431,
+      "sampleCount": 6,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "folder-archive",
+        "dLen": 525,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1174,
+          "targetMi": "package-check",
+          "targetD": "M17 19C17 20.1046 16.1046 21 15 21C13.8954 21 13 20.1046 13 19C13 17.8954 13.8954 17 15 17C16.1046 17 17 17.8954 17 19ZM20.9 19.8C21.579 19.4579 22.0053 18.7603 22 18C22 14.6667 22 11.3333 22 8C22 6.8954 21.1046 6 20 6C1",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "artifacts"
+          ],
+          "pillVar": "515.25px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1344,
+          "targetMi": "package-check",
+          "targetD": "M15.92 16.68L16.01 16.72L16.1 16.77L16.18 16.81L16.27 16.86L16.36 16.9L16.45 16.95L16.54 16.99L16.62 17.04L16.71 17.08L16.8 17.13L16.89 17.17L16.98 17.22L17.06 17.26L17.15 17.31L17.24 17.35L17.33 17.4L17.42 17.44L17.5 17",
+          "oldMi": "layout-grid",
+          "oldD": "M4.35 3.01L4.77 3.01L5.19 3.01L5.61 3.01L6.03 3.01L6.45 3.01L6.87 3.01L7.29 3.01L7.71 3.01L8.13 3.01L8.55 3.01L8.97 3.02L9.38 3.09L9.72 3.33L9.93 3.68L10 4.09L10 4.51L10 4.93L10 5.35L10 5.77L10 6.19L10 6.61L10 7.03L10 7.",
+          "active": [
+            "artifacts"
+          ],
+          "pillVar": "515.25px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 399.782)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 495.782)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.380102",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/artifacts.html",
+        "page": "artifacts",
+        "active": [
+          "artifacts"
+        ],
+        "aria": [
+          "artifacts"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "package-check",
+          "book-open",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 612.25,
+        "activeTop": 612.25,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "knowledge",
+      "navOk": true,
+      "tNav": 467,
+      "sampleCount": 3,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "book-open",
+        "dLen": 374,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1311,
+          "targetMi": "book-marked",
+          "targetD": "M12 7C12 11.6667 12 16.3333 12 21M3 18C2.4477 18 2 17.5523 2 17C2 12.6667 2 8.3333 2 4C2 3.4477 2.4477 3 3 3C4.6667 3 6.3333 3 8 3C10.2091 3 12 4.7909 12 7C12 4.7909 13.7909 3 16 3C17.6667 3 19.3333 3 21 3C21.5523 3 22 3",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "knowledge"
+          ],
+          "pillVar": "603px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/knowledge.html",
+        "page": "knowledge",
+        "active": [
+          "knowledge"
+        ],
+        "aria": [
+          "knowledge"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-marked",
+          "settings",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 700,
+        "activeTop": 700,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "settings",
+      "navOk": true,
+      "tNav": 433,
+      "sampleCount": 6,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "settings",
+        "dLen": 1174,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1165,
+          "targetMi": "sliders-horizontal",
+          "targetD": "M9.671 4.136C9.7852 2.9348 10.7939 2.0174 12.0005 2.0174C13.2071 2.0174 14.2158 2.9348 14.33 4.136C14.3972 4.8959 14.8307 5.5754 15.4915 5.9567C16.1523 6.3379 16.9574 6.3731 17.649 6.051C18.7452 5.5533 20.0402 5.9686 20.",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "settings"
+          ],
+          "pillVar": "655px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1338,
+          "targetMi": "sliders-horizontal",
+          "targetD": "M11.47 5.65L11.35 5.63L11.25 5.62L11.15 5.63L11.05 5.65L10.94 5.68L10.81 5.72L10.68 5.75L10.56 5.79L10.45 5.82L10.35 5.84L10.25 5.84L10.15 5.86L10.04 5.89L9.92 5.92L9.79 5.96L9.64 5.99L9.48 6.01L9.33 6.04L9.19 6.07L9.05 ",
+          "oldMi": "layout-grid",
+          "oldD": "M4.35 3.01L4.77 3.01L5.19 3.01L5.61 3.01L6.03 3.01L6.45 3.01L6.87 3.01L7.29 3.01L7.71 3.01L8.13 3.01L8.55 3.01L8.97 3.02L9.38 3.09L9.72 3.33L9.93 3.68L10 4.09L10 4.51L10 4.93L10 5.35L10 5.77L10 6.19L10 6.61L10 7.03L10 7.",
+          "active": [
+            "settings"
+          ],
+          "pillVar": "655px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 506.364)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 602.364)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.380137",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/settings.html",
+        "page": "settings",
+        "active": [
+          "settings"
+        ],
+        "aria": [
+          "settings"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "sliders-horizontal",
+          "smile"
+        ],
+        "morphEls": 12,
+        "pillTop": 752,
+        "activeTop": 752,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "character",
+      "navOk": true,
+      "tNav": 1201,
+      "sampleCount": 19,
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "before": {
+        "dataMi": "smile",
+        "dLen": 214,
+        "active": [
+          "overview"
+        ]
+      },
+      "samples": [
+        {
+          "t": 1184,
+          "targetMi": "smile-plus",
+          "targetD": "M22 12C22 17.5228 17.5228 22 12 22C6.4772 22 2 17.5228 2 12C2 6.4772 6.4772 2 12 2C17.5228 2 22 6.4772 22 12ZM8 14C8 14 9.5 16 12 16C14.5 16 16 14 16 14M9 9C9.0033 9 9.0067 9 9.01 9M15 9C15.0033 9 15.0067 9 15.01 9",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 6.3333 10 8.6667 10 11C10 11.5523 9.5523 12 9 12C7.3333 12 5.6667 12 4 12C3.4477 12 3 11.5523 3 11C3 8.6667 3 6.3333 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333",
+          "active": [
+            "character"
+          ],
+          "pillVar": "707px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 27.75)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 123.75)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "1",
+          "leaving": "1"
+        },
+        {
+          "t": 1350,
+          "targetMi": "smile-plus",
+          "targetD": "M21.65 10.2L21.74 10.98L21.8 11.76L21.8 12.55L21.74 13.34L21.61 14.12L21.41 14.89L21.16 15.64L20.84 16.37L20.46 17.08L20.03 17.75L19.55 18.38L19.01 18.98L18.43 19.52L17.8 20.02L17.13 20.47L16.43 20.86L15.7 21.2L14.94 21.",
+          "oldMi": "layout-grid",
+          "oldD": "M4.35 3.01L4.77 3.01L5.19 3.01L5.61 3.01L6.03 3.01L6.45 3.01L6.87 3.01L7.29 3.01L7.71 3.01L8.13 3.01L8.55 3.01L8.97 3.02L9.38 3.09L9.72 3.33L9.93 3.68L10 4.09L10 4.51L10 4.93L10 5.35L10 5.77L10 6.19L10 6.61L10 7.03L10 7.",
+          "active": [
+            "character"
+          ],
+          "pillVar": "707px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 546.255)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 642.255)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.380033",
+          "leaving": "1"
+        },
+        {
+          "t": 1494,
+          "targetMi": "smile-plus",
+          "targetD": "M22.02 11.04L22.01 11.82L21.99 12.6L21.91 13.37L21.77 14.14L21.57 14.89L21.31 15.62L21 16.33L20.63 17.02L20.21 17.67L19.74 18.29L19.22 18.88L18.66 19.42L18.06 19.91L17.42 20.36L16.75 20.75L16.05 21.09L15.33 21.38L14.59 2",
+          "oldMi": "layout-grid",
+          "oldD": "M4.41 3L4.82 3L5.23 3L5.64 3L6.05 3L6.46 3L6.87 3L7.29 3L7.7 3L8.11 3L8.52 3L8.93 3L9.33 3.05L9.68 3.26L9.92 3.6L10 4L10 4.41L10 4.82L10 5.23L10 5.64L10 6.05L10 6.46L10 6.87L10 7.28L10 7.69L10 8.1L10 8.51L10 8.92L9.94 9.",
+          "active": [
+            "character"
+          ],
+          "pillVar": "707px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 702.667)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 798.667)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.320116",
+          "leaving": "1"
+        },
+        {
+          "t": 1873,
+          "targetMi": "smile-plus",
+          "targetD": "M22 11C22 11.3333 22 11.6667 22 12C21.9793 16.1313 19.4202 19.8246 15.5594 21.295C11.6985 22.7655 7.3309 21.7104 4.5672 18.6395C1.8034 15.5687 1.2126 11.1145 3.0802 7.4293C4.9478 3.7442 8.8893 1.5869 13 2M8 14C8 14 9.5 1",
+          "oldMi": "layout-grid",
+          "oldD": "M4 3C5.6667 3 7.3333 3 9 3C9.5523 3 10 3.4477 10 4C10 5.6667 10 7.3333 10 9C10 9.5523 9.5523 10 9 10C7.3333 10 5.6667 10 4 10C3.4477 10 3 9.5523 3 9C3 7.3333 3 5.6667 3 4C3 3.4477 3.4477 3 4 3ZM15 3C16.6667 3 18.3333 3 2",
+          "active": [
+            "character"
+          ],
+          "pillVar": "707px",
+          "pillTransform": "matrix(1, 0, 0, 1, 0, 707)",
+          "neckTransform": "matrix(1, 0, 0, 1, 0, 803)",
+          "neckClass": "fusion-neck stretch",
+          "mainOpacity": "0.32",
+          "leaving": "1"
+        }
+      ],
+      "after": {
+        "path": "/v5/pages/character.html",
+        "page": "character",
+        "active": [
+          "character"
+        ],
+        "aria": [
+          "character"
+        ],
+        "morphIcons": [
+          "layout-grid",
+          "layout-panel-left",
+          "folder",
+          "box",
+          "bot",
+          "sparkle",
+          "list-checks",
+          "shield",
+          "folder-archive",
+          "book-open",
+          "settings",
+          "smile-plus"
+        ],
+        "morphEls": 12,
+        "pillTop": 804,
+        "activeTop": 804,
+        "neckOpacity": "1"
+      }
+    },
+    {
+      "id": "overview(back)",
+      "navOk": true,
+      "before": {
+        "dataMi": "layout-grid",
+        "dLen": 848
+      },
+      "midChanged": true,
+      "oldReset": true,
+      "moving": true,
+      "sampleCount": 5,
+      "after": {
+        "path": "/v5/pages/overview.html",
+        "active": [
+          "overview"
+        ]
+      }
+    }
+  ],
+  "rapid": {
+    "ok": true,
+    "t": 1245,
+    "state": {
+      "path": "/v5/pages/tasks.html",
+      "active": [
+        "tasks"
+      ],
+      "activeCount": 1,
+      "morphIcons": [
+        "layout-grid",
+        "layout-panel-left",
+        "folder",
+        "box",
+        "bot",
+        "sparkle",
+        "clipboard-check",
+        "shield",
+        "folder-archive",
+        "book-open",
+        "settings",
+        "smile"
+      ],
+      "pillTop": 508.25,
+      "activeTop": 508.25
+    }
+  },
+  "samePage": {
+    "path": "/v5/pages/overview.html",
+    "active": [
+      "overview"
+    ],
+    "leaving": ""
+  },
+  "history": {
+    "back": {
+      "path": "/v5/pages/overview.html",
+      "active": [
+        "overview"
+      ],
+      "aria": [
+        "overview"
+      ],
+      "mi": "layout-dashboard"
+    },
+    "forward": {
+      "path": "/v5/pages/cases.html",
+      "active": [
+        "cases"
+      ],
+      "mi": "folder-open"
+    }
+  },
+  "reduced": {
+    "elapsed": 104,
+    "state": {
+      "path": "/v5/pages/cases.html",
+      "active": [
+        "cases"
+      ],
+      "mainAnimation": "none",
+      "mainDuration": "1e-06s",
+      "pillTransition": "0s"
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,153 @@
+/* RE0-GLOBAL-ASSISTANT-VOICE-INTEGRATION-001 · 全局 AI 助手样式
+   契约（与 island.css 同源的液态玻璃规范）：
+   1) 令牌唯一来源 tokens.css（--glass-*/--st-*/--aux-*/--ink-*），零第二套配色；
+   2) 性能：紧凑态（chip）零 backdrop-filter；展开态才开模糊；contain 隔离重绘；
+      动画走 opacity/transform 合成器通道；
+   3) z-index 落位：面板 951 / chip 952（charWidget 990、modal 1100、toast 1300 之下）；
+   4) 降级：prefers-reduced-motion 全关；viewer(WebGL) 页免 blur；
+   5) 定位：右下（charWidget 左下、灵动岛右上，互不遮挡）。 */
+
+#re0Assistant { contain: none; }
+
+/* ── 悬浮 chip：活体看板娘头像（iframe 裁切出面部）──────────────── */
+.as-chip {
+  position: fixed; right: 22px; bottom: 22px; z-index: 952;
+  width: 72px; height: 72px; border-radius: 50%;
+  overflow: hidden; cursor: pointer; padding: 0; border: 0; background: none;
+  box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-border),
+              inset 0 0 0 1.5px var(--glass-edge);
+  contain: layout paint;
+  will-change: transform;
+  transition: transform var(--dur-2, 180ms) var(--ease-spring, cubic-bezier(.34,1.56,.64,1)),
+              box-shadow var(--dur-2, 180ms) ease;
+}
+.as-chip:hover { transform: translateY(-3px) scale(1.04); }
+.as-chip:active { transform: scale(.96); }
+.as-chip:focus-visible { outline: 2px solid var(--aux-cyan); outline-offset: 3px; }
+
+/* iframe 比容器大 3.3×：裁切出 Kujira 面部区域（渲染端画布角色居中、头在上 1/3） */
+.as-chip iframe {
+  position: absolute; left: 50%; top: 50%;
+  width: 240px; height: 240px;
+  transform: translate(-50%, -30%);
+  border: 0; pointer-events: none; background: transparent;
+}
+/* 渲染端不可用时的兜底 glyph（avatar.html 的 😊 先例同款语义） */
+.as-chip .as-fallback {
+  position: absolute; inset: 0; display: none;
+  align-items: center; justify-content: center;
+  font-size: 30px; background: var(--glass-strong, rgba(255,255,255,.6));
+}
+.as-chip[data-renderer="down"] .as-fallback { display: flex; }
+.as-chip[data-renderer="down"] iframe { display: none; }
+
+/* 状态染色环（内缘透镜染色，island 的 --ring 语义） */
+.as-chip::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2.5px transparent;
+  transition: box-shadow var(--dur-3, 280ms) ease;
+}
+.as-chip[data-state="speaking"]::after { box-shadow: inset 0 0 0 2.5px var(--st-running, #58a6ff); }
+.as-chip[data-state="thinking"]::after { box-shadow: inset 0 0 0 2.5px var(--aux-violet, #a78bfa); }
+.as-chip[data-state="waiting"]::after  { box-shadow: inset 0 0 0 2.5px var(--st-warning, #d29922); }
+.as-chip[data-state="error"]::after    { box-shadow: inset 0 0 0 2.5px var(--st-danger, #f85149); }
+
+/* 状态脉冲（speaking 时；opacity 合成器通道） */
+.as-chip::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 2px solid var(--st-running, #58a6ff);
+  opacity: 0; pointer-events: none;
+}
+.as-chip[data-state="speaking"]::before { animation: asPulse 1.6s ease-out infinite; }
+@keyframes asPulse { 0% { opacity: .5; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+
+/* ── 助手面板（对话主体；打开在 chip 上方）──────────────────────── */
+.as-panel {
+  position: fixed; right: 22px; bottom: 104px; z-index: 951;
+  width: 384px; height: min(560px, calc(100vh - 140px));
+  display: flex; flex-direction: column;
+  border-radius: var(--radius-lg, 22px); overflow: hidden;
+  background: var(--glass-strong, rgba(255,255,255,.58));
+  border: 1px solid var(--glass-border, rgba(255,255,255,.55));
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--glass-shadow, 0 18px 50px rgba(31,54,44,.18));
+  contain: layout paint;
+}
+/* 尺寸两档（M5 可调整尺寸；记忆于 localStorage） */
+.as-panel[data-size="s"] { width: 336px; }
+.as-panel[data-size="l"] { width: 432px; }
+
+/* 进入/离开动画（transform+opacity 合成器通道；reduced-motion 全关） */
+.as-panel[hidden] { display: none; }
+.as-panel.as-enter { animation: asPanelIn var(--dur-3, 280ms) var(--ease-liquid, cubic-bezier(.22,1,.36,1)); }
+@keyframes asPanelIn {
+  from { opacity: 0; transform: translateY(14px) scale(.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* viewer 页 WebGL 场景免 blur（island.css:196 先例）：实底玻璃降级 */
+body[data-page="viewer"] .as-panel {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: var(--glass-strong, rgba(255,255,255,.9));
+}
+
+/* ── 面板头 ──────────────────────────────────────────────────── */
+.as-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px 8px; flex: none;
+  border-bottom: 1px solid var(--line-1, rgba(0,0,0,.06));
+}
+.as-head .as-title { display: flex; flex-direction: column; min-width: 0; }
+.as-head .as-name { font-size: 13px; font-weight: 600; color: var(--ink, #1f3644); line-height: 1.2; }
+.as-head .as-sub { font-size: 10.5px; color: var(--ink-3, #6b7f8c); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-head .as-spacer { flex: 1; }
+.as-btn {
+  flex: none; appearance: none; border: 1px solid transparent; background: none;
+  color: var(--ink-2, #48606e); font-size: 12px; line-height: 1;
+  padding: 5px 7px; border-radius: 8px; cursor: pointer;
+  transition: background var(--dur-1, 90ms) ease, color var(--dur-1, 90ms) ease;
+}
+.as-btn:hover { background: rgba(127,127,127,.12); color: var(--ink, #1f3644); }
+.as-btn:focus-visible { outline: 2px solid var(--aux-cyan); outline-offset: 1px; }
+.as-btn[data-on="0"] { color: var(--ink-3, #6b7f8c); }
+.as-btn[data-on="1"] { color: var(--st-success, #1a7f37); }
+
+/* ── 任务播报条（M9 主动汇报；有节流）────────────────────────── */
+.as-announce {
+  flex: none; margin: 8px 12px 0; padding: 7px 10px;
+  border-radius: 10px; font-size: 11.5px; line-height: 1.45;
+  color: var(--ink-2, #48606e);
+  background: color-mix(in srgb, var(--st-warning, #d29922) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--st-warning, #d29922) 30%, transparent);
+}
+.as-announce[data-kind="error"] { color: var(--st-danger, #c73a3a);
+  background: color-mix(in srgb, var(--st-danger, #f85149) 10%, transparent);
+  border-color: color-mix(in srgb, var(--st-danger, #f85149) 28%, transparent); }
+.as-announce[data-kind="success"] { color: var(--st-success, #1a7f37);
+  background: color-mix(in srgb, var(--st-success, #1a7f37) 10%, transparent);
+  border-color: color-mix(in srgb, var(--st-success, #1a7f37) 28%, transparent); }
+
+/* ── 对话台容器（内嵌 createAgentConsole；.agent-console 全局样式生效） ── */
+.as-console { flex: 1; min-height: 0; display: flex; }
+.as-console .agent-console { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.as-console .ac-log { flex: 1; min-height: 0; }
+/* 面板内收窄：chips 行与 foot 适当压缩，日志字号略降 */
+.as-console .ac-chips { max-height: 64px; overflow-y: auto; }
+
+/* ── 语音条挂载区（voicePlayer.attachBar 生成 .row 徽章+停止按钮） ── */
+.as-voicebar { flex: none; padding: 0 12px 4px; }
+.as-voicebar .row { justify-content: flex-end; }
+
+/* ── reduced-motion：全部动效关闭（island 契约第 3 条） ─────────── */
+@media (prefers-reduced-motion: reduce) {
+  .as-chip, .as-chip::after, .as-chip::before, .as-panel { transition: none !important; animation: none !important; }
+  .as-panel.as-enter { animation: none !important; }
+}
+
+/* V5 精修：默认工作台不常驻 Kujira/🐟 悬浮 chip，改由左侧「呼出 Character」
+   显式入口添加 body.re0-assistant-visible 后显示。核心运行时/状态/对话均不变。 */
+.as-chip { display: none; }
+body.re0-assistant-visible .as-chip { display: block; }

@@ -1,0 +1,80 @@
+{
+  "manifest_version": "1.0",
+  "character_id": "ruic2d_char06_aoi_test",
+  "display_name": "Aoi",
+  "renderer": "ruic2d",
+  "asset_package": "D:/RuiC2D_ABTEST/EXPERIMENT-P01-KUJIRA/control-poc/ruic2d-lab/characters/char06.livliv",
+  "adapter": "AvatarCharacterAdapter",
+  "capabilities": {
+    "expressions": [
+      { "id": "smile", "note": "笑" },
+      { "id": "shy", "note": "害羞——近似映射 surprised" },
+      { "id": "angry", "note": "生气——近似映射 concerned" },
+      { "id": "sad", "note": "难过——映射 sad/confused" }
+    ],
+    "motions": [
+      { "id": "nod", "typical_ms": 1200 },
+      { "id": "shake", "typical_ms": 1300 },
+      { "id": "tilt", "typical_ms": 1500 },
+      { "id": "hop", "typical_ms": 900 },
+      { "id": "shy", "typical_ms": 1600 }
+    ],
+    "visemes": [
+      { "id": "silent", "params": { "mouthOpen": 0.02, "vowel": 0 } },
+      { "id": "small_open", "params": { "mouthOpen": 0.35, "vowel": 0.2 } },
+      { "id": "mid_open", "params": { "mouthOpen": 0.6, "vowel": 0.35 } },
+      { "id": "wide_open", "params": { "mouthOpen": 0.9, "vowel": 0.4 } },
+      { "id": "round", "params": { "mouthOpen": 0.75, "vowel": -0.8 } }
+    ],
+    "parameters": {
+      "angleX": [-30, 30],
+      "angleY": [-30, 30],
+      "angleZ": [-30, 30],
+      "eyeLOpen": [0, 1],
+      "eyeROpen": [0, 1],
+      "eyeBallX": [-1, 1],
+      "eyeBallY": [-1, 1],
+      "browLY": [-1, 1],
+      "browRY": [-1, 1],
+      "mouthOpen": [0, 1],
+      "smile": [0, 1],
+      "vowel": [-1, 1],
+      "bodyX": [-10, 10],
+      "bodyZ": [-10, 10],
+      "breath": [0, 1]
+    },
+    "physics": ["hair", "breath", "sway", "wind", "blink"],
+    "attention": {
+      "pointer": "none",
+      "wander": 1,
+      "moves": 1,
+      "blink_rate": 1
+    }
+  },
+  "emotion_map": {
+    "neutral": null,
+    "happy": "smile",
+    "curious": null,
+    "surprised": "shy",
+    "concerned": "angry",
+    "confused": "sad",
+    "serious": null,
+    "sad": "sad"
+  },
+  "state_motion_map": {
+    "success": "nod",
+    "error": "shake",
+    "warning": "shake",
+    "waiting_confirmation": "tilt",
+    "interrupted": "tilt"
+  },
+  "license": {
+    "license_id": "LicenseRef-LivLiv-Samples",
+    "commercial_use": false,
+    "attribution_required": true,
+    "training_allowed": false,
+    "attribution": "角色：LivLiv（livliv.ai）",
+    "source": "RuiC-2D LivLiv 精选角色库（livliv.ai）",
+    "notes": "非商业、须署名、禁 AI 训练；正式发布替换为授权明确的原创角色"
+  }
+}

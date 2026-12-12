@@ -1,0 +1,17 @@
+=== 隔离样本生成 ===
+[public] 4 项
+    {"file": "test_mesh.stl", "kind": "isolated_generated_mesh", "sha256": "b44c7c37f9338682ead3a23ca966591ab3301383adee6a3dc0b95171403f7ac4", "size": 64084}
+    {"file": "test_mesh.obj", "kind": "isolated_generated_mesh", "sha256": "951c3aaac7ec5dd485a8160a994e5809a60db36aa939333cea66675a6ebdb49e", "size": 48861}
+    {"file": "test_tooth.glb", "kind": "isolated_generated_mesh", "sha256": "c049e8f443508b1c6ab3634b3a6445c3680207c24ff732b89b6024a7be25d3a0", "size": 19272}
+    {"file": "public_head.glb", "kind": "public_non_patient_model", "source": "threejs.org/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb", "sha256": "402b8a8ac9f03232e6d64b5962929703a069daf99d3c49ac8eb0e48bedc9c576", "size": 404976}
+[synthetic] 3 项
+    {"file": "synthetic_arch.stl", "kind": "synthetic_non_dental", "vertices": 780, "faces": 1536, "sha256": "7fe067c41523015d6950d9b86cd0f126d565142d1f65dc36f706e8db12571f79", "size": 76884}
+    {"file": "empty_mesh.stl", "kind": "negative_empty_mesh", "sha256": "4fea5e6a3ec5f5474a26d858bc77b6d7bd3ab864ea02d988683fdc648602b248", "size": 84}
+    {"file": "not_a_mesh.stl", "kind": "negative_corrupt_mesh", "sha256": "9a3d6729bb031b3156c778f8d682f7dad69b98ede50733333353c5a2986c4252", "size": 31}
+[preset] 5 项
+    {"sample_id": "m2_synthetic_ok", "fdi_ids": [31, 32, 41, 42], "flags": {"drop_glb": false, "add_wisdom": false, "no_manifest": false, "status": "success"}}
+    {"sample_id": "m2_missing_glb", "fdi_ids": [31, 32, 41, 42], "flags": {"drop_glb": true, "add_wisdom": false, "no_manifest": false, "status": "success"}}
+    {"sample_id": "m2_wisdom_present", "fdi_ids": [31, 32, 41, 42], "flags": {"drop_glb": false, "add_wisdom": true, "no_manifest": false, "status": "success"}}
+    {"sample_id": "m2_no_manifest", "fdi_ids": [31, 32, 41, 42], "flags": {"drop_glb": false, "add_wisdom": false, "no_manifest": true, "status": "success"}}
+    {"sample_id": "m2_failed_status", "fdi_ids": [31, 32, 41, 42], "flags": {"drop_glb": false, "add_wisdom": false, "no_manifest": false, "status": "failed"}}
+=== registry written: 3592 bytes ===

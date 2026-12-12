@@ -1,0 +1,45 @@
+{
+  "suite": "T03_stategraph",
+  "passed": 18,
+  "failed": 0,
+  "checks": [
+    "节点注册 understand",
+    "节点注册 make_plan",
+    "节点注册 execute",
+    "节点注册 evaluate",
+    "节点注册 validate",
+    "START/END 存在",
+    "节点执行 understand",
+    "节点执行 make_plan",
+    "节点执行 validate",
+    "节点执行 execute",
+    "节点执行 evaluate",
+    "流程到达 END（status=done） (actual='done', expected='done')",
+    "3 个步骤全部完成 (actual=3, expected=3)",
+    "初始 Plan 版本 (actual=1, expected=1)",
+    "工具结果正常返回",
+    "条件边（拒绝→END） (actual='rejected', expected='rejected')",
+    "拒绝分支未产生工具结果",
+    "拒绝分支 0 次工具调用 (actual=0, expected=0)"
+  ],
+  "failures": [],
+  "details": {
+    "nodes": [
+      "__end__",
+      "__start__",
+      "evaluate",
+      "execute",
+      "make_plan",
+      "understand",
+      "validate"
+    ],
+    "trace": [
+      "understand",
+      "make_plan",
+      "validate",
+      "execute",
+      "evaluate"
+    ],
+    "status": "done"
+  }
+}

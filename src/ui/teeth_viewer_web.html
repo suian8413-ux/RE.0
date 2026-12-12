@@ -2822,17 +2822,43 @@ function startTaskPolling(taskId) {
 }
 
 async function confirmTask(taskId) {
+  // F1 授权链路统一（P0 §二）：本页确认按钮此前 POST 不带票据，
+  // 必然 403「确认需要服务端签发的票据」，与 V5 侧"授权成功"提示互相矛盾。
+  // 现按真实链路：带 conversation_id 拉任务详情（服务端据此签发/复用
+  // 一次性票据 G-P8-01/G-P8-02）→ 出示票据 confirm。票据失效时给出
+  // 可恢复指引，不伪造授权。
   try {
+    if (!(await ensureServerForChat())) throw new Error('服务器未连接');
+    const detailResp = await fetchWithTimeout(
+      serverBase + '/api/tasks/' + encodeURIComponent(taskId)
+      + '?session_id=' + encodeURIComponent(chatSessionIds.router || ensureChatSessionId('router')),
+      {}, 15000);
+    const detail = await detailResp.json();
+    const token = detail && detail.confirmation && detail.confirmation.confirmation_token;
+    if (!token) {
+      showToast('暂时无法获取授权凭据（服务未签发）。请回到聊天确认条重新发起确认。', 4000, true);
+      return;
+    }
     const resp = await fetchWithTimeout(
       serverBase + '/api/tasks/' + encodeURIComponent(taskId) + '/confirm',
-      { method: 'POST' }, 20000);
+      { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation_token: token,
+                               session_id: chatSessionIds.router || '' }) },
+      60000);
     const data = await resp.json();
     if (!resp.ok || data.code !== 0) throw new Error(data.msg || '确认失败');
     upsertTaskCard(data);
     startTaskPolling(taskId);
-    showToast('已确认，任务开始执行', 1500);
+    showToast('已授权，任务开始执行', 1500);
   } catch (err) {
-    showToast('确认失败：' + err.message, 3500, true);
+    const msg = String(err.message || err);
+    if (/票据|凭据/.test(msg) && !confirmTask._retrying) {
+      confirmTask._retrying = true;          // 只自动重试一次，防止循环
+      showToast(msg + '。已为您重新获取凭据并重试…', 4000, true);
+      try { await confirmTask(taskId); } finally { confirmTask._retrying = false; }
+      return;
+    }
+    showToast('确认失败：' + msg, 3500, true);
   }
 }
 

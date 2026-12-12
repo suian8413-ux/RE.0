@@ -1,0 +1,11 @@
+[ok] inputs=6 presets=4 -> D:\RE.0_imaging_migration\m3b_isolated\sample_registry.json
+  input  public_mesh.stl           64084 B  three.js 官方示例，非患者数据
+  input  synthetic_arch.stl       102484 B  合成圆环，非真实牙颌；仅用于契约测试
+  input  synthetic_arch.obj        65523 B  同上，OBJ 格式
+  input  not_a_mesh.txt               20 B  .txt 不在白名单
+  input  corrupt_mesh.stl            176 B  无法解析为三角网格
+  input  empty_mesh.stl               27 B  0 面片
+  preset m3b_ok             files=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']
+  preset m3b_missing_glb    files=['manifest.json', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']
+  preset m3b_no_manifest    files=['tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']
+  preset m3b_failed         files=['manifest.json', 'tooth_31.glb', 'tooth_31.stl', 'tooth_32.glb', 'tooth_32.stl']

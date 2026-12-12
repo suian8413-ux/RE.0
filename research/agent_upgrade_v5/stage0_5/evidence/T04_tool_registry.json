@@ -1,0 +1,36 @@
+{
+  "suite": "T04_tool_registry",
+  "passed": 14,
+  "failed": 0,
+  "checks": [
+    "工具发现（3 个模拟工具） (actual=3, expected=3)",
+    "工具 Schema 完整",
+    "WRITE 工具权限标注 (actual='WRITE', expected='WRITE')",
+    "WRITE 工具需确认",
+    "参数验证（缺参→INVALID_PARAM） (actual='INVALID_PARAM', expected='INVALID_PARAM')",
+    "权限检查（未确认→拒绝） (actual='CONFIRMATION_REQUIRED', expected='CONFIRMATION_REQUIRED')",
+    "只读工具调用成功 (actual=True, expected=True)",
+    "首次执行未去重 (actual=False, expected=False)",
+    "返回结果来自模拟工具",
+    "异常转换（未知工具） (actual='TOOL_NOT_FOUND', expected='TOOL_NOT_FOUND')",
+    "异常转换（执行异常）",
+    "工作流经 Registry 调用",
+    "工作流未引用真实推理入口",
+    "调用链可追溯 (actual=True, expected=True)"
+  ],
+  "failures": [],
+  "details": {
+    "discovered": [
+      "inspect_case",
+      "mock_segment",
+      "mock_qc"
+    ],
+    "calls": [
+      "inspect_case",
+      "mock_segment",
+      "inspect_case",
+      "nope",
+      "mock_segment"
+    ]
+  }
+}

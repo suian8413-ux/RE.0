@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>原型 3 · 活动中心 · RE.0 灵动岛概念 DEMO</title>
+<style>
+  /* ═══ 原型 3：Agent 活动中心（方向 C/D 混合）——任务/步骤/工具为核心 ═══
+     与 1/2 实质区别：紧凑态显示「当前活动 + 任务点阵」，展开态为完整执行摘要
+     （步骤 timeline + 工具 badge + 事件流 3 条 + 多任务切换 tabs），强调操作效率。DEMO。 */
+  :root{--bg:#0e1218;--mint:#7ADCB4;--cyan:#4FA3E3;--lav:#9B8CE8;--amber:#E8A45C;--pink:#E8A0B8;
+    --text:#E8EDF3;--dim:#8a94a0;--faint:#5c6672;--dur:300ms;--spring:cubic-bezier(.3,1.28,.42,1)}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--text);font-family:'PingFang SC','Microsoft YaHei',sans-serif}
+  .banner{position:fixed;top:0;left:0;right:0;z-index:50;background:repeating-linear-gradient(-45deg,#1a212b 0 14px,#161c25 14px 28px);
+    border-bottom:1px solid rgba(255,255,255,.08);padding:5px 14px;font-size:12px;color:var(--amber)}
+  .stage{height:300px;display:flex;align-items:flex-start;justify-content:center;padding-top:64px}
+  .island{height:36px;border-radius:18px;background:#12161d;border:1px solid rgba(255,255,255,.13);cursor:pointer;
+    display:flex;align-items:center;gap:9px;padding:0 13px;user-select:none;position:relative;overflow:hidden;
+    transition:width var(--dur) var(--spring),height var(--dur) var(--spring),border-color var(--dur);
+    box-shadow:0 6px 18px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.09)}
+  .island[data-st=confirm]{border-color:rgba(232,164,92,.6)}
+  .island[data-st=expand]{height:190px;border-radius:16px;align-items:flex-start;padding:12px 14px;cursor:default}
+  .tasks{display:flex;gap:5px;flex:none}  /* 多任务点阵（Apple DI 多活动） */
+  .tasks i{width:7px;height:7px;border-radius:50%;background:#2a3542;border:1.3px solid #3d4a5a}
+  .tasks i.run{border-color:var(--cyan);background:rgba(79,163,227,.25);animation:bl 1.8s infinite}
+  .tasks i.warn{border-color:var(--amber);background:rgba(232,164,92,.25)}
+  @keyframes bl{0%,100%{opacity:.4}50%{opacity:1}}
+  .ai{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:10px;font-weight:700;border:1.4px solid var(--lc);color:var(--lc)}
+  .lbl{font-size:12.5px}.sub{font-size:10.5px;color:var(--faint)}
+  .ring{width:15px;height:15px;border-radius:50%;flex:none;border:2.2px solid rgba(255,255,255,.12);border-top-color:var(--lc);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .dots{display:flex;gap:4px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--lc);animation:dt 1.15s infinite}
+  .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+  @keyframes dt{0%,100%{opacity:.2}50%{opacity:1}}
+  /* 展开态：tabs + 摘要 */
+  .exp{display:none;width:100%;flex-direction:column;gap:9px;font-size:11.5px;color:var(--dim)}
+  .island[data-st=expand] .exp{display:flex}
+  .island[data-st=expand] .compact{display:none}
+  .tabs{display:flex;gap:6px}
+  .tab{font-size:10.5px;color:var(--dim);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:2px 10px;cursor:pointer}
+  .tab.cur{color:var(--cyan);border-color:rgba(79,163,227,.45)}
+  .summary{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+  .summary .k{color:var(--faint)}.summary .v{color:var(--text)}
+  .evs{display:flex;flex-direction:column;gap:4px;border-top:1px solid rgba(255,255,255,.06);padding-top:8px}
+  .ev{display:flex;gap:8px;font-size:10.5px}
+  .ev b{color:var(--text);font-weight:500}
+  .ev span{margin-left:auto;color:var(--faint)}
+  .ops{display:flex;gap:8px}
+  .op{border-radius:8px;padding:3px 11px;font-size:11px;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--text)}
+  .op.pri{background:rgba(122,220,180,.16);border-color:rgba(122,220,180,.45);color:var(--mint)}
+  .op.warn{border-color:rgba(232,164,92,.45);color:var(--amber)}
+  .op:hover{filter:brightness(1.3)}
+  .x{position:absolute;top:8px;right:10px;font-size:11px;color:var(--faint);cursor:pointer;display:none}
+  .island[data-st=expand] .x{display:block}
+  .panel{padding:16px 24px 40px;max-width:980px;margin:0 auto}
+  .panel h2{font-size:14px;color:var(--dim);margin:14px 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:7px 12px;font-size:12.5px;color:var(--dim);cursor:pointer;transition:all 120ms}
+  .chip:hover{color:var(--text);transform:translateY(-2px)}
+  .chip.on{color:var(--mint);border-color:rgba(122,220,180,.5)}
+  .note{color:var(--faint);font-size:11px;line-height:1.8;margin-top:14px}
+  @media (prefers-reduced-motion:reduce){*{transition-duration:1ms!important;animation-duration:1ms!important}}
+</style></head>
+<body>
+<div class="banner">概念 DEMO · 模拟事件驱动 · 未接真实 Agent · 仅用于交互设计评审（原型 3 / 3：活动中心）</div>
+<div class="stage">
+  <div class="island" id="island" data-st="run" role="status" aria-live="polite" tabindex="0">
+    <span class="x" onclick="event.stopPropagation();collapse()">✕</span>
+    <div class="compact" style="display:flex;align-items:center;gap:9px">
+      <span class="tasks" id="tasks"><i class="run"></i><i class="warn"></i><i></i></span>
+      <span class="ai" id="ai" style="--lc:var(--cyan);color:var(--cyan);border-color:var(--cyan)">AI</span>
+      <span class="ring" id="ring"></span>
+      <span class="lbl" id="lbl">正在运行 · 登记产物</span>
+      <span class="sub" id="sub">2/3</span>
+    </div>
+    <div class="exp">
+      <div class="tabs"><span class="tab cur" id="t1">00OMSZGW · 分割链</span><span class="tab" id="t2">5Y047OQK · 待确认</span><span class="tab" id="t3">历史任务</span></div>
+      <div class="summary">
+        <span class="k">当前步骤</span><span class="v">2/3 · collect_imaging_result</span>
+        <span class="k">当前工具</span><span class="v">登记产物（manifest 生成）</span>
+        <span class="k">任务</span><span class="v">task_20261113_120450 · v2</span>
+        <span class="k">状态</span><span class="v" style="color:var(--cyan)">RUNNING</span>
+      </div>
+      <div class="evs" id="evs">
+        <div class="ev"><b>step_started</b> 登记产物并生成三维结果 manifest<span>14:03:12</span></div>
+        <div class="ev"><b>step_succeeded</b> run_segmentation · 14 颗牙 · 29 产物<span>14:03:01</span></div>
+        <div class="ev"><b>task_running</b> 计划 plan_…0f5529 v1 开始执行<span>14:02:40</span></div>
+      </div>
+      <div class="ops">
+        <span class="op pri" onclick="event.stopPropagation();alert('跳转 Agent Workspace（概念）')">打开任务</span>
+        <span class="op" onclick="event.stopPropagation();alert('确认流入口（复用既有授权，概念）')">确认待办</span>
+        <span class="op warn" onclick="event.stopPropagation();alert('取消任务：调用 /api/tasks/<id>/cancel（概念）')">取消</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <h2>状态驱动（模拟事件 · 点击切换）</h2>
+  <div class="chips" id="chips">
+    <span class="chip" data-s="idle">空闲</span><span class="chip" data-s="think">思考</span>
+    <span class="chip" data-s="plan">规划</span><span class="chip on" data-s="run">执行</span>
+    <span class="chip" data-s="tool">工具调用</span><span class="chip" data-s="confirm">等待确认</span>
+    <span class="chip" data-s="done">成功</span><span class="chip" data-s="fail">失败</span>
+    <span class="chip" data-s="expand">展开（活动中心）</span><span class="chip" data-s="switch">任务切换</span>
+  </div>
+  <p class="note">原型 3 特点：<b>以任务/步骤/工具为核心</b>——① 紧凑态左侧「多任务点阵」（Apple DI 多活动：运行=青蓝呼吸、待确认=琥珀、已完成=灰）
+  ② 展开态 190px 活动卡：任务 tabs（多任务切换）+ 四格摘要（步骤/工具/任务/状态）+ 最近 3 条真实事件流样式 + 操作排（打开/确认/取消）
+  ③ 操作排对应真实 API 语义：取消=POST cancel、确认=既有授权流入口（生产复用 chat 确认，不显示 token）。
+  此原型信息密度最高，适合"医生不想打开工作台也能掌握全局"的目标。</p>
+</div>
+<script>
+const LUT = {
+  idle:{c:'var(--dim)',lbl:'AI 待命',sub:'',ai:'AI',dots:0,ring:0,taskDots:0},
+  think:{c:'var(--lav)',lbl:'正在理解目标',sub:'',ai:'AI',dots:1},
+  plan:{c:'var(--lav)',lbl:'正在规划 · 3 步',sub:'',ai:'AI',dots:1},
+  run:{c:'var(--cyan)',lbl:'正在运行 · 登记产物',sub:'2/3',ai:'AI',ring:1},
+  tool:{c:'var(--cyan)',lbl:'collect_imaging_result',sub:'工具调用中',ai:'AI',ring:1},
+  confirm:{c:'var(--amber)',lbl:'run_segmentation 等待授权',sub:'',ai:'🔒'},
+  done:{c:'var(--mint)',lbl:'任务完成 · QC 94%',sub:'',ai:'✓'},
+  fail:{c:'var(--pink)',lbl:'执行失败 · 输入校验未通过',sub:'',ai:'✕'},
+};
+let expanded=false, prev='run';
+function set(s){
+  if(s==='expand'){ if(!expanded){ if(island.dataset.st!=='expand') prev=island.dataset.st; expanded=true; island.dataset.st='expand'; syncChips('expand'); } else collapse(); return; }
+  if(s==='switch'){ expanded=false; set('confirm'); setTimeout(()=>{ set('run'); syncChips('run'); }, 1000); return; }
+  expanded=false; render(s); island.dataset.st=s; syncChips(s);
+}
+function collapse(){ expanded=false; set(prev==='expand'?'run':prev); }
+function render(s){
+  const d=LUT[s]||LUT.idle;
+  ai.textContent=d.ai; ai.style.setProperty('--lc',d.c); ai.style.color=d.c; ai.style.borderColor=d.c;
+  dots.style.display=d.dots?'flex':'none'; ring.style.display=d.ring?'block':'none';
+  lbl.textContent=d.lbl; sub.textContent=d.sub||'';
+  document.querySelectorAll('.dots i').forEach(el=>el.style.background=d.c);
+  ring.style.borderTopColor=d.c;
+  // 多任务点阵：随状态示意
+  const td = s==='confirm' ? '<i></i><i class="warn"></i><i></i>' : (s==='idle' ? '<i></i><i></i><i></i>' : '<i class="run"></i><i class="warn"></i><i></i>');
+  tasks.innerHTML = s==='idle' ? '' : td;
+  // 事件流随状态变化（模拟真实事件语义）
+  evs.innerHTML = {
+    run:'<div class="ev"><b>step_started</b> 登记产物并生成 manifest<span>14:03:12</span></div><div class="ev"><b>step_succeeded</b> run_segmentation · 14 颗牙<span>14:03:01</span></div><div class="ev"><b>task_running</b> 计划 v1 开始执行<span>14:02:40</span></div>',
+    tool:'<div class="ev"><b>tool_call</b> collect_imaging_result · 参数校验通过<span>14:03:14</span></div><div class="ev"><b>step_started</b> 登记产物<span>14:03:12</span></div>',
+    confirm:'<div class="ev"><b>needs_confirmation</b> run_segmentation 需医师授权<span>14:01:00</span></div><div class="ev"><b>plan_built</b> 3 步计划 v1<span>14:00:58</span></div>',
+    done:'<div class="ev"><b>task_completed</b> 3/3 步成功 · QC WARNING<span>14:05:00</span></div><div class="ev"><b>export_done</b> 报告 ZIP 已导出<span>14:04:58</span></div>',
+    fail:'<div class="ev"><b>task_failed</b> 输入网格校验未通过<span>14:02:00</span></div><div class="ev"><b>plan_rejected</b> 输入校验拦截<span>14:01:59</span></div>',
+    think:'<div class="ev"><b>agent_think</b> 理解用户目标<span>14:00:50</span></div>',
+    plan:'<div class="ev"><b>plan_built</b> V5Brain 初始计划 3 步<span>14:00:55</span></div>',
+    idle:'<div class="ev"><b>agent_idle</b> 无进行中任务</div>',
+  }[s] || '';
+}
+function syncChips(s){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.s===s));}
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>set(c.dataset.s)));
+island.addEventListener('click',e=>{ if(e.target.closest('.op,.tab,.x')) return; set('expand'); });
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('cur'));t.classList.add('cur');}));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&island.dataset.st==='expand')collapse();});
+set('run');
+</script>
+</body></html>

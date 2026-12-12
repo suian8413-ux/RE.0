@@ -1,0 +1,92 @@
+{
+  "chromium": {
+    "initial": {
+      "bridge": 232,
+      "capsule": "1",
+      "morph": 3,
+      "overflow": 0
+    },
+    "after": {
+      "path": "/research/ui_liquid_nav/poc/cases.html",
+      "active": [
+        "cases"
+      ],
+      "bridge": 232,
+      "veil": true,
+      "shellClass": "",
+      "pill": "matrix(1, 0, 0, 1, 0, 82)"
+    },
+    "mobile": {
+      "overflow": 0,
+      "bridge": 218,
+      "railW": 64
+    },
+    "reduced": {
+      "path": "/research/ui_liquid_nav/poc/cases.html",
+      "entering": "",
+      "veil": false,
+      "elapsed": 42
+    },
+    "errors": []
+  },
+  "firefox": {
+    "initial": {
+      "bridge": 232,
+      "capsule": "1",
+      "morph": 3,
+      "overflow": 0
+    },
+    "after": {
+      "path": "/research/ui_liquid_nav/poc/cases.html",
+      "active": [
+        "cases"
+      ],
+      "bridge": 232,
+      "veil": true,
+      "shellClass": "",
+      "pill": "matrix(1, 0, 0, 1, 0, 82)"
+    },
+    "mobile": {
+      "overflow": 0,
+      "bridge": 218,
+      "railW": 64
+    },
+    "reduced": {
+      "path": "/research/ui_liquid_nav/poc/cases.html",
+      "entering": "",
+      "veil": false,
+      "elapsed": 77
+    },
+    "errors": []
+  },
+  "webkit": {
+    "initial": {
+      "bridge": 232,
+      "capsule": "1",
+      "morph": 3,
+      "overflow": 0
+    },
+    "after": {
+      "path": "/research/ui_liquid_nav/poc/cases.html",
+      "active": [
+        "cases"
+      ],
+      "bridge": 232,
+      "veil": true,
+      "shellClass": "",
+      "pill": "matrix(1, 0, 0, 1, 0, 82)"
+    },
+    "mobile": {
+      "overflow": 0,
+      "bridge": 218,
+      "railW": 64
+    },
+    "reduced": {
+      "path": "/research/ui_liquid_nav/poc/cases.html",
+      "entering": "",
+      "veil": false,
+      "elapsed": 90
+    },
+    "errors": []
+  }
+}

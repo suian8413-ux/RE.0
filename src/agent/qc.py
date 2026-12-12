@@ -16,6 +16,14 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from src.agent.security.path_guard import (
+    PathGuardError,
+    policy_from_env,
+    resolve_input,
+)
+# fusion 线成果（测试数据隔离）：QC 读取产物路径经 RE0_DATA_ROOT 重定向
+from src.utils.paths import effective_data_root
+
 PASS, WARNING, FAIL, NOT_EVALUATED = ("PASS", "WARNING", "FAIL",
                                       "NOT_EVALUATED")
 _OVERALL_ORDER = {FAIL: 0, WARNING: 1, NOT_EVALUATED: 2, PASS: 3}
@@ -27,6 +35,11 @@ class Check:
     status: str
     detail: str = ""
     evidence: str = ""
+    # 可选检查项：缺失/未执行**不参与** overall 聚合。
+    # 例：agent/reports/ 是 export_report 的事后打包产物，一次正常分割
+    # 跑完本来就不会有它；把它算进最差值会让每个新样本都必然 WARNING，
+    # 告警失去区分度（见 reports/dsh_takeover_001/T6_qc_payloads.json）。
+    optional: bool = False
 
 
 @dataclass
@@ -38,10 +51,14 @@ class QCReport:
     created_at: str = ""
 
     def finalize(self) -> "QCReport":
-        if not self.checks:
+        # overall 取**参与聚合**的检查项中最差者。optional=True 的项
+        # （如 agent/reports/ 这类事后可选产物）仍如实列出、仍可被前端
+        # 看到，但不参与最差值计算——否则「可选项缺失」会冒充「质量告警」。
+        scored = [c for c in self.checks if not c.optional]
+        if not scored:
             self.overall = NOT_EVALUATED
         else:
-            worst = min((c.status for c in self.checks),
+            worst = min((c.status for c in scored),
                         key=lambda s: _OVERALL_ORDER.get(s, 2))
             self.overall = worst
         return self
@@ -62,28 +79,63 @@ def _manifest(sample_dir: Path) -> dict | None:
 
 # ── A 输入质检 ──────────────────────────────────────────────
 
+# detect_mesh_format 的细分格式 → trimesh 的 file_type
+_TRIMESH_FILE_TYPE = {"stl-ascii": "stl", "stl-binary": "stl",
+                      "ply": "ply", "obj": "obj"}
 
-def run_input_qc(input_path: str | Path, root_dir: str | Path) -> QCReport:
+
+def _trimesh_file_type(fmt: str) -> str:
+    return _TRIMESH_FILE_TYPE.get(fmt, "stl")
+
+
+def run_input_qc(input_path: str | Path, root_dir: str | Path,
+                 *, policy: Any = None) -> QCReport:
+    """A 类输入质检。
+
+    **本函数是 check_mesh 的真实读取边界**（M4-A5 / R-M3B-09）：路径约束在
+    这里执行，而不是指望调用方先校验一遍。``policy`` 为 None 时按「项目根
+    + RE0_INPUT_ROOTS」构造，越界输入会被拒绝且**不打开任何文件**。
+
+    与 V4 的兼容：文件不存在时仍产出 ``file_exists`` FAIL（旧调用方/测试
+    依赖这个检查名），同时补一条 ``path_guard`` 说明拒绝原因。
+    """
     root = Path(root_dir)
     report = QCReport(target=str(input_path), qc_type="input",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    p = Path(input_path)
-    if not p.is_absolute():
-        p = root / p
-    if not p.is_file():
+
+    if policy is None:
+        policy = policy_from_env(root, label="qc-input")
+    try:
+        verified = resolve_input(input_path, policy=policy, base=root)
+    except PathGuardError as exc:
+        # 越界 / 类型不符 / 文件被换掉：直接给结论，不进解析
+        if exc.code == "input_not_found":
+            report.checks.append(Check(
+                "file_exists", FAIL, "输入文件不存在", exc.detail.get(
+                    "resolved", str(input_path))))
+        elif exc.code in ("invalid_input_format", "input_type_mismatch",
+                          "input_empty"):
+            # 这三类都属于「格式不成立」，落在 format 这一项上，
+            # 让既有消费方（看 format 判断格式问题）继续有效
+            report.checks.append(Check(
+                "format", FAIL, exc.message, str(input_path)))
         report.checks.append(Check(
-            "file_exists", FAIL, "输入文件不存在", str(p)))
+            "path_guard", FAIL, exc.message,
+            json.dumps(exc.to_dict(), ensure_ascii=False)))
         return report.finalize()
-    report.checks.append(Check("file_exists", PASS, evidence=str(p)))
-    if p.suffix.lower() not in (".obj", ".stl", ".ply"):
-        report.checks.append(Check(
-            "format", FAIL, f"不支持的格式：{p.suffix}（需 .obj/.stl/.ply）"))
-    else:
-        report.checks.append(Check("format", PASS, p.suffix.lower()))
+
+    report.checks.append(Check("file_exists", PASS, evidence=str(verified.path)))
+    report.checks.append(Check("format", PASS, verified.fmt))
+    report.checks.append(Check(
+        "path_guard", PASS,
+        json.dumps(verified.to_dict(), ensure_ascii=False)))
     try:
         import trimesh
-        mesh = trimesh.load(str(p), force="mesh", process=False)
+        # 从已校验的 fd 读：不再按路径打开，TOCTOU 窗口为零
+        with verified.open() as handle:
+            mesh = trimesh.load(handle, file_type=_trimesh_file_type(verified.fmt),
+                                force="mesh", process=False)
         n_v = int(len(mesh.vertices))
         if n_v == 0:
             report.checks.append(Check("mesh_parse", FAIL, "网格为空"))
@@ -110,7 +162,7 @@ def run_result_qc(sample_id: str, root_dir: str | Path) -> QCReport:
     report = QCReport(target=sample_id, qc_type="result",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    sample_dir = Path(root_dir) / "output" / sample_id
+    sample_dir = Path(effective_data_root(root_dir)) / "output" / sample_id
     manifest = _manifest(sample_dir)
     stls = sorted(sample_dir.glob("tooth_*.stl"))
     glbs = sorted(sample_dir.glob("tooth_*.glb"))
@@ -176,7 +228,7 @@ def run_output_qc(sample_id: str, root_dir: str | Path) -> QCReport:
     report = QCReport(target=sample_id, qc_type="output",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    sample_dir = Path(root_dir) / "output" / sample_id
+    sample_dir = Path(effective_data_root(root_dir)) / "output" / sample_id
     agent_dir = sample_dir / "agent"
     checks = [
         ("output_dir", sample_dir.is_dir()),
@@ -188,15 +240,17 @@ def run_output_qc(sample_id: str, root_dir: str | Path) -> QCReport:
         ("agent/reports/", agent_dir.joinpath("reports").is_dir()),
     ]
     for name, ok in checks:
-        if name in ("agent/metrics.json", "agent/render_summary.json",
-                    "agent/reports/"):
-            # 派生/可选产物：缺失不构成"分割结果无效"，如实标记 WARNING。
-            detail = "存在" if ok else (
-                "不存在（跑 render_sample 后生成）"
-                if name != "agent/reports/"
-                else "尚未导出报告（可选，export_report 生成）")
+        if name == "agent/reports/":
+            # 可选产物：export_report 才生成。如实标注、不参与 overall 聚合。
             report.checks.append(Check(
-                name, PASS if ok else WARNING, detail))
+                name, PASS if ok else WARNING,
+                "存在" if ok else "尚未导出报告（可选，export_report 生成）",
+                optional=True))
+        elif name in ("agent/metrics.json", "agent/render_summary.json"):
+            # 派生/可选产物：缺失不构成"分割结果无效"，如实标记 WARNING。
+            report.checks.append(Check(
+                name, PASS if ok else WARNING,
+                "存在" if ok else "不存在（跑 render_sample 后生成）"))
         else:
             report.checks.append(Check(
                 name, PASS if ok else FAIL,
@@ -208,7 +262,7 @@ def run_task_qc(sample_id: str, root_dir: str | Path) -> QCReport:
     report = QCReport(target=sample_id, qc_type="task",
                       created_at=__import__("time").strftime(
                           "%Y-%m-%d %H:%M:%S"))
-    sample_dir = Path(root_dir) / "output" / sample_id
+    sample_dir = Path(effective_data_root(root_dir)) / "output" / sample_id
     manifest = _manifest(sample_dir)
     if manifest is None:
         report.checks.append(Check(

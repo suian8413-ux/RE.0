@@ -5,6 +5,11 @@ data/processed/
 data/*.log
 output/
 outputs/
+# 隔离测试环境的数据根（RE0_DATA_ROOT 默认落点）
+.runtime/
+# 派生库（ADR-001：可由磁盘 reconcile 重建，且含本机绝对路径，不入库）
+artifacts/
+_exports/
 # models/ 只放行 finetuned 与 agent 下的 .pth（训练日志/断点临时文件仍忽略）
 models/*
 !models/finetuned/
@@ -31,3 +36,37 @@ tempCodeRunnerFile.py
 # ─── 系统 ───
 .DS_Store
 Thumbs.db
+
+# ─── Agent 工具私有目录（2026-11-11 瘦身补充：明确不入库边界）───
+.workbuddy/
+.zcode/
+.screenshots/
+# 根目录个人汇报文档（不入库）
+/分割进展汇报.doc
+/组会报告_*.docx
+# 运行日志（已跟踪的历史日志不受影响）
+docs/notes/*.log
+
+# 本地服务器运行日志（不入库）
+.runtime_server.log
+
+# ─── 大型实验产物 / 模型权重 / 生成报告（不入库，2026-12-12）───
+# 本地只保留源码、测试、文档与研究记录；以下为体积大户（合计约 1.4GB），
+# 其中含超过 GitHub 100MB 单文件上限的 ONNX 模型，故整体排除。
+experiments/
+reports/
+assets/
+evals/gpu/
+evals/avatar/
+RE0_LAYER_EXPERIMENT_R1_FROZEN/
+RE0_Layer_Experiment/
+RE0_LAYER_QA_002/
+# Agent 工具私有会话记录
+.dsh/
+# 上游调研克隆（内含独立 .git；作为本地参考，不作为子模块入库）
+research/ui_morphicons/vendor/morphicons-upstream/
+# SQLite 临时文件（-shm/-wal 不随库入库）
+*.sqlite3-shm
+*.sqlite3-wal
+*.db-shm
+*.db-wal

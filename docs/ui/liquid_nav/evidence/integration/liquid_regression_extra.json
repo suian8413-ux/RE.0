@@ -1,0 +1,139 @@
+{
+  "components": {
+    "statsBefore": [
+      "2",
+      "61",
+      "16",
+      "0%"
+    ],
+    "viewer": {
+      "meshes": 2,
+      "canvas": true,
+      "frame": 22,
+      "active": [
+        "viewer"
+      ],
+      "bridge": 261,
+      "overflow": 0
+    },
+    "viewerFrameLater": {
+      "frame": 37
+    },
+    "cases": {
+      "rows": 2,
+      "active": [
+        "cases"
+      ],
+      "overflow": 0
+    },
+    "overview": {
+      "stats": [
+        "2",
+        "61",
+        "16",
+        "0%"
+      ],
+      "chartSvgs": 2,
+      "active": [
+        "overview"
+      ],
+      "overflow": 0
+    },
+    "errors": []
+  },
+  "hidden": {
+    "running": {
+      "raf": 31,
+      "state": "moving"
+    },
+    "hidden": {
+      "cls": "is-hidden",
+      "raf": 0,
+      "state": "idle"
+    },
+    "stillHidden": {
+      "raf": 0,
+      "state": "idle"
+    },
+    "shown": {
+      "cls": "",
+      "raf": 0,
+      "bridge": 248,
+      "pillY": "27.75px"
+    }
+  },
+  "history": {
+    "firefox": {
+      "back": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "overflow": 0
+      },
+      "forward": {
+        "path": "/v5/pages/tasks.html",
+        "active": [
+          "tasks"
+        ],
+        "overflow": 0
+      },
+      "errors": []
+    },
+    "webkit": {
+      "back": {
+        "path": "/v5/pages/cases.html",
+        "active": [
+          "cases"
+        ],
+        "overflow": 0
+      },
+      "forward": {
+        "path": "/v5/pages/tasks.html",
+        "active": [
+          "tasks"
+        ],
+        "overflow": 0
+      },
+      "errors": []
+    }
+  },
+  "perf": {
+    "firefox": {
+      "idle": {
+        "frames": 9,
+        "avg": 93.36,
+        "p95": 129.16,
+        "max": 129.16,
+        "fps": 11
+      },
+      "anim": {
+        "frames": 6,
+        "avg": 125.46,
+        "p95": 133.32,
+        "max": 133.32,
+        "fps": 8
+      },
+      "longTasks": []
+    },
+    "webkit": {
+      "idle": {
+        "frames": 4,
+        "avg": 239.75,
+        "p95": 268,
+        "max": 268,
+        "fps": 4
+      },
+      "anim": {
+        "frames": 3,
+        "avg": 263.33,
+        "p95": 266,
+        "max": 266,
+        "fps": 4
+      },
+      "longTasks": []
+    }
+  },
+  "video": "D:\\RE.0\\.runtime\\shots\\video\\page@ad016d24c78d88d9e50353a9a687b0f9.webm",
+  "errors": []
+}

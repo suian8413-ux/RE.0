@@ -1,0 +1,109 @@
+{
+  "phase": "load",
+  "startedAt": "2026-11-08T02:43:17.080Z",
+  "finishedAt": "2026-11-08T02:43:22.959Z",
+  "url": "http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json",
+  "pass": 18,
+  "fail": 0,
+  "results": [
+    {
+      "name": "L1 视口初始化完成",
+      "ok": true,
+      "detail": "phase=ready"
+    },
+    {
+      "name": "L2 canvas 真实存在且有尺寸",
+      "ok": true,
+      "detail": "954x619"
+    },
+    {
+      "name": "L3 manifest 5 个对象全部加载成功",
+      "ok": true,
+      "detail": "loaded=5 failed=0"
+    },
+    {
+      "name": "L4 每个对象有真实几何三角形",
+      "ok": true,
+      "detail": "glb-01:19482,glb-02:17684,glb-03:1024,stl-01:1280,obj-01:1536"
+    },
+    {
+      "name": "L4b 3 个公开骨骼动画 GLB 也能被 GLTFLoader 真实解析",
+      "ok": true,
+      "detail": "Flamingo:542,Horse:984,Parrot:626"
+    },
+    {
+      "name": "L5 WebGL 真实渲染出三角形",
+      "ok": true,
+      "detail": "triangles=41006"
+    },
+    {
+      "name": "L6 canvas 像素非纯背景（真实渲染可见）",
+      "ok": true,
+      "detail": "nonBg=20349/590526"
+    },
+    {
+      "name": "L6b 每个对象投影到屏幕且面积足够（不是\"存在但看不见\"）",
+      "ok": true,
+      "detail": "glb-01:58x97=5631 glb-02:104x91=9420 glb-03:49x53=2589 stl-01:107x101=10722 obj-01:102x95=9639"
+    },
+    {
+      "name": "L7 状态栏与真实状态一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L8 页面无静态占位文案",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L9 牙位图谱未伪造（viewer 页无牙位模块，不产生假数据）",
+      "ok": true,
+      "detail": "viewer 页不含牙位图谱；workbench 页另测"
+    },
+    {
+      "name": "L10 加载失败时整体不报 ready",
+      "ok": true,
+      "detail": "phase=partial failed=1"
+    },
+    {
+      "name": "L11 失败原因可见于错误区",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "L12 刷新后重新真实加载且状态一致",
+      "ok": true,
+      "detail": "phase=ready loaded=5"
+    },
+    {
+      "name": "N1 页面无 JS 异常",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "N2 three.js 本地模块均由 127.0.0.1 提供",
+      "ok": true,
+      "detail": "12 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js, 200 /v5/vendor/three/addons/loaders/OBJLoader.js"
+    },
+    {
+      "name": "N3 无外网 CDN 请求",
+      "ok": true,
+      "detail": "offline"
+    },
+    {
+      "name": "N4 除故意注入的失败 URL 外无网络失败",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "consoleErrors": [],
+  "netFailures": [
+    "404 http://127.0.0.1:8099/test-assets/DOES_NOT_EXIST.glb"
+  ],
+  "netOkCount": 42,
+  "screenshots": [
+    "m1_load_partial_failure.png",
+    "m1_load_ready.png"
+  ]
+}

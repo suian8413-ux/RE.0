@@ -23,6 +23,8 @@ for _p in (PROJECT_ROOT, SRC_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from config import settings  # 集中配置（src/config.py；支持 RE0_* 覆盖）
+
 _REQUIRED_MODULES = (
     ("flask", "Flask Web 服务"),
     ("torch", "分割推理"),
@@ -37,7 +39,7 @@ def _project_venv_python() -> str:
     local = os.path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe")
     if os.path.isfile(local):
         return local
-    return r"D:\RE.0\.venv\Scripts\python.exe"
+    return settings.python_executable or r"D:\RE.0\.venv\Scripts\python.exe"
 
 
 def _check_runtime() -> None:
@@ -71,18 +73,18 @@ def _check_runtime() -> None:
     sys.exit(2)
 
 
-PORT = 8000
-# V5 Phase 3（D7 渐进替代）：默认打开新工作站；旧行为可用
-# RE0_ENTRY_URL=http://localhost:8000/viewer 覆盖，旧查看器路径保持不变。
-URL = os.environ.get(
-    "RE0_ENTRY_URL",
-    f"http://localhost:{PORT}/v5/pages/workbench.html")
+HOST = settings.host
+PORT = settings.port
+# V5 默认接管：从根路径进入，服务端负责 302 到 V5 overview；
+# V4 保留 /v4 与 /viewer 显式回退入口。
+# RE0_ENTRY_URL 可覆盖浏览器打开地址；RE0_DEFAULT_UI=v4 可整体回退。
+URL = os.environ.get("RE0_ENTRY_URL", f"http://localhost:{PORT}/")
 
 # VLM 独立环境（Day 1 的 spike venv），主服务不依赖 transformers。
 VLM_PYTHON = os.environ.get(
     "RE0_VLM_PYTHON",
     r"D:\RE.0_vlm_spike\.venv\Scripts\python.exe")
-VLM_PORT = int(os.environ.get("RE0_VLM_PORT", "8010"))
+VLM_PORT = settings.vlm_port
 VLM_URL = f"http://127.0.0.1:{VLM_PORT}"
 # 本机服务探活必须绕开系统代理，否则 http_proxy 会把 127.0.0.1 请求劫持走。
 _VLM_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -132,7 +134,7 @@ def start_vlm_service():
         [VLM_PYTHON, script],
         cwd=PROJECT_ROOT, env=environment)
     deadline = time.time() + 120
-    while time.time() < deadline:
+    while time.time() < deadline: 
         if process.poll() is not None:
             print(f"[WARN] VLM 服务退出（code={process.returncode}）")
             return None
@@ -153,30 +155,47 @@ def start_vlm_service():
 def main():
     _check_runtime()
     from server.app import create_app, get_model
+    from server.ui_switch import ui_info
 
+    info = ui_info()
     print("=" * 55)
     print("  牙齿 3D 分割系统")
     print("=" * 55)
     print(f"  项目根目录: {PROJECT_ROOT}")
     print(f"  Python    : {sys.executable}")
+    print(f"  UI 默认版本: {info['default'].upper()}（入口 {info['v5_entry']}）")
+    print(f"  V4 回退入口: {info['v4_fallback']}（或 /viewer）")
+    print(f"  回退开关  : {info['switch_env']}")
     print(f"  工作站地址: {URL}")
     print(f"  按 Ctrl+C 停止服务器")
     print("=" * 55)
 
     print(f"  VLM 解释器: {VLM_PYTHON}")
-    print(f"  VLM 权重  : {os.environ.get('RE0_VLM_MODEL') or '(默认 Qwen3-VL-4B / NF4)'}")
+    print(f"  VLM 权重  : {os.environ.get('RE0_VLM_MODEL') or '(默认 Qwen2-VL-2B / auto≥4GiB→NF4)'}")
     print(f"  VLM 量化  : {os.environ.get('RE0_VLM_QUANTIZE', 'auto')}")
     print(f"  VLM 分辨率: {os.environ.get('RE0_VLM_MAX_PIXELS') or '(不限制，原图)'}")
 
-    # 预加载模型（上下颌各一份，缺哪个就只提示哪个）
-    print("\n[*] 正在加载模型（上下颌各一份，首次可能较慢）...")
+    # R6：启动期只校验权重文件是否存在，真正把 22MB×2 的 UNet 载入 CUDA
+    # 推迟到首次分割请求（get_model 本身已是单例缓存）。原来这里同步
+    # get_model 两次，实测让用户入口比 AI 的 dev_server 入口多 1.1~1.5s
+    # 纯等待，且这些 GPU 显存/推理栈与 UI 首屏、页面切换毫无关系。
+    # 需要旧行为时用 RE0_PRELOAD_MODELS=1 显式恢复，业务语义不变。
+    from utils.paths import FINETUNED_DIR
     missing = []
-    for jaw in ("lower", "upper"):
-        try:
-            get_model(jaw)
-        except FileNotFoundError as e:
-            missing.append(jaw)
-            print(f"[WARN] {jaw} 模型未找到: {e}")
+    if os.environ.get("RE0_PRELOAD_MODELS", "0") == "1":
+        print("\n[*] 正在预加载模型（RE0_PRELOAD_MODELS=1）...")
+        for jaw in ("lower", "upper"):
+            try:
+                get_model(jaw)
+            except FileNotFoundError as e:
+                missing.append(jaw)
+                print(f"[WARN] {jaw} 模型未找到: {e}")
+    else:
+        print("\n[*] 校验模型权重（按需加载，不阻塞启动）...")
+        for jaw in ("lower", "upper"):
+            if not os.path.isfile(os.path.join(FINETUNED_DIR, f"{jaw}_unet_best.pth")):
+                missing.append(jaw)
+                print(f"[WARN] {jaw} 模型权重未找到: {FINETUNED_DIR}")
     if len(missing) == 2:
         print("[ERROR] 上下颌权重都不存在，无法启动。")
         print("请把 *_unet_best.pth 放到 models/finetuned/ 下")
@@ -184,12 +203,12 @@ def main():
     if missing:
         print(f"[WARN] 缺少 {', '.join(missing)} 权重："
               f"选择该颌上传会返回加载失败。")
-    print("[OK] 模型加载完成!\n")
+    print("[OK] 模型就绪!\n")
 
     # VLM 在自己的 venv 里作为独立进程启动；失败不影响规则版。
     vlm_process = start_vlm_service()
 
-    # 创建应用
+    # 创建应用 
     app = create_app()
 
     # 后台打开浏览器
@@ -197,7 +216,8 @@ def main():
 
     # 启动服务器
     try:
-        app.run(host="0.0.0.0", port=PORT, debug=False, use_reloader=False)
+        app.run(host=HOST, port=PORT, debug=settings.debug,
+                use_reloader=False)
     except KeyboardInterrupt:
         print("\n[*] 服务器已停止")
     finally:

@@ -1,0 +1,166 @@
+/* RE.0 V5 · 牙列图可视化样式（P6 缺牙/补牙专项）
+   只使用 tokens.css 已有的雾白/薄荷/状态色，不引入全站之外的视觉语言。 */
+
+.dental-chart {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 18px);
+  background: var(--surface);
+  padding: 10px 10px 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dental-chart svg.dental-arch {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 430px;
+  min-height: 260px;
+}
+
+.d-tooth { cursor: pointer; outline: none; }
+.d-tooth .d-shape { transition: stroke-width .16s ease, filter .16s ease; }
+.d-tooth:hover .d-shape,
+.d-tooth:focus-visible .d-shape { stroke-width: 2.8; filter: drop-shadow(0 3px 5px rgba(18, 32, 27, .16)); }
+.d-tooth.is-selected .d-fdi { font-size: 15px; }
+.d-tooth.is-synthetic .d-state { opacity: .8; }
+.d-tooth:focus-visible .d-shape { stroke: var(--teal); }
+
+.d-chart-tip {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  min-width: 190px;
+  max-width: 230px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: var(--glass-strong, rgba(255, 255, 255, .94));
+  box-shadow: 0 10px 24px -12px rgba(18, 32, 27, .35);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.d-chart-tip b { color: var(--ink); }
+.d-chart-tip span { color: var(--ink-3); }
+.d-chart-tip[hidden] { display: none; }
+
+.d-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 10px 4px 4px;
+  border-top: 1px dashed var(--line);
+  margin-top: 6px;
+}
+.d-legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+.d-legend-item i {
+  width: 15px; height: 15px; border-radius: 5px; border: 1.5px solid var(--line-strong);
+  display: inline-flex; align-items: center; justify-content: center; font-style: normal;
+  font-size: 9px; font-weight: 800; color: #fff; flex: none;
+}
+.d-legend-item i.d-legend-dot { width: 17px; height: 17px; border-radius: 50%; border-color: #fff; box-shadow: 0 0 0 1px var(--line-2); }
+.d-legend-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
+
+/* 主视觉区：牙列图占满工作区宽度，详情与牙列图并排联动。 */
+.d-chart-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .9fr); gap: 16px; align-items: start; }
+@media (max-width: 1080px) { .d-chart-grid { grid-template-columns: 1fr; } }
+.d-side { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.d-side > .panel { margin: 0; }
+
+.d-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.d-toolbar .spacer { flex: 1; }
+.d-hint { font-size: 11.5px; color: var(--ink-3); }
+.d-count-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.d-count {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+  padding: 6px 10px; min-width: 86px;
+}
+.d-count b { display: block; font-size: 17px; line-height: 1.25; color: var(--ink); }
+.d-count span { font-size: 11px; color: var(--ink-3); }
+
+svg.single-tooth {
+  display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto;
+  border: 1px solid var(--line); border-radius: var(--r-md, 12px);
+}
+.d-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.d-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 12.5px; }
+.d-detail-grid .k { color: var(--ink-3); }
+.d-detail-grid .v { font-weight: 700; color: var(--ink); }
+.d-block { border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 10px; }
+.d-block-title { font-size: 12px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
+.d-evidence { font-size: 11.5px; line-height: 1.55; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); margin-bottom: 5px; }
+.d-evidence b { color: var(--ink); }
+.d-evidence .src { color: var(--ink-3); }
+.d-timeline { font-size: 11.5px; margin: 0; padding-left: 17px; color: var(--ink-2); line-height: 1.7; }
+.d-timeline li { margin-bottom: 2px; }
+
+.d-plan-card {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+  padding: 9px 11px; font-size: 12px; margin-bottom: 6px;
+}
+.d-plan-card b { color: var(--ink); }
+.d-plan-card .field { display: inline-block; margin-right: 12px; color: var(--ink-2); }
+.d-plan-card .field span { color: var(--ink-3); }
+.d-plan-card.is-changed { border-color: var(--teal-line); background: var(--teal-soft); }
+.d-diff-add { color: #0b8a68; font-weight: 700; }
+.d-diff-del { color: #b83730; font-weight: 700; text-decoration: line-through; }
+.d-notice-soft {
+  font-size: 11.5px; line-height: 1.6; color: var(--ink-3);
+  background: var(--surface-2); border-radius: 9px; padding: 8px 10px;
+}
+.d-version-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.d-version-row select {
+  padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font-size: 12px;
+}
+.d-empty-inline { font-size: 12px; color: var(--ink-3); padding: 10px 0; }
+
+/* P7 缺牙实时化：只展示 task_events 中真实存在的阶段。 */
+.d-realtime {
+  border: 1px solid var(--teal-line); border-radius: var(--r-md, 12px);
+  background: linear-gradient(180deg, var(--teal-soft), var(--surface));
+  padding: 10px 12px; margin-bottom: 12px;
+}
+.d-realtime-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.d-realtime-head b { color: var(--teal-dark); font-size: 13px; }
+.d-phase-list { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.d-phase {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
+  background: var(--surface); color: var(--ink-3);
+}
+.d-phase.running { border-color: var(--st-running); color: var(--st-running); }
+.d-phase.done { border-color: var(--teal-line); color: var(--teal-deep); background: var(--teal-soft); }
+.d-phase.failed { border-color: var(--st-danger); color: var(--st-danger); background: var(--st-danger-bg); }
+.d-phase i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+
+/* P7 三维工作区：真实模型是核心内容，表单退居次级。 */
+.d3d-panel {
+  border: 1px solid var(--line); border-radius: var(--r-lg, 18px);
+  background: var(--surface); padding: 10px 12px 12px; margin-bottom: 14px;
+  min-width: 0;
+}
+.d3d-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.d3d-tag { font-size: 11.5px; font-weight: 700; color: var(--teal-deep); background: var(--teal-soft);
+           border-radius: 999px; padding: 3px 9px; }
+.d3d-tag-plan { color: var(--aux-orange-deep); background: var(--aux-orange-soft); }
+.d3d-check { font-size: 11.5px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 5px; }
+.d3d-views { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.d3d-views.dual { grid-template-columns: 1fr 1fr; }
+@media (max-width: 1100px) { .d3d-views.dual { grid-template-columns: 1fr; } }
+.d3d-view { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md, 12px); overflow: hidden; background: var(--surface-2); }
+.d3d-caption { font-size: 11px; color: var(--ink-3); padding: 5px 9px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.d3d-stage { width: 100%; height: 380px; position: relative; background: #eef3f0; }
+.d3d-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.d3d-canvas:active { cursor: grabbing; }
+.d3d-status { font-size: 11.5px; color: var(--ink-2); margin-top: 7px; }
+.d3d-disclaimer { font-size: 11px; color: var(--ink-3); margin-top: 4px; line-height: 1.55; }
+
+@media print {
+  .rail, .topbar, .page-head .actions, .liquid-veil, button, .d-toolbar { display: none !important; }
+  .shell, .main, .page { display: block; padding: 0; margin: 0; }
+  .panel { break-inside: avoid; box-shadow: none; border: 1px solid #dde6e1; }
+}

@@ -1,0 +1,4 @@
+  PASS  test_registry_and_dangerous_rejection
+  PASS  test_toolbox_read_tools_and_export
+
+2/2 passed

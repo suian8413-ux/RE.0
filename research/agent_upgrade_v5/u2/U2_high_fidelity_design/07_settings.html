@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 系统设置与运行状态</title>
+<style>
+:root{--primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;--bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;--ok:#10B981;--r-card:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--primary-strong)}
+.logo .pulse{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.main{flex:1;display:flex;min-height:0}
+.nav{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav .item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.nav .item.active{background:var(--mint-soft);color:var(--primary-strong);font-weight:600}
+.content{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:16px}
+.card h3{font-size:13px;margin-bottom:10px;color:var(--ink)}
+.kv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);padding:7px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:none}
+.kv b{color:var(--ink);font-family:ui-monospace;font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.toggle{width:36px;height:20px;border-radius:10px;background:var(--primary);position:relative;margin-left:auto}
+.toggle::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.toggle.off{background:#D1D5DB}.toggle.off::after{left:2px;right:auto}
+.hint{font-size:11px;color:var(--ink2);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span class="pulse">RE</span>RE.0 工作站</div>
+  <div style="font-size:14px;font-weight:600">系统设置与运行状态</div>
+</div>
+<div class="main">
+  <div class="nav">
+    <div class="item">智能工作台</div><div class="item">三维影像分析</div><div class="item">任务中心</div>
+    <div class="item">文件与产物</div><div class="item">工具能力</div><div class="item active">设置与运行状态</div>
+  </div>
+  <div class="content">
+    <div class="row2">
+      <div class="card"><h3>服务运行状态（六层分离 · 各层独立检测）</h3>
+        <div class="kv"><span><span class="dot" style="background:var(--ok)"></span>① 服务进程 Flask (:8000)</span><b>运行中 · 42 分钟<span style="font-size:9.5px;color:var(--neutral)"> · 来源：进程检测</span></b></div>
+        <div class="kv"><span><span class="dot" style="background:var(--ok)"></span>② API 健康状态</span><b>正常<span style="font-size:9.5px;color:var(--neutral)"> · 来源：/api/health 探测 · 10:42</span></b></div>
+        <div class="kv"><span><span class="dot" style="background:var(--wait)"></span>③ 模型加载（分割权重 + 4B VLM）</span><b>已加载 · GPU 推理未验证<span style="font-size:9.5px;color:var(--neutral)"> · 来源：启动日志</span></b></div>
+        <div class="kv"><span><span class="dot" style="background:var(--ok)"></span>④ 工具注册状态</span><b>15 个可调用<span style="font-size:9.5px;color:var(--neutral)"> · 来源：capability.list</span></b></div>
+        <div class="kv"><span><span class="dot" style="background:var(--wait)"></span>⑤ 工具实际执行状态</span><b>predict_single 可调用 ≠ 已验证成功<span style="font-size:9.5px;color:var(--neutral)"> · 真实 GPU 分割端到端待验收</span></b></div>
+        <div class="kv"><span><span class="dot" style="background:var(--wait)"></span>⑥ GPU 可用状态</span><b>待探测接口（设计示例，无实时监控）</b></div>
+        <div class="hint">Flask 运行中 ≠ Agent API 端到端正常；VLM 路由启用 ≠ 模型实际推理成功。无真实检测接口的项只能标为设计示例。风险提示为真实已知项（V4 结项登记）。</div>
+      </div>
+      <div class="card"><h3>身份与能力声明（/api/identity）</h3>
+        <div class="kv"><span>产品名</span><b>RE.0 智能工作站</b></div>
+        <div class="kv"><span>版本</span><b>V5.0-dev（Phase 2）</b></div>
+        <div class="kv"><span>基线</span><b>V4.3.1 @ 9eda6dc</b></div>
+        <div class="kv"><span>已注册工具</span><b>14 Legacy + 1 新增（capability.list）</b></div>
+        <div class="kv"><span>V5 统一接口</span><b>8 tool_id（7 别名复用 Legacy，不重复计数）</b></div>
+      </div>
+    </div>
+    <div class="card"><h3>对话与 Agent 偏好</h3>
+      <div class="kv"><span>默认对话模式（VLM 智能 / Rule 稳定）</span><b>VLM 智能</b><span class="toggle"></span></div>
+      <div class="kv"><span>分割类操作前总是要求确认</span><b>开启（建议保持）</b><span class="toggle"></span></div>
+      <div class="kv"><span>失败后自动询问重规划</span><b>开启</b><span class="toggle"></span></div>
+      <div class="kv"><span>显示工具调用技术细节</span><b>关闭</b><span class="toggle off"></span></div>
+    </div>
+    <div class="card"><h3>数据与存储</h3>
+      <div class="kv"><span>任务事实源</span><b>SQLite（统一在线事实源）</b></div>
+      <div class="kv"><span>历史 JSONL 迁移</span><b>待 P3 阶段（需独立授权）</b></div>
+      <div class="kv"><span>产物目录</span><b>output/（2994 个产物）</b></div>
+      <div class="kv"><span>上传白名单</span><b>.obj / .stl / .ply</b></div>
+      <div class="hint">数据管理操作遵循最小权限：本页不提供任何删除生产数据的入口。</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

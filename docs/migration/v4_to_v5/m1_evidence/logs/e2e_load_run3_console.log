@@ -1,0 +1,72 @@
+=== M1 E2E phase=load start 2026-11-08T02:40:06.627Z ===
+URL http://127.0.0.1:8099/v5/pages/viewer.html?manifest=/test-assets/manifest.json
+[server] [M1-TEST] UI_V5   = D:\RE.0_imaging_migration\src\ui\v5
+[M1-TEST] ASSETS  = D:\RE.0_imaging_migration\docs\migration\v4_to_v5\m1_evidence\assets
+[M1-TEST] binding = 127.0.0.1:8099 (loopback only)
+[server] * Serving Flask app 'serve_test'
+ * Debug mode: off
+[server-err] WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:8099
+[server-err] Press CTRL+C to quit
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET / HTTP/1.1" 200 -
+[chrome] DevTools listening on ws://127.0.0.1:9333/devtools/browser/de2f7541-f27a-4c3a-b95d-c66fa0d6e956
+[chrome] Chrome/157.0.8103.38
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/pages/viewer.html?manifest=/test-assets/manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/css/tokens.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/css/components.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:07] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:08] "GET /test-assets/manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:08] "GET /favicon.ico HTTP/1.1" 204 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:08] "GET /test-assets/Flamingo.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:08] "GET /test-assets/Parrot.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:08] "GET /test-assets/Horse.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:08] "GET /test-assets/test_mesh.stl HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:08] "GET /test-assets/test_mesh.obj HTTP/1.1" 200 -
+PASS L1 视口初始化完成 :: phase=ready
+PASS L2 canvas 真实存在且有尺寸 :: 954x619
+PASS L3 manifest 5 个对象全部加载成功 :: loaded=5 failed=0
+PASS L4 每个对象有真实几何三角形 :: glb-01:542,glb-02:984,glb-03:626,stl-01:1280,obj-01:1536
+PASS L5 WebGL 真实渲染出三角形 :: triangles=4968
+PASS L6 canvas 像素非纯背景（真实渲染可见） :: nonBg=12375/590526
+PASS L6b 每个对象投影到屏幕且面积足够（不是"存在但看不见"） :: glb-01:67x95=6376 glb-02:29x46=1321 glb-03:75x99=7409 stl-01:105x99=10450 obj-01:100x93=9372
+PASS L7 状态栏与真实状态一致
+PASS L8 页面无静态占位文案
+PASS L9 牙位图谱未伪造（viewer 页无牙位模块，不产生假数据） :: viewer 页不含牙位图谱；workbench 页另测
+[screenshot] m1_load_ready.png
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:09] "GET /test-assets/Flamingo.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:09] "GET /test-assets/DOES_NOT_EXIST.glb HTTP/1.1" 404 -
+PASS L10 加载失败时整体不报 ready :: phase=partial failed=1
+PASS L11 失败原因可见于错误区
+[screenshot] m1_load_partial_failure.png
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:09] "GET /v5/pages/viewer.html?manifest=/test-assets/manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:09] "GET /v5/css/tokens.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:09] "GET /v5/css/components.css HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:09] "GET /v5/js/viewport_core.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /v5/vendor/three/addons/controls/TrackballControls.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /v5/vendor/three/three.module.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /v5/vendor/three/addons/loaders/GLTFLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /v5/vendor/three/addons/loaders/STLLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /v5/vendor/three/addons/loaders/OBJLoader.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /v5/vendor/three/addons/utils/BufferGeometryUtils.js HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /test-assets/manifest.json HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "
+[server-err] GET /favicon.ico HTTP/1.1" 204 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /test-assets/Horse.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /test-assets/Flamingo.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /test-assets/Parrot.glb HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /test-assets/test_mesh.stl HTTP/1.1" 200 -
+[server-err] 127.0.0.1 - - [08/Nov/2026 10:40:10] "GET /test-assets/test_mesh.obj HTTP/1.1" 200 -
+PASS L12 刷新后重新真实加载且状态一致 :: phase=ready loaded=5
+PASS N1 页面无 JS 异常 :: none
+PASS N2 three.js 本地模块均由 127.0.0.1 提供 :: 12 modules: 200 /v5/vendor/three/addons/controls/TrackballControls.js, 200 /v5/vendor/three/addons/loaders/STLLoader.js, 200 /v5/vendor/three/addons/loaders/OBJLoader.js
+PASS N3 无外网 CDN 请求 :: offline
+PASS N4 除故意注入的失败 URL 外无网络失败 :: none
+
+RESULT phase=load pass=17 fail=0
+consoleErrors=0 netFailures=1

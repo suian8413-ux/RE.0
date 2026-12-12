@@ -1,0 +1,34 @@
+# Teeth 3D Segmentation - Dependencies
+# Install: pip install -r requirements.txt
+# Note: torch needs CUDA version, see https://pytorch.org
+
+# Core
+numpy>=1.24
+torch>=2.0
+# 注：torchvision 曾在此声明，但全仓库零 import（2026-11-11 审计，见
+# docs/governance/RE0-AUDIT-BACKEND-DEPS-001.md §3），已移除。
+
+# 3D Mesh
+# trimesh 5.1 移除了 is_self_intersecting；相关指标口径见
+# docs/project_kb/05_limitations.md「指标口径」。
+trimesh>=3.20
+scipy>=1.10
+scikit-image>=0.20
+
+# Web Server / Agent
+flask>=3.0
+pydantic>=2.0
+# MCP 检索桥（src/agent/router/mcp_bridge.py）；未安装时专业版会降级为无检索桥
+mcp>=1.0
+
+# Training (optional)
+tqdm>=4.65
+pillow>=9.0
+
+# ── 刻意隔离、不装在主 venv 的依赖 ──────────────────────────────
+# VLM 服务（D:\RE.0_vlm_spike\.venv，由 run.py 独立拉起）:
+#   transformers>=5.0 / accelerate / qwen-vl-utils / bitsandbytes>=0.45
+# 渲染（D:\RE.0_agent\.venv，可用 RE0_AGENT_PYTHON 覆盖）:
+#   pyvista / vtk
+# 说明: 主服务不加载 transformers；data/llm_sft/schema.json 目前由
+#       scripts/validate_sft_data.py 的手写规则校验，未使用 jsonschema。

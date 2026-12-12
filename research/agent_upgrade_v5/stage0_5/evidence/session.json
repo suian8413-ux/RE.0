@@ -1,0 +1,13 @@
+{
+  "thread_id": "graph_57e5b079",
+  "confirm_token": "tok_graph_57e5b079",
+  "goal": "分割隔离病例 CASE_ISO_001 并检查质量",
+  "ids": {
+    "conversation_id": "conv_57e5b079",
+    "task_id": "task_57e5b079",
+    "graph_thread_id": "graph_57e5b079",
+    "plan_id": "plan_57e5b079_v1",
+    "step_id": "",
+    "operation_id": ""
+  }
+}

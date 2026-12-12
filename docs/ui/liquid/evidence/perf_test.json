@@ -1,0 +1,91 @@
+{
+  "overviewLoadWallMs": 988,
+  "overview": {
+    "domContentLoaded": 268,
+    "loadEventEnd": 268,
+    "duration": 268,
+    "resources": 31,
+    "transferKB": 570,
+    "longtasks": [],
+    "longtaskMax": 0
+  },
+  "overviewIdle": {
+    "frames": 16,
+    "durationMs": 1400,
+    "avgFrameMs": 93.3,
+    "approxFps": 11,
+    "maxFrameMs": 233.3,
+    "framesOver34ms": 15
+  },
+  "navAnim": {
+    "frames": [
+      3820.7,
+      3837.3,
+      4270.7,
+      4504
+    ],
+    "longtasks": [
+      {
+        "start": 3627,
+        "dur": 55
+      }
+    ]
+  },
+  "navAnimFrames": {
+    "frames": 4,
+    "durationMs": 683,
+    "avgFrameMs": 227.8,
+    "approxFps": 4,
+    "maxFrameMs": 433.4,
+    "framesOver34ms": 2
+  },
+  "navAnimLongtasks": [
+    {
+      "start": 3627,
+      "dur": 55
+    }
+  ],
+  "hiddenPause": {
+    "bodyBefore": "paused",
+    "rail": "paused"
+  },
+  "viewerLoadWallMs": 1163,
+  "viewer": {
+    "meshes": 2,
+    "renderer": {
+      "frame": 5,
+      "calls": 2,
+      "triangles": 194,
+      "points": 0,
+      "lines": 0
+    },
+    "longtasks": [
+      {
+        "start": 726,
+        "dur": 114
+      },
+      {
+        "start": 1154,
+        "dur": 207
+      }
+    ],
+    "jsHeapMB": 11
+  },
+  "viewerIdle": {
+    "frames": 6,
+    "durationMs": 1300,
+    "avgFrameMs": 260,
+    "approxFps": 4,
+    "maxFrameMs": 416.6,
+    "framesOver34ms": 4
+  },
+  "tasksIdle": {
+    "frames": 6,
+    "durationMs": 867,
+    "avgFrameMs": 173.3,
+    "approxFps": 6,
+    "maxFrameMs": 216.8,
+    "framesOver34ms": 4
+  },
+  "consoleErrors": []
+}

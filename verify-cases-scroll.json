@@ -1,0 +1,148 @@
+{
+  "before": {
+    "scrollY": 0,
+    "scrollingClass": false,
+    "panelScrolls": [
+      {
+        "cls": "",
+        "id": "",
+        "top": 0,
+        "h": 900,
+        "sh": 1926
+      },
+      {
+        "cls": "panel-body flush",
+        "id": "",
+        "top": 0,
+        "h": 453,
+        "sh": 4292
+      },
+      {
+        "cls": "panel-body",
+        "id": "reportBody",
+        "top": 0,
+        "h": 229,
+        "sh": 281
+      }
+    ],
+    "blurCount": 6
+  },
+  "panel": {
+    "x": 712.3333740234375,
+    "y": 962.84375,
+    "cls": ""
+  },
+  "duringNested": {
+    "scrollY": 500,
+    "scrollingClass": true,
+    "panelScrolls": [
+      {
+        "cls": "re0-scrolling",
+        "id": "",
+        "top": 500,
+        "h": 900,
+        "sh": 1926
+      },
+      {
+        "cls": "panel-body flush",
+        "id": "",
+        "top": 0,
+        "h": 453,
+        "sh": 4292
+      },
+      {
+        "cls": "panel-body",
+        "id": "reportBody",
+        "top": 0,
+        "h": 229,
+        "sh": 281
+      }
+    ],
+    "blurCount": 0
+  },
+  "afterNested": {
+    "scrollY": 500,
+    "scrollingClass": false,
+    "panelScrolls": [
+      {
+        "cls": "",
+        "id": "",
+        "top": 500,
+        "h": 900,
+        "sh": 1926
+      },
+      {
+        "cls": "panel-body flush",
+        "id": "",
+        "top": 0,
+        "h": 453,
+        "sh": 4292
+      },
+      {
+        "cls": "panel-body",
+        "id": "detailBody",
+        "top": 0,
+        "h": 453,
+        "sh": 668
+      },
+      {
+        "cls": "panel-body",
+        "id": "reportBody",
+        "top": 0,
+        "h": 229,
+        "sh": 320
+      },
+      {
+        "cls": "panel-body",
+        "id": "artifactBody",
+        "top": 0,
+        "h": 229,
+        "sh": 1684
+      }
+    ],
+    "blurCount": 6
+  },
+  "duringWindow": {
+    "scrollY": 1000,
+    "scrollingClass": true,
+    "panelScrolls": [
+      {
+        "cls": "re0-scrolling",
+        "id": "",
+        "top": 1000,
+        "h": 900,
+        "sh": 1926
+      },
+      {
+        "cls": "panel-body flush",
+        "id": "",
+        "top": 0,
+        "h": 453,
+        "sh": 4292
+      },
+      {
+        "cls": "panel-body",
+        "id": "detailBody",
+        "top": 0,
+        "h": 453,
+        "sh": 668
+      },
+      {
+        "cls": "panel-body",
+        "id": "reportBody",
+        "top": 0,
+        "h": 229,
+        "sh": 320
+      },
+      {
+        "cls": "panel-body",
+        "id": "artifactBody",
+        "top": 0,
+        "h": 229,
+        "sh": 1684
+      }
+    ],
+    "blurCount": 0
+  },
+  "ok": true
+}

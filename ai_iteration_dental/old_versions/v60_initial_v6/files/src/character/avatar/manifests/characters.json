@@ -1,0 +1,16 @@
+{
+  "registry_version": "1.0",
+  "default_character_id": "ruic2d_p01_kujira_test",
+  "characters": [
+    {
+      "character_id": "ruic2d_p01_kujira_test",
+      "manifest": "ruic2d_p01_kujira.json",
+      "role": "test"
+    },
+    {
+      "character_id": "ruic2d_char06_aoi_test",
+      "manifest": "ruic2d_char06_aoi.json",
+      "role": "test"
+    }
+  ]
+}

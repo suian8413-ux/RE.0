@@ -1,6 +1,7 @@
 // RE.0 UI 基础工具：转义、时间、图标、状态徽标、模态、Toast、空/错状态。
 // 无构建，供全部页面复用；仅依赖静态 FDI 领域知识。
 import { fdiName } from './fdi.js';
+import { LUCIDE_SVG } from './icons.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -81,15 +82,54 @@ const ICONS = {
   spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
   arrowRight: '<path d="M4 12h16m0 0-6-6m6 6-6 6"/>',
+  arrowUp: '<path d="M12 20V4m0 0-6 6m6-6 6 6"/>',
+  arrowDown: '<path d="M12 4v16m0 0 6-6m-6 6-6-6"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
   send: '<path d="m4 12 16-8-5.5 16-3.5-6.5L4 12Z"/>',
   paperclip: '<path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-2.8-2.8l7-7"/>',
   dot: '<circle cx="12" cy="12" r="4"/>',
 };
 
+// V5 精修：一级导航使用的 kebab-case 名称（package-check / layout-panel-left /
+// box / smile / book-open / lock-open ...）此前不在本字典中，静默落回 ICONS.info，
+// 造成多个导航项都显示 (i)。统一从 icons.js 的 Lucide 源生成 body，单一事实来源，
+// 只补缺项，不覆盖已有的项目定制图标（如 character/cube）。
+const LUCIDE_BODIES = Object.entries(LUCIDE_SVG).map(([kebab, svg]) => ({
+  kebab,
+  camel: kebab.replace(/-([a-z])/g, (_, c) => c.toUpperCase()),
+  body: String(svg).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''),
+}));
+for (const { kebab, camel, body } of LUCIDE_BODIES) {
+  // shell.js 传 kebab-case，页面组件常用 camelCase：两种名字都注册。
+  if (!(kebab in ICONS)) ICONS[kebab] = body;
+  if (!(camel in ICONS)) ICONS[camel] = body;
+}
+
+// 未知图标不再统一退化为 info：按名称稳定散列到中性轮廓图标，并只警告一次。
+const FALLBACK_ICONS = ['cube', 'grid', 'layers', 'folder'];
+const warnedIcons = new Set();
+function fallbackBody(name) {
+  if (!warnedIcons.has(name)) {
+    warnedIcons.add(name);
+    console.warn('[ui] 未知道具图标名，已使用中性兜底:', name);
+  }
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  return ICONS[FALLBACK_ICONS[Math.abs(hash) % FALLBACK_ICONS.length]];
+}
+
 export function icon(name, cls = '', size = 16) {
-  const body = ICONS[name] || ICONS.info;
+  const body = ICONS[name] || fallbackBody(String(name || 'unknown'));
   return `<svg class="ico ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+/** 把 [data-ico] 占位替换为 SVG 图标（静态 HTML 用；动态模板直接调 icon()）。 */
+export function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-ico]').forEach(el => {
+    if (el.dataset.icoReady === '1') return;
+    el.dataset.icoReady = '1';
+    el.innerHTML = icon(el.dataset.ico, '', Number(el.dataset.icoSize) || 18);
+  });
 }
 
 // ── 状态徽标（任务 / QC / 节点） ─────────────────────────────
@@ -177,6 +217,13 @@ export function toast(message, type = 'info') {
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 180); }, 3400);
 }
 
+// ── 动效工具 ─────────────────────────────────────────────────
+export function prefersReducedMotion() {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+}
+// 与 CSS 遮罩淡出 --dur-2 (180ms) 对齐：旧默认 160ms 会砍断末尾 20ms。
+function motionMs(ms = 180) { return prefersReducedMotion() ? 0 : ms; }
+
 // ── 模态 ─────────────────────────────────────────────────────
 export function modal({ title, subtitle = '', body = '', actions = [], width = 520, danger = false, dismissible = true }) {
   return new Promise(resolve => {
@@ -196,7 +243,13 @@ export function modal({ title, subtitle = '', body = '', actions = [], width = 5
           ${actions.map((a, i) => `<button class="btn ${a.className || ''}" data-idx="${i}">${esc(a.label)}</button>`).join('')}
         </div>
       </div>`;
-    const close = value => { mask.remove(); document.removeEventListener('keydown', onKey); resolve(value); };
+    const close = value => {
+      if (mask.dataset.closing === '1') return;
+      mask.dataset.closing = '1';
+      document.removeEventListener('keydown', onKey);
+      mask.classList.add('closing');
+      setTimeout(() => { mask.remove(); resolve(value); }, motionMs());
+    };
     const onKey = e => {
       if (e.key === 'Escape' && dismissible) close(null);
     };
@@ -268,6 +321,50 @@ export function errorMessage(err) {
   return err.message || err.error_message || err.msg || err.code || '未知错误';
 }
 
+// ── F2 统一错误反馈（P0 §一）：错误码 → 用户下一步可执行指引 ──
+// 原则：不吞真实异常——完整信息仍由 errorMessage 承载并记入控制台；
+// errorHint 只决定"用户看到的行动指引"，两类信息在 UI 上并列。
+const ERROR_HINTS = {
+  // 授权 / 确认 / 票据
+  PERMISSION_DENIED: '您没有执行该操作的权限。若刚完成授权，请刷新页面或回到工作台重新确认；票据是一次性的，成功消费后不能复用。',
+  AUTH_REQUIRED: '该操作需要授权：请在对话确认条中点击「授权并继续」。', TIMEOUT: '等待超时：任务仍在后台执行，回复稍后会出现在会话中；请勿连续重发（每次重发都会排队）。',
+  NETWORK: '网络异常或服务不可用：请确认工作站服务已启动（端口 8000），然后重试。',
+  INTERNAL_ERROR: '服务内部错误：已记录完整日志。请稍后重试；若反复出现，请把任务号提供给维护者。',
+  DB_ERROR: '数据读写失败：请稍后重试；任务记录不会因此丢失。',
+  FILE_NOT_FOUND: '文件不存在：可能已被清理或路径变化。请重新上传病例文件。',
+  INVALID_PARAM: '参数不正确：请按页面提示检查输入格式后重试。',
+  API_ERROR: '接口返回异常：请重试一次；若持续失败请查看服务日志。',
+  HTTP_404: '请求的资源不存在：可能已被删除或链接过期，请刷新列表。',
+  HTTP_500: '服务处理失败：请稍后重试，或查看任务中心确认任务实际状态。',
+  HTTP_502: '服务暂时不可用：后台服务可能正在重启，请稍等片刻后重试。',
+  HTTP_503: '服务过载或维护中：请稍后再试。',
+};
+
+export function errorHint(err) {
+  if (!err) return '';
+  const code = typeof err === 'object' ? (err.code || err.error_code || '') : '';
+  if (code && ERROR_HINTS[code]) return ERROR_HINTS[code];
+  const msg = errorMessage(err);
+  // 文本兜底：票据类失败给恢复路径
+  if (/票据|凭据|确认/.test(msg)) {
+    return '凭据是一次性的：刷新页面或重新发起确认即可获取新凭据，然后再次执行该操作。';
+  }
+  if (/超时|timeout/i.test(msg)) return ERROR_HINTS.TIMEOUT;
+  if (/网络|network|无法连接|不可达/i.test(msg)) return ERROR_HINTS.NETWORK;
+  if (/不存在/i.test(msg)) return ERROR_HINTS.FILE_NOT_FOUND;
+  return '';
+}
+
+/** 统一失败反馈：真实错误信息 + 用户行动指引（P0 §一，不吞异常）。 */
+export function showError(err, { toast: useToast = true, context = '' } = {}) {
+  const msg = errorMessage(err);
+  const hint = errorHint(err);
+  const full = context ? `${context}：${msg}` : msg;
+  console.error('[RE.0]', full, hint || '', err);
+  if (useToast) toast(hint ? `${full}。${hint}` : full, 'error');
+  return { message: full, hint };
+}
+
 export function debounce(fn, ms = 220) {
   let t = 0;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
@@ -308,7 +405,7 @@ const STATUS_META = {
   READY: { label: '待执行', tone: 'neutral', icon: '○' },
   PLANNING: { label: '规划中', tone: 'run', icon: '◔' },
   RUNNING: { label: '执行中', tone: 'run', icon: '▸' },
-  WAITING_FOR_CONFIRMATION: { label: '待授权', tone: 'warn', icon: '✋' },
+  WAITING_FOR_CONFIRMATION: { label: '待授权', tone: 'warn', icon: '!' },
   WAITING_FOR_INPUT: { label: '待补充', tone: 'warn', icon: '?' },
   COMPLETED: { label: '已完成', tone: 'ok', icon: '✓' },
   FAILED: { label: '失败', tone: 'danger', icon: '✕' },
@@ -435,7 +532,7 @@ export function openModal({
     <div class="modal ${danger ? 'modal-danger' : ''}" style="width:min(${Number(width)}px,100%)" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="modal-head">
         <div><h3>${esc(title)}</h3>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>
-        ${dismissible ? '<button class="modal-x" data-x aria-label="关闭">✕</button>' : ''}
+        ${dismissible ? `<button class="modal-x" data-x aria-label="关闭">${icon('close', '', 14)}</button>` : ''}
       </div>
       <div class="modal-body">${body}</div>
       <div class="modal-foot">
@@ -444,7 +541,13 @@ export function openModal({
       </div>
     </div>`;
 
-  const close = () => { mask.remove(); document.removeEventListener('keydown', onKey); };
+  const close = () => {
+    if (mask.dataset.closing === '1') return;
+    mask.dataset.closing = '1';
+    document.removeEventListener('keydown', onKey);
+    mask.classList.add('closing');
+    setTimeout(() => mask.remove(), motionMs());
+  };
   const onKey = e => { if (e.key === 'Escape' && dismissible) close(); };
 
   mask.addEventListener('click', async e => {
@@ -476,6 +579,70 @@ export function openModal({
   return { el: mask, close };
 }
 
+// ── 数字滚动：真实数值更新时从旧值过渡到新值（不伪造数据） ──
+// 只观察统计卡数值节点；reduced-motion 下直接显示终值。
+export function initNumberTicker(root = document) {
+  if (window.__re0NumTicker) return;
+  window.__re0NumTicker = true;
+  if (prefersReducedMotion() || typeof MutationObserver === 'undefined') return;
+  const scope = root.querySelector?.('.page, .wb-page, .viewer-page') || root.body || root;
+  if (!scope) return;
+  const SEL = '.stat .value, .mini-stat .v, .ov-qc-side .n b';
+  const numOf = text => {
+    const m = String(text ?? '').match(/-?\d[\d,]*(?:\.\d+)?/);
+    return m ? Number(m[0].replace(/,/g, '')) : null;
+  };
+  scope.querySelectorAll(SEL).forEach(el => {
+    el.dataset.numPrev = String(numOf(el.textContent) ?? 0);
+  });
+
+  function tick(el) {
+    const text = el.textContent;
+    const m = String(text).match(/-?\d[\d,]*(?:\.\d+)?/);
+    if (!m) return;
+    const target = Number(m[0].replace(/,/g, ''));
+    const prev = Number(el.dataset.numPrev);
+    el.dataset.numPrev = String(target);
+    if (!Number.isFinite(target) || !Number.isFinite(prev) || prev === target) return;
+    if (Math.abs(target - prev) > 100000) return;
+    const prefix = text.slice(0, m.index);
+    const suffix = text.slice(m.index + m[0].length);
+    const decimals = (m[0].split('.')[1] || '').length;
+    const fmt = v => {
+      const fixed = v.toFixed(decimals);
+      const [i, f] = fixed.split('.');
+      const grouped = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return f ? `${grouped}.${f}` : grouped;
+    };
+    const start = performance.now();
+    const dur = Math.min(760, 340 + Math.abs(target - prev) * 10);
+    el.dataset.ticking = '1';
+    const step = now => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = prefix + fmt(prev + (target - prev) * eased) + suffix;
+      if (p < 1) { requestAnimationFrame(step); return; }
+      el.dataset.ticking = '0';
+      el.textContent = text;
+      const next = el.dataset.tickNext;
+      delete el.dataset.tickNext;
+      if (next != null && next !== text) { el.textContent = next; tick(el); }
+    };
+    requestAnimationFrame(step);
+  }
+
+  const obs = new MutationObserver(muts => {
+    for (const m of muts) {
+      const host = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      const el = host?.closest?.(SEL);
+      if (!el) continue;
+      if (el.dataset.ticking === '1') { el.dataset.tickNext = el.textContent; continue; }
+      tick(el);
+    }
+  });
+  obs.observe(scope, { childList: true, characterData: true, subtree: true });
+}
+
 // ── 按钮忙碌态（保留原 disabled 语义） ───────────────────────
 export function setBusy(btn, busy, label = '处理中…') {
   if (!btn) return;
@@ -494,4 +661,17 @@ export function setBusy(btn, busy, label = '处理中…') {
     delete btn.dataset.busyHtml;
     delete btn.dataset.busyWasDisabled;
   }
+}
+
+// ── SPA 离场清理协议（RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001） ──
+// 页面/组件在初始化时注册清理函数；router 在每次路由离开前统一执行。
+// 兼容旧约定：window.__re0PageCleanup 单函数仍被 router 读取。
+export function registerCleanup(fn) {
+  if (typeof fn !== 'function') return () => {};
+  (window.__re0PageCleanups = window.__re0PageCleanups || []).push(fn);
+  return () => {
+    const list = window.__re0PageCleanups || [];
+    const i = list.indexOf(fn);
+    if (i >= 0) list.splice(i, 1);
+  };
 }

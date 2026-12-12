@@ -1,0 +1,26 @@
+{
+  "suite": "T09_replanning",
+  "passed": 9,
+  "failed": 0,
+  "checks": [
+    "重规划后流程完成 (actual='done', expected='done')",
+    "Plan 版本增加（1→2） (actual=2, expected=2)",
+    "重规划次数可追踪 (actual=1, expected=1)",
+    "错误被识别（重规划事件）",
+    "已成功步骤保留",
+    "Agent 生成新的剩余步骤",
+    "不重复执行已成功步骤 (actual=1, expected=1)",
+    "用户确认规则：重规划不重复打断",
+    "原失败原因可追踪"
+  ],
+  "failures": [],
+  "details": {
+    "plan_version": 2,
+    "replan_count": 1,
+    "completed_steps": [
+      "s1_inspect",
+      "retry_1_s2_segment"
+    ],
+    "s1_invocations": 1
+  }
+}

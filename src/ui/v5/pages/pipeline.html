@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>病例全链路检查 · RE.0 V5.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css"><link rel="stylesheet" href="/v5/css/app.css"><link rel="stylesheet" href="/v5/css/liquid.css">
+<script src="/v5/js/boot-transition.js"></script>
+<style>
+/* 本页专属样式；其余复用主应用组件类，避免与全局设计令牌冲突。 */
+.pf-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0 4px; }
+.pf-card { background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+.pf-card .k { font-size:11.5px; color:var(--ink-3); letter-spacing:.02em; }
+.pf-card .v { font-size:22px; font-weight:800; margin-top:4px; color:var(--ink-1); }
+.pf-card .s { font-size:11.5px; color:var(--ink-3); margin-top:2px; }
+.pf-card.ok .v { color:#047857; } .pf-card.warn .v { color:#b45309; } .pf-card.bad .v { color:#b91c1c; }
+.pf-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+@media (max-width: 980px) { .pf-split { grid-template-columns:1fr; } }
+.pf-timeline { display:flex; flex-direction:column; gap:6px; }
+.pf-trow { display:grid; grid-template-columns:110px minmax(0,1fr) 70px; gap:10px; align-items:center; font-size:12.5px; }
+.pf-tbar { height:8px; border-radius:999px; background:var(--line); overflow:hidden; }
+.pf-tbar > i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#0b7d69,#1f6fb8); }
+.pf-tnum { text-align:right; font-variant-numeric:tabular-nums; color:var(--ink-2); }
+.pf-gap-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:7px 9px; border-radius:9px; background:var(--surface-2); margin-bottom:5px; font-size:12.5px; }
+.pf-gap-row b { min-width:30px; }
+.pf-tag { font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; background:#e2e8f0; color:#475569; }
+.pf-tag.missing { background:#fee2e2; color:#b91c1c; } .pf-tag.suspect { background:#fef3c7; color:#92400e; }
+.pf-tag.present { background:#ecfdf5; color:#047857; } .pf-tag.undetermined { background:#e2e8f0; color:#475569; }
+.pf-tag.out { background:#e0e7ff; color:#3730a3; } .pf-tag.impacted { background:#ede9fe; color:#5b21b6; }
+.pf-note { font-size:12px; color:var(--ink-3); }
+.pf-err { border:1px solid #fecaca; background:#fef2f2; color:#991b1b; border-radius:12px; padding:14px 16px; font-size:13px; }
+.pf-err b { display:block; margin-bottom:4px; font-size:14px; }
+.pf-file { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.pf-runrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.pf-busy { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-2); }
+.pf-spin { width:14px; height:14px; border-radius:50%; border:2px solid var(--line); border-top-color:#1f6fb8; animation:pfspin .8s linear infinite; }
+@keyframes pfspin { to { transform:rotate(360deg); } }
+details.pf-tech { margin-top:10px; font-size:12px; color:var(--ink-3); }
+details.pf-tech pre { background:var(--surface-2); border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; max-height:240px; }
+</style>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+<div class="page-head">
+  <div>
+    <h1>病例全链路检查</h1>
+    <p class="sub">选择一份已完成分割的病例，一次得到缺牙判断、可用间隙与修复建议；全部结论都来自真实执行，证据不足时会如实标注。</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-sm" href="/v5/pages/results.html">结果包 →</a>
+  </div>
+</div>
+
+<div id="pfSteps"></div>
+
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+
+  <section class="panel">
+    <div class="panel-head"><h3>第一步 · 选择病例</h3>
+      <span class="tail small muted" id="pfSelected">未选择病例</span></div>
+    <div class="panel-body">
+      <div id="pfPicker"></div>
+      <div style="margin-top:10px" class="pf-note">只列出已完成分割的病例；没有分割结果的扫描请先到「牙齿分割」处理。</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>第二步 · 运行检查</h3>
+      <span class="tail small muted">通常 1 秒内完成；含模型的首次运行需加载模型，约 10–20 秒</span></div>
+    <div class="panel-body">
+      <div class="pf-runrow">
+        <button class="btn" id="pfRun" disabled>开始检查</button>
+        <span class="pf-busy" id="pfStatus"></span>
+      </div>
+      <div class="pf-file" style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)">
+        <span class="pf-note">或直接导入一份新扫描（将真实运行分割模型）：</span>
+        <input type="file" id="pfFile" accept=".obj,.stl,.ply" aria-label="选择扫描文件">
+        <select id="pfJaw" class="input" aria-label="颌位">
+          <option value="lower">下颌</option><option value="upper">上颌</option>
+        </select>
+        <button class="btn btn-sm btn-quiet" id="pfUploadRun">导入并检查</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="pfResultPanel" hidden>
+    <div class="panel-head"><h3>第三步 · 检查结果</h3>
+      <span class="tail small muted" id="pfResultMeta"></span></div>
+    <div class="panel-body" id="pfResult"></div>
+  </section>
+
+</div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+import { registerCleanup } from '/v5/js/ui.js';
+import { mountStepsBar } from '/v5/js/dental_common.js';
+import { mountPipelineFeature } from '/v5/js/pipeline_feature.js';
+
+mountShell({ active: 'pipeline', title: '病例全链路检查', parent: '影像分析', showWidget: false });
+
+let mounted = true;
+registerCleanup(() => { mounted = false; });
+
+const steps = mountStepsBar(document.getElementById('pfSteps'), ['选择病例', '运行检查', '解读结果'], 0);
+
+// 深链预取（?sample=<病例>&auto=1）：在首屏渲染前取回真实检查结果，
+// 避免「先空态再闪出结果」；也让自动化截图/回归能稳定拿到完整 DOM。
+const params = new URLSearchParams(location.search);
+const preSample = params.get('sample');
+const autoRun = params.get('auto') === '1';
+const preJaw = params.get('jaw') || 'lower';
+let preloaded = null;
+if (autoRun && preSample) {
+  try {
+    const res = await fetch('/api/dental/full-chain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sample_id: preSample, jaw: preJaw }),
+    });
+    preloaded = await res.json().catch(() => null);
+  } catch { preloaded = null; }
+}
+
+mountPipelineFeature({ isAlive: () => mounted, steps, preloaded, preSample });
+</script>
+</body></html>

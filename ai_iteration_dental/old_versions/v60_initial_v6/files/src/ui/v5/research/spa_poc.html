@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- RE0-V5-FRONTEND-PERFORMANCE-ARCHITECTURE-001 · 阶段四最小 PoC
+     验证 4 个风险点（不接入生产页面外壳，独立运行）：
+       P1 内联 module script 重新 append 是否重复执行
+       P2 Blob 模块绝对路径 import + 继承文档 importmap（three 动态 import）
+       P3 WebGLRenderer 反复 create/dispose 不丢上下文
+       P4 fetch 真实页面 → DOMParser 提取 main+scripts → 注入执行 → cleanup 约定
+     路由：#/poc-a / #/poc-b / #/poc-viewer（fetch /v5/pages/cases.html 真实页）
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SPA PoC · RE.0</title>
+<script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+<style>
+  body { font: 13px/1.6 system-ui; margin: 0; display: flex; }
+  #rail { width: 180px; background: #10201c; color: #cfe; padding: 16px; min-height: 100vh; }
+  #rail a { display: block; color: #cfe; padding: 6px 8px; border-radius: 8px; text-decoration: none; }
+  #rail a.on { background: #1f6fb8; color: #fff; }
+  #main { flex: 1; padding: 20px; }
+  #log { background: #f4f6f5; border: 1px solid #dde; padding: 10px; max-height: 45vh; overflow: auto; white-space: pre-wrap; font: 11px/1.5 ui-monospace; }
+  .canvas-host { width: 480px; height: 320px; border: 1px solid #ccd; }
+</style>
+</head>
+<body>
+<nav id="rail">
+  <b>SPA PoC</b>
+  <a href="#/poc-a" data-r="poc-a">P1 内联模块重执行</a>
+  <a href="#/poc-b" data-r="poc-b">P2/P3 Three 动态加载释放</a>
+  <a href="#/poc-viewer" data-r="poc-viewer">P4 真实页提取（cases）</a>
+  <a href="#/poc-b" data-r="poc-b2">P2 复入（验证幂等）</a>
+</nav>
+<main id="main"><div id="log">点击左侧路由开始…</div></main>
+
+<script type="module">
+const $log = () => document.getElementById('log');
+const say = (m) => { const el = $log(); el.textContent += `\n${m}`; };
+const cleanups = [];
+window.__re0PageCleanup = null;
+
+async function runInlineScriptExperiment(host) {
+  // P1：同一段内联 module 文本，两次 append 是否执行两次
+  let runs = 0;
+  window.__pocCounter = () => ++runs;
+  const src = 'window.__pocCounter();';
+  for (let i = 0; i < 2; i++) {
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.textContent = src;
+    host.appendChild(s);
+  }
+  await new Promise(r => setTimeout(r, 60));
+  return runs;
+}
+
+async function runThreeExperiment(host) {
+  // P2：Blob 模块内动态 import three（验证继承 importmap 与绝对路径）
+  const blobSrc = `
+    export default async function run(host) {
+    const THREE = await import('three');
+    // P3：创建/销毁 renderer
+    const c = document.createElement('div');
+    c.className = 'canvas-host';
+    c.textContent = 'WebGL 渲染中…';
+    host.appendChild(c);
+    const r = new THREE.WebGLRenderer({ antialias: true });
+    r.setSize(478, 318);
+    c.appendChild(r.domElement);
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(38, 478/318, 0.1, 100);
+    cam.position.z = 6;
+    const mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(1, .3), new THREE.MeshNormalMaterial());
+    scene.add(mesh);
+    let alive = true;
+    r.setAnimationLoop(() => { if (alive) { mesh.rotation.y += .01; r.render(scene, cam); } });
+    window.__re0PageCleanup = () => {
+      alive = false; r.setAnimationLoop(null);
+      mesh.geometry.dispose(); mesh.material.dispose();
+      r.dispose(); r.forceContextLoss?.(); c.remove();
+    };
+    return r.domElement ? 'renderer-ok' : 'no-dom';
+    }
+  `;
+  const url = URL.createObjectURL(new Blob([blobSrc], { type: 'text/javascript' }));
+  try {
+    const mod = await import(/* @vite-ignore */ url);
+    return await mod.default(host);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function runFetchExtract(targetUrl, host) {
+  // P4：fetch 真实页面 → 提取 main + 内联 module → 注入执行
+  const res = await fetch(targetUrl);
+  const html = await res.text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const main = doc.querySelector('main');
+  const scripts = [...doc.querySelectorAll('script[type="module"]:not([src])')];
+  host.innerHTML = '';
+  const box = document.createElement('div');
+  box.innerHTML = main ? main.innerHTML : '(无 main)';
+  // 去掉提取页里的 shell 容器（#app > #rail/#topbar 已由宿主承担）
+  box.querySelectorAll('#app > #rail, #app > #topbar, .fusion-topmask, #charWidget').forEach(el => el.remove());
+  host.appendChild(box);
+  for (const s of scripts) {
+    const ns = document.createElement('script');
+    ns.type = 'module';
+    ns.textContent = s.textContent;
+    host.appendChild(ns);
+  }
+  return { mainFound: !!main, scriptCount: scripts.length };
+}
+
+const routes = {
+  'poc-a': async (host) => {
+    const runs = await runInlineScriptExperiment(host);
+    say(`P1 内联 module 重复执行次数 = ${runs}（预期 2）`);
+  },
+  'poc-b': async (host) => {
+    const t0 = performance.now();
+    const r = await runThreeExperiment(host);
+    say(`P2/P3 ${r} · 耗时 ${Math.round(performance.now() - t0)}ms（cleanup 已注册）`);
+  },
+  'poc-viewer': async (host) => {
+    const t0 = performance.now();
+    const info = await runFetchExtract('/v5/pages/cases.html', host);
+    say(`P4 fetch+提取 ${JSON.stringify(info)} · 耗时 ${Math.round(performance.now() - t0)}ms`);
+  },
+};
+
+async function navigate() {
+  const route = (location.hash || '#/poc-a').slice(2);
+  if (window.__re0PageCleanup) { try { window.__re0PageCleanup(); } catch (e) { say('cleanup 异常: ' + e.message); } window.__re0PageCleanup = null; }
+  document.querySelectorAll('#rail a').forEach(a => a.classList.toggle('on', a.dataset.r === route));
+  $log().textContent = `路由 ${route} @ ${new Date().toLocaleTimeString()}`;
+  const fn = routes[route];
+  if (fn) { try { await fn(document.getElementById('main')); } catch (e) { say('路由执行失败: ' + (e?.message || e)); } }
+  else say(`未知路由 ${route}`);
+}
+window.addEventListener('hashchange', navigate);
+navigate();
+window.__pocReady = true;
+</script>
+</body>
+</html>

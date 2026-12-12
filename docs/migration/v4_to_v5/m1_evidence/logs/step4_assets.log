@@ -1,0 +1,27 @@
+=== 校验外部公开真实 GLB ===
+OK Nefertiti.glb 1233240 bytes
+OK LeePerrySmith.glb 404976 bytes
+OK Flamingo.glb 77428 bytes
+OK Horse.glb 181808 bytes
+OK Parrot.glb 97024 bytes
+=== 生成 GLB / STL / OBJ 真实网格 ===
+test_tooth.glb: 19272
+__glb_faces__: 1024
+__glb_vertices__: 514
+test_mesh.stl: 64084
+__stl_faces__: 1280
+__stl_vertices__: 642
+test_mesh.obj: 48861
+__obj_faces__: 1536
+__obj_vertices__: 768
+=== manifest: 1687 bytes ===
+=== assets ===
+     77428 Flamingo.glb
+    181808 Horse.glb
+    404976 LeePerrySmith.glb
+      1687 manifest.json
+   1233240 Nefertiti.glb
+     97024 Parrot.glb
+     48861 test_mesh.obj
+     64084 test_mesh.stl
+     19272 test_tooth.glb

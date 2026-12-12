@@ -1,0 +1,70 @@
+{
+  "pass": 13,
+  "results": [
+    {
+      "name": "tasks.html 存在且不是占位符",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "任务列表走真实 /api/tasks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "详情走真实任务 payload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "产物计数走 M4-B 关联端点",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未登记产物如实提示（不静默）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "判颌结果展示（含低置信度如实保留）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "低置信度不做确定表述",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workbench 对象行有下载按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "下载地址来自后端 manifest 的 url（前端不拼路径）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "视口对象透出受控 url 供下载",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "视口核心自身不构造任何下载路径",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "活服务任务列表可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "活服务可访问任务历史页",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

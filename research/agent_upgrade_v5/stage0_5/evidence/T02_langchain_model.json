@@ -1,0 +1,37 @@
+{
+  "suite": "T02_langchain_model",
+  "passed": 15,
+  "failed": 0,
+  "checks": [
+    "1 模型实例化（BaseChatModel 子类）",
+    "模型标识 (actual='re0-isolated-fake-chat-model', expected='re0-isolated-fake-chat-model')",
+    "2 普通文本请求",
+    "3 结构化输出（JSON 解析） (actual='segmentation', expected='segmentation')",
+    "3b 结构化输出含确认位",
+    "4 超时触发并被捕获",
+    "5 模型服务异常触发并被捕获",
+    "6 错误返回结构 (actual=False, expected=False)",
+    "6b 错误结构字段完整 (actual={'error_message', 'detail', 'ok', 'error_code'}, expected={'error_message', 'detail', 'error_code', 'ok'})",
+    "8 上下文长度处理（超长识别）",
+    "8b 上下文上限生效 (actual=2000, expected=2000)",
+    "8c 长输入响应被收敛",
+    "7 多轮消息（4 条序列） (actual=4, expected=4)",
+    "7b 多轮消息角色保序",
+    "调用计数可追溯 (actual=1, expected=1)"
+  ],
+  "failures": [],
+  "details": {
+    "model_type": "re0-isolated-fake-chat-model",
+    "structured": {
+      "intent": "segmentation",
+      "confidence": 0.95,
+      "requires_confirmation": true
+    },
+    "context": {
+      "truncated": true,
+      "input_chars": 5007,
+      "kept_chars": 2000
+    },
+    "call_count": 1
+  }
+}

@@ -55,8 +55,15 @@ class UnifiedToolService:
     def __init__(self, registry: ToolRegistry,
                  audit_logger: AuditLogger | None = None) -> None:
         self._registry = registry
-        self._executor = ToolExecutor(registry.get, audit_logger)
-        self._side = ToolRegistry(audit_logger=audit_logger)
+        # M3-E/G5：此前这里构造执行器时没有传审计器，于是 V5 主链的每一次
+        # 工具调用都不写 `output/_agent/audit.jsonl`——审计只剩任务事件层，
+        # 「谁用什么参数调了哪个工具」缺失。默认复用注册表既有的审计器：
+        # 同一存储、同一格式，不新增审计流；注册表未接审计器时保持 None
+        # （不伪造审计记录）。
+        logger = audit_logger if audit_logger is not None else getattr(
+            registry, "audit_logger", None)
+        self._executor = ToolExecutor(registry.get, logger)
+        self._side = ToolRegistry(audit_logger=logger)
         self._side.register(ToolSpec(
             "capability.list",
             "列出系统当前工具能力状态（四态 + 原因 + 版本）",
@@ -102,7 +109,8 @@ class UnifiedToolService:
         out = self._executor.execute_v5(ToolCallRequest(
             tool_id=target, arguments=arguments, task_id=request.task_id,
             caller=request.caller, confirm=request.confirm,
-            confirmation_token=request.confirmation_token))
+            confirmation_token=request.confirmation_token,
+            grant_context=request.grant_context))
         out.tool_id = tool_id  # 对调用方保持 V5 别名标识
         return out
 

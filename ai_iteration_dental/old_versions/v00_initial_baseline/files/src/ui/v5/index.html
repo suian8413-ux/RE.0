@@ -1,0 +1,318 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RE.0 · 医学影像 AI 工作站</title>
+<link rel="icon" type="image/svg+xml" href="/v5/favicon.svg">
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<style>
+.entry-page { min-height:100vh; display:flex; flex-direction:column; }
+.entry-top { display:flex; align-items:center; gap:12px; padding:26px 34px; }
+.entry-top .conn-pill { height:32px; }
+.entry-main { flex:1; display:grid; place-items:center; padding:24px 28px 70px; }
+.entry-card {
+  width:min(1180px,100%);
+  background:var(--glass-sheen), linear-gradient(160deg, rgba(255,255,255,.86), rgba(248,252,250,.68));
+  backdrop-filter:var(--glass-blur-strong); -webkit-backdrop-filter:var(--glass-blur-strong);
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:34px; box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    0 50px 120px -60px rgba(9,42,36,.6);
+  overflow:hidden;
+  animation:mPop .6s var(--ease-out) both;
+}
+.entry-hero { position:relative; padding:48px 50px 38px; overflow:hidden;
+  background:
+    radial-gradient(52% 120% at 0% 0%, rgba(64,196,161,.24), transparent 58%),
+    radial-gradient(46% 110% at 100% 0%, rgba(56,189,248,.20), transparent 56%),
+    radial-gradient(52% 100% at 56% 120%, rgba(167,139,250,.16), transparent 62%),
+    radial-gradient(40% 80% at 88% 96%, rgba(240,166,200,.14), transparent 66%);
+  border-bottom:1px solid rgba(255,255,255,.7); }
+.entry-hero::after {
+  content:""; position:absolute; right:-90px; top:-110px; width:340px; height:340px; border-radius:50%;
+  background:radial-gradient(circle at 40% 40%, rgba(255,255,255,.55), rgba(255,255,255,.04) 62%, transparent 72%);
+  border:1px solid rgba(255,255,255,.5); pointer-events:none;
+}
+.entry-hero h1 { animation:mRise .6s .06s var(--ease-out) both; }
+.entry-hero p, .entry-actions, .entry-badge, .entry-facts { animation:mRise .55s .12s var(--ease-out) both; }
+.entry-badge { display:inline-flex; align-items:center; gap:7px; font-size:11.5px; font-weight:700;
+  color:var(--teal-deep); background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.9);
+  border-radius:999px; padding:6px 13px; box-shadow:inset 0 1px 0 #fff, 0 8px 18px -16px rgba(9,42,36,.4); }
+.entry-badge::before { content:""; width:7px; height:7px; border-radius:50%; background:linear-gradient(135deg,#19b49a,#1f6fb8); box-shadow:0 0 0 3px rgba(25,180,154,.14); }
+.entry-hero h1 { font-size:46px; font-weight:730; letter-spacing:-.04em; line-height:1.14; margin:18px 0 12px; max-width:640px; }
+.entry-hero p { color:var(--ink-2); max-width:560px; line-height:1.8; font-size:14px; }
+/* 右侧纯 CSS 液态玻璃示意：只做氛围，不承载信息 */
+.entry-visual { position:absolute; right:48px; top:58px; width:330px; height:290px; pointer-events:none; animation:mRise .65s .2s var(--ease-out) both; }
+.ev-glow { position:absolute; inset:-28px -18px -18px; border-radius:40px;
+  background:radial-gradient(60% 60% at 30% 20%, rgba(64,196,161,.28), transparent 70%),
+             radial-gradient(60% 60% at 80% 80%, rgba(167,139,250,.24), transparent 72%);
+  filter:blur(18px); opacity:.7; }
+.ev-panel { position:absolute; inset:0; border-radius:24px; padding:14px; display:flex; gap:11px;
+  background:linear-gradient(150deg, rgba(255,255,255,.72), rgba(255,255,255,.34));
+  backdrop-filter:blur(24px) saturate(1.5); -webkit-backdrop-filter:blur(24px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 #fff, 0 30px 60px -36px rgba(9,42,36,.55);
+  transform:rotate(-2deg); }
+.ev-rail { width:76px; border-radius:15px; padding:10px 8px; display:flex; flex-direction:column; gap:7px;
+  background:linear-gradient(165deg, rgba(255,255,255,.75), rgba(240,250,247,.5));
+  border:1px solid rgba(255,255,255,.85); box-shadow:inset 0 1px 0 #fff; }
+.ev-pill { height:24px; border-radius:8px; background:linear-gradient(132deg,#0b7d69,#1f6fb8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 8px 16px -8px rgba(31,111,184,.7); }
+.ev-rail i { display:block; height:8px; border-radius:4px; background:rgba(74,96,88,.12); }
+.ev-rail i:nth-of-type(1) { width:86%; }
+.ev-rail i:nth-of-type(2) { width:70%; }
+.ev-rail i:nth-of-type(3) { width:78%; }
+.ev-content { flex:1; min-width:0; display:flex; flex-direction:column; gap:9px; padding:7px 2px; }
+.ev-head { height:15px; width:52%; border-radius:5px; background:linear-gradient(90deg,#c9e7de,#d8e9fb); }
+.ev-line { height:7px; border-radius:4px; background:rgba(74,96,88,.12); }
+.ev-line.w62 { width:62%; } .ev-line.w84 { width:84%; } .ev-line.w48 { width:48%; }
+.ev-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:3px 0; }
+.ev-cards span { height:58px; border-radius:10px; border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(158deg,#fff,#e3f3ec); box-shadow:0 8px 16px -14px rgba(9,42,36,.5); }
+.ev-cards span:nth-child(2) { background:linear-gradient(158deg,#fff,#e4eefb); }
+.ev-cards span:nth-child(3) { background:linear-gradient(158deg,#fff,#f1eafb); }
+.ev-badge { position:absolute; left:-26px; bottom:16px; display:inline-flex; align-items:center; gap:7px;
+  height:32px; padding:0 13px; border-radius:999px; font-size:10.5px; font-weight:650; color:var(--ink-2);
+  background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.95);
+  backdrop-filter:blur(16px) saturate(1.5); -webkit-backdrop-filter:blur(16px) saturate(1.5);
+  box-shadow:inset 0 1px 0 #fff, 0 12px 24px -16px rgba(9,42,36,.5);
+  animation:evFloat 6.4s ease-in-out infinite; }
+.ev-dot { width:7px; height:7px; border-radius:50%; background:linear-gradient(135deg,#19b49a,#1f6fb8); box-shadow:0 0 0 3px rgba(25,180,154,.14); }
+@keyframes evFloat { 50% { transform:translateY(-5px); } }
+.entry-actions { display:flex; gap:12px; margin-top:26px; flex-wrap:wrap; align-items:center; }
+.entry-actions .btn { height:42px; }
+.entry-facts { display:flex; gap:10px; flex-wrap:wrap; margin-top:24px; }
+.entry-fact { display:flex; flex-direction:column; gap:2px; padding:10px 16px; min-width:132px;
+  border-radius:14px; background:rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.85);
+  backdrop-filter:blur(16px) saturate(1.4); -webkit-backdrop-filter:blur(16px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9); }
+.entry-fact b { font-size:17px; font-weight:730; letter-spacing:-.02em; }
+.entry-fact span { font-size:10.5px; color:var(--ink-3); letter-spacing:.02em; }
+.entry-fact.mint b { color:var(--aux-mint-deep); }
+.entry-fact.cyan b { color:var(--aux-cyan-deep); }
+.entry-fact.violet b { color:var(--aux-violet-deep); }
+.entry-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; }
+.entry-item { position:relative; padding:22px 26px; display:flex; gap:15px; align-items:flex-start; color:inherit;
+  border-right:1px solid rgba(221,230,225,.8); border-bottom:1px solid rgba(221,230,225,.8);
+  background:rgba(255,255,255,.42);
+  transition:background var(--dur-2) var(--ease-out), box-shadow var(--dur-3) var(--ease-out), transform var(--dur-2) var(--ease-out);
+  animation:mRise .5s var(--ease-out) both; }
+.entry-item::before { content:""; position:absolute; left:0; top:16px; bottom:16px; width:3px; border-radius:0 3px 3px 0;
+  background:var(--entry-accent, transparent); opacity:0; transition:opacity var(--dur-2); }
+.entry-item:nth-child(1) { animation-delay:.06s; }
+.entry-item:nth-child(2) { animation-delay:.09s; }
+.entry-item:nth-child(3) { animation-delay:.12s; }
+.entry-item:nth-child(4) { animation-delay:.15s; }
+.entry-item:nth-child(5) { animation-delay:.18s; }
+.entry-item:nth-child(6) { animation-delay:.21s; }
+.entry-item:nth-child(7) { animation-delay:.24s; }
+.entry-item:nth-child(8) { animation-delay:.27s; }
+.entry-item:nth-child(9) { animation-delay:.30s; }
+.entry-item:nth-child(10) { animation-delay:.33s; }
+.entry-item:nth-child(11) { animation-delay:.36s; }
+.entry-item:nth-child(12) { animation-delay:.39s; }
+.entry-item:nth-child(3n) { border-right:none; }
+.entry-item:hover { background:rgba(255,255,255,.82); box-shadow:inset 0 1px 0 #fff, 0 18px 36px -30px rgba(9,42,36,.5); transform:translateY(-1px); }
+.entry-item:hover::before { opacity:1; }
+.entry-item.mint { --entry-accent:var(--aux-mint); }
+.entry-item.cyan { --entry-accent:var(--aux-cyan); }
+.entry-item.violet { --entry-accent:var(--aux-violet); }
+.entry-item.orange { --entry-accent:var(--aux-orange); }
+.entry-item.pink { --entry-accent:var(--aux-pink); }
+.entry-ico { width:44px; height:44px; border-radius:14px; flex:none; display:grid; place-items:center; font-size:20px; line-height:1;
+  transition:transform var(--dur-3) var(--ease-spring), box-shadow var(--dur-3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8); }
+.entry-item:hover .entry-ico { transform:translateY(-2px) scale(1.06); box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 14px 24px -16px currentColor; }
+.entry-ico.mint { background:var(--aux-mint-soft); border:1px solid var(--aux-mint-line); color:var(--aux-mint-deep); }
+.entry-ico.cyan { background:var(--aux-cyan-soft); border:1px solid var(--aux-cyan-line); color:var(--aux-cyan-deep); }
+.entry-ico.violet { background:var(--aux-violet-soft); border:1px solid var(--aux-violet-line); color:var(--aux-violet-deep); }
+.entry-ico.orange { background:var(--aux-orange-soft); border:1px solid var(--aux-orange-line); color:var(--aux-orange-deep); }
+.entry-ico.pink { background:var(--aux-pink-soft); border:1px solid var(--aux-pink-line); color:var(--aux-pink-deep); }
+.entry-item b { font-size:14px; display:block; margin-bottom:5px; letter-spacing:-.01em; }
+.entry-item span.desc { font-size:11.5px; color:var(--ink-3); line-height:1.62; }
+.entry-foot { padding:18px 26px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:11.5px; color:var(--ink-3); background:rgba(255,255,255,.4); }
+.entry-foot a { color:var(--ink-2); font-weight:600; }
+.entry-foot a:hover { color:var(--teal-deep); }
+@media (max-width:1180px) {
+  .entry-visual { display:none; }
+  .entry-hero h1 { max-width:760px; }
+  .entry-hero p { max-width:700px; }
+}
+@media (max-width:980px) {
+  .entry-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .entry-item:nth-child(3n) { border-right:1px solid rgba(221,230,225,.8); }
+  .entry-item:nth-child(2n) { border-right:none; }
+  .entry-hero { padding:38px 34px 32px; }
+  .entry-hero h1 { font-size:38px; }
+}
+@media (max-width:760px) {
+  .entry-top { padding:18px 18px; }
+  .entry-main { padding:16px 14px 40px; }
+  .entry-grid { grid-template-columns:1fr; }
+  .entry-item { border-right:none !important; padding:18px 20px; }
+  .entry-hero { padding:30px 22px 26px; }
+  .entry-hero h1 { font-size:30px; }
+  .entry-hero p { font-size:13px; }
+  .entry-hero::after { display:none; }
+}
+</style>
+<script src="/v5/js/boot-transition.js"></script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="entry-page">
+  <header class="entry-top">
+    <span class="brand-mark">R0</span>
+    <div class="brand-text"><b>RE.0</b><span>Medical AI Workstation</span></div>
+    <span class="spacer" style="flex:1"></span>
+    <a class="btn btn-sm btn-ghost" href="/v5/pages/settings.html">系统状态</a>
+    <span class="conn-pill" id="connPill"><span class="sys-dot unknown"></span><span>连接中</span></span>
+  </header>
+
+  <main class="entry-main">
+    <div class="entry-card">
+      <div class="entry-hero">
+        <span class="entry-badge">V5 · Liquid Fusion 视觉与动态交互已启用</span>
+        <h1>口腔影像 AI 工作站<br>导航与内容，自然融合</h1>
+        <p>同一套病例、任务、工具、确认凭据与产物。Agent 负责规划与调用，写操作由服务端凭据授权；三维视口加载真实逐牙 STL，QC 与 manifest 并排呈现。</p>
+        <div class="entry-actions">
+          <a class="btn btn-primary btn-lg" href="/v5/pages/overview.html">进入工作台总览</a>
+          <a class="btn btn-lg" href="/v5/pages/segment.html">新建分割</a>
+          <a class="btn btn-lg btn-ghost" href="/v5/pages/viewer.html">打开三维工作站</a>
+        </div>
+        <div class="entry-facts">
+          <div class="entry-fact mint"><b>13</b><span>V5 页面全部可用</span></div>
+          <div class="entry-fact cyan"><b>真实</b><span>SQLite 任务库 / output 目录</span></div>
+          <div class="entry-fact violet"><b>Morphicons</b><span>导航点击形态变换</span></div>
+        </div>
+        <div class="entry-visual" aria-hidden="true">
+          <div class="ev-glow"></div>
+          <div class="ev-panel">
+            <div class="ev-rail"><span class="ev-pill"></span><i></i><i></i><i></i><i></i></div>
+            <div class="ev-content">
+              <span class="ev-head"></span>
+              <span class="ev-line w62"></span>
+              <div class="ev-cards"><span></span><span></span><span></span></div>
+              <span class="ev-line w84"></span>
+              <span class="ev-line w48"></span>
+            </div>
+          </div>
+          <div class="ev-badge"><span class="ev-dot"></span>Morphicons · 实时形态变换</div>
+        </div>
+      </div>
+      <div class="entry-grid">
+        <a class="entry-item mint" href="/v5/pages/overview.html">
+          <span class="entry-ico mint" data-ico="overview" data-ico-size="20"></span>
+          <div><b>工作台总览</b><span class="desc">病例、任务与质量的实时概览，图表全部来自真实任务库</span></div>
+        </a>
+        <a class="entry-item cyan" href="/v5/pages/workbench.html">
+          <span class="entry-ico cyan" data-ico="grid" data-ico-size="20"></span>
+          <div><b>智能工作台</b><span class="desc">病例选择、三维阅片、Agent 计划与授权、牙位图谱</span></div>
+        </a>
+        <a class="entry-item violet" href="/v5/pages/viewer.html">
+          <span class="entry-ico violet" data-ico="cube" data-ico-size="20"></span>
+          <div><b>三维工作站</b><span class="desc">真实 STL 加载、牙位隔离、QC 与逐牙产物</span></div>
+        </a>
+        <a class="entry-item pink" href="/v5/pages/cases.html">
+          <span class="entry-ico pink" data-ico="tooth" data-ico-size="20"></span>
+          <div><b>病例管理</b><span class="desc">output/ 目录扫描、manifest 聚合、QC 与产物直下</span></div>
+        </a>
+        <a class="entry-item orange" href="/v5/pages/segment.html">
+          <span class="entry-ico orange" data-ico="spark" data-ico-size="20"></span>
+          <div><b>分割工作区</b><span class="desc">上传病例、生成计划、服务端授权、执行与质检</span></div>
+        </a>
+        <a class="entry-item violet" href="/v5/pages/agent.html">
+          <span class="entry-ico violet" data-ico="agent" data-ico-size="20"></span>
+          <div><b>Agent 工作区</b><span class="desc">意图、计划、工具调用、确认与任务结果</span></div>
+        </a>
+        <a class="entry-item pink" href="/v5/pages/tasks.html">
+          <span class="entry-ico pink" data-ico="tasks" data-ico-size="20"></span>
+          <div><b>任务中心</b><span class="desc">状态机、事件时间线、取消与失败任务产物救援</span></div>
+        </a>
+        <a class="entry-item mint" href="/v5/pages/qc.html">
+          <span class="entry-ico mint" data-ico="qc" data-ico-size="20"></span>
+          <div><b>QC 质控</b><span class="desc">四态检查、报告明细与检查项分布</span></div>
+        </a>
+        <a class="entry-item orange" href="/v5/pages/artifacts.html">
+          <span class="entry-ico orange" data-ico="artifacts" data-ico-size="20"></span>
+          <div><b>文件与产物</b><span class="desc">逐牙 STL / GLB、manifest 与报告图像直下</span></div>
+        </a>
+        <a class="entry-item cyan" href="/v5/pages/knowledge.html">
+          <span class="entry-ico cyan" data-ico="knowledge" data-ico-size="20"></span>
+          <div><b>知识库</b><span class="desc">BM25 检索与 path / heading / lines 引用</span></div>
+        </a>
+        <a class="entry-item violet" href="/v5/pages/settings.html">
+          <span class="entry-ico violet" data-ico="settings" data-ico-size="20"></span>
+          <div><b>系统设置</b><span class="desc">健康、工具能力、MCP、VLM 与 Character 状态</span></div>
+        </a>
+        <a class="entry-item pink" href="/v5/pages/character.html">
+          <span class="entry-ico pink" data-ico="character" data-ico-size="20"></span>
+          <div><b>Character 工作台</b><span class="desc">Agent 状态、角色展示、事件时间线与桌宠联动</span></div>
+        </a>
+      </div>
+      <div class="entry-foot">
+        <span>RE.0 v5.0 · 本机单用户工作区</span>
+        <span>·</span>
+        <span>旧版查看器保留路由：<a class="mono" href="/viewer">/viewer</a>（遗留界面，不属新 UI）</span>
+        <span style="margin-left:auto">数据来源：/api/v5/stats · /api/tasks · /api/qc</span>
+      </div>
+    </div>
+  </main>
+</div>
+<script type="module">
+import { api } from '/v5/js/api_client.js';
+import { hydrateIcons } from '/v5/js/ui.js';
+import { playEnter, startLeave, resetTransition } from '/v5/js/page_transition.js';
+hydrateIcons();
+document.addEventListener('visibilitychange', () => {
+  document.documentElement.classList.toggle('is-hidden', document.hidden);
+});
+
+// 入口页也接入同一套液体转场：进入时收缩圆幕，离开时扩张圆幕。
+const ENTRY_COLORS = {
+  mint: ['#0b7d69', '#1f6fb8'],
+  cyan: ['#1f6fb8', '#6a5bc0'],
+  violet: ['#6a5bc0', '#a84e71'],
+  orange: ['#b46a1c', '#a84e71'],
+  pink: ['#a84e71', '#6a5bc0'],
+};
+let entryGoTimer = 0;
+let entryLeaving = false;
+requestAnimationFrame(() => requestAnimationFrame(() => playEnter()));
+document.addEventListener('click', e => {
+  if (entryLeaving || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href]');
+  if (!a || a.target || a.hasAttribute('download')) return;
+  let url;
+  try { url = new URL(a.href, location.href); } catch { return; }
+  if (!/^https?:$/.test(url.protocol) || url.origin !== location.origin) return;
+  if (!url.pathname.startsWith('/v5/') || url.pathname === location.pathname) return;
+  e.preventDefault();
+  const accent = [...a.classList].find(c => ENTRY_COLORS[c]) || 'mint';
+  const [ca, cb] = ENTRY_COLORS[accent];
+  entryLeaving = true;
+  const delay = startLeave({ origin: a, to: null, a: ca, b: cb });
+  clearTimeout(entryGoTimer);
+  entryGoTimer = setTimeout(() => { location.href = url.href; }, delay);
+});
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  entryLeaving = false;
+  clearTimeout(entryGoTimer);
+  resetTransition();
+});
+const pill = document.getElementById('connPill');
+try {
+  const d = await api.health();
+  const ok = d.layers?.agent_core?.status === 'ok';
+  pill.innerHTML = `<span class="sys-dot ${ok ? '' : 'warn'}"></span><span>${ok ? '服务在线' : '部分降级'}</span>`;
+} catch {
+  pill.innerHTML = '<span class="sys-dot unknown"></span><span>服务不可达</span>';
+}
+</script>
+</body>
+</html>

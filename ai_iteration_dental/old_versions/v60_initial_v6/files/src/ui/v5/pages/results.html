@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>结果包 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<style>
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .rp-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+    overflow: hidden; box-shadow: var(--shadow-card); transition: transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3);
+    text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+  .rp-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-card-hover); }
+  .rp-thumb { aspect-ratio: 16/9; background: #0d1417; position: relative; overflow: hidden; }
+  .rp-thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .rp-thumb .rp-empty { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(223,233,230,.4); font-size: 12px; }
+  .rp-badges { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .rp-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .rp-name { font-size: var(--fs-sm); font-weight: 650; word-break: break-all; line-height: 1.45; }
+  .rp-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: var(--fs-xs); color: var(--ink-3); }
+  .rp-meta b { color: var(--ink-2); font-weight: 600; }
+  .rp-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  @media (max-width: 720px) { .results-grid { grid-template-columns: minmax(0,1fr); } }
+</style>
+<script src="/v5/js/boot-transition.js"></script>
+<script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>结果包</h1>
+          <div class="sub">每份病例的完整分析成果：模型、影像、报告与文件集中查看</div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-sm btn-primary" href="/v5/pages/segment.html">新建分析</a>
+          <button class="btn btn-sm" id="refreshBtn">刷新</button>
+        </div>
+      </div>
+
+      <div class="stat-row" id="rpStats">
+        <div class="stat tint-mint"><span class="stat-ring" data-ico="layers" data-ico-size="19"></span><span class="label">结果包总数</span><span class="value" id="rpTotal">—</span><span class="meta">可查看的完整分析成果</span></div>
+        <div class="stat tint-cyan"><span class="stat-ring" data-ico="check" data-ico-size="19"></span><span class="label">登记完整</span><span class="value" id="rpComplete">—</span><span class="meta">manifest 已登记</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="tooth" data-ico-size="19"></span><span class="label">上颌 / 下颌</span><span class="value" id="rpJaw">—</span><span class="meta">按颌位分布</span></div>
+        <div class="stat tint-orange"><span class="stat-ring" data-ico="clock" data-ico-size="19"></span><span class="label">最近更新</span><span class="value" id="rpRecent" style="font-size:18px">—</span><span class="meta">最新结果包时间</span></div>
+      </div>
+
+      <div class="case-filter">
+        <div class="search-box"><span id="searchIcon"></span><input id="rpSearch" placeholder="搜索结果包名称 / 牙位 / 颌位" aria-label="搜索结果包"></div>
+        <div class="segmented" id="rpJawFilter">
+          <button class="active" data-jaw="">全部</button><button data-jaw="upper">上颌</button><button data-jaw="lower">下颌</button>
+        </div>
+        <span class="hint-row" id="rpCount" style="margin-left:auto"></span>
+      </div>
+
+      <div id="rpGrid" class="results-grid"><div class="panel" style="grid-column:1/-1"><div class="empty-inline">读取结果包中…</div></div></div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+import { icon, esc, relTime, emptyState, registerCleanup } from '/v5/js/ui.js';
+import { listCases, sortCases, caseTimestamp, reportImages } from '/v5/js/data/cases.js';
+import { bindRefreshMorph } from '/v5/js/morphicon.js';
+
+mountShell({ active: 'results', title: '结果包', parent: '' });
+document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
+
+const $ = id => document.getElementById(id);
+// 流畅度专项：快速换页后丢弃在途数据响应，避免写已卸载 DOM。
+let mounted = true;
+let all = [];
+let jaw = '';
+let q = '';
+
+function statusBadge(s) {
+  const ok = String(s || '').toLowerCase() === 'success';
+  return `<span class="badge ${ok ? 'b-success' : 'b-warning'}">${ok ? '已完成' : esc(s || '待复核')}</span>`;
+}
+
+function render() {
+  let rows = sortCases(all.filter(c => {
+    if (jaw && c.jaw !== jaw) return false;
+    if (q && !String(c.name).toLowerCase().includes(q) && !String(c.jaw || '').includes(q) && !(c.fdi_ids || []).some(f => String(f).includes(q))) return false;
+    return true;
+  }), 'new');
+  $('rpCount').textContent = `共 ${rows.length} 份结果包`;
+  if (!rows.length) {
+    $('rpGrid').innerHTML = `<div class="panel" style="grid-column:1/-1">${emptyState({ title: '没有匹配的结果包', desc: '换个关键词或筛选条件试试。', iconName: 'search' })}</div>`;
+    return;
+  }
+  $('rpGrid').innerHTML = rows.map(c => {
+    const img = reportImages(c.name)[0]?.url;
+    const fdis = c.fdi_ids || [];
+    const ts = caseTimestamp(c.name);
+    return `<a class="rp-card" href="/v5/pages/result.html?id=${encodeURIComponent(c.name)}" data-id="${esc(c.name)}">
+      <div class="rp-thumb">${img ? `<img src="${img}" alt="${esc(c.name)}" loading="lazy">` : '<div class="rp-empty">暂无预览图</div>'}
+        <div class="rp-badges">${statusBadge(c.status)}${c.jaw ? `<span class="badge b-neutral">${c.jaw === 'upper' ? '上颌' : '下颌'}</span>` : ''}</div>
+      </div>
+      <div class="rp-body">
+        <div class="rp-name">${esc(c.name)}</div>
+        <div class="rp-meta"><span>牙数 <b>${fdis.length || c.tooth_count || '—'}</b></span><span>模式 <b>${esc(c.mode || '—')}</b></span></div>
+        <div class="rp-foot"><span class="small muted">${ts ? relTime(new Date(ts).toISOString()) : '—'}</span><span class="small" style="color:var(--teal-deep)">查看成果 →</span></div>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+function stats(rows) {
+  const withManifest = rows.filter(c => c.has_manifest).length;
+  const upper = rows.filter(c => c.jaw === 'upper').length;
+  const lower = rows.filter(c => c.jaw === 'lower').length;
+  const latest = rows.slice().sort((a,b) => caseTimestamp(b.name) - caseTimestamp(a.name))[0];
+  $('rpTotal').textContent = rows.length;
+  $('rpComplete').textContent = withManifest;
+  const other = rows.length - upper - lower;
+  $('rpJaw').textContent = `${upper}/${lower}`;
+  $('rpJaw').nextElementSibling.textContent = other ? `上 ${upper} / 下 ${lower} / 未登记 ${other}` : `上 ${upper} / 下 ${lower}`;
+  const ts = latest && caseTimestamp(latest.name);
+  $('rpRecent').textContent = ts ? relTime(new Date(ts).toISOString()) : '—';
+}
+
+async function load(force = false) {
+  $('rpGrid').innerHTML = '<div class="panel" style="grid-column:1/-1"><div class="empty-inline">读取结果包中…</div></div>';
+  try {
+    all = await listCases({ limit: 200, force });
+    if (!mounted) return;
+    stats(all);
+    render();
+  } catch (e) {
+    if (!mounted) return;
+    $('rpGrid').innerHTML = `<div class="panel" style="grid-column:1/-1">${emptyState({ title: '结果包读取失败', desc: e?.message || '请稍后重试', iconName: 'alert' })}</div>`;
+  }
+}
+
+$('rpSearch').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); render(); });
+document.querySelectorAll('#rpJawFilter button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#rpJawFilter button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); jaw = b.dataset.jaw; render();
+});
+$('refreshBtn').onclick = () => load(true);
+bindRefreshMorph($('refreshBtn'));
+registerCleanup(() => { mounted = false; });
+load();
+</script>
+</body>
+</html>

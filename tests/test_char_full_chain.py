@@ -77,12 +77,37 @@ class _FullEnv:
         class SampleArgs(BaseModel):
             sample_id: str
 
+        class CollectArgs(BaseModel):
+            # M3-C 分割链第二步（CORE-CONTRACT-FUSION-001 P4/P6 移植适配）：
+            # collect_imaging_result 也是需确认步骤，args 由规划期回填
+            # （sample_id + 相对 input_path）
+            sample_id: str
+            input_path: str | None = None
+
         self.tool_calls: list[str] = []
 
         def seg(args):
             self.tool_calls.append("segment")
             return {"status": "success", "output_dir": str(self.td / "out"),
                     "teeth": [11, 21], "tooth_count": 2}
+
+        def collect(args):
+            self.tool_calls.append("collect")
+            # 诚实评估契约：collect 登记 0 产物 = 失败（imaging D1 评估器），
+            # mock 必须登记真实形态的产物清单才能让后续 qc 依赖通过
+            return {"sample_id": args.sample_id, "status": "success",
+                    "sample_kind": "synthetic", "jaw": "lower",
+                    "mode": "auto", "artifact_count": 2,
+                    "artifacts": [
+                        {"artifact_id": f"art{i}", "kind": "tooth_stl",
+                         "fdi_id": fdi, "format": "stl", "size_bytes": 128,
+                         "sha256": "0" * 64,
+                         "rel_path": f"output/{args.sample_id}/tooth_{fdi}.stl"}
+                        for i, fdi in enumerate([11, 21])],
+                    "qc": {"overall": "PASS"},
+                    "viewport_manifest": {"sample_id": args.sample_id,
+                                          "object_count": 2},
+                    "warnings": []}
 
         def qc(args):
             self.tool_calls.append("qc")
@@ -92,6 +117,9 @@ class _FullEnv:
         reg.register(ToolSpec("run_segmentation", "分割",
                               PermissionLevel.SAFE_ACTION, SegArgs, seg,
                               requires_confirmation=True))
+        reg.register(ToolSpec("collect_imaging_result", "登记分割产物",
+                              PermissionLevel.SAFE_ACTION, CollectArgs,
+                              collect, requires_confirmation=True))
         reg.register(ToolSpec("run_quality_control", "QC",
                               PermissionLevel.READ, SampleArgs, qc))
 
@@ -144,8 +172,10 @@ def test_full_chain() -> None:
         eq("L1-6e runtime 消费计数>0", snap["runtime_counters"]["consumed"] > 0, True)
 
         # 链路 7：确认流程正确显示（凭据下发 + workbench nav）
+        # 融合适配（CORE-CONTRACT-FUSION-001 P6）：imaging GrantAuthority
+        # 的凭据 key 为 confirmation_token（main 旧 Ledger 为 token）
         conf = out["data"]["confirmation"]
-        eq("L7a 服务端凭据已下发", bool(conf.get("token")), True)
+        eq("L7a 服务端凭据已下发", bool(conf.get("confirmation_token")), True)
         wb_snap = env.wb.snapshot()
         eq("L7b workbench 快照等待态", wb_snap["state"], "WAITING_CONFIRMATION")
         eq("L7c nav 深链指向真实任务", wb_snap["nav"],
@@ -158,24 +188,33 @@ def test_full_chain() -> None:
         eq("L11a P3 通道六态序列（thinking→attention）",
            pet_states, ["thinking", "attention"])
 
-        # 确认放行（B005-R02 凭据流）
-        out = env.agent.confirm_and_continue(ctx, conf["token"])
+        # 确认放行（B005-R02 凭据流；M3-C 起分割链 = segment → collect
+        # 两次独立确认，每张票只放行一个确认点）
+        out = env.agent.confirm_and_continue(
+            ctx, confirmation_token=conf["confirmation_token"])
+        eq("L7d-1 segment 确认后推进到 collect 等待",
+           out["type"], "waiting_confirmation")
+        conf_seg = (out.get("data") or {}).get("confirmation") or {}
+        eq("L7d-2 collect 步骤重新签发新票",
+           bool(conf_seg.get("confirmation_token")), True)
+        out = env.agent.confirm_and_continue(
+            ctx, confirmation_token=conf_seg["confirmation_token"])
         eq("L7d 凭据确认后执行完成", out["type"], "task_result")
-        eq("L7e 工具调用序列", env.tool_calls, ["segment", "qc"])
+        eq("L7e 工具调用序列", env.tool_calls, ["segment", "collect", "qc"])
 
         # 链路 8：拒绝流程正确处理
         out = env.agent.handle(f"分割 {fake}", ctx)
         eq("L8a 新任务再次等待确认", out["type"], "waiting_confirmation")
-        token2 = out["data"]["confirmation"]["token"]
+        token2 = out["data"]["confirmation"]["confirmation_token"]
         plan_id2 = out["data"]["confirmation"]["plan_id"]
         env.service.tasks.get(task_id)  # 事实源查询正常
         # 模拟用户拒绝（API reject 分支语义：记录事件 + 作废凭据）
         env.service.record_event(task_id, "task_rejected", detail="用户拒绝计划")
-        env.agent.confirmations.invalidate_plan(plan_id2)
+        env.agent._authority.revoke_plan(plan_id2)
         eq("L8b 拒绝后角色回到 IDLE（task_rejected→IDLE）",
            env.runtime.manager.current().state, CharacterState.IDLE)
-        out = env.agent.confirm_and_continue(ctx, token2)
-        eq("L8c 被拒计划凭据不可再用", out["type"], "confirmation_invalid")
+        out = env.agent.confirm_and_continue(ctx, confirmation_token=token2)
+        eq("L8c 被拒计划凭据不可再用", out["type"], "authorization_denied")
 
         # 链路 9：多任务并发状态正确聚合
         ctx_b = WorkspaceContext("conv_e2e_b", td)
@@ -209,11 +248,15 @@ def test_full_chain() -> None:
         env.service.record_event(task_id, "task_started", status="RUNNING")
         eq("L12a 毒监听器不阻断写库", len(env.service.tasks.events(task_id)) > 0, True)
         eq("L12b 毒监听器被调用（通知链活着）", len(poison_calls) > 0, True)
-        # 核心执行依旧可用：新任务仍能走完凭据确认流
+        # 核心执行依旧可用：新任务仍能走完凭据确认流（segment→collect 两轮）
         ctx_c = WorkspaceContext("conv_e2e_c", td)
         out_c = env.agent.handle(f"分割 {fake}", ctx_c)
         conf_c = out_c["data"]["confirmation"]
-        out_c = env.agent.confirm_and_continue(ctx_c, conf_c["token"])
+        out_c = env.agent.confirm_and_continue(
+            ctx_c, confirmation_token=conf_c["confirmation_token"])
+        conf_c2 = (out_c.get("data") or {}).get("confirmation") or {}
+        out_c = env.agent.confirm_and_continue(
+            ctx_c, confirmation_token=conf_c2["confirmation_token"])
         eq("L12c 毒监听器在场时核心执行不受影响", out_c["type"], "task_result")
         env.service.tasks.remove_event_listener(poison)
 
@@ -222,8 +265,21 @@ def test_full_chain() -> None:
         final_states = [x["state"] for x in read_pet_lines(env.pet_dir)]
         eq("L11b P3 通道覆盖全程并以 sleeping 收尾",
            final_states[-1], "sleeping")
-        eq("L11c P3 行字段白名单（全程无附加字段）",
-           all(sorted(x.keys()) == ["agent", "state", "ts"]
+        # L11c（融合裁定）：P3 协议演进为「ts/agent/state + working 行可选
+        # tool」（CHAR-AUTO-002 P3 tool 播报，pet_channel 白名单文档同步）。
+        # 守卫强度不降：除白名单字段外禁止任何附加字段。
+        def _row_in_whitelist(row: dict) -> bool:
+            keys = set(row.keys())
+            if not {"ts", "agent", "state"} <= keys:
+                return False
+            extra = keys - {"ts", "agent", "state", "tool"}
+            if extra:
+                return False
+            if "tool" in keys and row["state"] != "working":
+                return False
+            return True
+        eq("L11c P3 行字段白名单（三基础字段 + working 行可选 tool）",
+           all(_row_in_whitelist(x)
                for x in read_pet_lines(env.pet_dir)), True)
 
 

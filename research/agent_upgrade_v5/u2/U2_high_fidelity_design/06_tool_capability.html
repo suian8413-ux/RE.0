@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 工具能力管理</title>
+<style>
+:root{--primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;--bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;--ok:#10B981;--r-card:10px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--primary-strong)}
+.logo .pulse{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.main{flex:1;display:flex;min-height:0}
+.nav{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav .item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.nav .item.active{background:var(--mint-soft);color:var(--primary-strong);font-weight:600}
+.content{flex:1;padding:16px;overflow-y:auto;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px}
+.tool .tid{font-family:ui-monospace;font-weight:700;font-size:12.5px;color:var(--ink)}
+.tool .desc{font-size:11.5px;color:var(--ink2);margin-top:5px;line-height:1.5;min-height:34px}
+.badge{font-size:10.5px;font-weight:700;border-radius:6px;padding:3px 8px;display:inline-block;margin-bottom:8px}
+.b-av{background:#ECFDF5;color:#047857}.b-dg{background:#FFFBEB;color:#92400E}.b-un{background:#FEF2F2;color:#B91C1C}.b-ni{background:#F3F4F6;color:#6B7280}
+.kv{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);margin-top:4px}
+.kv b{font-family:ui-monospace;color:var(--ink);font-weight:600}
+.use{margin-top:9px;font-size:11.5px;color:var(--primary-strong);background:var(--mint-soft);border:1px solid var(--mint);border-radius:6px;padding:5px 0;text-align:center;cursor:pointer}
+.sec{margin:18px 0 10px;font-size:13px;font-weight:700;color:var(--ink)}
+.mcp{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px}
+.mrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.mrow:last-child{border:none}
+.dot{width:8px;height:8px;border-radius:50%}
+.mrow .st{margin-left:auto;font-size:11px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span class="pulse">RE</span>RE.0 工作站</div>
+  <div style="font-size:14px;font-weight:600">工具能力</div>
+  <span style="font-size:11px;color:var(--ink2)">数据来源：统一工具注册中心（capability.list 实时状态，禁止美化）</span>
+</div>
+<div class="main">
+  <div class="nav">
+    <div class="item">智能工作台</div><div class="item">三维影像分析</div><div class="item">任务中心</div>
+    <div class="item">文件与产物</div><div class="item active">工具能力</div><div class="item">设置与运行状态</div>
+  </div>
+  <div class="content">
+    <div style="background:var(--mint-soft);border:1px solid var(--mint);border-radius:var(--r-card);padding:12px 16px;font-size:12px;color:var(--ink2);line-height:1.7;margin-bottom:14px">
+      <b style="color:var(--primary-strong)">工具数量与映射说明（不重复计数）</b><br>
+      Legacy 工具注册中心：<b style="color:var(--ink)">14</b> 个真实注册工具　·　V5 统一接口：<b style="color:var(--ink)">8</b> 个 tool_id（其中 <b>7 个为别名映射</b>，复用 Legacy 真实实现；<b>capability.list 为新增</b>）　·　当前实际可调用工具总数：<b style="color:var(--primary-strong)">15 = 14 Legacy + 1 新增</b>。<br>
+      数据来源：capability.list（ToolRegistry capability_report）。示例工具（标注「示例」）不计入真实注册数量。
+    </div>
+    <div class="grid">
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">model.inspect</div><div class="desc">模型信息检查：面片数、格式、包围盒、完整性<br><span style="color:var(--neutral);font-size:10.5px">真实入口：Legacy check_mesh / get_sample_info（别名映射）</span></div>
+        <div class="kv"><span>权限</span><b>READ</b></div><div class="kv"><span>超时</span><b>60s</b></div><div class="kv"><span>副作用</span><b>无</b></div><div class="use">在对话中使用 →</div></div>
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">jaw.classify</div><div class="desc">上下颌分类：几何特征判定 upper / lower<br><span style="color:var(--neutral);font-size:10.5px">真实入口：Legacy detect_jaw（别名映射）</span></div>
+        <div class="kv"><span>权限</span><b>READ</b></div><div class="kv"><span>超时</span><b>120s</b></div><div class="kv"><span>副作用</span><b>无</b></div><div class="use">在对话中使用 →</div></div>
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">segmentation.run</div><div class="desc">牙齿实例分割：predict_single 真实推理，产物 tooth_*.stl + manifest<br><span style="color:var(--neutral);font-size:10.5px">真实入口：Legacy 分割工具链（别名映射 · 保护契约）</span></div>
+        <div class="kv"><span>权限</span><b>WRITE / 需确认</b></div><div class="kv"><span>超时</span><b>900s</b></div><div class="kv"><span>副作用</span><b>写入产物目录</b></div><div class="use">在对话中使用 →</div></div>
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">segmentation.qc</div><div class="desc">分割质量检查：牙数一致性、缺牙分析、verdict 判定<br><span style="color:var(--neutral);font-size:10.5px">真实入口：Legacy run_quality_control（别名映射）</span></div>
+        <div class="kv"><span>权限</span><b>READ</b></div><div class="kv"><span>超时</span><b>120s</b></div><div class="kv"><span>副作用</span><b>无</b></div><div class="use">在对话中使用 →</div></div>
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">model.export</div><div class="desc">模型导出：报告生成与产物打包（zip）<br><span style="color:var(--neutral);font-size:10.5px">真实入口：Legacy export_report（别名映射）</span></div>
+        <div class="kv"><span>权限</span><b>WRITE</b></div><div class="kv"><span>超时</span><b>300s</b></div><div class="kv"><span>副作用</span><b>写入导出目录</b></div><div class="use">在对话中使用 →</div></div>
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">artifact.inspect</div><div class="desc">产物检查：文件存在性、manifest 一致性、引用完整性<br><span style="color:var(--neutral);font-size:10.5px">真实入口：Legacy get_sample_info（别名映射）</span></div>
+        <div class="kv"><span>权限</span><b>READ</b></div><div class="kv"><span>超时</span><b>60s</b></div><div class="kv"><span>副作用</span><b>无</b></div><div class="use">在对话中使用 →</div></div>
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">project.search</div><div class="desc">项目知识搜索：检索项目文档库<br><span style="color:var(--neutral);font-size:10.5px">真实入口：Legacy search_docs（别名映射）</span></div>
+        <div class="kv"><span>权限</span><b>READ</b></div><div class="kv"><span>超时</span><b>60s</b></div><div class="kv"><span>副作用</span><b>无</b></div><div class="use">在对话中使用 →</div></div>
+      <div class="tool"><span class="badge b-av">AVAILABLE · 映射</span><div class="tid">capability.list</div><div class="desc">能力列表：本页数据源，返回全部工具四态与契约<br><span style="color:var(--neutral);font-size:10.5px">V5 新增（非映射），基于 ToolRegistry capability_report</span></div>
+        <div class="kv"><span>权限</span><b>READ</b></div><div class="kv"><span>超时</span><b>10s</b></div><div class="kv"><span>副作用</span><b>无</b></div><div class="use">在对话中使用 →</div></div>
+    </div>
+    <div class="sec">DEGRADED / UNAVAILABLE 示例形态（状态如实展示，不美化）</div>
+    <div class="grid">
+      <div class="tool"><span class="badge b-dg">DEGRADED</span><div class="tid">segmentation.run（示例）</div><div class="desc">模型文件存在但 GPU 不可用：仅支持 CPU 慢速推理，超时上限降为 1800s</div>
+        <div class="kv"><span>原因</span><b>CUDA 不可达（示例）</b></div><div class="kv"><span>检查时间</span><b>10:42</b></div></div>
+      <div class="tool"><span class="badge b-ni">NOT_IMPLEMENTED</span><div class="tid">tooth.state.analyze（示例）</div><div class="desc">牙齿状态识别：算法尚未开发（Phase 4 规划能力），不返回模拟结果</div>
+        <div class="kv"><span>计划</span><b>Phase 4</b></div></div>
+      <div class="tool"><span class="badge b-un">UNAVAILABLE</span><div class="tid">model.finetune（示例）</div><div class="desc">已实现但当前环境缺少训练依赖，不可用</div>
+        <div class="kv"><span>原因</span><b>依赖缺失（示例）</b></div></div>
+    </div>
+    <div class="sec">MCP 工具生态</div>
+    <div class="mcp">
+      <div class="mrow"><span class="dot" style="background:var(--ok)"></span>filesystem-mcp<span class="st">connected · 12 tools</span></div>
+      <div class="mrow"><span class="dot" style="background:var(--ok)"></span>knowledge-mcp<span class="st">connected · 4 tools</span></div>
+      <div class="mrow"><span class="dot" style="background:#F59E0B"></span>lab-integration-mcp<span class="st">degraded · 心跳超时 2 次</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

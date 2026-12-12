@@ -1,57 +1,108 @@
-/* RE.0 Design Tokens · Medical AI Workstation (Light Liquid Glass)
-   VISUAL-002：雾白暖白基座 + 克制的薄荷/冰川蓝点缀。
-   兼容层：保留旧变量名，供 character.css 等既有页面继续使用。 */
+/* RE.0 Design Tokens · Medical AI Workstation (Liquid Fusion · RE0-V5-LIQUID-FUSION-002)
+   雾白暖白基座 + 薄荷/冰川蓝/薰衣草紫/柔和橙/浅粉五色体系。
+   本轮增强色彩层级与文字对比；旧变量名全部保留，供既有页面继续使用。 */
 
 :root {
   /* ── 基础色：雾白 / 暖白 / 浅灰 ── */
-  --bg-page: #f6f8f7;
-  --bg-warm: #fbfaf7;
-  --bg-soft: #eef2f0;
+  --bg-page: #f2f7f5;
+  --bg-warm: #fcfbf8;
+  --bg-soft: #e9f0ed;
   --surface: #ffffff;
-  --surface-2: #f8faf9;
-  --surface-3: #f1f4f3;
-  --line: #e3e9e6;
-  --line-2: #d5ded9;
-  --line-strong: #c4d0ca;
+  --surface-2: #f7faf8;
+  --surface-3: #eef3f0;
+  --line: #dde6e1;
+  --line-2: #cad6d0;
+  --line-strong: #b3c3bb;
 
-  /* ── 文字 ── */
-  --ink: #172420;
-  --ink-2: #44544e;
-  --ink-3: #7c8c85;
+  /* ── 文字：提高正文与小字对比（医学工作站长时间阅读） ── */
+  --ink: #12201b;
+  --ink-2: #3a4b44;
+  --ink-3: #60726a;
   --ink-inverse: #ffffff;
 
-  /* ── 品牌：薄荷绿 + 冰川蓝（低饱和，非霓虹） ── */
-  --teal: #178f7a;
-  --teal-deep: #0f6f60;
-  --teal-dark: #0b5549;
-  --teal-soft: #e4f4ef;
-  --teal-line: #c4e6dc;
-  --cyan: #2f7fd6;
-  --cyan-deep: #2164ad;
-  --cyan-soft: #e8f1fb;
-  --ice: #7fb6e8;
+  /* ── 品牌：薄荷绿 + 冰川蓝（加深主色，保证白字对比） ── */
+  --teal: #0d8571;
+  --teal-deep: #0a6a59;
+  --teal-dark: #084f43;
+  --teal-soft: #e1f4ee;
+  --teal-line: #b9e3d7;
+  --cyan: #256fc4;
+  --cyan-deep: #1b5a9f;
+  --cyan-soft: #e7f1fc;
+  --ice: #6fa9e0;
 
   /* ── 状态四态（与 QC/任务共用语义） ── */
-  --st-success: #0f9d76;
-  --st-success-bg: #e6f6f0;
-  --st-warning: #b57b1f;
-  --st-warning-bg: #fbf2df;
-  --st-danger: #c8433c;
-  --st-danger-bg: #fbeceb;
-  --st-review: #6a63b8;
-  --st-review-bg: #eeecfa;
-  --st-running: #2f7fd6;
-  --st-running-bg: #e8f1fb;
-  --st-idle: #7c8c85;
-  --st-idle-bg: #f1f4f3;
+  --st-success: #0b8a68;
+  --st-success-bg: #e3f6ee;
+  --st-warning: #a56a12;
+  --st-warning-bg: #fbf0d9;
+  --st-danger: #b83730;
+  --st-danger-bg: #fbe9e8;
+  --st-review: #6156b3;
+  --st-review-bg: #eceafa;
+  --st-running: #256fc4;
+  --st-running-bg: #e7f1fc;
+  --st-idle: #60726a;
+  --st-idle-bg: #eef3f0;
 
-  /* ── 玻璃材质（仅用于导航/工具栏/浮层） ── */
-  --glass-strong: rgba(255, 255, 255, 0.82);
-  --glass: rgba(255, 255, 255, 0.66);
-  --glass-soft: rgba(252, 253, 252, 0.55);
-  --glass-border: rgba(255, 255, 255, 0.75);
-  --glass-blur: blur(22px) saturate(1.25);
-  --glass-shadow: 0 1px 1px rgba(23, 36, 32, 0.03), 0 18px 40px -24px rgba(23, 36, 32, 0.22);
+  /* ── 辅助五色（卡片着色/图表调色板；与状态色语义分离） ── */
+  --aux-mint: #0d8571;        /* 薄荷绿 */
+  --aux-mint-deep: #0a6a59;
+  --aux-mint-soft: #e1f4ee;
+  --aux-mint-line: #b9e3d7;
+  --aux-cyan: #256fc4;        /* 青蓝 */
+  --aux-cyan-deep: #1b5a9f;
+  --aux-cyan-soft: #e7f1fc;
+  --aux-cyan-line: #c8ddf5;
+  --aux-violet: #6a5bc0;      /* 薰衣草紫 */
+  --aux-violet-deep: #5046a0;
+  --aux-violet-soft: #eeebfa;
+  --aux-violet-line: #d5cff0;
+  --aux-orange: #b46a1c;      /* 柔和橙 */
+  --aux-orange-deep: #8e5113;
+  --aux-orange-soft: #fdf1e2;
+  --aux-orange-line: #f0d8b8;
+  --aux-pink: #b55277;        /* 浅粉 */
+  --aux-pink-deep: #923e5f;
+  --aux-pink-soft: #fbeaf1;
+  --aux-pink-line: #efcbda;
+
+  /* ── 鲜艳图表色板（高色彩模式：构成类图表/胶囊柱，饱和度高于辅助五色） ── */
+  --chart-violet: #7c6cf6;
+  --chart-cyan: #38bdf8;
+  --chart-magenta: #e055c8;
+  --chart-orange: #f5a04a;
+  --chart-teal: #14c0b0;
+
+  /* ── 页面彩色渐变底（让液态玻璃可感知的色温层） ── */
+  --bg-tint-mint: #40c4a1;
+  --bg-tint-cyan: #38bdf8;
+  --bg-tint-violet: #a78bfa;
+  --bg-tint-pink: #f0a6c8;
+
+  /* ── 玻璃材质（导航 / 顶栏 / 工具栏 / 弹窗 / 浮层；内容卡片保持实底） ── */
+  --glass-strong: rgba(255, 255, 255, 0.80);
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-soft: rgba(252, 253, 252, 0.44);
+  --glass-border: rgba(255, 255, 255, 0.86);
+  --glass-blur: blur(28px) saturate(1.65);
+  --glass-blur-strong: blur(40px) saturate(1.8);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(18, 32, 27, 0.04),
+    0 30px 64px -40px rgba(12, 48, 40, 0.42);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  --glass-sheen: linear-gradient(115deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.10) 34%, rgba(255,255,255,0) 58%, rgba(255,255,255,.28) 100%);
+
+  /* ── 液态融合外壳（Liquid Fusion） ── */
+  --shell-inset: 12px;
+  --fusion-radius: 30px;
+  --rail-gap: 14px;
+  --nav-h: 46px;
+  --fusion-a: #0b7d69;
+  --fusion-b: #1f6fb8;
+  --fusion-glow: 0 0 0 1px rgba(255,255,255,.5), 0 10px 30px -14px rgba(13, 133, 113, .65);
 
   /* ── 影像区（专业深色，仅局部） ── */
   --vp1: #0e1417;
@@ -62,27 +113,31 @@
   --viewport-ink: #dfe9e6;
   --viewport-grid: rgba(150, 190, 180, 0.09);
 
-  /* ── 圆角（克制） ── */
+  /* ── 圆角 ── */
   --r-xs: 6px;
   --r-sm: 9px;
   --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 20px;
+  --r-lg: 18px;
+  --r-xl: 22px;
+  --r-2xl: 28px;
+  --r-3xl: 34px;
 
-  /* ── 阴影 ── */
-  --shadow-card: 0 1px 2px rgba(23, 36, 32, 0.04), 0 8px 24px -18px rgba(23, 36, 32, 0.16);
-  --shadow-float: 0 2px 4px rgba(23, 36, 32, 0.05), 0 24px 48px -24px rgba(23, 36, 32, 0.28);
-  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  /* ── 阴影：层次更清晰（卡片 / 悬浮 / 玻璃） ── */
+  --shadow-card: 0 1px 2px rgba(18, 32, 27, 0.04), 0 10px 30px -22px rgba(18, 32, 27, 0.22);
+  --shadow-card-hover: 0 2px 4px rgba(18, 32, 27, 0.05), 0 22px 48px -30px rgba(18, 32, 27, 0.34);
+  --shadow-float: 0 2px 6px rgba(18, 32, 27, 0.06), 0 34px 70px -34px rgba(18, 32, 27, 0.38);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 
-  /* ── 间距 ── */
+  /* ── 间距：整体放大，优先换行而不是压缩 ── */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
-  --sp-7: 32px;
-  --sp-8: 40px;
+  --sp-5: 22px;
+  --sp-6: 28px;
+  --sp-7: 36px;
+  --sp-8: 48px;
+  --sp-9: 60px;
 
   /* ── 字号 ── */
   --fs-xs: 12px;
@@ -93,15 +148,27 @@
   --fs-xl: 22px;
   --fs-2xl: 28px;
 
-  /* ── 动效 ── */
+  /* ── 动效（Motion Design System · RE0-V5-MOTION-003） ── */
   --dur: 160ms;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --dur-1: 90ms;          /* 即时反馈：按压 / 切换 */
+  --dur-2: 180ms;         /* 悬停 / 颜色 */
+  --dur-3: 280ms;         /* 卡片 / 面板 */
+  --dur-4: 420ms;         /* 页面进入 */
+  --dur-5: 680ms;         /* 大块图表 / 舞台 */
+  --ease-out: cubic-bezier(0.22, 0.9, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.55, 0.06, 0.24, 1);
+  --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --ease-liquid: cubic-bezier(0.3, 1.08, 0.32, 1);
+  --dur-nav: 460ms;        /* 导航选中背景 / 液态连接迁移 */
+  --glow-teal: 0 0 0 1px rgba(23, 143, 122, 0.12), 0 12px 28px -18px rgba(23, 143, 122, 0.55);
+  --glow-cyan: 0 0 0 1px rgba(47, 127, 214, 0.12), 0 12px 28px -18px rgba(47, 127, 214, 0.5);
   --font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI",
           "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", Consolas, "Cascadia Code", monospace;
 
   /* ── 布局 ── */
-  --rail-w: 244px;
-  --topbar-h: 58px;
-  --content-max: 1560px;
+  --rail-w: 258px;
+  --topbar-h: 64px;
+  --content-max: 1600px;
 }

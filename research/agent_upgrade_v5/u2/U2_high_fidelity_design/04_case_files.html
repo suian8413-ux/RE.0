@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 病例与文件管理</title>
+<style>
+:root{--primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;--bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;--ok:#10B981;--r-card:10px;--shadow:0 1px 3px rgba(15,60,55,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--primary-strong)}
+.logo .pulse{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.main{flex:1;display:flex;min-height:0}
+.nav{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav .item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.nav .item.active{background:var(--mint-soft);color:var(--primary-strong);font-weight:600}
+.content{flex:1;display:flex;gap:16px;padding:16px;min-width:0}
+.cases{width:240px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:12px;flex-shrink:0}
+.cases h3{font-size:12.5px;color:var(--ink2);margin-bottom:8px}
+.case{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer}
+.case.on{background:var(--mint-soft)}
+.case .id{font-family:ui-monospace;font-weight:700;font-size:12.5px}
+.case .meta{font-size:10.5px;color:var(--ink2)}
+.upload{margin-top:10px;border:1.5px dashed var(--mint);border-radius:10px;padding:16px;text-align:center;color:var(--primary-strong);font-size:12.5px;background:var(--mint-soft);cursor:pointer}
+.files{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.files h2{font-size:15px}
+.grp{font-size:11.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
+.frow{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#FAFDFC}
+.frow .ic{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.ic-in{background:#EFF6FF;color:#1D4ED8}.ic-out{background:#ECFDF5;color:#047857}.ic-rep{background:#F5F3FF;color:#6D28D9}
+.frow b{font-family:ui-monospace;font-size:12.5px}
+.frow .meta{font-size:11px;color:var(--ink2)}
+.frow .acts{margin-left:auto;display:flex;gap:6px}
+.chip{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--ink2);background:#fff}
+.side{width:270px;flex-shrink:0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:12px}
+.card h3{font-size:12.5px;color:var(--primary-strong);margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:6px}
+.kv b{font-family:ui-monospace;color:var(--ink)}
+.btn{border-radius:8px;padding:8px 0;text-align:center;font-size:12.5px;font-weight:600;border:none}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span class="pulse">RE</span>RE.0 工作站</div>
+  <div style="font-size:14px;font-weight:600">病例与文件管理</div>
+</div>
+<div class="main">
+  <div class="nav">
+    <div class="item">智能工作台</div><div class="item">三维影像分析</div><div class="item">任务中心</div>
+    <div class="item active">文件与产物</div><div class="item">工具能力</div><div class="item">设置与运行状态</div>
+  </div>
+  <div class="content">
+    <div class="cases">
+      <h3>病例列表</h3>
+      <div class="case on"><div><div class="id">00OMSZGW</div><div class="meta">下颌 · 12 文件 · 最近今天</div></div></div>
+      <div class="case"><div><div class="id">01343APK</div><div class="meta">上颌 · 8 文件 · 昨天</div></div></div>
+      <div class="case"><div><div class="id">TESTJAW01</div><div class="meta">测试 · 4 文件 · 3 天前</div></div></div>
+      <div class="upload">＋ 导入影像<br><span style="font-size:10.5px;color:var(--ink2)">支持 .obj / .stl / .ply</span></div>
+    </div>
+    <div class="files">
+      <h2>00OMSZGW · 文件与产物</h2>
+      <div class="grp">输入影像（原始文件 · 覆盖需确认）</div>
+      <div class="frow"><span class="ic ic-in">STL</span><div><b>00OMSZGW.stl</b><div class="meta">12.4 MB · 182,304 面片 · 今天 10:42 上传 · 关联任务 seg_20261106_01（本次任务输入）</div></div>
+        <div class="acts"><span class="chip">预览</span><span class="chip">下载</span></div></div>
+      <div class="grp">历史分割产物（任务 seg_20261105_09 生成 · 非本次新产物）</div>
+      <div class="frow"><span class="ic ic-out">STL</span><div><b>tooth_37.stl</b><div class="meta">318 KB · QC PASS（技术）· 人工复核通过 · 今天 13:35 · 溯源 audit 0097</div></div><div class="acts"><span class="chip">3D 查看</span><span class="chip">下载</span></div></div>
+      <div class="frow"><span class="ic ic-out">STL</span><div><b>tooth_36.stl</b><div class="meta">402 KB · QC PASS（技术）· 人工复核通过 · 今天 13:35 · 溯源 audit 0097</div></div><div class="acts"><span class="chip">3D 查看</span><span class="chip">下载</span></div></div>
+      <div class="frow"><span class="ic ic-out">JSON</span><div><b>manifest.json</b><div class="meta">分割清单 · jaw=lower · teeth=[31,32,34,35,36,37,…]</div></div><div class="acts"><span class="chip">查看</span></div></div>
+      <div class="grp">QC 报告（技术结论 ≠ 产物验收）</div>
+      <div class="frow"><span class="ic ic-rep">QC</span><div><b>qc_report_20261105.json</b><div class="meta">QC verdict=PASS（2 项 WARNING）· Review=PENDING_REVIEW（33 未检出待复核）· 产物验收=未确认（不自动合格）</div></div><div class="acts"><span class="chip">查看报告</span></div></div>
+      <div class="grp">导出文件</div>
+      <div class="frow"><span class="ic ic-out">ZIP</span><div><b>export_20261105.zip</b><div class="meta">9 牙模 + manifest + QC 报告 · 今天 14:02 · 溯源链：任务→工具→产物</div></div><div class="acts"><span class="chip">下载</span><span class="chip">查看追溯</span></div></div>
+      <div class="note" style="font-size:10.5px;color:#92400E;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px">⚠ 覆盖类操作（如重新分割覆盖上述产物）：执行前将明确列出将被覆盖的目标产物清单，并经 Agent 确认门禁；前端不直接执行覆盖，历史产物不自动认定为已归档。</div>
+    </div>
+    <div class="side">
+      <div class="card"><h3>选中文件 · 00OMSZGW.stl</h3>
+        <div class="kv"><span>file_id</span><b>f_0092</b></div>
+        <div class="kv"><span>格式</span><b>STL（白名单通过）</b></div>
+        <div class="kv"><span>SHA-256</span><b style="font-size:10px">9c1f…a3</b></div>
+        <div class="kv"><span>关联会话</span><b>s_7f3a</b></div>
+        <div class="kv"><span>关联任务</span><b>seg_20261106_01（运行中）</b></div>
+      </div>
+      <div class="card"><h3>操作</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn pri">发送给 Agent 分析</button>
+          <button class="btn ghost">在 3D 中打开</button>
+          <button class="btn ghost">下载到桌面</button>
+        </div>
+        <div style="font-size:10.5px;color:var(--ink2);margin-top:8px;line-height:1.6"><b>版本管理能力边界：</b>当前支持文件与任务关联（file_id / 关联会话 / 关联任务 / audit 溯源）；完整产物版本管理（ArtifactStore）尚未实现，为后续阶段规划能力——本列表多个文件是不同来源的文件，不是同一产物的多版本。</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

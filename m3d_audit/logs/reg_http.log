@@ -1,0 +1,6 @@
+PASS H1 下载路由攻击回归（P0-01/08） :: attack payloads rejected; registered artifact downloadable
+PASS H2 任务确认路由强制票据（P0-07） :: confirm requires server grant
+PASS H3 V5 原有对话能力回归 :: identity/chitchat/capability intact
+PASS H4 模块导入回归 :: all M3 modules import cleanly
+
+RESULT pass=4 fail=0

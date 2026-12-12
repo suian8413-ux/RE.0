@@ -46,13 +46,14 @@ def _resolve_model_path() -> Path | None:
     env = os.environ.get("RE0_VLM_MODEL")
     if env:
         return Path(env)
-    # 与 src/agent/vlm/qwen2vl.py 的默认解析一致
+    # 与 src/agent/vlm/qwen2vl.py 的默认解析一致（P1 起默认 2B，回退 4B）
     root = Path(__file__).resolve().parents[3]
     for base in (root.parent / "RE.0_vlm_spike" / "models",
                  root / "models"):
-        cand = base / "Qwen3-VL-4B-Instruct"
-        if cand.is_dir():
-            return cand
+        for name in ("Qwen2-VL-2B-Instruct", "Qwen3-VL-4B-Instruct"):
+            cand = base / name
+            if cand.is_dir():
+                return cand
     return None
 
 

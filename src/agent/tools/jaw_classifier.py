@@ -38,18 +38,38 @@ DEFAULT_MODEL_PATH = (
     Path(__file__).resolve().parents[3] / "models" / "agent"
     / "jaw_classifier_latest.pth"
 )
+# 默认读取策略的根：仓库根。真实调用方（工具/backend）会传入更精确的
+# 策略；这里只保证「没人传策略时也不会去读磁盘任意位置」（M4-A5）。
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 # ══════════════════════════════════════════════════════════
 #  预处理（训练/推理共用）
 # ══════════════════════════════════════════════════════════
 
-def load_mesh_for_classifier(path_or_mesh: str | Path | trimesh.Trimesh) -> trimesh.Trimesh:
-    """读取并焊接网格；STL 三角汤必须焊接后再算点。"""
+def load_mesh_for_classifier(
+        path_or_mesh: str | Path | trimesh.Trimesh,
+        *, policy: Any = None) -> trimesh.Trimesh:
+    """读取并焊接网格；STL 三角汤必须焊接后再算点。
+
+    传路径时**在本函数内**做路径与类型校验（M4-A5 / R-M3B-09）：这是
+    detect_jaw 的真实读取边界，不能指望调用方先校验。校验通过后从已
+    校验的句柄解析，不再按路径二次打开。
+    """
     if isinstance(path_or_mesh, trimesh.Trimesh):
         mesh = path_or_mesh.copy()
     else:
-        mesh = trimesh.load(str(path_or_mesh), process=False, force="mesh")
+        from src.agent.security.path_guard import (
+            policy_from_env, resolve_input)
+        effective = policy if policy is not None else policy_from_env(
+            _PROJECT_ROOT, label="jaw-classifier")
+        verified = resolve_input(path_or_mesh, policy=effective,
+                                 base=_PROJECT_ROOT)
+        file_type = {"stl-ascii": "stl", "stl-binary": "stl",
+                     "ply": "ply", "obj": "obj"}.get(verified.fmt, "stl")
+        with verified.open() as handle:
+            mesh = trimesh.load(handle, file_type=file_type,
+                                process=False, force="mesh")
         if isinstance(mesh, trimesh.Scene):
             geoms = [g for g in mesh.geometry.values()
                      if isinstance(g, trimesh.Trimesh)]
@@ -277,16 +297,20 @@ class JawClassifier:
         grid = mesh_to_grid(mesh, size=self.grid_size)
         return self.predict_grid(grid, tta=tta)
 
-    def predict_file(self, path: str | Path, tta: bool = True) -> dict[str, Any]:
-        return self.predict_mesh(load_mesh_for_classifier(path), tta=tta)
+    def predict_file(self, path: str | Path, tta: bool = True,
+                     *, policy: Any = None) -> dict[str, Any]:
+        """对文件判颌；路径约束在 ``load_mesh_for_classifier`` 内执行。"""
+        return self.predict_mesh(
+            load_mesh_for_classifier(path, policy=policy), tta=tta)
 
 
 def resolve_auto_jaw(input_path: str | Path,
                      model_path: str | Path = DEFAULT_MODEL_PATH,
-                     confidence_threshold: float = 0.70) -> dict[str, Any]:
+                     confidence_threshold: float = 0.70,
+                     *, policy: Any = None) -> dict[str, Any]:
     """Backend 的便捷入口：返回预测并标记是否低置信度。"""
     classifier = JawClassifier.load(model_path)
-    result = classifier.predict_file(input_path)
+    result = classifier.predict_file(input_path, policy=policy)
     result["low_confidence"] = result["confidence"] < float(confidence_threshold)
     return result
 

@@ -1,0 +1,94 @@
+{
+  "startedAt": "2026-11-08T04:48:23.546Z",
+  "finishedAt": "2026-11-08T04:48:28.965Z",
+  "url": "http://127.0.0.1:8100/v5/pages/viewer.html?manifest=/m2-assets/viewport_manifest.json",
+  "pass": 16,
+  "fail": 0,
+  "results": [
+    {
+      "name": "C1 manifest schema 为 M1 契约",
+      "ok": true,
+      "detail": "re0.viewport.manifest/v1"
+    },
+    {
+      "name": "C2 4 个单牙对象且 FDI 正确",
+      "ok": true,
+      "detail": "[31,32,41,42]"
+    },
+    {
+      "name": "C3 合成样本与 NOT_VERIFIED 如实标注",
+      "ok": true,
+      "detail": "synthetic/NOT_VERIFIED"
+    },
+    {
+      "name": "C4 QC FAIL 原样保留未降级",
+      "ok": true,
+      "detail": "{\"input\":\"PASS\",\"result\":\"PASS\",\"output\":\"FAIL\",\"task\":\"PASS\"}"
+    },
+    {
+      "name": "C5 warnings 含 no_annotation 与 synthetic_sample",
+      "ok": true,
+      "detail": "[\"no_annotation\",\"synthetic_sample\"]"
+    },
+    {
+      "name": "C6 URL 均由后端给定且不含绝对路径",
+      "ok": true,
+      "detail": "/m2-assets/m2_synthetic_ok_tooth_31.glb,/m2-assets/m2_synthetic_ok_tooth_32.glb,/m2-assets/m2_synthetic_ok_tooth_41.glb,/m2-assets/m2_synthetic_ok_tooth_42.glb"
+    },
+    {
+      "name": "V1 M1 视口真实加载 M2 产物",
+      "ok": true,
+      "detail": "phase=ready loaded=4"
+    },
+    {
+      "name": "V2 WebGL 真实渲染出三角形",
+      "ok": true,
+      "detail": "triangles=1280"
+    },
+    {
+      "name": "V3 4 个单牙对象投影可见",
+      "ok": true,
+      "detail": "tooth-31:17404,tooth-32:14789,tooth-41:14789,tooth-42:17404"
+    },
+    {
+      "name": "V4 真实鼠标拖拽可旋转",
+      "ok": true,
+      "detail": "delta=20.9163"
+    },
+    {
+      "name": "V5 单牙显隐真实影响渲染",
+      "ok": true,
+      "detail": "1280 -> 960"
+    },
+    {
+      "name": "V6 刷新后重新真实加载且状态一致",
+      "ok": true,
+      "detail": "phase=ready loaded=4"
+    },
+    {
+      "name": "N1 页面无 JS 异常",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "N2 无外网 CDN 请求",
+      "ok": true,
+      "detail": "offline"
+    },
+    {
+      "name": "N3 无意外网络失败",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "N4 three.js 本地模块可用",
+      "ok": true,
+      "detail": "12 modules"
+    }
+  ],
+  "consoleErrors": [],
+  "netFailures": [],
+  "screenshots": [
+    "m2_viewport.png"
+  ]
+}

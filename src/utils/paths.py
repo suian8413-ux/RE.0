@@ -59,7 +59,21 @@ FINETUNED_DIR = os.path.join(ROOT_DIR, 'models', 'finetuned')
 # ------------------------------------------------------------------
 # 推理输出路径
 # ------------------------------------------------------------------
-OUTPUT_DIR = os.path.join(ROOT_DIR, "output")
+# RE0_DATA_ROOT：测试/隔离环境的数据根覆盖（只影响写入产物、任务库与
+# 上传目录；模型、源码、标注仍使用项目根，避免隔离环境缺权重/文档）。
+def effective_data_root(root_dir: str | os.PathLike | None = None) -> str:
+    """返回当前进程使用的数据根（默认 = 项目根）。
+
+    生产行为：未设置 RE0_DATA_ROOT 时原样返回 root_dir（或项目根），
+    路径与历史版本完全一致；测试环境通过环境变量指向独立目录。
+    """
+    env = os.environ.get("RE0_DATA_ROOT")
+    base = env or root_dir or ROOT_DIR
+    return os.path.normpath(os.path.abspath(str(base)))
+
+
+DATA_ROOT = effective_data_root()
+OUTPUT_DIR = os.path.join(DATA_ROOT, "output")
 
 # ------------------------------------------------------------------
 # 确保 src/ 在 sys.path 中，方便子模块互相导入

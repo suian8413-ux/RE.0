@@ -27,6 +27,12 @@ from src.agent.backends.segmentation import (  # noqa: E402
 )
 from src.agent.schemas import SegmentationRequest  # noqa: E402
 
+# 本测试的输入全在临时目录里，天然在项目根之外。显式声明「这批输入可信」
+# 是测试自己的责任（M4-A5）——默认策略不会替它放行。
+from src.agent.security.path_guard import InputPolicy  # noqa: E402
+
+_TEST_POLICY = InputPolicy.unrestricted_policy(label="test:auto-jaw")
+
 
 def _fake_predict_single(**kwargs):
     """在 output_dir 里造一对 tooth_11.stl/glb，避免真推理。"""
@@ -48,7 +54,11 @@ def _run_with_auto(prediction, input_name="case_upper.obj"):
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_dir = Path(temp_dir)
         input_path = temp_dir / input_name
-        input_path.write_text("v 0 0 0\n", encoding="utf-8")
+        input_path.write_text(
+            # M4-A5：输入要过「真实类型校验」，一个只有顶点行、
+            # 没有面行的 OBJ 不算网格。这里写最小的三角面。
+            "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+            encoding="utf-8")
         output_dir = temp_dir / "out"
         request = SegmentationRequest(
             input_path=str(input_path),
@@ -61,7 +71,7 @@ def _run_with_auto(prediction, input_name="case_upper.obj"):
                              side_effect=_fake_predict_single), \
                 patch("src.agent.tools.jaw_classifier.resolve_auto_jaw",
                       return_value=prediction):
-            result = SegmentationBackend().run(request)
+            result = SegmentationBackend(policy=_TEST_POLICY).run(request)
         manifest = json.loads(
             (output_dir / "manifest.json").read_text(encoding="utf-8"))
         return result, manifest
@@ -109,7 +119,11 @@ def test_low_confidence_raises_without_segmentation():
 def test_missing_classifier_raises_auto_not_implemented():
     with tempfile.TemporaryDirectory() as temp_dir:
         input_path = Path(temp_dir) / "case_upper.obj"
-        input_path.write_text("v 0 0 0\n", encoding="utf-8")
+        input_path.write_text(
+            # M4-A5：输入要过「真实类型校验」，一个只有顶点行、
+            # 没有面行的 OBJ 不算网格。这里写最小的三角面。
+            "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+            encoding="utf-8")
         request = SegmentationRequest(
             input_path=str(input_path), jaw="auto", mode="auto",
             output_dir=str(Path(temp_dir) / "out"))
@@ -117,7 +131,7 @@ def test_missing_classifier_raises_auto_not_implemented():
                 patch("src.agent.tools.jaw_classifier.resolve_auto_jaw",
                       side_effect=FileNotFoundError("no checkpoint")):
             try:
-                SegmentationBackend().run(request)
+                SegmentationBackend(policy=_TEST_POLICY).run(request)
             except AutoNotImplemented:
                 pass
             else:
@@ -128,7 +142,11 @@ def test_explicit_jaw_does_not_write_detected():
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_dir = Path(temp_dir)
         input_path = temp_dir / "case_lower.obj"
-        input_path.write_text("v 0 0 0\n", encoding="utf-8")
+        input_path.write_text(
+            # M4-A5：输入要过「真实类型校验」，一个只有顶点行、
+            # 没有面行的 OBJ 不算网格。这里写最小的三角面。
+            "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+            encoding="utf-8")
         output_dir = temp_dir / "out"
         request = SegmentationRequest(
             input_path=str(input_path), jaw="lower", mode="auto",
@@ -136,7 +154,7 @@ def test_explicit_jaw_does_not_write_detected():
         with patch.object(segmentation, "find_annotation", return_value=None), \
                 patch.object(segmentation, "predict_single",
                              side_effect=_fake_predict_single):
-            result = SegmentationBackend().run(request)
+            result = SegmentationBackend(policy=_TEST_POLICY).run(request)
         assert result.jaw == "lower"
         assert result.detected is None
         manifest = json.loads((output_dir / "manifest.json").read_text(encoding="utf-8"))

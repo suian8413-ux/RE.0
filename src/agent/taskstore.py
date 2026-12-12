@@ -24,7 +24,8 @@ _STATUS_MAP = {"completed": "succeeded", "failed": "failed",
 
 
 def tasks_path(root_dir: str | Path) -> Path:
-    return Path(root_dir) / "output" / "agent" / "tasks.jsonl"
+    from src.utils.paths import effective_data_root
+    return Path(effective_data_root(root_dir)) / "output" / "agent" / "tasks.jsonl"
 
 
 def plan_worth_recording(plan_dict: dict) -> bool:

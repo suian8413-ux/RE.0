@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>RE.0 Morphicons Playground</title>
+<link rel="stylesheet" href="./css/playground.css">
+</head>
+<body>
+<header class="pg-header">
+  <div>
+    <h1>RE.0 Morphicons Playground</h1>
+    <p class="sub">RE0-UI-MORPHICONS-001 · 独立验证原型 · morphicons@2.0.2（本地 vendor，零 CDN）</p>
+  </div>
+  <nav class="pg-nav">
+    <a href="./degrade.html">纯静态降级页</a>
+    <a href="./stress.html">压力测试页</a>
+  </nav>
+</header>
+
+<main class="pg-main">
+
+  <!-- ① 五组核心图标展示区 -->
+  <section class="card" id="sec-core">
+    <h2>① 五组核心图标（Level 1）</h2>
+    <p class="hint">点击图标按钮切换状态。状态 A ⇄ 状态 B 双向 morph，支持连续点击（弹簧中断续飞）。</p>
+    <div class="pair-grid" id="core-pairs"></div>
+  </section>
+
+  <!-- ② 工作流 / Agent 图标对 -->
+  <section class="card" id="sec-flow">
+    <h2>② 工作流与 Agent 图标对（Level 2 / 3 评估）</h2>
+    <p class="hint">评估用。Level 3 的业务事件驱动约束在生产接入时由 Controller 层保证，此处仅验证形态变换可行性。</p>
+    <div class="pair-grid" id="flow-pairs"></div>
+  </section>
+
+  <!-- ③ 动画参数调节区 -->
+  <section class="card" id="sec-params">
+    <h2>③ 动画参数调节区</h2>
+    <div class="params-layout">
+      <div class="param-demo">
+        <button class="m-btn m-btn-lg" id="param-toggle" type="button" aria-pressed="false" aria-label="参数演示图标：切换 eye 与 eye-off">
+          <morph-icon id="param-icon" size="48" stroke-width="2"></morph-icon>
+        </button>
+        <p class="hint" id="param-readout">snappy · k=420 c=30 · ζ=0.73</p>
+        <p class="hint">点击图标查看当前参数下的效果</p>
+      </div>
+      <div class="param-controls">
+        <fieldset>
+          <legend>弹簧预设</legend>
+          <label><input type="radio" name="spring" value="snappy" checked> snappy（k420/c30 · 默认）</label>
+          <label><input type="radio" name="spring" value="smooth"> smooth（k170/c26 · 零过冲）</label>
+          <label><input type="radio" name="spring" value="bouncy"> bouncy（k300/c14 · 明显过冲）</label>
+          <label><input type="radio" name="spring" value="custom"> 自定义</label>
+        </fieldset>
+        <fieldset id="custom-box" class="disabled-box">
+          <legend>自定义 stiffness / damping</legend>
+          <label>stiffness <span id="k-val">420</span><input type="range" id="k-slider" min="60" max="700" step="10" value="420"></label>
+          <label>damping <span id="c-val">30</span><input type="range" id="c-slider" min="4" max="60" step="1" value="30"></label>
+        </fieldset>
+        <fieldset>
+          <legend>尺寸 / 描边</legend>
+          <label>size <span id="size-val">48</span><input type="range" id="size-slider" min="16" max="64" step="2" value="48"></label>
+          <label>stroke-width <span id="sw-val">2</span><input type="range" id="sw-slider" min="1" max="3" step="0.25" value="2"></label>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 三档弹簧对比区 -->
+  <section class="card" id="sec-compare">
+    <h2>④ 弹簧预设对比区</h2>
+    <p class="hint">同一图标对（eye ⇄ eye-off），三档弹簧同时触发。点击任一图标或下方按钮切换。</p>
+    <div class="compare-grid">
+      <figure><morph-icon id="cmp-snappy" size="32" spring="snappy"></morph-icon><figcaption>snappy ζ0.73</figcaption></figure>
+      <figure><morph-icon id="cmp-smooth" size="32" spring="smooth"></morph-icon><figcaption>smooth ζ1.00</figcaption></figure>
+      <figure><morph-icon id="cmp-bouncy" size="32" spring="bouncy"></morph-icon><figcaption>bouncy ζ0.40</figcaption></figure>
+    </div>
+    <button class="m-btn" id="compare-toggle" type="button">全部切换</button>
+  </section>
+
+  <!-- ⑤ reduced-motion 测试区 -->
+  <section class="card" id="sec-rm">
+    <h2>⑤ reduced-motion 测试区</h2>
+    <div class="rm-layout">
+      <div>
+        <button class="m-btn" id="rm-toggle" type="button" aria-pressed="false" aria-label="reduced-motion 演示：切换 eye 与 eye-off">
+          <morph-icon id="rm-icon" size="28"></morph-icon>
+        </button>
+        <p class="hint" id="rm-state">当前策略：user</p>
+      </div>
+      <fieldset>
+        <legend>reducedMotion 策略（Morphicons 原生三态）</legend>
+        <label><input type="radio" name="rm" value="never"> never — 始终动画（生产禁用）</label>
+        <label><input type="radio" name="rm" value="user" checked> user — 跟随 OS 设置（生产默认）</label>
+        <label><input type="radio" name="rm" value="always"> always — 始终瞬跳（测试用）</label>
+      </fieldset>
+      <div class="rm-os">
+        <p>OS <code>prefers-reduced-motion: reduce</code>：
+          <strong id="rm-media">检测中…</strong></p>
+        <p class="hint">OS 级模拟：DevTools → Rendering → Emulate prefers-reduced-motion，或系统设置。user 策略下 reduce 开启时应瞬跳。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ 连续点击 / 动画中断测试区 -->
+  <section class="card" id="sec-interrupt">
+    <h2>⑥ 连续点击与动画中断测试区</h2>
+    <div class="interrupt-layout">
+      <div class="interrupt-demo">
+        <button class="m-btn" id="it-toggle" type="button" aria-pressed="false" aria-label="中断测试：切换 eye 与 eye-off">
+          <morph-icon id="it-icon" size="28"></morph-icon>
+        </button>
+        <div class="it-stats">
+          <span>morphTo 调用：<strong id="it-count">0</strong></span>
+          <span>当前态：<strong id="it-state">Eye</strong></span>
+        </div>
+      </div>
+      <div class="interrupt-actions">
+        <button class="m-btn" id="it-auto" type="button">自动连点 10 次（间隔 80ms）</button>
+        <button class="m-btn" id="it-fast" type="button">自动连点 20 次（间隔 30ms）</button>
+        <button class="m-btn" id="it-clear" type="button">清空日志</button>
+      </div>
+    </div>
+    <ol class="it-log" id="it-log" aria-live="polite"></ol>
+  </section>
+
+  <!-- ⑦ 静态图标降级测试区 -->
+  <section class="card" id="sec-fallback">
+    <h2>⑦ 静态图标降级测试区</h2>
+    <p class="hint">验证：morphicons 模块加载失败时，图标回退为静态 SVG、按钮功能不受影响。完整无 JS 降级样例见 <a href="./degrade.html">degrade.html</a>。</p>
+    <div class="fallback-actions">
+      <button class="m-btn" id="fb-fail" type="button">模拟模块加载失败（动态 import 不存在的模块）</button>
+      <span class="fb-status" id="fb-status">等待测试…</span>
+    </div>
+    <div class="pair-grid" id="fallback-pairs" hidden></div>
+  </section>
+
+</main>
+
+<footer class="pg-footer">
+  <p>图标数据：Lucide（ISC）· 动态引擎：morphicons 2.0.2（MIT，本地 vendor）· 本页零 CDN / 零构建依赖</p>
+</footer>
+
+<script type="module" src="./js/playground.js"></script>
+</body>
+</html>

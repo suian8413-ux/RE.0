@@ -1,0 +1,81 @@
+{
+  "manifest_version": "1.0",
+  "character_id": "ruic2d_p01_kujira_test",
+  "display_name": "Kujira",
+  "renderer": "ruic2d",
+  "asset_package": "D:/RuiC2D_ABTEST/EXPERIMENT-P01-KUJIRA/control-poc/ruic2d-lab/characters/p01.livliv",
+  "adapter": "AvatarCharacterAdapter",
+  "capabilities": {
+    "expressions": [
+      { "id": "smile", "note": "笑——映射 happy/curious 等正向情绪" },
+      { "id": "shy", "note": "害羞——近似映射 surprised（该角色无惊讶差分）" },
+      { "id": "angry", "note": "生气——近似映射 concerned" },
+      { "id": "sad", "note": "难过——映射 sad/confused" }
+    ],
+    "motions": [
+      { "id": "nod", "typical_ms": 950, "note": "点头；时长取自渲染端 base-p0Sx5Qp5.js 的 S 表" },
+      { "id": "shake", "typical_ms": 1050, "note": "摇头；同上" },
+      { "id": "tilt", "typical_ms": 1800, "note": "歪头；同上" },
+      { "id": "hop", "typical_ms": 650, "note": "跳一下；同上" },
+      { "id": "shy", "typical_ms": 2400, "note": "害羞动作；同上" }
+    ],
+    "visemes": [
+      { "id": "silent", "params": { "mouthOpen": 0.02, "vowel": 0 } },
+      { "id": "small_open", "params": { "mouthOpen": 0.35, "vowel": 0.2 } },
+      { "id": "mid_open", "params": { "mouthOpen": 0.6, "vowel": 0.35 } },
+      { "id": "wide_open", "params": { "mouthOpen": 0.9, "vowel": 0.4 } },
+      { "id": "round", "params": { "mouthOpen": 0.75, "vowel": -0.8 } }
+    ],
+    "parameters": {
+      "angleX": [-30, 30],
+      "angleY": [-30, 30],
+      "angleZ": [-30, 30],
+      "eyeLOpen": [0, 1],
+      "eyeROpen": [0, 1],
+      "eyeBallX": [-1, 1],
+      "eyeBallY": [-1, 1],
+      "browLY": [-1, 1],
+      "browRY": [-1, 1],
+      "mouthOpen": [0, 1],
+      "smile": [0, 1],
+      "vowel": [-1, 1],
+      "bodyX": [-10, 10],
+      "bodyZ": [-10, 10],
+      "breath": [0, 1]
+    },
+    "physics": ["hair", "breath", "sway", "wind", "blink"],
+    "attention": {
+      "pointer": "none",
+      "wander": 1,
+      "moves": 1,
+      "blink_rate": 1,
+      "note": "外部控制模式=仅关指针跟随；自然待机（扫视/体摆/眨眼/呼吸）归渲染端 idler"
+    }
+  },
+  "emotion_map": {
+    "neutral": null,
+    "happy": "smile",
+    "curious": null,
+    "surprised": "shy",
+    "concerned": "angry",
+    "confused": "sad",
+    "serious": null,
+    "sad": "sad"
+  },
+  "state_motion_map": {
+    "success": "nod",
+    "error": "shake",
+    "warning": "shake",
+    "waiting_confirmation": "tilt",
+    "interrupted": "tilt"
+  },
+  "license": {
+    "license_id": "CC-BY-NC-SA-4.0",
+    "commercial_use": false,
+    "attribution_required": true,
+    "training_allowed": false,
+    "attribution": "Kujira：上善无形、ZipZipPipe（CC BY-NC-SA 4.0）；模型：LivLiv",
+    "source": "RuiC-2D LivLiv 精选角色库（livliv.ai）",
+    "notes": "4B 模型仅可作为驱动端输出 ACP 指令；角色贴图/渲染帧不得用于训练或微调任何模型；不得单独分发角色包"
+  }
+}

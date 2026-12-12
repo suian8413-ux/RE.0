@@ -2,7 +2,6 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-[hidden] { display: none !important; }
 body {
   font-family: var(--font);
   font-size: var(--fs-base);
@@ -173,11 +172,11 @@ p { margin: 0; }
 @keyframes indeterminate { 0% { transform: translateX(-110%); } 100% { transform: translateX(330%); } }
 
 /* ── Toast ── */
-.toast-wrap, .v5-toast-wrap {
+.toast-wrap {
   position: fixed; right: 20px; bottom: 20px; z-index: 1200;
   display: flex; flex-direction: column; gap: 8px; pointer-events: none;
 }
-.toast, .v5-toast {
+.toast {
   min-width: 220px; max-width: 380px;
   padding: 11px 14px;
   background: rgba(24, 34, 30, 0.92); color: #f4f7f6;
@@ -188,7 +187,7 @@ p { margin: 0; }
   animation: toastIn .18s var(--ease);
   pointer-events: auto;
 }
-.toast.error, .v5-toast.t-error { background: rgba(122, 38, 34, 0.94); }
+.toast.error { background: rgba(122, 38, 34, 0.94); }
 .toast.success { background: rgba(12, 92, 74, 0.94); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -324,6 +323,14 @@ p { margin: 0; }
 
 /* ── 扩展：图标 / 徽标 / 提示 ── */
 .ico { flex: none; }
+
+/* ── 动态图标（morphicon.js 配套；morph 不可用时槽位内同为静态 SVG） ── */
+.mico {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; line-height: 1; color: inherit;
+}
+.mico svg { display: block; }
+
 .badge .dot.ok { background: var(--st-success); }
 .badge .dot.warn { background: var(--st-warning); }
 .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
@@ -380,11 +387,256 @@ p { margin: 0; }
 .status-dot.warn { background: var(--st-warning); box-shadow: 0 0 0 3px rgba(181,123,31,.14); }
 .status-dot.err { background: var(--st-danger); box-shadow: 0 0 0 3px rgba(200,67,60,.14); }
 
+/* ── 轻玻璃工具类（悬浮面板/快捷条；内容卡片不使用） ── */
+.glass-lite {
+  background: var(--glass-soft);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ── 数据图表（charts.js 配套，全站统一） ── */
+.chart-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-card);
+  padding: 13px 16px 11px; min-width: 0;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.chart-head { display: flex; align-items: baseline; gap: 8px; }
+.chart-title { font-size: var(--fs-sm); font-weight: 700; color: var(--ink); }
+.chart-unit { font-size: 11px; color: var(--ink-3); }
+.chart-body { position: relative; min-width: 0; animation: chart-fade .28s var(--ease); }
+.chart-body svg { display: block; width: 100%; height: auto; }
+.chart-body > .hbars { display: flex; flex-direction: column; gap: 7px; padding: 4px 0 2px; }
+.chart-note {
+  font-size: 11.5px; color: var(--ink-3); line-height: 1.55;
+  border-top: 1px dashed var(--line); padding-top: 7px; margin-top: auto;
+}
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); }
+.chart-legend.col { flex-direction: column; gap: 5px; align-items: flex-start; }
+.chart-legend .lg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.chart-legend .lg i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.chart-legend .lg b { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); }
+.chart-empty { padding: 26px 0; text-align: center; color: var(--ink-3); font-size: var(--fs-sm); }
+.chart-tip {
+  position: fixed; z-index: 1400; pointer-events: none;
+  background: rgba(255, 255, 255, .88);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  color: var(--ink); border: 1px solid var(--glass-border);
+  font-size: 12px; line-height: 1.45; padding: 7px 11px;
+  border-radius: 12px; box-shadow: var(--shadow-float); max-width: 280px;
+}
+.chart-tip b { font-variant-numeric: tabular-nums; }
+
+/* 环形图：图身横排（环 + 右侧图例） */
+.chart-donut { display: flex; align-items: center; gap: 16px; }
+.chart-donut svg { width: 112px; flex: none; }
+.c-seg { transition: opacity var(--dur) var(--ease); }
+.c-seg:hover { opacity: .82; }
+.c-val { font: 650 19px var(--font); fill: var(--ink); text-anchor: middle; }
+.c-unit { font: 500 9.5px var(--font); fill: var(--ink-3); text-anchor: middle; letter-spacing: .04em; }
+.c-label { font: 500 10px var(--font); fill: var(--ink-3); }
+.c-val2 { font: 650 10px var(--font-mono); fill: var(--ink-2); text-anchor: middle; }
+.c-dot { stroke: var(--surface); stroke-width: 1.2; }
+.c-bar { transition: opacity var(--dur) var(--ease); transform-box: fill-box; transform-origin: bottom; animation: bar-in .4s var(--ease) both; }
+.c-bar:hover { opacity: .82; }
+.c-hit { fill: transparent; }
+@keyframes bar-in { from { transform: scaleY(0); } }
+@keyframes chart-fade { from { opacity: 0; } }
+
+/* 横向条形图 */
+.hbar-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hbar-label { flex: 0 0 92px; font-size: 11.5px; color: var(--ink-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track { flex: 1; height: 12px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
+.hbar-fill { display: block; height: 100%; border-radius: 6px; animation: hbar-in .4s var(--ease) both; transform-origin: left; }
+.hbar-val { flex: 0 0 58px; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hbar-val b { font-weight: 650; color: var(--ink); }
+@keyframes hbar-in { from { transform: scaleX(0); } }
+
 /* 移动端触摸 */
 @media (hover: none) {
   .btn, .nav-item, .chip, .tooth-tile { min-height: 38px; }
 }
 
+/* ══════════════════════════════════════════════════════════════
+   Motion Design System（RE0-V5-MOTION-003）
+   原则：动效只表达真实交互与真实状态；一次性、可中断、可降级。
+   全部使用 transform / opacity / filter，避免触发布局抖动。
+   ══════════════════════════════════════════════════════════════ */
+
+@keyframes mRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes mFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mFadeOut { to { opacity: 0; } }
+@keyframes mPop { from { opacity: 0; transform: scale(.96) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes mSlideL { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes mSlideR { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes mSpin { to { transform: rotate(360deg); } }
+@keyframes mBreathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes mBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes mShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
+@keyframes mCheckPop { 0% { transform: scale(.55); opacity: 0; } 62% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes mPulseRing { 0% { box-shadow: 0 0 0 0 rgba(47, 127, 214, .30); } 70% { box-shadow: 0 0 0 7px rgba(47, 127, 214, 0); } 100% { box-shadow: 0 0 0 0 rgba(47, 127, 214, 0); } }
+@keyframes mSheen { from { transform: translateX(-180%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+@keyframes mDraw { to { stroke-dashoffset: 0; } }
+@keyframes mTipIn { from { opacity: 0; transform: translateY(3px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes mToastBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes mBtnOk { 0% { box-shadow: 0 0 0 0 rgba(15, 157, 118, .38); } 100% { box-shadow: 0 0 0 12px rgba(15, 157, 118, 0); } }
+
+/* ── 通用进入工具类 ── */
+.m-rise { animation: mRise var(--dur-4) var(--ease-out) both; }
+.m-pop { animation: mPop var(--dur-3) var(--ease-spring) both; }
+.m-fade { animation: mFade var(--dur-3) var(--ease-out) both; }
+.m-stagger > * { animation: mRise var(--dur-4) var(--ease-out) both; }
+.m-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.m-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.m-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.m-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.m-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.m-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.m-stagger > *:nth-child(8) { animation-delay: 280ms; }
+
+/* ── 按钮：悬停抬升、按压缩放、主按钮高光扫过、成功回声 ── */
+.btn, .v5-btn {
+  transform: translateZ(0);
+  transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out),
+              box-shadow var(--dur-3) var(--ease-out), transform var(--dur-1) var(--ease-out),
+              color var(--dur-2) var(--ease-out);
+}
+.btn:hover:not(:disabled), .v5-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -12px rgba(23, 36, 32, .45);
+}
+.btn:active:not(:disabled), .v5-btn:active:not(:disabled) {
+  transform: translateY(0) scale(.97);
+  transition-duration: 60ms;
+}
+.btn-primary, .v5-btn-primary, .btn-summary { position: relative; overflow: hidden; }
+.btn-primary::after, .v5-btn-primary::after {
+  content: ""; position: absolute; top: -60%; bottom: -60%; left: 0; width: 34%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .38), transparent);
+  transform: translateX(-180%) skewX(-18deg); pointer-events: none;
+}
+.btn-primary:hover::after, .v5-btn-primary:hover::after { animation: mSheen .8s var(--ease-out); }
+.btn:hover .ico, .btn:hover .mico { transform: scale(1.09); }
+.btn .ico, .btn .mico { transition: transform var(--dur-3) var(--ease-spring); }
+.btn.ok-flash { animation: mBtnOk .9s var(--ease-out); }
+.btn[data-busy="1"] { cursor: progress; }
+
+/* ── Morphicons 槽位：参与按钮/导航的微交互 ── */
+.mico { transition: transform var(--dur-3) var(--ease-spring), color var(--dur-2); }
+.mico morph-icon { display: inline-flex; }
+.btn.searching .mico { animation: mSpin 1s linear infinite; }
+
+/* ── 状态徽标：运行中呼吸、危险态一次性抖动提示 ── */
+.badge { transition: background var(--dur-2), color var(--dur-2), border-color var(--dur-2); }
+.badge .dot { transition: transform var(--dur-3) var(--ease-spring); }
+.b-running .dot { animation: mBreathe 1.3s ease-in-out infinite; }
+.badge.enter { animation: mPop var(--dur-3) var(--ease-spring) both; }
+.badge.flash-danger { animation: mShake .4s var(--ease-in-out); }
+
+/* ── 卡片：悬停抬升（仅交互型卡片；普通内容面板保持稳定） ── */
+.stat, .mini-stat, .chart-card, .file-card, .kb-hit, .cw-card, .qc-report {
+  transition: transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out),
+              border-color var(--dur-3) var(--ease-out), background var(--dur-2) var(--ease-out);
+}
+.stat:hover, .mini-stat:hover, .chart-card:hover, .file-card:hover, .kb-hit:hover, .cw-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -26px rgba(23, 36, 32, .42);
+}
+.file-card:hover { border-color: var(--teal-line); }
+.file-card:has(input:checked) { border-color: var(--teal); background: var(--teal-soft); }
+.stat .stat-ring { transition: transform var(--dur-5) var(--ease-spring), box-shadow var(--dur-3); }
+.stat:hover .stat-ring { transform: rotate(8deg) scale(1.06); box-shadow: 0 0 0 3px var(--ring-c, var(--line)), 0 10px 22px -14px var(--ring-c, rgba(23, 36, 32, .3)); }
+.mini-stat:hover > .ico { transform: scale(1.08); }
+.mini-stat > .ico { transition: transform var(--dur-3) var(--ease-spring); }
+.panel { transition: box-shadow var(--dur-3) var(--ease-out), border-color var(--dur-3) var(--ease-out); }
+
+/* ── 表格 / 列表行：悬停指示条、选中强调 ── */
+.table tbody tr { transition: background var(--dur-2), box-shadow var(--dur-2); }
+.table tbody tr:hover { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--teal-line); }
+.table tr.selected { box-shadow: inset 2px 0 0 var(--teal); }
+.list-row { transition: background var(--dur-2), box-shadow var(--dur-2); }
+.list-row:hover { box-shadow: inset 2px 0 0 var(--teal-line); }
+.list-row.clickable:active { background: var(--surface-3); }
+
+/* ── 分段控件 / 标签 / 开关 ── */
+.segmented button { transition: background var(--dur-2) var(--ease-out), color var(--dur-2), box-shadow var(--dur-2), transform var(--dur-1); }
+.segmented button:hover { color: var(--ink); }
+.segmented button:active { transform: scale(.96); }
+.segmented button.active { animation: mPop var(--dur-2) var(--ease-spring); }
+.chip { transition: background var(--dur-2), border-color var(--dur-2), color var(--dur-2), transform var(--dur-1); }
+.chip:hover { border-color: var(--line-strong); }
+.chip:active { transform: scale(.96); }
+.switch { transition: background var(--dur-3) var(--ease-out); }
+.switch::after { transition: transform var(--dur-3) var(--ease-spring); }
+
+/* ── 表单 / 搜索：聚焦光晕与图标响应 ── */
+.input, .select, .textarea { transition: border-color var(--dur-2), box-shadow var(--dur-3) var(--ease-out), background var(--dur-2); }
+.search-box .ico, .search-box .mico { transition: color var(--dur-2), transform var(--dur-3) var(--ease-spring); }
+.search-box:focus-within .ico, .search-box:focus-within .mico { color: var(--teal); transform: scale(1.1); }
+.search-box { transition: border-color var(--dur-2), box-shadow var(--dur-3) var(--ease-out); }
+
+/* ── Toast：弹簧进入 + 剩余时间条 ── */
+.toast { position: relative; overflow: hidden; animation: mPop var(--dur-3) var(--ease-spring) both; }
+.toast::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: currentColor; opacity: .28; transform-origin: left;
+  animation: mToastBar 3.4s linear both;
+}
+/* 退场必须用 animation 覆盖进场的 `both` 填充；仅写 opacity/transform 会被
+   mPop 的 forwards 填充压制，表现为「啪」地瞬间消失。 */
+.toast.out { animation: mToastOut var(--dur-2) var(--ease-out) both; }
+@keyframes mToastOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px) scale(.98); }
+}
+
+/* ── 模态：进场弹簧 + 关闭动画（JS 添加 .closing） ── */
+.modal-mask { animation: mFade var(--dur-2) var(--ease-out) both; }
+.modal { animation: mPop var(--dur-3) var(--ease-spring) both; }
+.modal-mask.closing { animation: mFadeOut var(--dur-2) var(--ease-out) both; }
+.modal-mask.closing .modal { animation: mFadeOut var(--dur-1) var(--ease-out) both; }
+.preview-mask { animation: mFade var(--dur-2) var(--ease-out) both; }
+.preview-mask img { animation: mPop var(--dur-3) var(--ease-spring) both; }
+
+/* ── 骨架 / 空态 / 加载 ── */
+.state.empty .icon { animation: mBob 3.4s ease-in-out infinite; }
+.state .icon { transition: transform var(--dur-3) var(--ease-spring); }
+.state:hover .icon { transform: translateY(-2px) scale(1.04); }
+.progress > i { transition: width var(--dur-5) var(--ease-out); }
+
+/* ── 图表：进入、线条绘制、Tooltip、扇区/柱体反馈 ── */
+.chart-body { animation: mFade var(--dur-4) var(--ease-out) both; }
+.chart-donut svg { animation: mPop var(--dur-4) var(--ease-out) both; }
+.c-line { stroke-dasharray: 1600; stroke-dashoffset: 1600; animation: mDraw 1.05s var(--ease-out) both; }
+.c-seg { transition: opacity var(--dur-2), stroke-width var(--dur-2) var(--ease-out); }
+.c-seg:hover { stroke-width: 17.5; }
+.c-bar { transform-box: fill-box; transform-origin: bottom; }
+.chart-tip { animation: mTipIn var(--dur-2) var(--ease-out); transform-origin: top left; }
+.chart-tip.on { animation: mTipIn var(--dur-2) var(--ease-out); }
+.hbar-fill { transition: filter var(--dur-2); }
+.hbar-row:hover .hbar-fill { filter: brightness(1.06); }
+.hbar-row { transition: transform var(--dur-2) var(--ease-out); }
+.hbar-row:hover { transform: translateX(2px); }
+
+/* ── 隐藏页面时暂停持续动画（shell.js 维护 html.is-hidden） ── */
+html.is-hidden *, html.is-hidden *::before, html.is-hidden *::after { animation-play-state: paused !important; }
+
+/* ── 低动态模式：去掉位移与延迟，保留必要活动指示 ── */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .spinner, .v5-loading { animation: mSpin 1.8s linear infinite !important; }
+  .b-running .dot { animation: none !important; opacity: .9; }
+  .progress.indeterminate > i { animation: none !important; width: 100% !important; opacity: .5; }
+  .skeleton { animation: none !important; background: var(--surface-3); }
+  .chart-tip { animation: none; }
+  .c-line { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
 }

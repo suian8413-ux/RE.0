@@ -1,0 +1,30 @@
+V5 Phase 1.2 工具系统测试：27 项
+  PASS  test_audit_written
+  PASS  test_capability_report_is_separate
+  PASS  test_confirmation_required
+  PASS  test_dangerous_rejected
+  PASS  test_degraded_tool_executes_with_warning_v5
+  PASS  test_duplicate_rejected
+  PASS  test_envelope_fields
+  PASS  test_execution_error_code_preserved
+  PASS  test_executor_v5_ok_path
+  PASS  test_file_not_found_wrapped
+  PASS  test_generic_exception_wrapped
+  PASS  test_invalid_arguments_rejected
+  PASS  test_not_implemented_tool_not_executed
+  PASS  test_permission_error_wrapped
+  PASS  test_protocol_roundtrip_mapping
+  PASS  test_register_and_query
+  PASS  test_specs_keys_unchanged
+  PASS  test_td17_all_entrypoints_three_formats
+  PASS  test_td17_backend_whitelist_unified
+  PASS  test_td19_tool_count_is_14
+  PASS  test_timeout
+  PASS  test_unavailable_tool_not_executed
+  PASS  test_unified_alias_routes_to_real_validation
+  PASS  test_unified_capability_list
+  PASS  test_unified_tool_ids
+  PASS  test_unified_unknown_tool_passthrough
+  PASS  test_unknown_tool_clean_error
+
+27/27 passed

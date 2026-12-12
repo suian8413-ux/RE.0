@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>RE.0 · 高保真设计稿 · 三维影像分析工作区</title>
+<style>
+:root{--primary:#0D9488;--primary-strong:#0F766E;--mint:#99F6E4;--mint-soft:#F0FDFA;--bg:#F6F9F8;--surface:#fff;--ink:#1F2937;--ink2:#6B7280;--line:#E5EDEB;--ok:#10B981;--run:#3B82F6;--wait:#F59E0B;--fail:#EF4444;--r-panel:12px;--r-card:10px;--shadow:0 1px 3px rgba(15,60,55,.08),0 4px 16px rgba(15,60,55,.06)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--primary-strong)}
+.logo .pulse{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),#34D399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.crumb{font-size:12.5px;color:var(--ink2)}.crumb b{color:var(--ink);font-family:ui-monospace}
+.spacer{flex:1}
+.tag{font-size:11px;font-weight:600;background:var(--mint-soft);color:var(--primary-strong);border:1px solid var(--mint);border-radius:6px;padding:3px 8px}
+.main{flex:1;display:flex;min-height:0}
+.nav{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.nav .item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13px}
+.nav .item.active{background:var(--mint-soft);color:var(--primary-strong);font-weight:600}
+.center{flex:1;display:flex;flex-direction:column;min-width:0}
+.viewport{flex:1;background:linear-gradient(160deg,#EEF5F3,#E2EEEB);position:relative;display:flex;align-items:center;justify-content:center}
+.wm{position:absolute;left:16px;top:12px;font-size:11px;color:#9CB8B2;letter-spacing:.12em}
+.vp-top{position:absolute;left:16px;top:36px;display:flex;gap:6px}
+.vp-top .t{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:8px;padding:5px 11px;font-size:12px;color:var(--ink);backdrop-filter:blur(4px)}
+.vp-top .t.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.side{width:280px;background:var(--surface);border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:14px;flex-shrink:0;overflow-y:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:12px}
+.card h3{font-size:12.5px;color:var(--primary-strong);margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:6px}
+.kv b{font-family:ui-monospace;color:var(--ink);font-weight:600}
+.tooth-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.tooth{border:1px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;font-family:ui-monospace;font-size:11px;color:var(--ink);cursor:pointer;background:#FAFDFC}
+.tooth.ok{border-color:#A7F3D0;background:#F0FDF7}
+.tooth.warn{border-color:#FDE68A;background:#FFFBEB}
+.tooth.bad{border-color:#FECACA;background:#FEF2F2}
+.tooth.na{color:var(--ink2);background:#F9FAFB}
+.tooth small{display:block;font-size:9px;color:var(--ink2);margin-top:2px}
+.slider{height:4px;background:var(--line);border-radius:2px;position:relative;margin:10px 6px 4px}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--primary);border-radius:2px}
+.slider .knob{position:absolute;left:62%;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--primary)}
+.btnrow{display:flex;gap:6px;margin-top:8px}
+.btn{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:7px 0;font-size:12px;color:var(--ink2);background:#fff}
+.btn.pri{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span class="pulse">RE</span>RE.0 工作站</div>
+  <div class="crumb">三维影像分析 / 病例 <b>00OMSZGW</b> / 单牙 <b>#36</b></div>
+  <div class="spacer"></div>
+  <div class="tag">本页面仅查看 · 分割请回到智能工作台</div>
+</div>
+<div class="main">
+  <div class="nav">
+    <div class="item">智能工作台</div>
+    <div class="item active">三维影像分析</div>
+    <div class="item">任务中心</div>
+    <div class="item">文件与产物</div>
+    <div class="item">工具能力</div>
+    <div class="item">设置与运行状态</div>
+  </div>
+  <div class="center">
+    <div class="viewport">
+      <div class="wm">RE.0 · 3D VIEWPORT · FOCUSED TOOTH #36</div>
+      <div class="vp-top"><span class="t on">整体</span><span class="t">单牙</span><span class="t">切片</span><span class="t">对比</span></div>
+      <svg width="460" height="340" viewBox="0 0 460 340">
+        <ellipse cx="230" cy="170" rx="200" ry="130" fill="#DFEDE9" opacity=".5"/>
+        <g transform="translate(230 165)">
+          <path d="M-40 -70 C -55 -30 -50 30 -30 62 C -18 80 18 80 30 62 C 50 30 55 -30 40 -70 C 30 -90 -30 -90 -40 -70" fill="#0D9488" opacity=".92"/>
+          <path d="M-30 -68 C -38 -34 -34 26 -20 52" fill="none" stroke="#5EEAD4" stroke-width="3" opacity=".8"/>
+          <path d="M30 -66 C 40 -30 36 30 22 54" fill="none" stroke="#0F766E" stroke-width="3" opacity=".7"/>
+        </g>
+        <circle cx="230" cy="165" r="118" fill="none" stroke="#B9D6CF" stroke-width="1.5" stroke-dasharray="3 5"/>
+        <text x="230" y="310" font-size="11.5" fill="#8FAEA8" text-anchor="middle">#36 · 下颌第一磨牙 · 24,318 三角面片</text>
+      </svg>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card"><h3>病例信息</h3>
+      <div class="kv"><span>样本 ID</span><b>00OMSZGW</b></div>
+      <div class="kv"><span>牙列类型</span><b>下颌 (lower)</b></div>
+      <div class="kv"><span>来源文件</span><b>00OMSZGW.stl</b></div>
+      <div class="kv"><span>分割时间</span><b>2026-11-05 13:35</b></div>
+    </div>
+    <div class="card"><h3>牙位图谱（FDI · 状态语义六分）</h3>
+      <div class="tooth-grid">
+        <div class="tooth na" style="border-color:#DDD6FE;background:#F5F3FF;color:#6D28D9">38<small>不支持</small></div><div class="tooth ok">37<small>QC ✓</small></div><div class="tooth ok">36<small>QC ✓</small></div><div class="tooth warn">35<small>待复核</small></div>
+        <div class="tooth ok">34<small>QC ✓</small></div><div class="tooth na" style="border-color:#FDE68A;background:#FFFBEB">33<small>未检出·待复核</small></div><div class="tooth bad">32<small>未通过</small></div><div class="tooth ok">31<small>QC ✓</small></div>
+      </div>
+      <div class="kv" style="margin-top:8px"><span>已分割 / 预期</span><b>9 / 14</b></div>
+      <div style="font-size:10.5px;color:var(--ink2);margin-top:6px;line-height:1.6">状态推导自真实 QC 规则（qc.py）。<b>38 为 UNSUPPORTED（算法不支持，非临床缺失）</b>——qc.py:143 no_wisdom 契约：18/28/38/48 不应出现在输出中；<b>33 为 NOT_DETECTED（当前未检出）</b>，未检出 ≠ 真实缺失，需人工确认后方可标记 CONFIRMED_MISSING。UI 不扩展牙位支持范围。</div>
+    </div>
+    <div class="card"><h3>验收状态（QC 与产物验收分离）</h3>
+      <div class="kv"><span>QC verdict（技术检查）</span><b style="color:var(--ok-d)">PASS（2 项 WARNING）</b></div>
+      <div class="kv"><span>Review status（人工复核）</span><b style="color:#6D28D9">PENDING_REVIEW · 2 项</b></div>
+      <div class="kv"><span>Artifact acceptance（产物验收）</span><b style="color:#92400E">未确认（不自动合格）</b></div>
+      <div style="font-size:10px;color:var(--neutral);margin-top:6px">产物验收状态字段为规划中能力（当前后端无此字段），前端不会将 QC PASS 自动转换为 ACCEPTED。</div>
+    </div>
+    <div class="card"><h3>显示控制</h3>
+      <div class="kv"><span>透明度</span><b>62%</b></div>
+      <div class="slider"><div class="fill"></div><div class="knob"></div></div>
+      <div class="kv"><span>牙龈遮挡</span><b>关</b></div>
+      <div class="btnrow"><span class="btn">线框</span><span class="btn">法线</span><span class="btn pri">标准</span></div>
+    </div>
+    <div class="card"><h3>快捷操作</h3>
+      <div class="btnrow"><span class="btn">↩ 复位视角</span><span class="btn">⤢ 全屏</span></div>
+      <div class="btnrow"><span class="btn">AI 分割此病例</span><span class="btn">导出当前视图</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

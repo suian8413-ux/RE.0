@@ -1,0 +1,58 @@
+{
+  "overview": {
+    "idle2_5s": {
+      "TaskDuration": 0.006,
+      "ScriptDuration": 0.001,
+      "LayoutDuration": 0.001,
+      "RecalcStyleDuration": 0,
+      "JSHeapUsedSize": 18540,
+      "Nodes": 7
+    },
+    "heapMB": 2,
+    "nodes": 810
+  },
+  "tasks": {
+    "idle2_5s": {
+      "TaskDuration": 0.005,
+      "ScriptDuration": 0.001,
+      "LayoutDuration": 0.001,
+      "RecalcStyleDuration": 0,
+      "JSHeapUsedSize": 18592,
+      "Nodes": 7
+    },
+    "heapMB": 3.5,
+    "nodes": 4358
+  },
+  "viewer": {
+    "idle2_5s": {
+      "TaskDuration": 0.111,
+      "ScriptDuration": 0.005,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0.004,
+      "JSHeapUsedSize": -1116440,
+      "Nodes": 0
+    },
+    "heapMB": 6.2,
+    "nodes": 5449
+  },
+  "character": {
+    "idle2_5s": {
+      "TaskDuration": 0.016,
+      "ScriptDuration": 0.001,
+      "LayoutDuration": 0.003,
+      "RecalcStyleDuration": 0.001,
+      "JSHeapUsedSize": 342048,
+      "Nodes": 1433
+    },
+    "heapMB": 7.4,
+    "nodes": 10423
+  },
+  "nav650ms": {
+    "TaskDuration": -0.081,
+    "ScriptDuration": 0,
+    "LayoutDuration": 0.008,
+    "RecalcStyleDuration": -0.005,
+    "JSHeapUsedSize": 949840,
+    "Nodes": 521
+  }
+}

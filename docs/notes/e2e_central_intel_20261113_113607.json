@@ -1,0 +1,53 @@
+{
+  "task": "RE0-V5-CENTRAL-INTELLIGENCE-FOUNDATION-001 Phase 8 E2E",
+  "base": "http://127.0.0.1:8913",
+  "sample": "00OMSZGW",
+  "started_at": "2026-11-13 11:30:16",
+  "finished_at": "2026-11-13 11:36:07",
+  "passed": 13,
+  "results": {
+    "A": {
+      "tools": [
+        "list_samples",
+        "get_sample_info"
+      ],
+      "type": "task_result"
+    },
+    "B": {
+      "findings_states": {
+        "18": "UNSUPPORTED",
+        "28": "UNSUPPORTED",
+        "31": "PRESENT",
+        "32": "PRESENT",
+        "33": "PRESENT",
+        "34": "PRESENT",
+        "35": "PRESENT",
+        "36": "PRESENT",
+        "37": "PRESENT",
+        "38": "UNSUPPORTED",
+        "41": "PRESENT",
+        "42": "PRESENT",
+        "43": "PRESENT",
+        "44": "PRESENT",
+        "45": "PRESENT",
+        "46": "PRESENT",
+        "47": "PRESENT",
+        "48": "UNSUPPORTED"
+      }
+    },
+    "C": {
+      "type": "chat",
+      "text": "牙齿修复能力尚未接入：修复方向的模型还在研发中（dental_restoration 工具当前只是契约预留，状态 NOT_IMPLEMENTED），我不能生成任何修复方案或修复体设计。\n当前可以做的：牙齿分割、质量检查、产物查看/导出、以及基于几何证据的缺牙分析（缺牙分析对已完成分割的病例可用）。\n修复模型完成研发后将按既有工具契约接入，届时本功能自动可用。",
+      "notes": ""
+    },
+    "D": {
+      "type": "task_result",
+      "text": "任务未完成：病例不存在：NO_SUCH_CASE_XYZ",
+      "report_status": "failed"
+    },
+    "G": {
+      "type": "chat",
+      "text": "牙齿修复能力尚未接入：修复方向的模型还在研发中（dental_restoration 工具当前只是契约预留，状态 NOT_IMPLEMENTED），我不能生成任何修复方案或修复体设计。\n当前可以做的：牙齿分割、质量检查、产物查看/导出、以及基于几何证据的缺牙分析（缺牙分析对已完成分割的病例可用）。\n修复模型完成研发后将"
+    }
+  }
+}

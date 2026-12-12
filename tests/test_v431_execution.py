@@ -23,6 +23,7 @@ from src.agent.planner import (  # noqa: E402
 from src.agent.router.router import AgentRouter  # noqa: E402
 from src.agent.tools.registry import (  # noqa: E402
     PermissionLevel, ToolRegistry, ToolSpec)
+from src.agent.v5.authorization import GrantAuthority  # noqa: E402
 
 _PASSED: list[str] = []
 
@@ -109,8 +110,31 @@ def test_resume(tmp: Path) -> None:
     first = execute_plan(plan, registry, confirm=False, root_dir=tmp)
     check("未确认停在 SAFE_ACTION", first.status == "needs_confirmation"
           and counts["segment"] == 0, first.status)
+
+    # M3-A 之后 confirm=True 不再是授权：必须出示服务端签发的票据。
+    # 票据在参数最终确定后签发（output_dir 已被 unique_output_dir 固定）。
+    # 注意：必须用执行器所用的**同一个**账本（默认 get_authority() 全局单例），
+    # 自己 new 一个 GrantAuthority() 会导致「签得出、验不到」。
+    from src.agent.v5.authorization import get_authority, reset_authority
+
+    reset_authority()
+    authority = get_authority()
+    principal = "v431_test"
+
+    def _grant(step, args):
+        if step.action != "run_segmentation":
+            return None
+        return authority.issue(
+            principal=principal, conversation_id=principal,
+            plan_id=first.plan_id, plan_version=first.plan_version,
+            step_id=step.step_id, tool_id=step.action,
+            arguments=dict(args), task_id=principal).token
+
     resumed = execute_plan(first, registry, confirm=True, resume=True,
-                           root_dir=tmp)
+                           root_dir=tmp, grant_provider=_grant,
+                           grant_context={"principal": principal,
+                                          "conversation_id": principal,
+                                          "task_id": principal})
     check("确认后续跑完成", resumed.status == "completed", resumed.status)
     check("已完成判颌不重复执行", counts["detect"] == 1, str(counts))
     check("分割只执行一次", counts["segment"] == 1, str(counts))

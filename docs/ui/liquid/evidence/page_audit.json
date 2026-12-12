@@ -1,0 +1,969 @@
+{
+  "desktop": [
+    {
+      "name": "entry",
+      "path": "/v5/",
+      "diag": {
+        "title": "RE.0 · 医学影像 AI 工作站",
+        "page": "entry",
+        "active": [],
+        "h1": "口腔影像 AI 工作站导航与内容，自然融合",
+        "rail": null,
+        "main": null,
+        "topbar": null,
+        "neck": null,
+        "overflowX": 0,
+        "docH": 1093,
+        "viewportH": 960,
+        "panels": 0,
+        "stats": 0,
+        "charts": 0,
+        "empty": 0,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "",
+        "railBlur": ""
+      },
+      "sticky": null,
+      "errors": []
+    },
+    {
+      "name": "overview",
+      "path": "/v5/pages/overview.html",
+      "diag": {
+        "title": "工作台总览 · RE.0",
+        "page": "overview",
+        "active": [
+          "overview"
+        ],
+        "h1": "工作台总览",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 1137.9375,
+          "top": 12,
+          "right": 1428,
+          "bottom": 1149.9375,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 123.75
+        },
+        "overflowX": 0,
+        "docH": 1162,
+        "viewportH": 960,
+        "panels": 1,
+        "stats": 4,
+        "charts": 2,
+        "empty": 0,
+        "tables": 1,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 202
+      },
+      "errors": []
+    },
+    {
+      "name": "workbench",
+      "path": "/v5/pages/workbench.html",
+      "diag": {
+        "title": "工作台 · RE.0",
+        "page": "workbench",
+        "active": [
+          "workbench"
+        ],
+        "h1": "智能工作台",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 953.140625,
+          "top": 12,
+          "right": 1428,
+          "bottom": 965.140625,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 175.75
+        },
+        "overflowX": 0,
+        "docH": 977,
+        "viewportH": 960,
+        "panels": 0,
+        "stats": 0,
+        "charts": 0,
+        "empty": 0,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 17
+      },
+      "errors": []
+    },
+    {
+      "name": "cases",
+      "path": "/v5/pages/cases.html",
+      "diag": {
+        "title": "病例管理 · RE.0",
+        "page": "cases",
+        "active": [
+          "cases"
+        ],
+        "h1": "病例管理",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 2210.15625,
+          "top": 12,
+          "right": 1428,
+          "bottom": 2222.15625,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 227.75
+        },
+        "overflowX": 0,
+        "docH": 2234,
+        "viewportH": 960,
+        "panels": 2,
+        "stats": 4,
+        "charts": 3,
+        "empty": 0,
+        "tables": 1,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 420
+      },
+      "errors": []
+    },
+    {
+      "name": "viewer",
+      "path": "/v5/pages/viewer.html",
+      "diag": {
+        "title": "三维工作站 · RE.0",
+        "page": "viewer",
+        "active": [
+          "viewer"
+        ],
+        "h1": "三维工作站",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 938,
+          "top": 12,
+          "right": 1428,
+          "bottom": 950,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 279.75
+        },
+        "overflowX": 0,
+        "docH": 962,
+        "viewportH": 960,
+        "panels": 5,
+        "stats": 0,
+        "charts": 0,
+        "empty": 0,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 2
+      },
+      "errors": []
+    },
+    {
+      "name": "agent",
+      "path": "/v5/pages/agent.html",
+      "diag": {
+        "title": "Agent 工作区 · RE.0",
+        "page": "agent",
+        "active": [
+          "agent"
+        ],
+        "h1": "Agent 工作区",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 936,
+          "top": 12,
+          "right": 1428,
+          "bottom": 948,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 367.5
+        },
+        "overflowX": 0,
+        "docH": 960,
+        "viewportH": 960,
+        "panels": 4,
+        "stats": 0,
+        "charts": 0,
+        "empty": 0,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 13,
+        "scrollY": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "segment",
+      "path": "/v5/pages/segment.html",
+      "diag": {
+        "title": "分割工作区 · RE.0",
+        "page": "segment",
+        "active": [
+          "segment"
+        ],
+        "h1": "分割工作区",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 1674.53125,
+          "top": 12,
+          "right": 1428,
+          "bottom": 1686.53125,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 419.5
+        },
+        "overflowX": 0,
+        "docH": 1699,
+        "viewportH": 960,
+        "panels": 3,
+        "stats": 0,
+        "charts": 0,
+        "empty": 0,
+        "tables": 1,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 420
+      },
+      "errors": []
+    },
+    {
+      "name": "tasks",
+      "path": "/v5/pages/tasks.html",
+      "diag": {
+        "title": "任务中心 · RE.0",
+        "page": "tasks",
+        "active": [
+          "tasks"
+        ],
+        "h1": "任务中心",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 4613.703125,
+          "top": 12,
+          "right": 1428,
+          "bottom": 4625.703125,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 507.25
+        },
+        "overflowX": 0,
+        "docH": 4638,
+        "viewportH": 960,
+        "panels": 2,
+        "stats": 5,
+        "charts": 2,
+        "empty": 0,
+        "tables": 1,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 420
+      },
+      "errors": []
+    },
+    {
+      "name": "qc",
+      "path": "/v5/pages/qc.html",
+      "diag": {
+        "title": "QC 质控 · RE.0",
+        "page": "qc",
+        "active": [
+          "qc"
+        ],
+        "h1": "QC 质控",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 2426.3125,
+          "top": 12,
+          "right": 1428,
+          "bottom": 2438.3125,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 559.25
+        },
+        "overflowX": 0,
+        "docH": 2450,
+        "viewportH": 960,
+        "panels": 3,
+        "stats": 0,
+        "charts": 2,
+        "empty": 0,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 420
+      },
+      "errors": []
+    },
+    {
+      "name": "artifacts",
+      "path": "/v5/pages/artifacts.html",
+      "diag": {
+        "title": "文件与产物 · RE.0",
+        "page": "artifacts",
+        "active": [
+          "artifacts"
+        ],
+        "h1": "文件与产物",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 1208.390625,
+          "top": 12,
+          "right": 1428,
+          "bottom": 1220.390625,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 611.25
+        },
+        "overflowX": 0,
+        "docH": 1232,
+        "viewportH": 960,
+        "panels": 4,
+        "stats": 4,
+        "charts": 0,
+        "empty": 1,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 272
+      },
+      "errors": []
+    },
+    {
+      "name": "knowledge",
+      "path": "/v5/pages/knowledge.html",
+      "diag": {
+        "title": "知识库 · RE.0",
+        "page": "knowledge",
+        "active": [
+          "knowledge"
+        ],
+        "h1": "知识库",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 936,
+          "top": 12,
+          "right": 1428,
+          "bottom": 948,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 699
+        },
+        "overflowX": 0,
+        "docH": 960,
+        "viewportH": 960,
+        "panels": 5,
+        "stats": 0,
+        "charts": 0,
+        "empty": 1,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 13,
+        "scrollY": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "settings",
+      "path": "/v5/pages/settings.html",
+      "diag": {
+        "title": "系统设置 · RE.0",
+        "page": "settings",
+        "active": [
+          "settings"
+        ],
+        "h1": "系统设置",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 2132.96875,
+          "top": 12,
+          "right": 1428,
+          "bottom": 2144.96875,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 751
+        },
+        "overflowX": 0,
+        "docH": 2157,
+        "viewportH": 960,
+        "panels": 7,
+        "stats": 4,
+        "charts": 0,
+        "empty": 1,
+        "tables": 1,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 420
+      },
+      "errors": []
+    },
+    {
+      "name": "character",
+      "path": "/v5/pages/character.html",
+      "diag": {
+        "title": "Character · RE.0",
+        "page": "character",
+        "active": [
+          "character"
+        ],
+        "h1": "Character 工作台",
+        "rail": {
+          "x": 12,
+          "y": 12,
+          "width": 258,
+          "height": 936,
+          "top": 12,
+          "right": 270,
+          "bottom": 948,
+          "left": 12
+        },
+        "main": {
+          "x": 284,
+          "y": 12,
+          "width": 1144,
+          "height": 1214.09375,
+          "top": 12,
+          "right": 1428,
+          "bottom": 1226.09375,
+          "left": 284
+        },
+        "topbar": {
+          "x": 285,
+          "y": 13,
+          "width": 1142,
+          "height": 64,
+          "top": 13,
+          "right": 1427,
+          "bottom": 77,
+          "left": 285
+        },
+        "neck": {
+          "opacity": "1",
+          "y": 803
+        },
+        "overflowX": 0,
+        "docH": 1238,
+        "viewportH": 960,
+        "panels": 0,
+        "stats": 0,
+        "charts": 1,
+        "empty": 0,
+        "tables": 0,
+        "bodyBg": "radial-gradient(1200px 620px at 6% -8%, rgba(64, 196, 161, 0",
+        "mainBg": "linear-gradient(158deg, rgba(255, 255, 255, 0.58) 0%, rgba(2",
+        "railBlur": "blur(40px) saturate(1.8)"
+      },
+      "sticky": {
+        "y": 12,
+        "scrollY": 278
+      },
+      "errors": []
+    }
+  ],
+  "mobile": [
+    {
+      "name": "entry",
+      "diag": {
+        "overflowX": 0,
+        "docH": 1943,
+        "navLabelsVisible": false,
+        "neckDisplay": null,
+        "pagePad": "0px"
+      },
+      "errors": []
+    },
+    {
+      "name": "overview",
+      "diag": {
+        "overflowX": 0,
+        "docH": 2612,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 110px"
+      },
+      "errors": []
+    },
+    {
+      "name": "workbench",
+      "diag": {
+        "overflowX": 0,
+        "docH": 2232,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "18px 16px 30px"
+      },
+      "errors": []
+    },
+    {
+      "name": "cases",
+      "diag": {
+        "overflowX": 0,
+        "docH": 3732,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 36px"
+      },
+      "errors": []
+    },
+    {
+      "name": "viewer",
+      "diag": {
+        "overflowX": 27,
+        "docH": 1047,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "18px 16px 30px"
+      },
+      "errors": []
+    },
+    {
+      "name": "agent",
+      "diag": {
+        "overflowX": 0,
+        "docH": 930,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 24px"
+      },
+      "errors": []
+    },
+    {
+      "name": "segment",
+      "diag": {
+        "overflowX": 0,
+        "docH": 4446,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 36px"
+      },
+      "errors": []
+    },
+    {
+      "name": "tasks",
+      "diag": {
+        "overflowX": 0,
+        "docH": 10525,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 36px"
+      },
+      "errors": []
+    },
+    {
+      "name": "qc",
+      "diag": {
+        "overflowX": 0,
+        "docH": 3852,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 36px"
+      },
+      "errors": []
+    },
+    {
+      "name": "artifacts",
+      "diag": {
+        "overflowX": 0,
+        "docH": 2569,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 36px"
+      },
+      "errors": []
+    },
+    {
+      "name": "knowledge",
+      "diag": {
+        "overflowX": 0,
+        "docH": 1274,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 36px"
+      },
+      "errors": []
+    },
+    {
+      "name": "settings",
+      "diag": {
+        "overflowX": 0,
+        "docH": 4387,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "16px 12px 36px"
+      },
+      "errors": []
+    },
+    {
+      "name": "character",
+      "diag": {
+        "overflowX": 24,
+        "docH": 6582,
+        "railW": 68,
+        "mainW": 277,
+        "mainX": 88,
+        "topbarH": 58,
+        "navLabelsVisible": false,
+        "neckDisplay": "none",
+        "pagePad": "18px 12px 36px"
+      },
+      "errors": []
+    }
+  ],
+  "errors": []
+}

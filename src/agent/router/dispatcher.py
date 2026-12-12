@@ -28,6 +28,10 @@ RECOVERY_BY_CODE: dict[str, str] = {
                  " read_training_metrics 先确认存在的名称",
     "permission_denied": "权限不足；DANGEROUS 工具默认不注册",
     "confirmation_required": "该工具需要用户确认后才能执行",
+    # 融合统一授权（P4）：门禁拒绝/跨实例票据的可恢复提示
+    "authorization_denied": "确认票据无效、已过期或与绑定上下文不匹配；"
+                            "请重新走确认流程获取服务端票据",
+    "ticket_from_other_instance": "票据由其他实例签发；请在本实例重新确认",
 }
 
 _INPUT_KEY_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)")
@@ -97,8 +101,12 @@ def run_skill(skill_registry: SkillRegistry, skill_name: str, root_dir,
                     status="cancelled", skill=skill_name, result=result,
                     recovery=["用户未确认；任务已取消，未产生任何写操作"])
             # 用户批准后以 confirm=True 重跑一次。
+            # 融合统一授权（P4）：回调批准是「人的批准时刻」——置位
+            # human_approved，技能层据此按真实参数签发一次性服务端票据；
+            # 纯布尔 confirm（无回调）不置位，门禁依旧拒绝。
             ctx = SkillContext(root_dir=root_dir, registry=registry,
-                               confirm=True, params=params)
+                               confirm=True, human_approved=True,
+                               grant_scope=str(skill_name), params=params)
             result = skill_registry.get(skill_name).run(ctx)
         else:
             return DispatchOutcome(

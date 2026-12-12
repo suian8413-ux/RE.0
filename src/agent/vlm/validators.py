@@ -66,6 +66,94 @@ def extract_json(text: str) -> dict[str, Any]:
         raise VLMError(f"VLM JSON 解析失败：{exc}：{text[:200]}") from exc
 
 
+def _strip_json_noise(text: str) -> str:
+    """字符串感知地去掉 JSON 里的注释与尾随逗号。
+
+    小模型常在 JSON 里写 `// 说明` 或留尾随逗号，这两类都是**无歧义的
+    语法噪声**，修掉不会改变语义（不像补字段那样是猜）。必须字符串感知：
+    路径里的 "D://x"、正文里的 "//" 都不能动。
+    """
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    in_string = False
+    escaped = False
+    while i < n:
+        ch = text[i]
+        if in_string:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            i += 1
+            continue
+        if ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        if ch == ",":
+            j = i + 1
+            while j < n and text[j] in " \t\r\n":
+                j += 1
+            if j < n and text[j] in "}]":
+                i += 1          # 尾随逗号：丢掉
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def extract_json_objects(text: str) -> list[dict[str, Any]]:
+    """提取输出中**所有**完整 JSON 对象（按出现顺序）。
+
+    小模型经常把一个决策拆成两个对象输出（先 {"type":"decision",...} 头，
+    再 {"type":"plan",...} 体）。extract_json 只取第一个，会丢掉真正的
+    action。这个函数让调用方能按语义挑选，而不是赌模型把哪个写在前面。
+
+    解析失败时先做一次**纯语法**修复（去注释/尾随逗号）再试；仍失败就
+    放弃该片段——绝不补字段、绝不猜值。
+    """
+    if not text:
+        return []
+    cleaned = text.strip()
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s*```$", "", cleaned)
+    out: list[dict[str, Any]] = []
+    cursor = 0
+    while cursor < len(cleaned):
+        start = cleaned.find("{", cursor)
+        if start < 0:
+            break
+        candidate = _first_json_object(cleaned[start:])
+        if candidate is None:
+            break
+        parsed = None
+        for attempt in (candidate, _strip_json_noise(candidate)):
+            try:
+                parsed = json.loads(attempt)
+                break
+            except json.JSONDecodeError:
+                continue
+        if not isinstance(parsed, dict):
+            cursor = start + 1
+            continue
+        out.append(parsed)
+        cursor = start + len(candidate)
+    return out
+
+
 def validate_router_payload(payload: dict[str, Any],
                             allowed_tools: set[str]) -> dict[str, Any]:
     action = payload.get("action")

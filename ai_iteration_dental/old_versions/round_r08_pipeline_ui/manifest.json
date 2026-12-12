@@ -1,0 +1,155 @@
+{
+  "tag": "round_r08_pipeline_ui",
+  "kind": "round_backup",
+  "created_at": "2026-12-10 18:21:09",
+  "project_root": "D:\\RE.0",
+  "objective": "为全链路能力提供真实 UI 入口",
+  "phase": "phase3_frontend",
+  "variable": "additive case-pipeline page + nav entry",
+  "files": [
+    {
+      "path": "src/ui/v5/js/shell.js",
+      "pre_sha256": "0062cb4a1d287321fe9de213a66ecfa5ba65f5891f7110c74ab7d767a0e7389d",
+      "pre_size": 49954,
+      "existed": true
+    },
+    {
+      "path": "tests/test_v5_ia_navigation.mjs",
+      "pre_sha256": "c932f396f9cd9f99d66392392b49e9af954c15310663bf3a8881f49dbf2bdfbf",
+      "pre_size": 11643,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/agent.html",
+      "pre_sha256": "80d36bbc12d6de42e9d55331808af48e8577d16bb27fc0eb3d250bcfc520f27e",
+      "pre_size": 2157,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/artifacts.html",
+      "pre_sha256": "22736750300129d14722eb8a18ef2a3509e0d052b5b170f9e3fb640b91866400",
+      "pre_size": 13671,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/avatar.html",
+      "pre_sha256": "dd18eccea21960f99a64f5449ed07b3dc25473a9eb50be97b81deafc07bab909",
+      "pre_size": 6684,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/cases.html",
+      "pre_sha256": "5571ef01b3622d290badff54d8fac46fcdc178303438a10efa0602be9282143a",
+      "pre_size": 17050,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/character.html",
+      "pre_sha256": "ed7c3abb4d4843e91ed34fe0f413af9cfa5d3788143122abd680d6a0060fdcba",
+      "pre_size": 4501,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/delivery.html",
+      "pre_sha256": "1fc3f34fdc0ab3ac63333e514430ea3db507c216cfef3b44c5b38cf8461fd697",
+      "pre_size": 4858,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/dental_visualization.html",
+      "pre_sha256": "1a1f94463d1e079a2b6d30bd82d3bf33c7acb7e2244061fac905380924ac3da0",
+      "pre_size": 1632,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/knowledge.html",
+      "pre_sha256": "2f1d0b99a928c1b0f5e8ad6137491f79cb433e45f0dbaa223764c284f6369d7a",
+      "pre_size": 9167,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/missing.html",
+      "pre_sha256": "3dcf46b2efdd21d8f570018d4dddc29fbfd8adadc03b09f33d1c01513e8e8aa4",
+      "pre_size": 8906,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/overview.html",
+      "pre_sha256": "9312f360f8a5964721d339ad1796068f148bcdb2e0771fe314dbe088adc89c5a",
+      "pre_size": 13199,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/qc.html",
+      "pre_sha256": "4019831800f5558ba7e7ad274d6b9ca94c45b0367e08b63f9ceee8d68ef2dec3",
+      "pre_size": 11381,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/resources.html",
+      "pre_sha256": "01f08d9e5ef5a190d44a9380ba257fc06b15b83a19f2d9e8c283b56e612c5a79",
+      "pre_size": 6599,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/restoration.html",
+      "pre_sha256": "8ec9d16f635e09b44922e6d6e3df55acd02a020a568069115ad21e4321b84cc2",
+      "pre_size": 8167,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/result.html",
+      "pre_sha256": "efcd144a74ad23e20b0d20592f3ab467723a587450c61a19b8da8c44f0f9716f",
+      "pre_size": 16093,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/results.html",
+      "pre_sha256": "8b6800e5f86338a6d069a3615ba9af834cbf9fc336e3194c4f349bd8bd462682",
+      "pre_size": 8802,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/segment.html",
+      "pre_sha256": "b27d7196afa922f591d18b5c3ea1be002122a62bdd5509f77f276ee18a3b8d07",
+      "pre_size": 8810,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/settings.html",
+      "pre_sha256": "d33c272185314d7c690a85e71dd842cc257922166d71c296ec450ca42f927cdd",
+      "pre_size": 12496,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/tasks.html",
+      "pre_sha256": "a76a79adcb53927019037cdd370eb2f16946d987dcf74b0c221d344b4079a160",
+      "pre_size": 20713,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/viewer.html",
+      "pre_sha256": "fc511efd9636b3f8c7f24b594d393fa21d48cac6a6d68e70fc62f64316898110",
+      "pre_size": 25134,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages/workbench.html",
+      "pre_sha256": "80da610c345a23b75ebc060e88a21480fd5ed0209132f86b57abcd59bf50a980",
+      "pre_size": 23768,
+      "existed": true
+    },
+    {
+      "path": "src/ui/v5/pages",
+      "pre_sha256": null,
+      "pre_size": 0,
+      "existed": false
+    },
+    {
+      "path": "src/ui/v5/js/pipeline_feature.js",
+      "pre_sha256": null,
+      "pre_size": 0,
+      "existed": false
+    }
+  ]
+}

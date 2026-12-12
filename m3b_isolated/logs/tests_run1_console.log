@@ -1,0 +1,99 @@
+=== M3-B3 医学影像工具安全测试 D:\RE.0_imaging_migration ===
+isolated_root=D:\RE.0_imaging_migration\m3b_isolated
+db=D:\RE.0_imaging_migration\m3b_isolated\db\m3b_test.sqlite3
+
+--- T1 契约与注册 ---
+PASS  工具总数 21（V4 14 + 影像 7）  [21]
+PASS  7 个医学影像工具均已注册  [missing=[]]
+PASS  影像域 ToolSpec 契约完备  [0 问题]
+PASS  §4.3 十二项契约字段齐备  [missing=[]]
+PASS  高风险工具声明 output_schema  [collect/export 均有 output_schema]
+PASS  specs() 冻结契约字段未变  [{'permission', 'description', 'requires_confirmation', 'arguments_schema', 'tags', 'name'}]
+PASS  specs() 覆盖全部 21 个工具  [21]
+FAIL  collect_imaging_result 需确认 + 非 pure 幂等  [confirm=True idem=idempotent]
+PASS  export_artifacts 需确认 + 非 pure 幂等  [confirm=True idem=non_idempotent]
+PASS  validate_imaging_input 为 READ 且无需确认  [READ]
+PASS  list_artifacts 为 READ 且无需确认  [READ]
+PASS  get_artifact 为 READ 且无需确认  [READ]
+PASS  get_qc_report 为 READ 且无需确认  [READ]
+PASS  get_viewport_manifest 为 READ 且无需确认  [READ]
+
+--- T2 输入校验 ---
+PASS  正常输入校验通过  [None]
+PASS  返回真实顶点/面片数  [v=6144 f=2048]
+PASS  返回 SHA-256  [565e3f2efe8cf05c...]
+PASS  缺失文件被拒  [not_found]
+PASS  不支持格式被拒  [unsupported_format]
+PASS  损坏网格被拒  [mesh_invalid]
+PASS  0 面片空网格被拒  [mesh_invalid]
+PASS  上跳路径被拒  [path_escape]
+PASS  绝对路径被拒  [path_escape]
+PASS  超过大小上限被拒  [file_too_large]
+PASS  空路径被拒  [unsupported_format]
+
+--- T3 授权与票据 ---
+PASS  未授权调用被拒  [confirmation_required]
+PASS  导出未授权被拒  [confirmation_required]
+PASS  跨计划串用票据被拒  [authorization_denied]
+PASS  跨步骤串用票据被拒  [authorization_denied]
+PASS  参数篡改（换 sample_id）被拒  [authorization_denied]
+PASS  过期票据被拒  [authorization_denied]
+PASS  撤销后票据被拒  [authorization_denied]
+PASS  伪造票据被拒  [authorization_denied]
+
+--- T4 正常后处理 ---
+PASS  正常后处理成功
+PASS  产物数量与 manifest 一致  [artifacts=5]
+PASS  QC 结论为四态之一  [FAIL]
+PASS  viewport manifest 含 2 个单牙对象  [2]
+PASS  manifest schema 为 v1  [re0.viewport.manifest/v1]
+PASS  产物/记录双向一致  [{"ok": true, "checked_records": 5, "checked_files": 5, "missing_files": [], "hash_mismatch": [], "unregistered_files": []
+PASS  重复执行幂等（不产生重复记录）  [5]
+PASS  viewport manifest 已持久化  [m3b_isolated\output\m3b_ok\agent\viewport_manifest.json]
+
+--- T5 产物与 QC 查询 ---
+PASS  产物列表可查询  [count=5]
+PASS  按 kind 过滤生效  [count=2]
+PASS  limit 生效  [count=1]
+PASS  非法 limit 被拒（参数校验）  [invalid_arguments]
+PASS  非法 sample_id 被拒  [invalid_sample_id]
+PASS  单产物查询通过 + 哈希一致  [caaf33ba60e7040c]
+PASS  未登记产物被拒  [artifact_not_found]
+PASS  QC 报告可查询  [count=8]
+PASS  QC 结论非空且为四态  [True]
+PASS  QC 四类齐全  [['input', 'output', 'result', 'task']]
+PASS  无 QC 记录返回 NOT_EVALUATED（不升级为 PASS）  [NOT_EVALUATED]
+PASS  viewport manifest 读取并校验通过  [2]
+PASS  缺失 manifest 明确报错  [not_found]
+
+--- T6 失败路径 ---
+PASS  无 manifest 且无票据 → 授权先失败  [confirmation_required]
+PASS  无 manifest → manifest_missing  [manifest_missing]
+PASS  产物不完整 → 整体判失败（不记成功）  [imaging_result_incomplete: viewport manifest: manifest 声明 fdi_ids=[31, 32]，实际可用产物=[32]；以真实文件为准，不补齐缺失牙位；QC 结]
+PASS  manifest.status=failed → 不得记录为成功  [imaging_result_incomplete]
+PASS  非法 sample_id 被拒  [confirmation_required]
+PASS  记录指向不存在文件 → 明确失败  [artifact_file_missing]
+
+--- T7 导出安全 ---
+PASS  获取 STL 产物 ID 成功  [ids=2]
+PASS  按 artifact_id 导出成功
+PASS  导出包 SHA-256 已计算  [output/_exports/m3b_export_test.zip]
+PASS  导出不泄漏绝对路径  [output/_exports/m3b_export_test.zip]
+FAIL  导出文件真实存在  [output/_exports/m3b_export_test.zip]
+PASS  重复导出拒绝覆盖  [export_exists]
+PASS  导出目标目录注入被拒  [invalid_dest_name]
+PASS  未登记 artifact_id 导出被拒  [artifact_not_found]
+PASS  空 artifact_ids 参数校验被拒  [invalid_arguments]
+
+--- T8 输出契约 ---
+PASS  output_schema 不符 → 判失败而非成功  [output_contract_violation]
+PASS  output_schema 合规 → 成功  [ok]
+PASS  非法 idempotency 值被拒  [ValueError]
+
+--- T9 注册与统一入口 ---
+PASS  重复注册安全（幂等）  [21 -> 21]
+PASS  所有影像工具共用同一 ToolExecutor  [ToolRegistry 单实例]
+PASS  统一入口含票据门禁  [executor.execute 内联校验]
+PASS  统一入口含输出契约校验  [executor.execute]
+
+RESULT pass=74 fail=2 total=76

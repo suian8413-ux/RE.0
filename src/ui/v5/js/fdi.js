@@ -41,18 +41,48 @@ export function teethState({ detected = [], metricsSummary = null, qc } = {}) {
   return map;
 }
 
-// 渲染真实牙位图谱（16 列：右上 17-11 | 左上 21-27；下颌同构）
-export function archHTML({ detected = [], metricsSummary = null, selected = null, clickable = false } = {}) {
+// V5 精修：单颌病例只展示该颌 14 颗（右侧 7 + 左侧 7，两行）。
+// 全口数据保留 4 行方案，且 CSS 给独立最小宽度，不挤进窄侧栏。
+const STATE_LABEL = {
+  pass: '已检出·网格正常', warn: '已检出·网格警告',
+  fail: '已检出·网格异常', missing: '未检出/缺失',
+};
+
+/** 由病例 jaw 字段判定；缺失时按检出 FDI 十位推断（1/2=上颌，3/4=下颌）。 */
+export function resolveJaw(jaw, detected = []) {
+  const raw = String(jaw ?? '').toLowerCase();
+  if (raw.includes('upper') || raw.includes('上颌') || raw === '上') return 'upper';
+  if (raw.includes('lower') || raw.includes('下颌') || raw === '下') return 'lower';
+  const tens = new Set((detected || []).map(Number).filter(Boolean).map(f => Math.floor(f / 10)));
+  if (tens.has(1) || tens.has(2)) return 'upper';
+  if (tens.has(3) || tens.has(4)) return 'lower';
+  return null;
+}
+
+function quadrantRows(jaw) {
+  if (jaw === 'upper') return [['右上', UPPER_RIGHT], ['左上', UPPER_LEFT]];
+  if (jaw === 'lower') return [['右下', LOWER_RIGHT], ['左下', LOWER_LEFT]];
+  return [['右上', UPPER_RIGHT], ['左上', UPPER_LEFT],
+          ['右下', LOWER_RIGHT], ['左下', LOWER_LEFT]];
+}
+
+export function archHTML({
+  detected = [], metricsSummary = null, selected = null, clickable = false, jaw = null,
+} = {}) {
+  const resolved = resolveJaw(jaw, detected);
   const states = teethState({ detected, metricsSummary });
   const cell = fdi => {
     if (!fdi) return '<span class="arch-gap"></span>';
     const state = states.get(fdi) || 'missing';
-    const cls = `tooth-tile ${state}${fdi === Number(selected) ? ' focused' : ''}${clickable && state !== 'missing' ? ' clickable' : ''}`;
-    return `<span class="${cls}" data-fdi="${fdi}" title="${fdiName(fdi)} · ${state}" role="img" aria-label="${fdiName(fdi)}">${fdi}</span>`;
+    const label = STATE_LABEL[state] || state;
+    const cls = `tooth-tile ${state}${fdi === Number(selected) ? ' focused' : ''}`
+      + `${clickable && state !== 'missing' ? ' clickable' : ''}`;
+    return `<span class="${cls}" data-fdi="${fdi}" data-state="${state}"`
+      + ` title="${fdi} ${fdiName(fdi)} · ${label}"`
+      + ` role="img" aria-label="${fdi} ${fdiName(fdi)}，${label}">${fdi}</span>`;
   };
-  const row = list => list.map(cell).join('') + '<span class="arch-divider"></span>';
-  return `<div class="arch" role="group" aria-label="FDI 牙位图谱">
-    ${row(UPPER_RIGHT)}${row(UPPER_LEFT)}
-    ${row(LOWER_RIGHT)}${row(LOWER_LEFT)}
-  </div>`;
+  const rows = quadrantRows(resolved).map(([side, list]) =>
+    `<span class="arch-side">${side}</span>${list.map(cell).join('')}`).join('');
+  const scope = resolved === 'upper' ? '上颌 14 颗' : resolved === 'lower' ? '下颌 14 颗' : '全口 28 颗';
+  return `<div class="arch" data-jaw="${resolved || 'full'}" role="group" aria-label="FDI 牙位图谱（${scope}）">${rows}</div>`;
 }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liquid Nav PoC · 总览</title>
+<link rel="stylesheet" href="poc.css">
+<script src="/src/ui/v5/js/boot-transition.js"></script>
+</head>
+<body data-page="overview">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="poc-shell">
+  <aside class="poc-rail" id="rail"></aside>
+  <main class="poc-main" id="main">
+    <header class="poc-topbar">
+      <div class="crumb">POC / <b id="topbarTitle">液态总览</b></div>
+      <span class="conn">● 运行中</span>
+    </header>
+    <section class="poc-page">
+      <h1>液态总览</h1>
+      <div class="sub">验证导航与内容区的真几何颈桥、双弹簧拉伸和 MPA 液体圆幕。</div>
+
+      <div class="poc-hero" style="--hero-bg:rgba(225,244,238,.78);--hero-line:rgba(185,227,215,.95)">
+        <h2>同一块玻璃拉出的工作空间</h2>
+        <p>左侧选中块的液滴通过 Bezier 颈桥接入内容区。切换时 source 弹簧先走、main 端滞后，桥被拉细，再回弹。页面切换使用预绘制圆幕承接两个文档。</p>
+        <div class="poc-stats">
+          <div class="poc-stat"><span>病例</span><b>02</b></div>
+          <div class="poc-stat"><span>任务</span><b>58</b></div>
+          <div class="poc-stat"><span>桥状态</span><b id="bridgeState">idle</b></div>
+        </div>
+      </div>
+
+      <div class="poc-grid">
+        <div class="poc-card"><b>真几何</b><p>circlePath + bridgePath，nonzero 填充；边缘清晰，不使用全区域 goo 模糊。</p></div>
+        <div class="poc-card"><b>双弹簧</b><p>pill 260/26，main 端 120/18；快速连续点击时目标重定向，物理连续。</p></div>
+        <div class="poc-card"><b>液体幕</b><p>离场圆盘从点击项扩张，新页首帧铺满后收缩；不重建任何业务脚本。</p></div>
+      </div>
+
+      <div class="poc-card" style="margin-top:14px">
+        <b>近 7 日任务</b>
+        <div class="poc-bars"><i style="height:38%"></i><i style="height:58%"></i><i style="height:44%"></i><i style="height:72%"></i><i style="height:63%"></i><i style="height:88%"></i><i style="height:54%"></i></div>
+        <div class="poc-actions">
+          <a class="poc-btn primary" href="cases.html">切换到病例页</a>
+          <a class="poc-btn" href="tasks.html">切换到任务页</a>
+        </div>
+      </div>
+
+      <div class="poc-note">提示：连续快速点击左侧三个导航项，观察最终只进入最后一项；系统 reduced-motion 开启时无圆幕、无弹簧。</div>
+    </section>
+  </main>
+</div>
+<script type="module" src="poc-shell.js"></script>
+</body>
+</html>

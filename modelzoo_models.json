@@ -1,0 +1,610 @@
+[
+  {
+    "name": "brain_image_synthesis_latent_diffusion_model",
+    "path": "models/brain_image_synthesis_latent_diffusion_model",
+    "sha": "65c72a9594adc3ddd1770f27c855968aa666f94b",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brain_image_synthesis_latent_diffusion_model?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brain_image_synthesis_latent_diffusion_model",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/65c72a9594adc3ddd1770f27c855968aa666f94b",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brain_image_synthesis_latent_diffusion_model?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/65c72a9594adc3ddd1770f27c855968aa666f94b",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brain_image_synthesis_latent_diffusion_model"
+    }
+  },
+  {
+    "name": "brats_mri_axial_slices_generative_diffusion",
+    "path": "models/brats_mri_axial_slices_generative_diffusion",
+    "sha": "127bc3ce1831dd8672dfc5c162f265f39f4fdc62",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brats_mri_axial_slices_generative_diffusion?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brats_mri_axial_slices_generative_diffusion",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/127bc3ce1831dd8672dfc5c162f265f39f4fdc62",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brats_mri_axial_slices_generative_diffusion?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/127bc3ce1831dd8672dfc5c162f265f39f4fdc62",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brats_mri_axial_slices_generative_diffusion"
+    }
+  },
+  {
+    "name": "brats_mri_generative_diffusion",
+    "path": "models/brats_mri_generative_diffusion",
+    "sha": "6b02f1c109eea3749305d733fad4e1be963d3cfa",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brats_mri_generative_diffusion?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brats_mri_generative_diffusion",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/6b02f1c109eea3749305d733fad4e1be963d3cfa",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brats_mri_generative_diffusion?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/6b02f1c109eea3749305d733fad4e1be963d3cfa",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brats_mri_generative_diffusion"
+    }
+  },
+  {
+    "name": "brats_mri_segmentation",
+    "path": "models/brats_mri_segmentation",
+    "sha": "93cda208daae2a6f7d8c26dd12e54b5d6e2ebced",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brats_mri_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brats_mri_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/93cda208daae2a6f7d8c26dd12e54b5d6e2ebced",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/brats_mri_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/93cda208daae2a6f7d8c26dd12e54b5d6e2ebced",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/brats_mri_segmentation"
+    }
+  },
+  {
+    "name": "breast_density_classification",
+    "path": "models/breast_density_classification",
+    "sha": "305a277082ce0d58c8c651d8fa39b7006c1c1269",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/breast_density_classification?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/breast_density_classification",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/305a277082ce0d58c8c651d8fa39b7006c1c1269",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/breast_density_classification?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/305a277082ce0d58c8c651d8fa39b7006c1c1269",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/breast_density_classification"
+    }
+  },
+  {
+    "name": "classification_template",
+    "path": "models/classification_template",
+    "sha": "c020401c6eebc91142820d167349d38aedb8166f",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/classification_template?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/classification_template",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/c020401c6eebc91142820d167349d38aedb8166f",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/classification_template?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/c020401c6eebc91142820d167349d38aedb8166f",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/classification_template"
+    }
+  },
+  {
+    "name": "cxr_image_synthesis_latent_diffusion_model",
+    "path": "models/cxr_image_synthesis_latent_diffusion_model",
+    "sha": "822a8eca1a20f6dab4366eb9176754c1c19370f4",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/cxr_image_synthesis_latent_diffusion_model?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/cxr_image_synthesis_latent_diffusion_model",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/822a8eca1a20f6dab4366eb9176754c1c19370f4",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/cxr_image_synthesis_latent_diffusion_model?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/822a8eca1a20f6dab4366eb9176754c1c19370f4",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/cxr_image_synthesis_latent_diffusion_model"
+    }
+  },
+  {
+    "name": "endoscopic_inbody_classification",
+    "path": "models/endoscopic_inbody_classification",
+    "sha": "524a14d845713d091bfc51843e0b3edf7cb3f5fd",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/endoscopic_inbody_classification?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/endoscopic_inbody_classification",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/524a14d845713d091bfc51843e0b3edf7cb3f5fd",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/endoscopic_inbody_classification?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/524a14d845713d091bfc51843e0b3edf7cb3f5fd",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/endoscopic_inbody_classification"
+    }
+  },
+  {
+    "name": "endoscopic_tool_segmentation",
+    "path": "models/endoscopic_tool_segmentation",
+    "sha": "70bbe7c31fbcde8df7e68321af4c7d510987315b",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/endoscopic_tool_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/endoscopic_tool_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/70bbe7c31fbcde8df7e68321af4c7d510987315b",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/endoscopic_tool_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/70bbe7c31fbcde8df7e68321af4c7d510987315b",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/endoscopic_tool_segmentation"
+    }
+  },
+  {
+    "name": "lung_nodule_ct_detection",
+    "path": "models/lung_nodule_ct_detection",
+    "sha": "168901c07cbad596f2a83619426c41b920f999b3",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/lung_nodule_ct_detection?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/lung_nodule_ct_detection",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/168901c07cbad596f2a83619426c41b920f999b3",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/lung_nodule_ct_detection?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/168901c07cbad596f2a83619426c41b920f999b3",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/lung_nodule_ct_detection"
+    }
+  },
+  {
+    "name": "maisi_ct_generative",
+    "path": "models/maisi_ct_generative",
+    "sha": "eaa1444992a5375192544a4848aefc52e9818315",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/maisi_ct_generative?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/maisi_ct_generative",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/eaa1444992a5375192544a4848aefc52e9818315",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/maisi_ct_generative?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/eaa1444992a5375192544a4848aefc52e9818315",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/maisi_ct_generative"
+    }
+  },
+  {
+    "name": "mednist_ddpm",
+    "path": "models/mednist_ddpm",
+    "sha": "099ce0fdfbb0033afe08cc548ecad8f8a724f69f",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mednist_ddpm?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mednist_ddpm",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/099ce0fdfbb0033afe08cc548ecad8f8a724f69f",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mednist_ddpm?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/099ce0fdfbb0033afe08cc548ecad8f8a724f69f",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mednist_ddpm"
+    }
+  },
+  {
+    "name": "mednist_gan",
+    "path": "models/mednist_gan",
+    "sha": "40b5d1cdb06714497a806d71edc8349141340fbf",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mednist_gan?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mednist_gan",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/40b5d1cdb06714497a806d71edc8349141340fbf",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mednist_gan?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/40b5d1cdb06714497a806d71edc8349141340fbf",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mednist_gan"
+    }
+  },
+  {
+    "name": "mednist_reg",
+    "path": "models/mednist_reg",
+    "sha": "123404d463eb245ddb7f72becbac0b3ece623844",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mednist_reg?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mednist_reg",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/123404d463eb245ddb7f72becbac0b3ece623844",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mednist_reg?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/123404d463eb245ddb7f72becbac0b3ece623844",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mednist_reg"
+    }
+  },
+  {
+    "name": "mindgrab",
+    "path": "models/mindgrab",
+    "sha": "11175762c4e9e5269ea818be182e2cc07c5b2467",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mindgrab?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mindgrab",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/11175762c4e9e5269ea818be182e2cc07c5b2467",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mindgrab?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/11175762c4e9e5269ea818be182e2cc07c5b2467",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mindgrab"
+    }
+  },
+  {
+    "name": "mindmap",
+    "path": "models/mindmap",
+    "sha": "f1a743f478c350e0151053d8a17a7326bfe12b7a",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mindmap?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mindmap",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/f1a743f478c350e0151053d8a17a7326bfe12b7a",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/mindmap?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/f1a743f478c350e0151053d8a17a7326bfe12b7a",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/mindmap"
+    }
+  },
+  {
+    "name": "model_info.json",
+    "path": "models/model_info.json",
+    "sha": "d79d842987b4a9378ce6c0a7168317b57cd40ef1",
+    "size": 136711,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/model_info.json?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/blob/dev/models/model_info.json",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/blobs/d79d842987b4a9378ce6c0a7168317b57cd40ef1",
+    "download_url": "https://raw.githubusercontent.com/Project-MONAI/model-zoo/dev/models/model_info.json",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/model_info.json?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/blobs/d79d842987b4a9378ce6c0a7168317b57cd40ef1",
+      "html": "https://github.com/Project-MONAI/model-zoo/blob/dev/models/model_info.json"
+    }
+  },
+  {
+    "name": "multi_organ_segmentation",
+    "path": "models/multi_organ_segmentation",
+    "sha": "53e8c341f1ec6dcf219f804f99cc6b39e81b1db7",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/multi_organ_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/multi_organ_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/53e8c341f1ec6dcf219f804f99cc6b39e81b1db7",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/multi_organ_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/53e8c341f1ec6dcf219f804f99cc6b39e81b1db7",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/multi_organ_segmentation"
+    }
+  },
+  {
+    "name": "pancreas_ct_dints_segmentation",
+    "path": "models/pancreas_ct_dints_segmentation",
+    "sha": "531136288ee6e93738ca8f6605ebeb7c34025b7a",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pancreas_ct_dints_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pancreas_ct_dints_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/531136288ee6e93738ca8f6605ebeb7c34025b7a",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pancreas_ct_dints_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/531136288ee6e93738ca8f6605ebeb7c34025b7a",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pancreas_ct_dints_segmentation"
+    }
+  },
+  {
+    "name": "pathology_nuclei_classification",
+    "path": "models/pathology_nuclei_classification",
+    "sha": "5f8de78723f59884e51e2c43a745aa761a49c9b6",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_nuclei_classification?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_nuclei_classification",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/5f8de78723f59884e51e2c43a745aa761a49c9b6",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_nuclei_classification?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/5f8de78723f59884e51e2c43a745aa761a49c9b6",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_nuclei_classification"
+    }
+  },
+  {
+    "name": "pathology_nuclei_segmentation_classification",
+    "path": "models/pathology_nuclei_segmentation_classification",
+    "sha": "3e65ad1c639b0809d629a5ae898c58248b3632f9",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_nuclei_segmentation_classification?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_nuclei_segmentation_classification",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/3e65ad1c639b0809d629a5ae898c58248b3632f9",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_nuclei_segmentation_classification?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/3e65ad1c639b0809d629a5ae898c58248b3632f9",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_nuclei_segmentation_classification"
+    }
+  },
+  {
+    "name": "pathology_nuclick_annotation",
+    "path": "models/pathology_nuclick_annotation",
+    "sha": "32632541910bc10c4fd72686a11ac591962d997c",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_nuclick_annotation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_nuclick_annotation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/32632541910bc10c4fd72686a11ac591962d997c",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_nuclick_annotation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/32632541910bc10c4fd72686a11ac591962d997c",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_nuclick_annotation"
+    }
+  },
+  {
+    "name": "pathology_tumor_detection",
+    "path": "models/pathology_tumor_detection",
+    "sha": "1472498793726f5c83fc9d336f2b43600e6f7963",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_tumor_detection?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_tumor_detection",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/1472498793726f5c83fc9d336f2b43600e6f7963",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pathology_tumor_detection?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/1472498793726f5c83fc9d336f2b43600e6f7963",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pathology_tumor_detection"
+    }
+  },
+  {
+    "name": "pediatric_abdominal_ct_segmentation",
+    "path": "models/pediatric_abdominal_ct_segmentation",
+    "sha": "b322c3ec669e7611cf8f7876fe1037305168e595",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pediatric_abdominal_ct_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pediatric_abdominal_ct_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/b322c3ec669e7611cf8f7876fe1037305168e595",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/pediatric_abdominal_ct_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/b322c3ec669e7611cf8f7876fe1037305168e595",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/pediatric_abdominal_ct_segmentation"
+    }
+  },
+  {
+    "name": "prostate_mri_anatomy",
+    "path": "models/prostate_mri_anatomy",
+    "sha": "1c7b65b59021136c765ef047e708a8791f25badf",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/prostate_mri_anatomy?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/prostate_mri_anatomy",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/1c7b65b59021136c765ef047e708a8791f25badf",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/prostate_mri_anatomy?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/1c7b65b59021136c765ef047e708a8791f25badf",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/prostate_mri_anatomy"
+    }
+  },
+  {
+    "name": "renalStructures_CECT_segmentation",
+    "path": "models/renalStructures_CECT_segmentation",
+    "sha": "85533887207918b0042bec4fdd6e1d7f6cb51c07",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/renalStructures_CECT_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/renalStructures_CECT_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/85533887207918b0042bec4fdd6e1d7f6cb51c07",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/renalStructures_CECT_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/85533887207918b0042bec4fdd6e1d7f6cb51c07",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/renalStructures_CECT_segmentation"
+    }
+  },
+  {
+    "name": "renalStructures_UNEST_segmentation",
+    "path": "models/renalStructures_UNEST_segmentation",
+    "sha": "271e61fe5e91441be9ff75e7875e77b50936cc47",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/renalStructures_UNEST_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/renalStructures_UNEST_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/271e61fe5e91441be9ff75e7875e77b50936cc47",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/renalStructures_UNEST_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/271e61fe5e91441be9ff75e7875e77b50936cc47",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/renalStructures_UNEST_segmentation"
+    }
+  },
+  {
+    "name": "retinalOCT_RPD_segmentation",
+    "path": "models/retinalOCT_RPD_segmentation",
+    "sha": "05f02a8c80e94874ac46a364902454d5a0fbd1c3",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/retinalOCT_RPD_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/retinalOCT_RPD_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/05f02a8c80e94874ac46a364902454d5a0fbd1c3",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/retinalOCT_RPD_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/05f02a8c80e94874ac46a364902454d5a0fbd1c3",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/retinalOCT_RPD_segmentation"
+    }
+  },
+  {
+    "name": "segmentation_template",
+    "path": "models/segmentation_template",
+    "sha": "8722ac46363822959c77c111081946288631610e",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/segmentation_template?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/segmentation_template",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/8722ac46363822959c77c111081946288631610e",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/segmentation_template?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/8722ac46363822959c77c111081946288631610e",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/segmentation_template"
+    }
+  },
+  {
+    "name": "spleen_ct_segmentation",
+    "path": "models/spleen_ct_segmentation",
+    "sha": "43f96d048dd4d904bd1d7145a1f75243cf15da66",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/spleen_ct_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/spleen_ct_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/43f96d048dd4d904bd1d7145a1f75243cf15da66",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/spleen_ct_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/43f96d048dd4d904bd1d7145a1f75243cf15da66",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/spleen_ct_segmentation"
+    }
+  },
+  {
+    "name": "spleen_deepedit_annotation",
+    "path": "models/spleen_deepedit_annotation",
+    "sha": "f408df1818a35db94f5e56451570e5eee56b87fc",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/spleen_deepedit_annotation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/spleen_deepedit_annotation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/f408df1818a35db94f5e56451570e5eee56b87fc",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/spleen_deepedit_annotation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/f408df1818a35db94f5e56451570e5eee56b87fc",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/spleen_deepedit_annotation"
+    }
+  },
+  {
+    "name": "swin_unetr_btcv_segmentation",
+    "path": "models/swin_unetr_btcv_segmentation",
+    "sha": "8b20cc24aef6dd2f5b270228dd4df9f913a15b25",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/swin_unetr_btcv_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/swin_unetr_btcv_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/8b20cc24aef6dd2f5b270228dd4df9f913a15b25",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/swin_unetr_btcv_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/8b20cc24aef6dd2f5b270228dd4df9f913a15b25",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/swin_unetr_btcv_segmentation"
+    }
+  },
+  {
+    "name": "valve_landmarks",
+    "path": "models/valve_landmarks",
+    "sha": "206f7d78364ab9b084b8ab05af86dc09c29c88d3",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/valve_landmarks?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/valve_landmarks",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/206f7d78364ab9b084b8ab05af86dc09c29c88d3",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/valve_landmarks?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/206f7d78364ab9b084b8ab05af86dc09c29c88d3",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/valve_landmarks"
+    }
+  },
+  {
+    "name": "ventricular_short_axis_3label",
+    "path": "models/ventricular_short_axis_3label",
+    "sha": "f40e4e84d27b817a14ed51ff01f32d8c36d09b3b",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/ventricular_short_axis_3label?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/ventricular_short_axis_3label",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/f40e4e84d27b817a14ed51ff01f32d8c36d09b3b",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/ventricular_short_axis_3label?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/f40e4e84d27b817a14ed51ff01f32d8c36d09b3b",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/ventricular_short_axis_3label"
+    }
+  },
+  {
+    "name": "vista2d",
+    "path": "models/vista2d",
+    "sha": "359e9b10d87c7aec1809241158af304c026aeb21",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/vista2d?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/vista2d",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/359e9b10d87c7aec1809241158af304c026aeb21",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/vista2d?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/359e9b10d87c7aec1809241158af304c026aeb21",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/vista2d"
+    }
+  },
+  {
+    "name": "vista3d",
+    "path": "models/vista3d",
+    "sha": "743102a1dc898c749146e63cc0374f56743a3df2",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/vista3d?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/vista3d",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/743102a1dc898c749146e63cc0374f56743a3df2",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/vista3d?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/743102a1dc898c749146e63cc0374f56743a3df2",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/vista3d"
+    }
+  },
+  {
+    "name": "wholeBody_ct_segmentation",
+    "path": "models/wholeBody_ct_segmentation",
+    "sha": "7d75ee676b1c68836cc5c2878ea2af5b937787ad",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/wholeBody_ct_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/wholeBody_ct_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/7d75ee676b1c68836cc5c2878ea2af5b937787ad",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/wholeBody_ct_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/7d75ee676b1c68836cc5c2878ea2af5b937787ad",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/wholeBody_ct_segmentation"
+    }
+  },
+  {
+    "name": "wholeBrainSeg_Large_UNEST_segmentation",
+    "path": "models/wholeBrainSeg_Large_UNEST_segmentation",
+    "sha": "2b52665c66adc67826e070f13332405e9d938e1f",
+    "size": 0,
+    "url": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/wholeBrainSeg_Large_UNEST_segmentation?ref=dev",
+    "html_url": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/wholeBrainSeg_Large_UNEST_segmentation",
+    "git_url": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/2b52665c66adc67826e070f13332405e9d938e1f",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Project-MONAI/model-zoo/contents/models/wholeBrainSeg_Large_UNEST_segmentation?ref=dev",
+      "git": "https://api.github.com/repos/Project-MONAI/model-zoo/git/trees/2b52665c66adc67826e070f13332405e9d938e1f",
+      "html": "https://github.com/Project-MONAI/model-zoo/tree/dev/models/wholeBrainSeg_Large_UNEST_segmentation"
+    }
+  }
+]

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>牙位图图形化结果 · RE.0 V5.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css"><link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/dental_chart.css">
+<script src="/v5/js/boot-transition.js"></script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>牙位图图形化结果</h1>
+          <p class="sub" id="dvHead">读取真实数据版本…</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm" id="dvPrint">打印 / 导出图形化报告</button>
+          <a class="btn btn-sm btn-quiet" href="/v5/pages/results.html">返回结果包</a>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px" id="dvRoot">
+        <div class="empty">正在读取图形化结果…</div>
+      </div>
+    </main>
+  </div>
+</div>
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+import '/v5/js/dental_visualization_page.js?v=20261201p6a';
+mountShell({ active: 'results', title: '牙位图图形化结果', parent: '影像分析', showWidget: false });
+</script>
+</body></html>

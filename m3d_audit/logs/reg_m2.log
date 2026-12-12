@@ -1,0 +1,11 @@
+=== M2-B 隔离测试 D:\RE.0_imaging_migration ===
+PASS T1 隔离证明 :: isolated
+PASS T2 路径策略 :: path_escape_rejected
+PASS T3 输入解析契约 :: 5 positive/negative input cases
+PASS T4 FDI 映射 :: 14+14 映射 / 智齿拒绝
+PASS T5 产物登记与双向一致性 :: 9 artifacts + bidirectional consistency
+PASS T6 QC 适配 :: 4 QC types, overall=FAIL
+PASS T7 viewport manifest 契约 :: viewport manifest v1 契约
+PASS T8 适配层编排 :: {"m2_synthetic_ok": "success", "m2_missing_glb": "failed", "m2_wisdom_present": "failed", "m2_no_manifest": "failed", "m2_failed_status": "failed"}
+
+RESULT pass=8 fail=0

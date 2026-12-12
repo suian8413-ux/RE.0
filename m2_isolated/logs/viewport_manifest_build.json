@@ -1,0 +1,144 @@
+{
+  "status": "success",
+  "sample_id": "m2_synthetic_ok",
+  "sample_kind": "synthetic",
+  "jaw": "lower",
+  "mode": "no_cut",
+  "warnings": [
+    "no_annotation",
+    "synthetic_sample"
+  ],
+  "diagnostics": [
+    "QC 结论如实保留：FAIL（不得改为 PASS；QC PASS 也不等于医学诊断正确）"
+  ],
+  "qc_summary": {
+    "overall": "FAIL",
+    "types": {
+      "input": "PASS",
+      "result": "PASS",
+      "output": "FAIL",
+      "task": "PASS"
+    },
+    "check_counts": {
+      "input": {
+        "FAIL": 0,
+        "WARNING": 0,
+        "NOT_EVALUATED": 0,
+        "PASS": 4
+      },
+      "result": {
+        "FAIL": 0,
+        "WARNING": 0,
+        "NOT_EVALUATED": 0,
+        "PASS": 5
+      },
+      "output": {
+        "FAIL": 1,
+        "WARNING": 3,
+        "NOT_EVALUATED": 0,
+        "PASS": 2
+      },
+      "task": {
+        "FAIL": 0,
+        "WARNING": 0,
+        "NOT_EVALUATED": 0,
+        "PASS": 4
+      }
+    }
+  },
+  "artifact_count": 9,
+  "qc_report_count": 4,
+  "consistency": {
+    "ok": true,
+    "checked_records": 9,
+    "checked_files": 9,
+    "missing_files": [],
+    "hash_mismatch": [],
+    "unregistered_files": []
+  },
+  "viewport_manifest": {
+    "schema": "re0.viewport.manifest/v1",
+    "source": "m2-isolated-adapter",
+    "sample_id": "m2_synthetic_ok",
+    "jaw": "lower",
+    "mode": "no_cut",
+    "warnings": [
+      "no_annotation",
+      "synthetic_sample"
+    ],
+    "sample_kind": "synthetic",
+    "qc_summary": {
+      "overall": "FAIL",
+      "types": {
+        "input": "PASS",
+        "result": "PASS",
+        "output": "FAIL",
+        "task": "PASS"
+      },
+      "check_counts": {
+        "input": {
+          "FAIL": 0,
+          "WARNING": 0,
+          "NOT_EVALUATED": 0,
+          "PASS": 4
+        },
+        "result": {
+          "FAIL": 0,
+          "WARNING": 0,
+          "NOT_EVALUATED": 0,
+          "PASS": 5
+        },
+        "output": {
+          "FAIL": 1,
+          "WARNING": 3,
+          "NOT_EVALUATED": 0,
+          "PASS": 2
+        },
+        "task": {
+          "FAIL": 0,
+          "WARNING": 0,
+          "NOT_EVALUATED": 0,
+          "PASS": 4
+        }
+      }
+    },
+    "status_meaning": "适配层 status 只表示产物/QC/manifest 契约是否完整，不表示分割质量或医学正确性；质量结论以 qc_summary.overall 为准，WARNING/FAIL 不得改为 PASS，QC PASS 也不等于医学诊断正确。",
+    "dental_semantics": "NOT_VERIFIED",
+    "objects": [
+      {
+        "id": "tooth-31",
+        "name": "FDI 31",
+        "url": "/m2-assets/m2_synthetic_ok_tooth_31.glb",
+        "format": "glb",
+        "color": "#14b8a6",
+        "fdi": 31
+      },
+      {
+        "id": "tooth-32",
+        "name": "FDI 32",
+        "url": "/m2-assets/m2_synthetic_ok_tooth_32.glb",
+        "format": "glb",
+        "color": "#06b6d4",
+        "fdi": 32
+      },
+      {
+        "id": "tooth-41",
+        "name": "FDI 41",
+        "url": "/m2-assets/m2_synthetic_ok_tooth_41.glb",
+        "format": "glb",
+        "color": "#0d9488",
+        "fdi": 41
+      },
+      {
+        "id": "tooth-42",
+        "name": "FDI 42",
+        "url": "/m2-assets/m2_synthetic_ok_tooth_42.glb",
+        "format": "glb",
+        "color": "#22d3ee",
+        "fdi": 42
+      }
+    ]
+  },
+  "dental_semantics": "NOT_VERIFIED",
+  "statement": "预置产物由合成几何构成；FDI 标签仅用于契约验证，不代表真实牙颌分割结果。"
+}
