@@ -41,6 +41,11 @@ __all__ = [
 ]
 
 DEFAULT_TTL_S = 600.0
+# P2-A（一次授权执行到底）：用户对某个计划版本的**整体授权**有效期。
+# 独立于单步票据 TTL：真实分割链（segment ≤900s + collect ≤300s）从
+# 确认到后续需确认步骤到达可能超过 600s，工作流授权必须覆盖全链。
+# 版本绑定 + 撤销联动（revoke_plan）保证范围不会外溢。
+WORKFLOW_TTL_S = 1800.0
 # 进程级密钥：服务重启后所有票据自然失效，且无法跨进程伪造。
 _SERVER_SECRET = secrets.token_hex(32)
 
@@ -125,6 +130,27 @@ class _Entry:
 
 
 @dataclass
+class _WorkflowAuth:
+    """P2-A：用户对某个计划版本的整体授权记录（内部，不外发）。
+
+    语义：用户出示有效票据确认了该计划的任一需确认步骤，即视为对
+    **该计划版本全部需确认步骤**的一次授权（用户在计划卡上看到的
+    就是完整步骤列表）。后续步骤由服务端自动派生内部票据执行，
+    不再重复打扰用户。绑定 principal/conversation，跨会话/换病例
+    不继承；重规划换版本、撤销计划即刻失效。
+    """
+
+    principal: str
+    conversation_id: str
+    plan_id: str
+    plan_version: int
+    task_id: str
+    authorized_at: float
+    expires_at: float
+    derived_issues: int = 0
+
+
+@dataclass
 class _AuditEvent:
     at: float
     action: str                 # issue / consume / reject / revoke
@@ -151,6 +177,7 @@ class GrantAuthority:
         self._clock = clock
         self.instance_id = instance_id or INSTANCE_ID
         self._entries: dict[str, _Entry] = {}
+        self._wf_auths: dict[tuple[str, int], _WorkflowAuth] = {}
         self._audit: list[_AuditEvent] = []
         self._lock = threading.RLock()
 
@@ -279,6 +306,18 @@ class GrantAuthority:
                     self._log("reject", token, reason)
                     return None
             entry.consumed = True
+            # P2-A（一次授权执行到底）：票据消费成功 = 用户对该计划版本的
+            # 整体授权生效。后续同一 (plan_id, plan_version) 的需确认步骤
+            # 由 executor 经 workflow_authorized() 自动派生内部票据，
+            # 不再要求用户重复确认。绑定随票据校验一并带入，不得伪造。
+            self._wf_auths[(g.plan_id, g.plan_version)] = _WorkflowAuth(
+                principal=g.principal, conversation_id=g.conversation_id,
+                plan_id=g.plan_id, plan_version=g.plan_version,
+                task_id=g.task_id, authorized_at=now,
+                expires_at=now + WORKFLOW_TTL_S)
+            self._log("authorize", token,
+                      f"workflow plan={g.plan_id} v{g.plan_version} "
+                      f"scope=all_confirm_steps")
             self._log("consume", token,
                       f"plan={plan_id} step={step_id} tool={tool_id}")
             return g
@@ -309,6 +348,25 @@ class GrantAuthority:
                         and g.task_id == str(task_id or "")):
                     return g
         return None
+
+    def workflow_authorized(self, *, principal: str, conversation_id: str,
+                            plan_id: str, plan_version: int) -> bool:
+        """P2-A：该计划版本是否已被本会话用户整体授权。
+
+        严格绑定 principal + conversation + plan_id + plan_version：
+        换会话 / 换病例 / 重规划换版本都不继承。过期即失效（重新确认）。
+        查询永不抛异常；executor 侧任何异常按未授权处理（fail-closed）。
+        """
+        now = self._clock()
+        with self._lock:
+            for key, wf in list(self._wf_auths.items()):
+                if wf.expires_at <= now:
+                    del self._wf_auths[key]
+            wf = self._wf_auths.get((str(plan_id), int(plan_version or 0)))
+            if wf is None:
+                return False
+            return (wf.principal == principal
+                    and wf.conversation_id == conversation_id)
 
     def inspect(self, token: str) -> dict[str, Any] | None:
         """只读查询票据的绑定信息（不消费、不改状态、不写审计）。
@@ -343,14 +401,22 @@ class GrantAuthority:
             self._log("reject", token or "", f"unbindable:{reason}")
 
     def revoke_plan(self, plan_id: str) -> int:
-        """重规划 / 拒绝 / 任务取消时，使该计划的所有票据立即失效。"""
+        """重规划 / 拒绝 / 任务取消时，使该计划的所有票据立即失效。
+
+        P2-A：同时撤销该计划的工作流整体授权——授权范围随计划终止。
+        """
         n = 0
         with self._lock:
             for e in self._entries.values():
                 if e.grant.plan_id == plan_id and not e.revoked:
                     e.revoked = True
                     n += 1
-            self._log("revoke", "", f"plan={plan_id} count={n}")
+            wf_n = sum(1 for (pid, _v) in list(self._wf_auths)
+                       if pid == plan_id)
+            for key in [k for k in self._wf_auths if k[0] == plan_id]:
+                del self._wf_auths[key]
+            self._log("revoke", "", f"plan={plan_id} count={n}"
+                      + (f" wf={wf_n}" if wf_n else ""))
         return n
 
     def revoke_all(self) -> int:

@@ -35,6 +35,11 @@ class Check:
     status: str
     detail: str = ""
     evidence: str = ""
+    # 可选检查项：缺失/未执行**不参与** overall 聚合。
+    # 例：agent/reports/ 是 export_report 的事后打包产物，一次正常分割
+    # 跑完本来就不会有它；把它算进最差值会让每个新样本都必然 WARNING，
+    # 告警失去区分度（见 reports/dsh_takeover_001/T6_qc_payloads.json）。
+    optional: bool = False
 
 
 @dataclass
@@ -46,10 +51,14 @@ class QCReport:
     created_at: str = ""
 
     def finalize(self) -> "QCReport":
-        if not self.checks:
+        # overall 取**参与聚合**的检查项中最差者。optional=True 的项
+        # （如 agent/reports/ 这类事后可选产物）仍如实列出、仍可被前端
+        # 看到，但不参与最差值计算——否则「可选项缺失」会冒充「质量告警」。
+        scored = [c for c in self.checks if not c.optional]
+        if not scored:
             self.overall = NOT_EVALUATED
         else:
-            worst = min((c.status for c in self.checks),
+            worst = min((c.status for c in scored),
                         key=lambda s: _OVERALL_ORDER.get(s, 2))
             self.overall = worst
         return self
@@ -231,15 +240,17 @@ def run_output_qc(sample_id: str, root_dir: str | Path) -> QCReport:
         ("agent/reports/", agent_dir.joinpath("reports").is_dir()),
     ]
     for name, ok in checks:
-        if name in ("agent/metrics.json", "agent/render_summary.json",
-                    "agent/reports/"):
-            # 派生/可选产物：缺失不构成"分割结果无效"，如实标记 WARNING。
-            detail = "存在" if ok else (
-                "不存在（跑 render_sample 后生成）"
-                if name != "agent/reports/"
-                else "尚未导出报告（可选，export_report 生成）")
+        if name == "agent/reports/":
+            # 可选产物：export_report 才生成。如实标注、不参与 overall 聚合。
             report.checks.append(Check(
-                name, PASS if ok else WARNING, detail))
+                name, PASS if ok else WARNING,
+                "存在" if ok else "尚未导出报告（可选，export_report 生成）",
+                optional=True))
+        elif name in ("agent/metrics.json", "agent/render_summary.json"):
+            # 派生/可选产物：缺失不构成"分割结果无效"，如实标记 WARNING。
+            report.checks.append(Check(
+                name, PASS if ok else WARNING,
+                "存在" if ok else "不存在（跑 render_sample 后生成）"))
         else:
             report.checks.append(Check(
                 name, PASS if ok else FAIL,

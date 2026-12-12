@@ -122,5 +122,48 @@ class RestorationStore:
             out.append({"version": data.get("version"),
                         "written_at": data.get("written_at"),
                         "written_by": data.get("written_by"),
+                        "restored_from": data.get("restored_from"),
                         "record_count": len(data.get("records", {}))})
         return out
+
+    def restore(self, version: int, source: str = "human") -> int:
+        """恢复到指定历史版本：把 v<version> 的**精确快照**追加为新版本。
+
+        - 快照语义：v<n+1> 的记录内容与 v<version> 完全一致（不是合并——
+          恢复就是回到当时的状态，多出的记录一并退掉）；
+        - 追加式：不删除/不改写任何历史版本文件，恢复动作本身留下 v<n+1>
+          审计痕迹（payload.restored_from + restore_log.jsonl）；
+        - 恢复属医生显式操作（source=human），不受 human 记录保护规则限制
+          ——该规则防的是 auto/上游覆盖，不防医生本人回滚。
+        """
+        if source not in _WRITE_SOURCES:
+            raise ValueError(f"source 只允许 {_WRITE_SOURCES}：{source}")
+        with _store_lock(self.root):
+            cur_v = self.latest_version()
+            if version <= 0 or version > cur_v:
+                raise ValueError(f"要恢复的版本不存在：v{version}")
+            snapshot = self.load(version)   # 校验在锁内（防版本文件竞态损坏）
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+            nxt = cur_v + 1
+            payload = {
+                "schema_version": "1.0",
+                "version": nxt,
+                "written_at": stamp,
+                "written_by": source,
+                "restored_from": version,
+                "records": {str(k): v.to_dict() for k, v in sorted(snapshot.items())},
+            }
+            tmp = self._version_path(nxt).with_suffix(".tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
+            tmp.replace(self._version_path(nxt))
+            # 恢复日志（追加审计，不删改历史）
+            entry = json.dumps({
+                "restored_to_version": nxt,
+                "restored_from_version": version,
+                "source": source,
+                "restored_at": stamp,
+            }, ensure_ascii=False) + "\n"
+            with open(self.root / "restore_log.jsonl", "a", encoding="utf-8") as f:
+                f.write(entry)
+        return nxt

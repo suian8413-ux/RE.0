@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import Any, Callable
 
 from src.agent.tools.protocol import ToolCallRequest, ToolCallResult
 from src.agent.tools.unified import UnifiedToolService
+from src.agent.v5.authorization import get_authority
 from src.agent.v5.planner_v5 import V5Planner
 
 
@@ -42,10 +44,72 @@ class ExecutionReport:
 
 class V5Executor:
     def __init__(self, unified: UnifiedToolService,
-                 on_event: Callable[[dict[str, Any]], None] | None = None
+                 on_event: Callable[[dict[str, Any]], None] | None = None,
+                 authority: Any | None = None
                  ) -> None:
         self._unified = unified
         self._on_event = on_event or (lambda event: None)
+        # P2-A：可注入授权账本（测试隔离）；生产用进程内单例。
+        self._authority = authority if authority is not None else get_authority()
+
+    # ------------------------------------------------------------------
+    # P1 迁移适配（2B 一次规划常见「知道要判颌、忘带路径」；对 4B 同样稳健）：
+    # detect_jaw 空路径 + 病例已知 → 从该病例 manifest 的 input.path 解析真实
+    # 网格路径后再执行真实分类器。只读取已登记病例的既有事实，不做捷径推断，
+    # 不改变医学真相链；解析失败则维持原错误路径（fail-closed 语义不变）。
+    def _resolve_sample_mesh_input(self, sample_id: str | None) -> str:
+        sid = str(sample_id or "").strip()
+        if not sid:
+            return ""
+        manifest = Path("output") / sid / "manifest.json"
+        try:
+            if not manifest.is_file():
+                return ""
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            path = str((data.get("input") or {}).get("path") or "").strip()
+            return path if path and Path(path).is_file() else ""
+        except Exception:  # noqa: BLE001 —— 兜底失败不阻断原调用
+            return ""
+
+    # ------------------------------------------------------------------
+    # P2-A（一次授权执行到底）：工作流级授权的内部票据派生
+    # ------------------------------------------------------------------
+
+    def _derive_workflow_grant(self, plan, step, grants: dict[str, str],
+                               grant_context: dict[str, Any] | None,
+                               emit: Callable[[dict[str, Any]], None],
+                               ) -> str:
+        """该计划版本已被用户整体确认时，为当前需确认步骤派生内部票据。
+
+        与用户确认同等绑定：principal/conversation 取自 grant_context
+        （_prepare_grants 以 session 派生写入），plan_id/version 取当前
+        实际执行的计划，参数摘要绑定派生时刻的 step.args——参数漂移即失效。
+        派生失败一律返回 ""（fail-closed → 走原暂停语义等待用户确认）。
+        """
+        gctx = grant_context or {}
+        principal = str(gctx.get("principal") or "")
+        conversation_id = str(gctx.get("conversation_id") or "")
+        if not principal or not conversation_id:
+            return ""
+        try:
+            if not self._authority.workflow_authorized(
+                    principal=principal, conversation_id=conversation_id,
+                    plan_id=plan.plan_id, plan_version=plan.plan_version):
+                return ""
+            grant = self._authority.issue(
+                principal=principal, conversation_id=conversation_id,
+                plan_id=plan.plan_id, plan_version=plan.plan_version,
+                step_id=step.step_id, tool_id=step.action,
+                arguments=dict(step.args or {}),
+                task_id=str(gctx.get("task_id") or ""))
+        except Exception:  # noqa: BLE001 —— 派生故障=暂停等用户
+            return ""
+        grants[step.step_id] = grant.token
+        emit({"type": "step_grant_derived", "step": step.step_id,
+              "tool": step.action,
+              "note": "同一计划已获用户整体确认，服务端自动派生执行凭据"
+                      "（一次授权执行到底）"})
+        return grant.token
 
     # ------------------------------------------------------------------
 
@@ -82,15 +146,20 @@ class V5Executor:
                 report.steps.append({"step_id": step.step_id,
                                      "status": "succeeded", "skipped_exec": True})
                 continue
-            grants = step_grants or {}
+            grants = dict(step_grants or {})
             has_grant = step.step_id in grants
             if step.status == "needs_confirmation" and not has_grant \
                     and confirm_step != step.step_id:
-                report.status = "waiting_confirmation"
-                report.needs_confirm_step = step.step_id
-                emit({"type": "step_needs_confirmation",
-                                "step": step.step_id})
-                return report
+                # P2-A（一次授权执行到底）：用户已对该计划版本整体确认过时，
+                # 服务端自动派生后续需确认步骤的内部票据继续执行，不再
+                # 重复打扰用户。未授权（或派生失败）则维持原暂停语义。
+                if not self._derive_workflow_grant(plan, step, grants,
+                                                   grant_context, emit):
+                    report.status = "waiting_confirmation"
+                    report.needs_confirm_step = step.step_id
+                    emit({"type": "step_needs_confirmation",
+                                    "step": step.step_id})
+                    return report
             if step.status == "skipped":
                 report.steps.append({"step_id": step.step_id,
                                      "status": "skipped"})
@@ -120,6 +189,36 @@ class V5Executor:
             ctx["plan_id"] = plan.plan_id
             ctx["plan_version"] = plan.plan_version
             ctx["step_id"] = step.step_id
+            # P1/P4 迁移适配：参数真相化护栏（2B 常见两类失误，对 4B 同样稳健）：
+            #   ① 空路径；② 占位描述语（如「病例 X 的网格文件路径」）。
+            # 病例已知 → 从 manifest 的 input.path 解析真实网格路径后再执行，
+            # 让真实工具跑真实数据而不是整计划失败；枚举非法值降级为 auto
+            # （让下游真实分类器/模式探测定真相，不伪造医学结论）。
+            if step.action in ("detect_jaw", "run_segmentation") \
+                    and isinstance(step.args, dict):
+                raw_path = str(step.args.get("input_path") or "").strip()
+                if raw_path and not Path(raw_path).is_file():
+                    raw_path = ""     # 占位描述语 → 走 manifest 解析
+                if not raw_path:
+                    resolved = self._resolve_sample_mesh_input(
+                        getattr(context, "sample_id", None))
+                    if resolved:
+                        step.args["input_path"] = resolved
+                        emit({"type": "step_arg_resolved", "step": step.step_id,
+                              "tool": step.action,
+                              "note": "input_path 由病例 manifest 解析（空/占位符）"})
+                if step.action == "run_segmentation":
+                    # 非法枚举（如 jaw="14"、"下颌"）→ 交 auto 让真实分类器定真相
+                    if str(step.args.get("jaw") or "").strip() not in (
+                            "", "lower", "upper", "auto"):
+                        step.args["jaw"] = "auto"
+                        emit({"type": "step_arg_resolved", "step": step.step_id,
+                              "tool": step.action, "note": "jaw 非法枚举 → auto"})
+                    if str(step.args.get("mode") or "").strip() not in (
+                            "", "auto", "cut", "no_cut"):
+                        step.args["mode"] = "auto"
+                        emit({"type": "step_arg_resolved", "step": step.step_id,
+                              "tool": step.action, "note": "mode 非法枚举 → auto"})
             result = self._unified.call(ToolCallRequest(
                 tool_id=step.action, arguments=dict(step.args),
                 task_id=plan.plan_id, caller="v5_executor",
@@ -180,11 +279,13 @@ class V5Executor:
                 report.status = "failed"
                 return report  # 失败即停（后续步骤留待重规划）
 
-            # 分割成功后把真实 sample_id 回填给后续依赖步骤（qc / export）。
+            # 把真实 sample_id 回填给后续依赖步骤（qc / export / 牙科链）。
             # 旧 planner 有此语义，V5 执行器缺失 → qc 拿到空 sample_id，
             # run_full_qc("") 必然判 FAIL，任务被误判失败。
-            if step.action == "run_segmentation":
-                self._backfill_sample_id(plan, step, result.data)
+            # M3-E/scale-out：不再只认 run_segmentation——任何返回 sample_id
+            # 的真实工具（collect / dental_case_pipeline / missing_analysis）
+            # 都可以为后续空 sample_id 步骤提供中间结果。
+            self._backfill_sample_id(plan, step, result.data)
 
             context.note_result(step.step_id, step.action, True,
                                 verdict["summary"])
@@ -201,7 +302,11 @@ class V5Executor:
 
     @staticmethod
     def _backfill_sample_id(plan, current_step, data: Any) -> None:
-        """把分割结果的 sample_id 填给尚未执行、声明了 sample_id 的步骤。"""
+        """把上游工具真实返回的 sample_id 填给尚未执行的空 sample_id 步骤。
+
+        只填空值，绝不覆盖规划期已解析的真实参数；来源是工具返回值本身，
+        不是文本猜测。牙科多工具链（pipeline → status → plan）依赖此语义。
+        """
         data = data if isinstance(data, dict) else {}
         sample_id = str(data.get("sample_id") or "")
         if not sample_id and data.get("output_dir"):
@@ -305,6 +410,183 @@ class V5Executor:
                                 "size_bytes": data.get("size_bytes"),
                                 "vertices": data.get("vertices"),
                                 "faces": data.get("faces")},
+                    "artifacts": artifacts}
+
+        # ── M3-E：牙科只读分析评估 ─────────────────────────────────
+        # 该工具一次聚合「缺牙 → 跨度 → 修复几何 → 碰撞」四段真实算法。
+        # 不能落进文件末尾的兜底分支：那只会得到 {"keys":[...]}，把真实
+        # 计数/建议丢掉，等于"成功但什么也没说"。
+        if step.action == "dental_case_pipeline":
+            sample_id = str(data.get("sample_id") or "")
+            if not sample_id:
+                return {"ok": False, "reason": "牙科分析未返回 sample_id"}
+            try:
+                teeth = int(data.get("tooth_count") or 0)
+            except (TypeError, ValueError):
+                teeth = 0
+            if teeth <= 0:
+                return {"ok": False,
+                        "reason": "牙科分析未读到任何牙齿产物（tooth_count=0）"}
+            # 结论必须自带"辅助规划"标记：缺了这个标记说明工具契约变了，
+            # 宁可失败也不能把可能被误读为诊断的结论当成功返回。
+            if data.get("advisory_only") is not True:
+                return {"ok": False,
+                        "reason": "牙科分析结果缺少 advisory_only 标记，"
+                                  "拒绝按可用结论返回"}
+            counts = dict(data.get("missing_summary") or {})
+            gaps = list(data.get("gaps") or [])
+            plans = list(data.get("restoration_plans") or [])
+            summary = {
+                "sample_id": sample_id,
+                "jaw": data.get("jaw"),
+                "jaw_source": data.get("jaw_source"),
+                "mode": data.get("mode"),
+                "tooth_count": teeth,
+                "missing_summary": counts,
+                "gap_count": len(gaps),
+                "gaps": gaps,
+                "restoration_plan_count": len(plans),
+                "restoration_plans": plans,
+                "collision_rate": data.get("collision_rate"),
+                "ui_link": data.get("ui_link"),
+                "advisory_only": True,
+                "note": data.get("note"),
+                "warnings": list(data.get("warnings") or []),
+            }
+            # G12：逐牙位证据若由工具返回（include_findings=True），必须
+            # 原样带到步骤摘要，否则上游只能看到计数、无法解释“哪颗缺”。
+            findings = list(data.get("findings") or [])
+            if findings:
+                summary["findings"] = findings
+                summary["findings_count"] = len(findings)
+                summary["missing_fdi"] = [
+                    int(f["fdi"]) for f in findings
+                    if str(f.get("state") or "").upper() == "MISSING"
+                    and str(f.get("fdi") or "").isdigit()]
+            return {"ok": True, "summary": summary, "artifacts": artifacts}
+
+        # ── M3-E/scale-out：缺牙七态报告 / 修复记录与方案 ───────────
+        if step.action == "missing_tooth_analysis":
+            sample_id = str(data.get("sample_id") or "")
+            if not sample_id:
+                return {"ok": False, "reason": "缺牙分析未返回 sample_id"}
+            if data.get("advisory_only") is not True:
+                return {"ok": False,
+                        "reason": "缺牙分析结果缺少 advisory_only 标记，"
+                                  "拒绝按可用结论返回"}
+            findings = list(data.get("findings") or [])
+            if not findings:
+                return {"ok": False,
+                        "reason": "缺牙分析未返回任何牙位结论（findings 为空）"}
+            counts = dict((data.get("summary") or {}).get("state_counts") or {})
+            if not counts:
+                return {"ok": False, "reason": "缺牙分析缺少七态计数（state_counts）"}
+            summary = {
+                "missing_analysis": True,
+                "sample_id": sample_id,
+                "jaw": data.get("jaw"),
+                "findings_count": len(findings),
+                "state_counts": counts,
+                "missing": int(counts.get("MISSING") or 0),
+                "suspected_missing": int(counts.get("SUSPECTED_MISSING") or 0),
+                "undetermined": int(counts.get("UNDETERMINED") or 0),
+                "out_of_scan": int(counts.get("OUT_OF_SCAN") or 0),
+                "missing_fdi": [
+                    int(f["fdi"]) for f in findings
+                    if str(f.get("state") or "").upper() == "MISSING"
+                    and str(f.get("fdi") or "").isdigit()],
+                "report_path": data.get("report_path"),
+                "model_info": data.get("model_info"),
+                "advisory_only": True,
+                "note": data.get("note"),
+                "warnings": list(data.get("warnings") or []),
+            }
+            return {"ok": True, "summary": summary, "artifacts": artifacts}
+
+        if step.action == "restoration_status":
+            sample_id = str(data.get("sample_id") or "")
+            if not sample_id:
+                return {"ok": False, "reason": "修复现状未返回 sample_id"}
+            if data.get("advisory_only") is not True:
+                return {"ok": False,
+                        "reason": "修复现状结果缺少 advisory_only 标记，"
+                                  "拒绝按可用结论返回"}
+            records = dict(data.get("records") or {})
+            needs = dict(data.get("needs") or {})
+            summary = {
+                "restoration_status": True,
+                "sample_id": sample_id,
+                "version": int(data.get("version") or 0),
+                "record_count": len(records),
+                "needs": needs,
+                "capability": dict(data.get("capability") or {}),
+                "advisory_only": True,
+                "note": data.get("note"),
+            }
+            return {"ok": True, "summary": summary, "artifacts": artifacts}
+
+        if step.action == "restoration_record":
+            sample_id = str(data.get("sample_id") or "")
+            fdi = data.get("fdi")
+            if not sample_id or fdi is None:
+                return {"ok": False,
+                        "reason": "修复记录写入未返回 sample_id/fdi"}
+            summary = {
+                "restoration_record": True,
+                "sample_id": sample_id,
+                "fdi": int(fdi),
+                "restoration_type": data.get("restoration_type"),
+                "need_status": data.get("need_status"),
+                "version": int(data.get("version") or 0),
+                "detector_status": data.get("detector_status"),
+                "advisory_only": data.get("advisory_only") is True,
+                "note": data.get("note"),
+            }
+            return {"ok": True, "summary": summary, "artifacts": artifacts}
+
+        if step.action == "restoration_plan":
+            sample_id = str(data.get("sample_id") or "")
+            plan_items = list(data.get("plan_items") or [])
+            if not sample_id:
+                return {"ok": False, "reason": "修复方案未返回 sample_id"}
+            if not plan_items:
+                return {"ok": False,
+                        "reason": "修复方案未包含任何已确认牙位（plan_items 为空）"}
+            if data.get("advisory_only") is not True:
+                return {"ok": False,
+                        "reason": "修复方案结果缺少 advisory_only 标记，"
+                                  "拒绝按可用结论返回"}
+            summary = {
+                "restoration_plan": True,
+                "sample_id": sample_id,
+                "plan_path": data.get("plan_path"),
+                "plan_item_count": len(plan_items),
+                "plan_items": plan_items,
+                "check_item_count": len(data.get("check_items") or []),
+                "treated_item_count": len(data.get("treated_items") or []),
+                "advisory_only": True,
+                "note": data.get("note"),
+            }
+            return {"ok": True, "summary": summary, "artifacts": artifacts}
+
+        if step.action == "verify_sample_artifacts":
+            # G-3A 结果自检评估：工具 ok=false 或 problems 非空都判失败——
+            # 自检不通过绝不能被「步骤成功」掩盖。牙数提示不是问题（不判失败）。
+            if not data.get("ok"):
+                problems = list(data.get("problems") or [])
+                reason = ("结果自检未通过："
+                          + ("；".join(problems[:4]) if problems
+                             else "自检工具未给出原因"))
+                return {"ok": False, "reason": reason}
+            return {"ok": True,
+                    "summary": {
+                        "sample_id": data.get("sample_id"),
+                        "teeth_in_manifest": data.get("teeth_in_manifest"),
+                        "fdi_ids": list(data.get("fdi_ids") or []),
+                        "jaw": data.get("jaw"),
+                        "consistency_ok": data.get("consistency_ok"),
+                        "tooth_count_note": data.get("tooth_count_note"),
+                    },
                     "artifacts": artifacts}
 
         if step.action == "collect_imaging_result":

@@ -45,6 +45,9 @@ export class ToothViewport {
     this.selected = null;
     this.wireframe = false;
     this.disposed = false;
+    // 单次加载序号：快速换病例时旧 loadSample 的 await 返回后必须早退，
+    // 否则会把旧 STL 加进新病例的 meshes 并回写旧进度。
+    this._loadSeq = 0;
 
     // 引擎惰性初始化：constructor 立即返回，渲染器在首个 loadSample 前就绪。
     this.renderer = null;
@@ -127,6 +130,7 @@ export class ToothViewport {
   }
 
   resize() {
+    if (this.disposed) return;   // P2-V1：SPA 离场后 fullscreenchange 兜底回调仍可能到达
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
     if (!this.renderer) { this._pendingSize = { w, h }; return; }
@@ -162,8 +166,9 @@ export class ToothViewport {
   }
 
   async loadSample(sampleId, teeth) {
+    const seq = ++this._loadSeq;
     await this.ensureEngine();
-    if (this.disposed) return 0;
+    if (this.disposed || seq !== this._loadSeq) return 0;
     this.clear();
     const { THREE } = this;
     const list = (teeth || []).map(t => ({
@@ -177,9 +182,13 @@ export class ToothViewport {
     const sorted = [...list].sort((a, b) => a.fdi - b.fdi);
     let loaded = 0;
     for (const t of sorted) {
-      if (this.disposed) return 0;
+      if (this.disposed || seq !== this._loadSeq) return 0;
       try {
         const geometry = await this.loader.loadAsync(t.url);
+        if (this.disposed || seq !== this._loadSeq) {
+          geometry.dispose?.();
+          return 0;
+        }
         geometry.computeVertexNormals();
         geometry.computeBoundingBox();
         const material = new THREE.MeshStandardMaterial({
@@ -194,12 +203,15 @@ export class ToothViewport {
         this.group.add(mesh);
         this.meshes.set(t.fdi, mesh);
       } catch (e) {
+        if (seq !== this._loadSeq) return 0;
         this.onError({ fdi: t.fdi, message: '模型加载失败' });
       }
+      if (seq !== this._loadSeq) return 0;
       loaded += 1;
       this.onProgress({ loaded, total: sorted.length, fdi: t.fdi });
       this._wake();   // 加载期间持续渲染
     }
+    if (seq !== this._loadSeq) return 0;
     if (!this.meshes.size) throw new Error('全部牙位模型加载失败');
     this.fit();
     return this.meshes.size;
@@ -317,9 +329,17 @@ export class ToothViewport {
   }
 }
 
+// 流畅度专项：探测结果按会话缓存。原实现每次 mount 都创建一个临时 canvas
+// 并调用 getContext('webgl2')，有头 Edge 实测单次 150–200ms，连续切页时
+// 直接落在三维页的长任务里。探测上下文创建后立即释放，不占 WebGL 配额。
+let webglSupport = null;
 export function supportsWebGL() {
+  if (webglSupport !== null) return webglSupport;
   try {
     const c = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
-  } catch { return false; }
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    webglSupport = !!(window.WebGLRenderingContext && gl);
+    try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* 释放失败不影响探测结论 */ }
+    return webglSupport;
+  } catch { webglSupport = false; return false; }
 }

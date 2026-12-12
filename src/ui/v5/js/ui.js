@@ -1,6 +1,7 @@
-﻿// RE.0 UI 基础工具：转义、时间、图标、状态徽标、模态、Toast、空/错状态。
+// RE.0 UI 基础工具：转义、时间、图标、状态徽标、模态、Toast、空/错状态。
 // 无构建，供全部页面复用；仅依赖静态 FDI 领域知识。
 import { fdiName } from './fdi.js';
+import { LUCIDE_SVG } from './icons.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -89,8 +90,36 @@ const ICONS = {
   dot: '<circle cx="12" cy="12" r="4"/>',
 };
 
+// V5 精修：一级导航使用的 kebab-case 名称（package-check / layout-panel-left /
+// box / smile / book-open / lock-open ...）此前不在本字典中，静默落回 ICONS.info，
+// 造成多个导航项都显示 (i)。统一从 icons.js 的 Lucide 源生成 body，单一事实来源，
+// 只补缺项，不覆盖已有的项目定制图标（如 character/cube）。
+const LUCIDE_BODIES = Object.entries(LUCIDE_SVG).map(([kebab, svg]) => ({
+  kebab,
+  camel: kebab.replace(/-([a-z])/g, (_, c) => c.toUpperCase()),
+  body: String(svg).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''),
+}));
+for (const { kebab, camel, body } of LUCIDE_BODIES) {
+  // shell.js 传 kebab-case，页面组件常用 camelCase：两种名字都注册。
+  if (!(kebab in ICONS)) ICONS[kebab] = body;
+  if (!(camel in ICONS)) ICONS[camel] = body;
+}
+
+// 未知图标不再统一退化为 info：按名称稳定散列到中性轮廓图标，并只警告一次。
+const FALLBACK_ICONS = ['cube', 'grid', 'layers', 'folder'];
+const warnedIcons = new Set();
+function fallbackBody(name) {
+  if (!warnedIcons.has(name)) {
+    warnedIcons.add(name);
+    console.warn('[ui] 未知道具图标名，已使用中性兜底:', name);
+  }
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  return ICONS[FALLBACK_ICONS[Math.abs(hash) % FALLBACK_ICONS.length]];
+}
+
 export function icon(name, cls = '', size = 16) {
-  const body = ICONS[name] || ICONS.info;
+  const body = ICONS[name] || fallbackBody(String(name || 'unknown'));
   return `<svg class="ico ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
@@ -192,7 +221,8 @@ export function toast(message, type = 'info') {
 export function prefersReducedMotion() {
   return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 }
-function motionMs(ms = 160) { return prefersReducedMotion() ? 0 : ms; }
+// 与 CSS 遮罩淡出 --dur-2 (180ms) 对齐：旧默认 160ms 会砍断末尾 20ms。
+function motionMs(ms = 180) { return prefersReducedMotion() ? 0 : ms; }
 
 // ── 模态 ─────────────────────────────────────────────────────
 export function modal({ title, subtitle = '', body = '', actions = [], width = 520, danger = false, dismissible = true }) {
@@ -289,6 +319,50 @@ export function errorMessage(err) {
   if (!err) return '未知错误';
   if (typeof err === 'string') return err;
   return err.message || err.error_message || err.msg || err.code || '未知错误';
+}
+
+// ── F2 统一错误反馈（P0 §一）：错误码 → 用户下一步可执行指引 ──
+// 原则：不吞真实异常——完整信息仍由 errorMessage 承载并记入控制台；
+// errorHint 只决定"用户看到的行动指引"，两类信息在 UI 上并列。
+const ERROR_HINTS = {
+  // 授权 / 确认 / 票据
+  PERMISSION_DENIED: '您没有执行该操作的权限。若刚完成授权，请刷新页面或回到工作台重新确认；票据是一次性的，成功消费后不能复用。',
+  AUTH_REQUIRED: '该操作需要授权：请在对话确认条中点击「授权并继续」。', TIMEOUT: '等待超时：任务仍在后台执行，回复稍后会出现在会话中；请勿连续重发（每次重发都会排队）。',
+  NETWORK: '网络异常或服务不可用：请确认工作站服务已启动（端口 8000），然后重试。',
+  INTERNAL_ERROR: '服务内部错误：已记录完整日志。请稍后重试；若反复出现，请把任务号提供给维护者。',
+  DB_ERROR: '数据读写失败：请稍后重试；任务记录不会因此丢失。',
+  FILE_NOT_FOUND: '文件不存在：可能已被清理或路径变化。请重新上传病例文件。',
+  INVALID_PARAM: '参数不正确：请按页面提示检查输入格式后重试。',
+  API_ERROR: '接口返回异常：请重试一次；若持续失败请查看服务日志。',
+  HTTP_404: '请求的资源不存在：可能已被删除或链接过期，请刷新列表。',
+  HTTP_500: '服务处理失败：请稍后重试，或查看任务中心确认任务实际状态。',
+  HTTP_502: '服务暂时不可用：后台服务可能正在重启，请稍等片刻后重试。',
+  HTTP_503: '服务过载或维护中：请稍后再试。',
+};
+
+export function errorHint(err) {
+  if (!err) return '';
+  const code = typeof err === 'object' ? (err.code || err.error_code || '') : '';
+  if (code && ERROR_HINTS[code]) return ERROR_HINTS[code];
+  const msg = errorMessage(err);
+  // 文本兜底：票据类失败给恢复路径
+  if (/票据|凭据|确认/.test(msg)) {
+    return '凭据是一次性的：刷新页面或重新发起确认即可获取新凭据，然后再次执行该操作。';
+  }
+  if (/超时|timeout/i.test(msg)) return ERROR_HINTS.TIMEOUT;
+  if (/网络|network|无法连接|不可达/i.test(msg)) return ERROR_HINTS.NETWORK;
+  if (/不存在/i.test(msg)) return ERROR_HINTS.FILE_NOT_FOUND;
+  return '';
+}
+
+/** 统一失败反馈：真实错误信息 + 用户行动指引（P0 §一，不吞异常）。 */
+export function showError(err, { toast: useToast = true, context = '' } = {}) {
+  const msg = errorMessage(err);
+  const hint = errorHint(err);
+  const full = context ? `${context}：${msg}` : msg;
+  console.error('[RE.0]', full, hint || '', err);
+  if (useToast) toast(hint ? `${full}。${hint}` : full, 'error');
+  return { message: full, hint };
 }
 
 export function debounce(fn, ms = 220) {

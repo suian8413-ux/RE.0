@@ -6,19 +6,22 @@
      - 无圆形徽章底（AI 符号直接站立，不套圆）；
      - 文字 = --ink 系，状态色 = 项目语义令牌（st / aux 系列），零第二套配色。 */
 
-/* ── 容器：液态玻璃胶囊（fixed 右上，全局常驻） ──
-   性能契约（Edge 实测卡顿治理）：
+/* ── 容器：液态玻璃胶囊（顶栏流内，全局常驻） ──
+   V5 精修：原 position:fixed 与 .top-actions 的 #connPill/R0 头像坐标重叠；
+   现由 shell.js 挂载到 #topbar .top-actions，紧凑态走正常布局流，展开态
+   绝对定位到顶栏下方（不推动主体、不遮挡头像）。
+   性能契约（Edge 实测卡顿治理）保留：
    - 紧凑态不开 backdrop-filter —— 岛常驻于顶栏玻璃带内（.topbar 自带
      blur(24px)+），双层实时背景采样在 Edge 上持续吃 GPU；紧凑态以
      提高玻璃底不透明度 + sheen/内缘/浮影表达液态感，零常驻模糊成本。
    - 展开态悬于页面内容上方，才开 backdrop-filter（用户主动触发，短暂）。
    - 脉冲动画走 opacity（合成器通道），不逐帧重绘 inset 阴影。 */
+.top-actions { position: relative; }
 .agent-island {
-  position: fixed;
-  top: calc(var(--shell-inset, 14px) + 14px);
-  right: calc(var(--shell-inset, 14px) + 18px);
-  z-index: 70;
-  height: 36px;
+  position: relative;
+  flex: 0 0 auto;
+  z-index: 60;
+  height: 32px;
   border-radius: 999px;
   /* 玻璃体：垂直亮度渐变 × 对角 sheen（折射感） */
   background-color: rgba(255, 255, 255, .74);
@@ -32,9 +35,9 @@
     inset 0 0 0 1px var(--island-ring, rgba(96, 114, 106, .28)),                 /* 透镜内缘：状态染色 */
     inset 0 1.5px 1px rgba(255, 255, 255, .95),                                  /* 顶部镜面高光 */
     inset 0 -1px 1px rgba(255, 255, 255, .38);                                   /* 底部反光 */
-  display: flex; align-items: center; gap: 9px;
-  padding: 0 15px;
-  max-width: min(46vw, 560px);
+  display: flex; align-items: center; gap: 7px;
+  padding: 0 11px;
+  max-width: min(38vw, 260px);
   cursor: pointer; user-select: none;
   -webkit-font-smoothing: antialiased;
   contain: layout paint;
@@ -109,7 +112,10 @@
 
 /* ── 展开态：液态玻璃活动卡（模糊加深一档） ── */
 .agent-island[data-st="expand"] {
-  height: 196px; width: min(46vw, 440px);
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  height: 196px; width: min(46vw, 440px); max-width: min(46vw, 440px);
   border-radius: 24px; align-items: flex-start; cursor: default;
   padding: 13px 15px; flex-direction: column; gap: 9px;
   background-color: rgba(255, 255, 255, .62);
@@ -183,14 +189,13 @@
   .agent-island[data-st="confirm"]::after { animation: none !important; opacity: 1; }
   .island-ring, .island-dots i { animation: none; opacity: .8; }
 }
-/* 窄屏：岛置于顶栏下方独立行（不与 rail 争位） */
+/* 窄屏：仍在顶栏流内，仅收缩文案宽度；展开卡锚定在顶栏下方且不越界 */
 @media (max-width: 760px) {
-  .agent-island {
-    top: calc(var(--shell-inset, 14px) + 8px);
-    right: 10px; left: 10px;
-    max-width: none;
+  .agent-island { max-width: min(52vw, 190px); padding: 0 9px; gap: 5px; }
+  .agent-island .island-sub { display: none; }
+  .agent-island[data-st="expand"] {
+    right: -10px; width: min(92vw, 420px); max-width: none;
   }
-  .agent-island[data-st="expand"] { width: auto; }
 }
 /* viewer 三维视口页：WebGL 负载下免除 backdrop-filter（玻璃体仍在，仅去折射） */
 body[data-page="viewer"] .agent-island { backdrop-filter: none; -webkit-backdrop-filter: none; }

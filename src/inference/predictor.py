@@ -11,6 +11,7 @@
 import json
 import os
 import sys
+import threading
 import numpy as np
 import torch
 from scipy import ndimage
@@ -33,6 +34,8 @@ from preprocess.curvature import build_model_input, concavity_volume
 from preprocess.voxelizer import voxelize
 from train.model import UNet3D, infer_in_channels
 from inference.postprocess import postprocess_pipeline, restrict_by_class_anchors
+from inference.mesh_quality import polish_tooth_mesh
+from config import settings
 
 # ── 常量 ─────────────────────────────────────────────────
 GRID_SIZE = 128
@@ -124,6 +127,18 @@ def load_model(jaw_type: str = "lower", device: str = None):
     model.load_state_dict(state)
     model.to(device_obj)
     model.eval()
+    # RE0-GPU-GOVERNANCE M5：医学模型生命周期登记（权重显存自报；失败静默——
+    # 治理是增强能力，不影响推理主链）。task_kind 峰值常量由此口径回填。
+    # 002-M3：预留跨进程原子租约由**调用方**持有（get_model/CLI run 路径各自
+    # 覆盖加载+推理窗口）；本层只做登记与实测回填，不重复预留。
+    try:
+        from src.gpu.recovery import get_lifecycle
+        _jaw = str(jaw_type or "lower")
+        get_lifecycle().load_done(f"unet3d_{_jaw}",
+                                  vram_weight_mb=round(torch.cuda.memory_allocated() / 1048576)
+                                  if torch.cuda.is_available() else None)
+    except Exception:  # noqa: BLE001 — 治理层不可用时静默
+        pass
     print(f"[OK] 模型已加载: {model_path} -> {device}"
           f"（输入 {in_ch} 通道{'：占据+凹度' if in_ch == 2 else '：仅占据'}）")
     return model, device_obj
@@ -355,8 +370,15 @@ def _detect_base_plane_simple(verts, dist_thresh_ratio=0.02, n_iterations=50, se
 #  推理
 # ══════════════════════════════════════════════════════════
 
+_res_local = threading.local()   # 002-M3：预留重入门卫（predict_single 窗口内不重复记账）
+
+
 def run_inference(model, voxel_array, device):
     """128³ 体素 → 模型推理 → 预测标签 + 类别概率场。
+
+    RE0-GPU-GOVERNANCE-002 M3：本函数是全部医学推理的 GPU 汇聚点（predict_single /
+    predict_single_enhanced / Flask 直调路由都经过它）——在此挂跨进程原子预留窗口
+    （线程本地重入保护避免嵌套双记账；fail-open）。
 
     参数:
         model: 已加载的 UNet3D
@@ -372,6 +394,30 @@ def run_inference(model, voxel_array, device):
     通道适配（2026-10-07）：模型要几通道由权重决定。输入多出来的通道被丢掉
     （旧的单通道权重仍可跑双通道输入，便于新旧对照）；输入不够则明确报错。
     """
+    if getattr(_res_local, "active", False):
+        return _run_inference_impl(model, voxel_array, device)   # 外层窗口已预留
+    _token = None
+    try:
+        from src.gpu.reservations import get_reservations, REASON_DONE
+        _res = get_reservations().acquire(
+            540, model_id="unet3d_run_inference", task_id="run_inference",
+            priority=30, ttl_s=300)
+        _token = _res.get("request_id") if _res.get("granted") else None
+    except Exception:  # noqa: BLE001 — 治理层不可用 = 旧行为
+        _token = None
+    try:
+        return _run_inference_impl(model, voxel_array, device)
+    finally:
+        if _token:
+            try:
+                from src.gpu.reservations import get_reservations
+                get_reservations().release(_token, REASON_DONE)
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _run_inference_impl(model, voxel_array, device):
+    """（原 run_inference 主体。）"""
     x = np.asarray(voxel_array, dtype=np.float32)
     if x.ndim == 3:
         x = x[None]                                   # (1, G, G, G)
@@ -395,6 +441,15 @@ def run_inference(model, voxel_array, device):
     probs = torch.softmax(logits.float(), dim=1).squeeze(0)
     pred = probs.argmax(dim=0).cpu().numpy().astype(np.int64)
     probs = probs.cpu().numpy().astype(np.float32)
+    # RE0-GPU-GOVERNANCE M5：推理峰值实测回填（128³ 任务口径；失败静默）。
+    try:
+        if device.type == "cuda":
+            from src.gpu.registry import MemoryEstimator
+            MemoryEstimator.update_measured(
+                "unet3d_infer_128",
+                round(torch.cuda.max_memory_allocated() / 1048576))
+    except Exception:  # noqa: BLE001 — 治理层不可用时静默
+        pass
     return pred, probs
 
 
@@ -971,6 +1026,14 @@ def export_teeth_split(verts: np.ndarray, faces: np.ndarray,
     results = []
     for cls_id in sorted(parts):
         sub_v, sub_f = parts[cls_id]
+        # r06：单牙后处理——退化面 → 孤立碎片 → 颈缘平滑（条件接受）。
+        # 阈值集中在 config.settings，可用 RE0_EXPORT_* 覆盖。
+        sub_v, sub_f, quality = polish_tooth_mesh(
+            sub_v, sub_f,
+            smooth=settings.export_polish,
+            max_disp=settings.export_smooth_max_disp_mm,
+            min_fragment_frac=settings.export_min_fragment_frac,
+            min_fragment_faces=settings.export_min_fragment_faces)
         if len(sub_f) < min_faces:
             print(f"  [跳过] class {cls_id}: 仅 {len(sub_f)} 面 < {min_faces}")
             continue
@@ -983,9 +1046,14 @@ def export_teeth_split(verts: np.ndarray, faces: np.ndarray,
         info["fdi_id"] = fdi_id
         info["vertex_count"] = int(len(sub_v))
         info["face_count"] = int(len(sub_f))
+        info["quality"] = quality
         results.append(info)
+        qa_note = f"碎片清理 {quality['fragments_removed']}"
+        if quality.get("boundary_smoothing_applied"):
+            qa_note += (f"，颈缘 {quality['roughness_before_deg']}→"
+                        f"{quality['roughness_after_deg']}°")
         print(f"  [切分] FDI #{fdi_id}: {len(sub_v):,} 顶点, {len(sub_f):,} 面 "
-              f"(原始网格, 纹理保留)")
+              f"(原始网格, 纹理保留; {qa_note})")
     return results
 
 
@@ -1701,6 +1769,45 @@ def predict_single(file_path: str, jaw_type: str = "lower",
     返回:
         list[dict]: [{name, fdi_id, stl_path, glb_path, ...}, ...]
     """
+    # RE0-GPU-GOVERNANCE-002 M3/M4：跨进程原子预留窗口（覆盖 Flask 路由与 CLI 双路径；
+    # fail-open——预留层故障不阻断推理）。estimated 540MB 来自 M1 实测峰值
+    # （MemoryEstimator 常量 unet3d_infer_128）。
+    _res_token = None
+    _prev_active = getattr(_res_local, "active", False)
+    try:
+        from src.gpu.registry import MemoryEstimator
+        from src.gpu.reservations import get_reservations, REASON_DONE
+        _res = get_reservations().acquire(
+            MemoryEstimator.task_peak_mb("unet3d_infer_128") or 540,
+            model_id=f"unet3d_{jaw_type}", task_id=f"predict:{os.path.basename(str(file_path))[:40]}",
+            priority=30, ttl_s=600)
+        _res_token = _res.get("request_id")
+        if not _res.get("granted"):
+            print(f"[GPU] 医学推理预留被拒（{_res.get('reason')} budget={_res.get('budget_mb')}MB）"
+                  f"——继续执行（记录级准入，不阻断用户任务）")
+    except Exception:  # noqa: BLE001 — 治理层不可用 = 旧行为
+        _res_token = None
+    _res_local.active = True   # 重入门卫：内层 run_inference 不再重复预留
+    try:
+        return _predict_single_impl(file_path, jaw_type, model, device, output_dir,
+                                    export_mode, seam_refine, base_name,
+                                    on_missing_anchor, meta_out)
+    finally:
+        _res_local.active = _prev_active
+        if _res_token:
+            try:
+                from src.gpu.reservations import get_reservations
+                get_reservations().release(_res_token, REASON_DONE)
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _predict_single_impl(file_path: str, jaw_type: str = "lower",
+                         model=None, device=None, output_dir: str = None,
+                         export_mode: str = "split", seam_refine: bool = True,
+                         base_name: str = None, on_missing_anchor: str = "error",
+                         meta_out: dict = None):
+    """（原 predict_single 主体；由带预留窗口的 predict_single 包装调用。）"""
     if model is None:
         model, device = load_model(jaw_type)
     if device is None:

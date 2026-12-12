@@ -22,18 +22,18 @@ const serverApi = read('src/server/v5_agent_api.py');
 const viewport = read('src/ui/v5/js/viewport.js');
 const pageTransition = read('src/ui/v5/js/page_transition.js');
 const pageNames = ['overview', 'workbench', 'cases', 'artifacts', 'viewer', 'segment',
-  'tasks', 'qc', 'agent', 'character', 'knowledge', 'settings'];
+  'tasks', 'qc', 'agent', 'character', 'knowledge', 'settings', 'results', 'result'];
 const pages = Object.fromEntries(pageNames.map(n => [n, read(`src/ui/v5/pages/${n}.html`)]));
 const delivery = read('src/ui/v5/pages/delivery.html');
 const resources = read('src/ui/v5/pages/resources.html');
 const characterPageJs = read('src/ui/v5/js/character_page.js');
 
-// ── 一级结构（任务书 7.1 目标 IA）────────────────────────────
-const primaryIds = ['workspace', 'cases', 'imaging', 'character', 'delivery', 'resources', 'system'];
-check('IA-1 一级入口 7 个且 id 唯一（目标结构）',
+// ── 一级结构（目标 IA：结果包主入口，旧病例与交付整组已从导航收敛）────────
+const primaryIds = ['results', 'workspace', 'imaging', 'character', 'resources', 'system'];
+check('IA-1 一级入口 6 个且 id 唯一（结果包主入口；病例与交付整组已移除）',
   primaryIds.every(id => shell.includes(`id: '${id}'`)) &&
-  new Set(primaryIds).size === 7 &&
-  (shell.match(/\n    id: '/g) || []).length === 7);
+  new Set(primaryIds).size === 6 &&
+  (shell.match(/\n    id: '/g) || []).length === 6);
 check('IA-2 一级项均为直达主页面的普通链接',
   primaryIds.every(id => new RegExp(`id: '${id}', label: '[^']+', href: '/v5/pages/[a-z_]+\\.html`).test(shell)) &&
   shell.includes('data-group-id="${group.id}"'));
@@ -41,15 +41,20 @@ check('IA-3 一级项使用独立 class，不复用 .nav-item 选中动效',
   shell.includes('class="nav-primary ') && !/class="nav-item[^"]*"[^>]*data-group-id/.test(shell));
 
 // ── 二级结构 ────────────────────────────────────────────────
-check('IA-4 二级项 15 个，且每个都有 idle/active 图标对',
-  (shell.match(/iconActive:/g) || []).length === 15 &&
-  (shell.match(/\{ id: '/g) || []).length === 15);
-check('IA-5 12 个旧页面文件全部保留（旧 URL 无死链）',
+// V6（2026-12-10）：影像分析下新增「病例全链路」入口（全链路能力唯一 UI 入口），
+// 二级项有意从 11 增至 12；其余 IA 约束不变。
+check('IA-4 二级项 12 个，且每个都有 idle/active 图标对',
+  (shell.match(/iconActive:/g) || []).length === 12 &&
+  (shell.match(/\{ id: '/g) || []).length === 12);
+// cases/tasks/qc/artifacts 已从导航收敛进结果包，但文件与旧 URL 全部保留兼容
+const navKept = ['overview', 'workbench', 'viewer', 'segment', 'character'];
+check('IA-5 12 个旧页面文件全部保留（旧 URL 无死链；部分已收敛出导航）',
   pageNames.every(n => existsSync(join(root, `src/ui/v5/pages/${n}.html`))) &&
-  pageNames.filter(n => n !== 'agent' && n !== 'knowledge')
-    .every(n => shell.includes(`/v5/pages/${n}.html`)) &&
+  navKept.every(n => shell.includes(`/v5/pages/${n}.html`)) &&
   router.includes(`'/v5/pages/agent.html'`) &&
-  pages.settings.includes(`/v5/pages/knowledge.html`));
+  pages.settings.includes(`/v5/pages/knowledge.html`) &&
+  existsSync(join(root, 'src/ui/v5/pages/results.html')) &&
+  existsSync(join(root, 'src/ui/v5/pages/result.html')));
 check('IA-6 12 个页面 HTML 文件均未删除，新增工作空间页齐备',
   pageNames.every(n => existsSync(join(root, `src/ui/v5/pages/${n}.html`))) &&
   existsSync(join(root, 'src/ui/v5/pages/delivery.html')) &&
@@ -107,9 +112,10 @@ check('IA-18 路由别名归并旧 Agent URL（SPA 内不整页跳转）',
 check('IA-19 delivery 工作空间承载任务/质控/产物/异常恢复四视图',
   ['tasks', 'qc', 'artifacts', 'recovery'].every(v => delivery.includes(`data-view="${v}"`)) &&
   delivery.includes('embedPageContent'));
-check('IA-20 质量与交付导航含任务管理/质量控制/文件与产物/异常与恢复',
-  shell.includes("label: '任务管理'") && shell.includes("label: '质量控制'") &&
-  shell.includes("label: '文件与产物'") && shell.includes("label: '异常与恢复'"));
+check('IA-20 结果包详情承载质控/文件/历史追溯能力（旧「质量与交付」导航整组已收敛）',
+  /分析报告与质量检查/.test(pages.result) && /原始文件与单牙模型/.test(pages.result) &&
+  /历史追溯/.test(pages.result) && pages.result.includes('api.taskList') &&
+  !shell.includes("label: '质量控制'"));
 check('IA-21 系统设置四区且知识库完整嵌入（检索能力不缩减）',
   pages.settings.includes('data-view="status"') && pages.settings.includes('data-view="general"') &&
   pages.settings.includes('data-view="model"') && pages.settings.includes('data-view="knowledge"') &&

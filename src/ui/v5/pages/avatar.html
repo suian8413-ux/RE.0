@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 角色 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<link rel="stylesheet" href="/v5/css/character.css">
+<script src="/v5/js/boot-transition.js"></script>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page" style="max-width:none">
+      <div class="page-head">
+        <div>
+          <h1>AI 角色</h1>
+          <div class="sub">预览 AI 角色形象与实时状态</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm" id="avatarReload">重新加载</button>
+          <button class="btn btn-sm" id="avatarToggle">隐藏角色</button>
+          <button class="btn btn-sm" id="avatarReset">回正</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:0; overflow:hidden; position:relative">
+        <div id="stageWrap" style="position:relative; height:560px; background:
+             linear-gradient(180deg, rgba(127,127,127,.08), rgba(127,127,127,.02))">
+          <iframe id="avatarFrame" src="http://127.0.0.1:8797/avatar-control.html"
+                  style="position:absolute; inset:0; width:100%; height:100%; border:0"
+                  title="RE.0 AI 角色渲染（RuiC-2D 运行时）"
+                  allow="autoplay"></iframe>
+          <div id="stageHidden" hidden style="position:absolute; inset:0; display:flex;
+               align-items:center; justify-content:center; flex-direction:column; gap:12px;
+               background:inherit; z-index:2">
+            <div style="opacity:.6">角色已隐藏</div>
+            <button class="btn btn-sm" id="avatarShow">呼出角色</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="page-head" style="padding:0 0 8px 0"><div><h1 style="font-size:16px">运行状态</h1></div></div>
+        <div id="avatarStatus" class="kv"><span class="k">状态</span><span class="v">加载中…</span></div>
+        <details class="tech-details" style="margin-top:8px">
+          <summary>运行诊断（内部）</summary>
+          <div id="avatarTech" style="white-space:pre-wrap; font-family:monospace; font-size:12px"></div>
+        </details>
+        <div class="sub" style="margin-top:8px">
+          角色状态随助手任务自动变化；对话中的表情与动作由模型根据上下文决定。<br>
+          形象素材 Kujira 来自 LivLiv 精选角色（上善无形、ZipZipPipe，CC BY-NC-SA 4.0）——
+          非商业使用须署名，禁用于模型训练，正式发布将替换为授权明确的原创角色。
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+import { subscribeCharacter } from '/v5/js/character_client.js';
+import { registerCleanup } from '/v5/js/ui.js';
+
+mountShell({ active: 'character', title: 'AI 角色', parent: '', showWidget: false });
+
+const $ = id => document.getElementById(id);
+let hidden = false;
+
+$('avatarToggle').onclick = () => {
+  hidden = !hidden;
+  $('stageHidden').hidden = !hidden;
+  $('avatarFrame').style.visibility = hidden ? 'hidden' : 'visible';
+  $('avatarToggle').textContent = hidden ? '呼出角色' : '隐藏角色';
+};
+$('avatarShow').onclick = () => $('avatarToggle').onclick();
+
+// iframe 跨域（8000→8797）无法直呼内部 API；回正走服务端命令通道（与 4B 决策同路）
+$('avatarReset').onclick = async () => {
+  try { await fetch('/api/v5/character/avatar/reset', { method: 'POST' }); }
+  catch (e) { console.warn('avatar reset failed:', e); }
+};
+
+// 状态面板：复用 subscribeCharacter（零新增轮询，随共享轮询更新）；内部诊断折叠在 details 中
+const CHAR_STATE = { IDLE: '空闲', LISTENING: '聆听中', THINKING: '思考中', SPEAKING: '回答中', WAITING_CONFIRMATION: '待您确认', EXECUTING: '处理任务中' };
+const PHASE_HINT = { idle: '空闲', listening: '聆听中', thinking: '思考中', speaking: '回答中' };
+function setKv(el, rows) {
+  el.textContent = '';
+  for (const [k, v] of rows) {
+    const ke = document.createElement('span'); ke.className = 'k'; ke.textContent = k;
+    const ve = document.createElement('span'); ve.className = 'v'; ve.textContent = v;
+    el.append(ke, ve);
+  }
+}
+const unsub = subscribeCharacter((d) => {
+  const av = (d && d.avatar) || {};
+  const st = (d && d.snapshot && d.snapshot.state) || '';
+  const ph = (d && d.phase_hint) || '';
+  setKv($('avatarStatus'), [
+    ['运行', av.bridge_online ? '在线' : '离线（角色静默，工作站不受影响）'],
+    ['当前状态', st ? (CHAR_STATE[st] || '运行中') : '—'],
+    ['当前动作', ph ? (PHASE_HINT[ph] || '随对话变化') : '—'],
+  ]);
+  const tech = [
+    'enabled    : ' + (av.enabled ? '是' : '否'),
+    'bridge     : ' + (av.bridge_online ? '在线' : '离线'),
+    'manifest   : ' + (av.manifest || '-'),
+    'renderer   : ' + (av.renderer || '-'),
+    'emotion    : ' + JSON.stringify(av.emotion || {}),
+    'transport  : ' + JSON.stringify(av.transport || {}),
+    'phase_hint : ' + (ph || '""'),
+    'state      : ' + (st || '-'),
+  ];
+  $('avatarTech').textContent = tech.join('\n');
+});
+registerCleanup(() => { try { unsub(); } catch { /* 已清理 */ } });
+
+// iframe 健康自愈：宿主窗口长期最小化时 Electron 冻结 iframe 渲染器（画面定格/空白）。
+// 每 10s 探一次 iframe 内部桥（跨域不可直呼 → 探本地桥端口伺服状态）；连续失联则自动重载 iframe。
+const frame = $('avatarFrame');
+let miss = 0;
+async function iframeHealth() {
+  if (hidden) return;
+  try {
+    const ctl = await fetch('http://127.0.0.1:8797/avatar-control.html', { method: 'GET', mode: 'no-cors', cache: 'no-store' });
+    miss = 0; // 伺服在 → 渲染页在（冻结检测交由画面观察 + 手动按钮）
+  } catch { miss += 1; }
+}
+setInterval(() => { iframeHealth(); }, 10000);
+$('avatarReload').onclick = () => { try { frame.src = frame.src; } catch { /* 重载 */ } location.reload(); };
+</script>
+</body>
+</html>

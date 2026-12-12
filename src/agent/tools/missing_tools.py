@@ -23,7 +23,11 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from src.agent.tools.protocol import PermissionLevel, ToolExecutionError
+from src.agent.tools.protocol import (
+    PermissionLevel,
+    ToolExecutionError,
+    ToolStatus,
+)
 from src.agent.tools.registry import ToolSpec
 from src.imaging.paths import IsolationError, safe_join
 
@@ -46,7 +50,7 @@ class MissingToothAnalysisArgs(BaseModel):
 
 _MISSING_OUTPUT = {
     "type": "object",
-    "required": ["sample_id", "jaw", "findings", "summary"],
+    "required": ["sample_id", "jaw", "findings", "summary", "advisory_only"],
     "properties": {
         "sample_id": {"type": "string"},
         "jaw": {"type": "string"},
@@ -68,6 +72,8 @@ _MISSING_OUTPUT = {
         "report_path": {"type": ["string", "null"]},
         "warnings": {"type": "array", "items": {"type": "string"}},
         "model_info": {"type": "object"},
+        "advisory_only": {"type": "boolean"},
+        "note": {"type": "string"},
     },
 }
 
@@ -158,6 +164,12 @@ class MissingToothToolbox:
             "summary": report.get("summary") or {},
             "report_path": report_path,
             "warnings": report.get("warnings") or [],
+            # M3-E：医学结论必须自带「辅助分析」标记。缺了这个字段，
+            # 下游（Evaluator / 前端）无法区分「分析结论」与「诊断」，
+            # 也无法在契约变化时 fail-closed。
+            "advisory_only": True,
+            "note": "七态缺牙结论基于自研分割产物与几何证据，"
+                    "证据不足如实返回 UNDETERMINED；不构成临床诊断。",
             "model_info": {
                 "engine": "src/missing 几何证据引擎 v1（八规则决策表）",
                 "model": None,
@@ -170,7 +182,7 @@ class MissingToothToolbox:
     # ── 注册 ─────────────────────────────────────────────
 
     def specs(self) -> list[ToolSpec]:
-        audit = {"toolbox": "missing_tooth"}
+        audit = {"domain": "dental_missing", "toolbox": "missing_tooth"}
         return [
             ToolSpec(
                 "missing_tooth_analysis",
@@ -182,7 +194,9 @@ class MissingToothToolbox:
                 self._missing_tooth_analysis,
                 requires_confirmation=True,
                 timeout_s=120, tags=["missing", "analysis", "write"],
-                version="1.0.0", idempotency="idempotent",
+                version="1.1.0", idempotency="idempotent",
+                # M3-E/G7：显式声明能力状态（不依赖默认值）。
+                status=ToolStatus.AVAILABLE,
                 status_reason="v1 几何证据引擎：修复体/阻生检测器未接入，"
                               "UNDETERMINED 占比预期偏高（诚实优先）",
                 side_effects=["writes_missing_report"],

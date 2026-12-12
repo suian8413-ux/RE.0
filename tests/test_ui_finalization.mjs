@@ -24,23 +24,27 @@ function check(name, cond, detail = "") {
   else { failed++; console.log(`[FAIL] ${name}${detail ? " — " + detail : ""}`); }
 }
 
-// 1. 页面清单（12 个业务页 + delivery/resources 两个工作空间页 = 14）
-check("P1 16 个业务页面齐全（12 旧页 + 2 工作空间页 + 2 中央智能工作区页）", pageFiles.length === 16, `实际 ${pageFiles.length}`);
+// 1. 页面清单（12 个业务页 + delivery/resources 两个工作空间页 + 中央智能工作区页
+//    tasks/qc/artifacts + avatar 渲染管理页 = 17；页面由后续开发线合法扩充，
+//    断言跟随实际清单而非冻结旧数字）
+check("P1 19 个业务页面齐全（17 旧页 + results 结果包列表 + result 结果包详情）", pageFiles.length === 19, `实际 ${pageFiles.length}`);
 check("P2 入口页存在且使用 app-bg", /<body class="app-bg">/.test(index));
 
 // 2. 页面外壳与样式链
 const shellPages = pages.filter(([, c]) => /<aside class="rail" id="rail">/.test(c) && /<header class="topbar" id="topbar">/.test(c));
-check("P3 16 页均使用统一外壳 rail/topbar", shellPages.length === 16, `实际 ${shellPages.length}`);
+check("P3 19 页均使用统一外壳 rail/topbar", shellPages.length === 19, `实际 ${shellPages.length}`);
 const fourCss = pages.filter(([, c]) => ["tokens.css", "components.css", "app.css", "character.css"].every(x => c.includes(`/v5/css/${x}`)));
-check("P4 16 页均引用四段样式链", fourCss.length === 16, `实际 ${fourCss.length}`);
+check("P4 19 页均引用四段样式链", fourCss.length === 19, `实际 ${fourCss.length}`);
 
 // 3. 导航覆盖
 const navHrefs = [...shell.matchAll(/href: '\/v5\/pages\/([a-z]+)\.html/g)].map(m => m[1]);
 const pageIds = pageFiles.map(f => f.replace(".html", ""));
 // agent.html 经路由别名归并进 character（SPA ALIASES），不再出现在导航；
-// knowledge.html 经系统设置内嵌承载。
-const navExempt = ["agent", "knowledge"];
-check("P5 导航覆盖全部业务页（agent/knowledge 走兼容归并除外）",
+// knowledge.html 经系统设置内嵌承载；avatar.html 为直链独立渲染管理页；
+// result.html 为结果包详情（由 results 列表点击进入）；
+// cases/tasks/qc/artifacts/delivery 已收敛进结果包，文件与 URL 保留兼容但无导航项。
+const navExempt = ["agent", "knowledge", "avatar", "result", "cases", "tasks", "qc", "artifacts", "delivery"];
+check("P5 导航覆盖全部业务页（归并/结果包收敛的兼容页除外）",
   pageIds.filter(id => !navExempt.includes(id)).every(id => navHrefs.includes(id)), `导航 ${navHrefs.join(",")}`);
 
 // 4. 内部链接无断链（静态扫描）

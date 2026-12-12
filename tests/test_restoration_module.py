@@ -191,6 +191,32 @@ def main() -> int:
             check("历史端点可读", r.status_code == 200
                   and len(r.get_json()["history"]) >= 3)
 
+            # ── 版本恢复（追加式：生成新版本，历史不删改） ──
+            hist_before = client.get(
+                "/api/restoration/samples/api_demo/history").get_json()["history"]
+            v1_count = next(h["record_count"] for h in hist_before if h["version"] == 1)
+            r = client.post("/api/restoration/samples/api_demo/records/restore",
+                            json={"version": 1})
+            body = r.get_json()
+            check("恢复到 v1 → 新版本（restored_from 回显）", r.status_code == 200
+                  and body.get("restored_from") == 1
+                  and body.get("version") == len(hist_before) + 1)
+            r = client.get("/api/restoration/samples/api_demo/state")
+            state = r.get_json()
+            check("恢复后当前态与 v1 内容一致（记录数相同、版本前进）",
+                  r.status_code == 200 and state["version"] == body["version"]
+                  and len(state["records"]) == v1_count)
+            r = client.get("/api/restoration/samples/api_demo/history")
+            check("历史仍含全部版本且新增一条（追加式不删改）",
+                  r.status_code == 200
+                  and len(r.get_json()["history"]) == len(hist_before) + 1)
+            r = client.post("/api/restoration/samples/api_demo/records/restore",
+                            json={"version": 99})
+            check("恢复不存在版本 404", r.status_code == 404)
+            r = client.post("/api/restoration/samples/api_demo/records/restore",
+                            json={"version": "abc"})
+            check("恢复非法 version 400", r.status_code == 400)
+
     print("=" * 50)
     print(f"passed: {_PASSED}  failed: {_FAILED}  total: {_PASSED + _FAILED}")
     return 0 if _FAILED == 0 else 1

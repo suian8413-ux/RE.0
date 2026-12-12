@@ -88,6 +88,33 @@ def register_restoration_blueprint(app, root_dir: str | None = None) -> None:
         return jsonify({"ok": True, "version": store.latest_version(),
                         "needs": {k: sorted(v) for k, v in buckets.items()}})
 
+    # ── 读：指定版本的记录快照（P6 可视化：历史版本→牙位图联动） ──
+    @bp.route("/api/restoration/samples/<sample_id>/records", methods=["GET"])
+    def restoration_records_at(sample_id: str):
+        """读取 v<n> 的真实快照（不合并、不推算；版本不存在显式 404）。"""
+        try:
+            version_raw = request.args.get("version")
+            version = int(version_raw) if version_raw not in (None, "") else None
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "version 非法"}), 400
+        try:
+            store = _store_for(sample_id)
+        except FileNotFoundError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 404
+        latest = store.latest_version()
+        if version is None:
+            version = latest
+        if version < 0 or version > latest:
+            return jsonify({"ok": False,
+                            "error": f"要读取的版本不存在：v{version}（当前 v{latest}）"}), 404
+        try:
+            records = store.load(version) if version else {}
+        except ValueError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 500
+        return jsonify({"ok": True, "version": version, "latest_version": latest,
+                        "records": {str(k): v.to_dict()
+                                    for k, v in sorted(records.items())}})
+
     # ── 写：医生记录（修复现状 + 需求 + 材料/面位/备注） ────
     @bp.route("/api/restoration/samples/<sample_id>/records", methods=["POST"])
     def restoration_record(sample_id: str):
@@ -154,6 +181,31 @@ def register_restoration_blueprint(app, root_dir: str | None = None) -> None:
             return jsonify({"ok": True, "history": store.history()})
         except ValueError as exc:
             return jsonify({"ok": False, "error": str(exc)}), 500
+
+    # ── 写：恢复历史版本（追加式——生成新版本，不删改任何历史文件） ──
+    @bp.route("/api/restoration/samples/<sample_id>/records/restore", methods=["POST"])
+    def restoration_restore(sample_id: str):
+        data = request.get_json(silent=True) or {}
+        try:
+            version = int(data.get("version"))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "version 非法"}), 400
+        try:
+            store = _store_for(sample_id)
+            if version <= 0 or version > store.latest_version():
+                return jsonify({"ok": False,
+                                "error": f"要恢复的版本不存在：v{version}"}), 404
+            new_version = store.restore(version, source="human")
+        except ValueError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        # 恢复产生新版本文件 → 自动归档进现有结果包（幂等）
+        try:
+            from src.server.dental_artifacts import register_dental_artifacts
+            register_dental_artifacts(sample_id, _STATE.get("root_dir"))
+        except Exception:  # noqa: BLE001 — 登记失败不影响恢复落盘
+            pass
+        return jsonify({"ok": True, "version": new_version,
+                        "restored_from": version})
 
     # ── 写：生成修复方案记录单（进入结果包） ────────────────
     @bp.route("/api/restoration/samples/<sample_id>/plan", methods=["POST"])

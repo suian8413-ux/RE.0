@@ -151,7 +151,7 @@ export function mountAgentIsland({ host = document.body } = {}) {
     aiEl.style.color = c;
     $('.island-dots').style.display = kind === 'dots' ? 'flex' : 'none';
     $('.island-ring').style.display = kind === 'ring' ? 'block' : 'none';
-    document.querySelectorAll('.island-dots i').forEach(el => el.style.background = c);
+    root.querySelectorAll('.island-dots i').forEach(el => el.style.background = c);
     $('.island-ring').style.borderTopColor = c;
     $('.island-lbl').textContent = title;
     $('.island-sub').textContent = expanded ? '' : sub;
@@ -181,6 +181,7 @@ export function mountAgentIsland({ host = document.body } = {}) {
   // 因此 onData 必须双参守卫：err 真值 → 连接中断；空载荷 → 忽略（不是离线）。
   let lastSt = '';
   let doneTimer = 0;
+  let popAnim = null;   // 状态切换微弹：重复触发先取消上一条，避免叠加跳变
   const onData = (data, err) => {
     if (err) {
       // 轮询失败：岛显示离线态（不编造状态）
@@ -191,17 +192,29 @@ export function mountAgentIsland({ host = document.body } = {}) {
     }
     if (!data || !data.snapshot) return;   // 成功后的清障复调：忽略，不覆盖真实状态
     model = mapCharacterToIsland(data);
-    // COMPLETED 短暂展示后回紧凑/空闲（Apple DI 活动退出思想）
+    // COMPLETED 短暂展示后回空闲：旧实现只 render()，model.st 仍是 done，
+    // 渲染结果不变，岛会永久停在完成态。这里显式写入 idle 模型再渲染。
     if (model.st === 'done' && !expanded) {
       clearTimeout(doneTimer);
-      doneTimer = setTimeout(() => { render(); }, 3000);
+      doneTimer = setTimeout(() => {
+        model = { st: 'idle', c: 'var(--st-idle, #60726a)', ai: 'AI', title: 'AI 待命',
+                  sub: '', kind: 'none', feed: [], taskId: '' };
+        lastSt = 'idle';
+        render();
+      }, 3000);
+    } else if (model.st !== 'done') {
+      clearTimeout(doneTimer);
     }
     if (model.st !== lastSt) {
       lastSt = model.st;
       if (!reduced && !expanded && root.dataset.st !== 'expand') {
-        // 形态重入微弹（CSS 过渡即可达，无需额外动画）
-        root.style.transform = 'scale(.985)';
-        requestAnimationFrame(() => { root.style.transform = ''; });
+        // 状态切换微弹：通过 WAAPI 在合成线程跑独立关键帧，既不写 inline transform
+        // 与 :hover 争用，也不会被单 rAF 的样式折叠吞掉。重复触发先取消上一条。
+        if (popAnim) popAnim.cancel();
+        popAnim = root.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(.985)', offset: .45 }, { transform: 'scale(1)' }],
+          { duration: 220, easing: 'cubic-bezier(.34,1.42,.64,1)' }
+        );
       }
     }
     render();

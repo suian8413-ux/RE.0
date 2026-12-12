@@ -30,6 +30,15 @@ _ACTION_ALIASES: dict[str, str] = {
     "manifest": "get_viewport_manifest",      # imaging.viewport
     "export_artifacts": "export_artifacts",   # artifact.export
     "task_history": "query_task_history",     # task.query
+    # ---- G-3A/3B：结果自检 ----
+    "verify": "verify_sample_artifacts",      # imaging.verify
+    # ---- M3-E：牙科只读分析（缺牙/跨度/修复几何建议） ----
+    "dental_analysis": "dental_case_pipeline",  # dental.pipeline
+    # ---- M3-E/scale-out：缺牙七态报告 + 修复记录/方案 ----
+    "missing_analysis": "missing_tooth_analysis",   # dental.missing
+    "restoration_status": "restoration_status",     # restoration.status
+    "restoration_record": "restoration_record",     # restoration.record
+    "restoration_plan": "restoration_plan",         # restoration.plan
 }
 
 _STATUS_TEXT = {

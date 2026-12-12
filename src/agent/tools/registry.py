@@ -126,6 +126,14 @@ class ToolRegistry:
     def _lookup(self, name: str) -> ToolSpec:
         return self.get(name)
 
+    @property
+    def audit_logger(self) -> AuditLogger | None:
+        """注册表当前使用的审计器（M3-E：V5 统一服务复用它，不另建审计流）。
+
+        未接入审计器时返回 None——调用方应保持「无审计」语义而不是伪造一条。
+        """
+        return self._audit
+
     def register(self, spec: ToolSpec) -> None:
         if spec.permission == PermissionLevel.DANGEROUS and not self._allow_dangerous:
             raise ValueError(
@@ -206,6 +214,20 @@ class ToolRegistry:
             if spec.requires_confirmation and spec.idempotency == "pure":
                 problems.append(
                     f"{spec.name}: 需确认工具不应声明 pure（有副作用）")
+        return (not problems, problems)
+
+    # M3-E/G8：牙科三域契约自检。`contracts_complete(domain=None)` 会把
+    # V4 既有 14 个未声明 idempotency 的工具一并算作问题（M3-D 已登记的
+    # 遗留差距），因此牙科门禁按域收窄，只对本轮新增的医学工具强制。
+    DENTAL_CONTRACT_DOMAINS = ("dental_chain", "dental_missing",
+                               "dental_restoration")
+
+    def dental_contracts_complete(self) -> tuple[bool, list[str]]:
+        """牙科工具（全链路/缺牙/修复）契约完备性自检。"""
+        problems: list[str] = []
+        for domain in self.DENTAL_CONTRACT_DOMAINS:
+            _, issues = self.contracts_complete(domain=domain)
+            problems.extend(issues)
         return (not problems, problems)
 
     def call(self, name: str, arguments: dict[str, Any] | None = None,

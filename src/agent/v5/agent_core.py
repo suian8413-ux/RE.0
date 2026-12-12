@@ -25,6 +25,7 @@ from src.agent.v5.intent import (
     IDENTITY,
     KNOWLEDGE,
     RESTORATION,
+    SEGMENTATION,
     classify,
 )
 from src.agent.v5.planner_v5 import PlanningError, V5Planner
@@ -162,16 +163,29 @@ class V5Agent:
         if intent.kind == KNOWLEDGE:
             return self._knowledge(intent, context)
         if intent.kind == RESTORATION:
-            # 牙齿修复能力未接入（dental_restoration=NOT_IMPLEMENTED）：
-            # 确定性诚实答复——明确说明未接入、不产生任何修复结果
+            # M3-E/G6：能力边界按**当前真实工具状态**表述，不沿用旧文案。
+            # 事实（capability_report 实测）：restoration_status / _record /
+            # _plan 为 AVAILABLE（人工记录与方案汇编通道）；dental_restoration
+            # （CAD 修复体设计）与充填体自动检测器仍 NOT_IMPLEMENTED。
+            # M3-E/scale-out：这些通道已由规则规划器真实接线，因此文案同时
+            # 给出可照做的指令，而不是只声明“未接入”。
             return self._answer(
                 "capability_unavailable",
-                "牙齿修复能力尚未接入：修复方向的模型还在研发中"
-                "（dental_restoration 工具当前只是契约预留，状态"
-                " NOT_IMPLEMENTED），我不能生成任何修复方案或修复体设计。\n"
-                "当前可以做的：牙齿分割、质量检查、产物查看/导出、"
-                "以及基于几何证据的缺牙分析（缺牙分析对已完成分割的病例可用）。\n"
-                "修复模型完成研发后将按既有工具契约接入，届时本功能自动可用。")
+                "牙齿修复的自动设计与自动识别尚未接入：修复 CAD 走商业集成"
+                "路线，充填体检测器未研发（dental_restoration 工具状态 "
+                "NOT_IMPLEMENTED），所以我不能生成修复体设计，也不能自动"
+                "判定某颗牙要不要补。\n"
+                "已经真实可用、且与修复相关的部分（均可直接下达）：\n"
+                "· 查看修复现状与补牙需求清单（只读）："
+                "「查看病例 <sample_id> 的修复现状」；\n"
+                "· 写入牙位修复记录（需您确认）：「记录病例 <sample_id> "
+                "牙位 36 已确认需要补牙，修复类型充填」；\n"
+                "· 生成修复方案记录单（需您确认；只汇编已确认记录）："
+                "「生成病例 <sample_id> 的修复方案记录单」；\n"
+                "· 基于已分割产物的缺牙判断与修复几何建议（只读辅助规划）："
+                "「检查病例 <sample_id> 有没有缺牙」。\n"
+                "以上记录/方案都不构成临床诊断，也不是 CAD 指令；"
+                "修复体设计需等模型研发完成，届时按既有工具契约接入。")
 
         # ---- 中央智能决策（Phase 3）：4B 先行，规则回退 ----
         # 规则分类器不认识的消息同样交给 brain——这正是中央智能的意义。
@@ -185,11 +199,25 @@ class V5Agent:
                 return {"type": "clarification", "text": brain_ask,
                         "intent": "brain_ask"}
             if brain_plan is None and brain_deliver:
-                return self._answer("brain_deliver", brain_deliver,
-                                    data={"brain_notes": brain_notes})
+                if getattr(intent, "kind", "") == SEGMENTATION:
+                    # P4 护栏：分割意图不允许 brain 在未执行任何工具时提前交付
+                    brain_notes.append("brain_premature_deliver → 回退规则规划器")
+                else:
+                    return self._answer("brain_deliver", brain_deliver,
+                                        data={"brain_notes": brain_notes})
 
         # ---- 任务类 ----
         plan = brain_plan
+        # P4 计划级护栏：分割意图的核心写动作（run_segmentation）必须出现在
+        # brain 计划里，否则退规则规划器（其 segment→collect→qc 链完整且
+        # 已支持登记病例 manifest 解析）。实测 2B 一次规划常止步 detect_jaw
+        # 就提前交付；护栏对 4B 同样成立，不构成模型特判。
+        if plan is not None and getattr(intent, "kind", "") == SEGMENTATION \
+                and not any(getattr(s, "action", "") == "run_segmentation"
+                            for s in (getattr(plan, "steps", None) or [])):
+            brain_notes.append(
+                "brain_plan_missing_run_segmentation → 回退规则规划器")
+            plan = None
         if intent.is_task:
             # 用户在本次指令里明确点名的病例成为「当前工作样本」，
             # 后续「查看结果 / 再检查一次」不必重复报 sample_id。
@@ -254,11 +282,39 @@ class V5Agent:
         notes: list[str] = []
         if not self.brain.enabled():
             return None, notes, "", ""
+        # RE0-GPU-GOVERNANCE M4：4B 决策前 GPU 准入评估（fail-open 纪律——
+        # 治理层任何故障都回退旧行为；显存不足时跳过 4B 直接走规则规划，
+        # 对话不阻断，延迟不叠压）。
+        # 002-M3：准入升级为**跨进程原子预留**（SQLite 租约，reservations.py）——
+        # 多进程（Flask/医学/工具）同时读到"充足"并同时启动 GPU 任务的 TOCTOU 竞态
+        # 由 BEGIN IMMEDIATE 事务消除；预留窗口=brain 调用生命周期。
+        _res_token = None
+        try:
+            from src.gpu.reservations import get_reservations
+            _res = get_reservations().acquire(
+                estimated_mb=300, model_id="qwen2_vl_2b",
+                task_id=f"brain:{id(context) % 10000}", priority=20,
+                ttl_s=330)
+            if not _res.get("granted"):
+                notes.append(
+                    f"gpu_reservation_deny: {_res.get('reason')} "
+                    f"budget={_res.get('budget_mb')}MB active={_res.get('active_sum')}MB")
+                return None, notes, "", ""
+            _res_token = _res.get("request_id")
+        except Exception:  # noqa: BLE001 — 治理层故障 = 旧行为
+            _res_token = None
         try:
             outcome = self.brain.decide_initial(text, context)
         except Exception as exc:  # noqa: BLE001 — 决策层故障不阻断主链
             notes.append(f"brain_error: {type(exc).__name__}: {exc}"[:200])
             return None, notes, "", ""
+        finally:
+            if _res_token:
+                try:
+                    from src.gpu.reservations import get_reservations, REASON_DONE
+                    get_reservations().release(_res_token, REASON_DONE)
+                except Exception:  # noqa: BLE001
+                    pass
         notes.extend(outcome.notes)
         if not outcome.used or outcome.decision is None:
             return None, notes, "", ""
@@ -379,7 +435,8 @@ class V5Agent:
         return self._answer(
             "waiting_confirmation",
             f"步骤 {report.needs_confirm_step} 需要您确认后执行："
-            f"{self._describe_step(plan, report.needs_confirm_step)}",
+            f"{self._describe_step(plan, report.needs_confirm_step)}"
+            "（确认一次后，本计划内的后续需确认步骤将自动执行，无需重复确认）",
             data={"plan": plan.to_dict(), "report": report.to_dict(),
                   "confirmation": grant.public_view()})
 
@@ -645,8 +702,19 @@ class V5Agent:
 
     @staticmethod
     def _describe_step(plan, step_id: str) -> str:
-        return next((s.description or s.action for s in plan.steps
-                     if s.step_id == step_id), step_id)
+        step = next((s for s in plan.steps if s.step_id == step_id), None)
+        if step is None:
+            return step_id
+        text = step.description or step.action
+        args = step.args if isinstance(step.args, dict) else {}
+        # 牙科写动作的确认提示必须带出真实参数，用户才能判断自己在授权什么。
+        if step.action == "restoration_record":
+            text += (f"（病例 {args.get('sample_id')}，牙位 {args.get('fdi')}，"
+                     f"{args.get('restoration_type')}，"
+                     f"{args.get('need_status')}）")
+        elif step.action in ("restoration_plan", "missing_tooth_analysis"):
+            text += f"（病例 {args.get('sample_id')}）"
+        return text
 
     def _sync_context_sample(self, plan, context, task_id: str = "") -> None:
         """分割成功后把真实产物目录写成当前样本，供后续「查看结果/QC」使用。
@@ -717,6 +785,123 @@ class V5Agent:
             pass
 
     @staticmethod
+    def _describe_dental(summary: dict[str, Any]) -> str:
+        """牙科只读分析的中文结论（只用工具真实返回值，不补默认值）。
+
+        M3-E：结论里必须同时给出**证据范围**（几颗牙、颌位从哪来）与
+        **免责声明**——这一条来自几何证据引擎，不是临床诊断。
+        """
+        counts = summary.get("missing_summary") or {}
+        jaw = str(summary.get("jaw") or "")
+        jaw_cn = {"lower": "下颌", "upper": "上颌"}.get(jaw, jaw or "未知")
+        source_cn = {"argument": "指令指定", "manifest": "取自 manifest"}.get(
+            str(summary.get("jaw_source") or ""), "来源未记录")
+        items = "、".join([
+            f"缺牙 {int(counts.get('missing') or 0)}",
+            f"疑似缺失 {int(counts.get('suspected_missing') or 0)}",
+            f"未判定 {int(counts.get('undetermined') or 0)}",
+            f"扫描外 {int(counts.get('out_of_scan') or 0)}",
+        ])
+        text = (f"牙科全链路（{summary.get('tooth_count')} 颗牙，{jaw_cn}，"
+                f"颌位{source_cn}）：{items}"
+                f"；可用跨度 {int(summary.get('gap_count') or 0)} 处"
+                f"；修复几何建议 "
+                f"{int(summary.get('restoration_plan_count') or 0)} 条")
+        link = summary.get("ui_link")
+        if link:
+            text += f"；结果页 {link}"
+        warnings = list(summary.get("warnings") or [])
+        if warnings:
+            text += f"；工具提示：{'；'.join(str(w)[:80] for w in warnings[:2])}"
+        return text + "。以上为几何辅助分析，不构成临床诊断"
+
+    # 展示层中文标签（只影响措辞，不参与任何判定）。
+    _RESTORATION_TYPE_CN = {
+        "NATURAL": "原生牙体", "FILLING": "充填体", "CROWN": "牙冠",
+        "BRIDGE": "桥体", "IMPLANT": "种植体", "INLAY_ONLAY": "嵌体/高嵌体",
+        "OTHER": "其他修复体", "UNKNOWN": "信息不足",
+    }
+    _NEED_STATUS_CN = {
+        "NONE": "暂无修复需求",
+        "SUSPECTED_NEED": "疑似需要（待检查）",
+        "CONFIRMED_NEED": "已确认需要补牙",
+        "TREATED": "已完成补牙",
+        "CANNOT_ASSESS": "暂时无法判断",
+    }
+
+    @classmethod
+    def _describe_missing_analysis(cls, summary: dict[str, Any]) -> str:
+        """七态缺牙分析结论：只搬工具真实计数，缺哪个状态就不写哪个。"""
+        counts = dict(summary.get("state_counts") or {})
+        labels = (("PRESENT", "现存"), ("MISSING", "缺牙"),
+                  ("SUSPECTED_MISSING", "疑似缺失"),
+                  ("UNDETERMINED", "未判定"), ("OUT_OF_SCAN", "扫描外"),
+                  ("IMPACTED_OR_UNERUPTED", "阻生/未萌"),
+                  ("UNSUPPORTED", "证据不足"))
+        items = "、".join(f"{label} {int(counts[key] or 0)}"
+                          for key, label in labels if key in counts)
+        jaw = str(summary.get("jaw") or "")
+        jaw_cn = {"lower": "下颌", "upper": "上颌"}.get(jaw, jaw or "颌位未记录")
+        text = (f"七态缺牙分析（{int(summary.get('findings_count') or 0)} 个牙位，"
+                f"{jaw_cn}）"
+                + (f"：{items}" if items else ""))
+        missing_fdi = [str(int(x)) for x in (summary.get("missing_fdi") or [])]
+        if missing_fdi:
+            text += f"；判为缺牙的牙位 {'、'.join(missing_fdi)}"
+        if summary.get("report_path"):
+            text += f"；报告已写入 {summary.get('report_path')}"
+        warnings = list(summary.get("warnings") or [])
+        if warnings:
+            text += f"；工具提示：{'；'.join(str(w)[:80] for w in warnings[:2])}"
+        return text + "。结论由几何证据引擎给出，证据不足如实判未判定，不构成临床诊断"
+
+    @classmethod
+    def _describe_restoration_status(cls, summary: dict[str, Any]) -> str:
+        """修复现状：人工记录版本链 + 需求分组，不推断任何牙位状态。"""
+        version = int(summary.get("version") or 0)
+        text = (f"修复现状（记录版本 v{version}，"
+                f"人工记录 {int(summary.get('record_count') or 0)} 条）")
+        needs = dict(summary.get("needs") or {})
+        if needs:
+            groups = []
+            for state in sorted(needs):
+                fdis = [str(int(x)) for x in (needs.get(state) or [])]
+                label = cls._NEED_STATUS_CN.get(state, state)
+                if fdis:
+                    groups.append(f"{label}：{'、'.join(fdis)}")
+            if groups:
+                text += "；" + "；".join(groups)
+        else:
+            text += "；暂无补牙需求记录"
+        if not int(summary.get("record_count") or 0):
+            text += "（尚无人工记录，需先录入或导入牙位修复现状）"
+        return text + "。记录来自人工标注/上游导入，充填体自动检测器未接入，不构成临床诊断"
+
+    @classmethod
+    def _describe_restoration_record(cls, summary: dict[str, Any]) -> str:
+        """修复记录写入回执：牙位/类型/需求状态/版本，全部来自工具返回值。"""
+        rtype = str(summary.get("restoration_type") or "")
+        need = str(summary.get("need_status") or "")
+        text = (f"修复记录已写入：牙位 {summary.get('fdi')}，"
+                f"{cls._RESTORATION_TYPE_CN.get(rtype, rtype or '类型未记录')}，"
+                f"{cls._NEED_STATUS_CN.get(need, need or '需求状态未记录')}"
+                f"（记录版本 v{int(summary.get('version') or 0)}）")
+        if str(summary.get("detector_status") or "") == "NOT_IMPLEMENTED":
+            text += "；该结论来自本次人工确认，非自动检测"
+        return text + "。记录可追溯且不被自动覆盖，不构成临床诊断"
+
+    @classmethod
+    def _describe_restoration_plan(cls, summary: dict[str, Any]) -> str:
+        """修复方案记录单：只汇编已确认记录，绝不宣称 CAD 设计。"""
+        text = (f"修复方案记录单已生成：待修复 "
+                f"{int(summary.get('plan_item_count') or 0)} 个牙位、"
+                f"待检查 {int(summary.get('check_item_count') or 0)} 项、"
+                f"已治疗 {int(summary.get('treated_item_count') or 0)} 项")
+        if summary.get("plan_path"):
+            text += f"；方案文件 {summary.get('plan_path')}"
+        return text + "。方案由医生确认记录汇编生成，不是 CAD 指令，不构成临床诊断"
+
+    @staticmethod
     def _summarize(plan, report) -> str:
         ok = [s for s in report.steps if s["status"] == "succeeded"]
         if report.status == "failed":
@@ -731,6 +916,26 @@ class V5Agent:
             if step["status"] != "succeeded":
                 continue
             summary = step.get("summary") or {}
+            # M3-E：牙科只读分析的结论必须先于通用 jaw/tooth_count 分支——
+            # 它的 summary 里同时带 jaw 与 tooth_count，若落到旧分支会被
+            # 说成"颌位判断 + 分割出 N 颗牙"，而这次根本没有分割。
+            if "missing_summary" in summary:
+                details.append(V5Agent._describe_dental(summary))
+                continue
+            # M3-E/scale-out：缺牙七态报告与修复记录/方案各自有专属语义，
+            # 必须早于通用分支，否则会被说成“颌位判断/分割出 N 颗牙”。
+            if summary.get("missing_analysis"):
+                details.append(V5Agent._describe_missing_analysis(summary))
+                continue
+            if summary.get("restoration_status"):
+                details.append(V5Agent._describe_restoration_status(summary))
+                continue
+            if summary.get("restoration_record"):
+                details.append(V5Agent._describe_restoration_record(summary))
+                continue
+            if summary.get("restoration_plan"):
+                details.append(V5Agent._describe_restoration_plan(summary))
+                continue
             if summary.get("jaw"):
                 conf = summary.get("confidence")
                 details.append(
@@ -758,6 +963,13 @@ class V5Agent:
                 details.append(f"产物 {summary['count']}/{summary['total']} 条")
             elif summary.get("qc"):
                 details.append(f"QC {summary['qc']}")
+            elif "teeth_in_manifest" in summary:
+                # G-3A 自检结论：如实带出核对结果与牙数提示（不确定性保留）
+                note = summary.get("tooth_count_note")
+                details.append(
+                    "结果自检通过："
+                    + (note or f"{summary.get('teeth_in_manifest')} 颗牙"
+                       f"产物完整、索引一致"))
             elif "faces" in summary:
                 details.append(
                     f"输入校验通过（{summary.get('format')}，"

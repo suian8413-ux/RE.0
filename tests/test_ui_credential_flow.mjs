@@ -36,8 +36,8 @@ check("C3 plan 型响应保留凭据、其余响应清空",
   /type !== 'plan'/.test(agentConsole));
 check("C4 从 data.confirmation 读取凭据",
   /d\.data\?\.confirmation/.test(agentConsole));
-check("C5 confirm 回传 confirmationToken（而非 confirm_step 自报）",
-  /confirmationToken: c\.token/.test(agentConsole) &&
+check("C5 confirm 回传 confirmationToken（服务端契约 confirmation_token 优先，旧 c.token 兜底；而非 confirm_step 自报）",
+  /confirmationToken: c\.confirmation_token \|\| c\.token/.test(agentConsole) &&
   !/confirm_step:/.test(agentConsole));
 check("C6 无凭据或授权中时不发送确认（fail closed UX）",
   /if \(!c \|\| state\.authorizing\) return/.test(agentConsole));

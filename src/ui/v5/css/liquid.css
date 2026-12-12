@@ -590,6 +590,25 @@ body[data-page="cases"] .case-detail .panel-body { overscroll-behavior: contain;
 .table .cell-main span { font-size: 11.5px; }
 /* 长 case id / 文件名允许换行，避免把表格撑出横向滚动 */
 .table .cell-main b.mono, .table td .mono { white-space: normal; overflow-wrap: anywhere; }
+
+/* 技术详情折叠块：默认收起，弱化呈现，展开后紧凑 */
+.tech-details { margin-top: 10px; }
+.tech-details summary {
+  display: inline-flex; align-items: center; gap: 5px;
+  cursor: pointer; user-select: none;
+  font-size: 11.5px; color: var(--ink-3);
+  padding: 3px 0;
+  list-style: none;
+}
+.tech-details summary::-webkit-details-marker { display: none; }
+.tech-details summary::before {
+  content: '▸'; font-size: 10px; color: var(--ink-3);
+  transition: transform .15s ease;
+}
+.tech-details[open] summary::before { transform: rotate(90deg); }
+.tech-details[open] summary { margin-bottom: 6px; }
+.tech-details .kv { gap: 4px 12px; font-size: 11.5px; padding-left: 15px; }
+.tech-details .kv .v { font-weight: 500; }
 .split .table th { padding-left: 14px; padding-right: 14px; }
 .split .table td { padding-left: 14px; padding-right: 14px; }
 
@@ -685,15 +704,14 @@ body[data-page="cases"] .case-detail .panel-body { overscroll-behavior: contain;
 }
 .wb-left { gap: 16px; min-height: 0; min-width: 0; overflow: hidden; }
 .wb-stage-wrap { flex: 1 1 auto; height: auto; min-height: 0; }
-/* 底部信息栏：三个面板由「一行挤三个」改为两行，每个都放大。
-   第 1 行工作流程跨整行（5 步横向舒展），第 2 行任务信息 + 牙位图谱各占一半。 */
+/* 底部信息栏（减法改造）：只保留 工作流程 + 牙位图谱 两个面板，单行舒展。
+   任务 ID / Plan 版本 / 步骤明细等过程信息由右侧 Agent 控制台与任务中心承载。 */
 .wb-bottom {
-  height: 320px; min-height: 0; flex: none;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: 126px minmax(0, 1fr);
-  gap: 14px;
+  height: 200px; min-height: 0; flex: none;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
 }
-.wb-bottom > .wb-panel:first-child { grid-column: 1 / -1; }
 .wb-panel { min-height: 0; height: 100%; overflow: auto; padding: 16px 20px; border-radius: 18px; }
 /* 右栏：填满 grid 行且永不超出；消息只在面板内部滚动 */
 .wb-body .agent-console {
@@ -704,23 +722,36 @@ body[data-page="cases"] .case-detail .panel-body { overscroll-behavior: contain;
 /* 面板放大后，内部元素同步放宽，不再出现滚动条或文字挤压 */
 .flow-steps { gap: 10px; }
 .flow-steps::before { top: 13px; }
-.fstep { width: auto; flex: 1 1 0; min-width: 0; padding: 0 4px; gap: 4px; }
+.fstep { width: auto; flex: 1 1 0; min-width: 0; padding: 0 2px; gap: 4px; }
 .fstep i { width: 26px; height: 26px; font-size: 11px; }
-.fstep .fl { font-size: 12px; white-space: nowrap; }
+.fstep .fl { font-size: 12px; white-space: nowrap; overflow: visible; }
 .fstep .ft { font-size: 11px; white-space: nowrap; }
 .wb-panel .panel-title { font-size: 13.5px; margin-bottom: 12px; }
-.task-kv { gap: 6px 16px; font-size: 12px; align-content: start; }
+/* 任务摘要 chip：仅在有执行中/待确认/失败任务时出现的轻量单行状态 */
+.wb-insight { gap: 12px; }
+.wb-stat-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 650; line-height: 1;
+  border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink-2); text-decoration: none;
+  box-shadow: var(--shadow-card);
+}
+.wb-stat-chip .ico { flex: none; }
+.wb-stat-chip.tint-cyan { background: linear-gradient(160deg, rgba(255,255,255,.88), var(--aux-cyan-soft)); border-color: var(--aux-cyan-line); color: var(--aux-cyan-deep); }
+.wb-stat-chip.tint-violet { background: linear-gradient(160deg, rgba(255,255,255,.88), var(--aux-violet-soft)); border-color: var(--aux-violet-line); color: var(--aux-violet-deep); }
+.wb-stat-chip.tint-danger { background: linear-gradient(160deg, rgba(255,255,255,.88), var(--st-danger-bg)); border-color: #f3d2d0; color: var(--st-danger); }
+.wb-stat-chip:hover { transform: translateY(-1px); }
 .arch { gap: 5px; }
 .tooth-tile { min-height: 32px; font-size: 12px; }
 .arch-legend { margin-top: 10px; font-size: 11px; gap: 14px; }
 
-/* 矮屏：统计条本就隐藏，这里再收紧一点，保证三维视口不被压扁 */
+/* 矮屏：底栏收紧，保证三维视口仍有足够高度 */
 @media (max-height: 860px) {
-  .wb-bottom { height: 286px; grid-template-rows: 112px minmax(0, 1fr); }
+  .wb-bottom { height: 176px; }
   .wb-panel { padding: 12px 16px; }
-  .task-kv { gap: 5px 14px; font-size: 11.5px; }
-  .tooth-tile { min-height: 28px; }
-  .arch-legend { margin-top: 8px; }
+  .tooth-tile { min-height: 26px; }
+  .arch-legend { margin-top: 6px; }
 }
 
 /* 三维工作站：更大的视口与侧栏，窄屏允许滚动 */
@@ -735,10 +766,10 @@ body[data-page="cases"] .case-detail .panel-body { overscroll-behavior: contain;
 .viewer-head > div { min-width: 0; max-width: 100%; }
 .viewer-head h1 { font-size: 26px; }
 .viewer-head .sub { font-size: 12.5px; margin-top: 5px; overflow-wrap: anywhere; }
-.viewer-grid { flex: none; height: clamp(620px, calc(100vh - 250px), 880px); grid-template-columns: 264px minmax(0, 1fr) 340px; gap: 14px; }
+.viewer-grid { flex: none; height: clamp(620px, calc(100vh - 250px), 880px); grid-template-columns: 232px minmax(0, 1fr) 300px; gap: 14px; }
 .viewer-col { gap: 14px; }
 .viewer-stage-wrap { min-height: 420px; }
-.viewer-bottom { height: 240px; }
+.viewer-bottom { height: 170px; }
 .tooth-list { max-height: 320px; }
 .tooth-row { padding: 8px 10px; font-size: 12px; border-radius: 8px; }
 .tooth-row .fdi { width: 30px; }
@@ -954,7 +985,7 @@ html[data-leaving="1"] .rail { opacity: .92; }
    ───────────────────────────────────────────────────────────── */
 @media (max-width: 1500px) {
   .wb-body { grid-template-columns: minmax(0, 1fr) 372px; }
-  .viewer-grid { grid-template-columns: 248px minmax(0, 1fr) 320px; }
+  .viewer-grid { grid-template-columns: 220px minmax(0, 1fr) 292px; }
   .tasks-layout { grid-template-columns: minmax(0, 1fr) 400px; }
   .agent-layout { grid-template-columns: minmax(0, 1fr) 360px; }
 }
@@ -1150,4 +1181,109 @@ html[data-leaving="1"] .rail { opacity: .92; }
 @media (prefers-reduced-motion: reduce) {
   .rail-glare { display: none !important; }
   .nav-item { transform: none !important; }
+}
+
+/* ═════════════════════════════════════════════════════════════
+   RE.0 全局 UI 流畅度专项 · 滚动期合成减负
+   测量证据：reports/ui-perf-20261128/ab-cases-targeted.json
+   关闭 sticky 玻璃层的实时背景采样后，cases 长页滚动 jank 5→0、
+   Layout 峰值 37.6ms→20.8ms。静止时保持原有液态玻璃视觉，
+   仅在滚动进行中（html.re0-scrolling，由 shell.js 被动监听切换）
+   用等效的半透明渐变替代 backdrop-filter；滚动停止即恢复。
+   ═════════════════════════════════════════════════════════════ */
+html.re0-scrolling .topbar,
+html.re0-scrolling .topbar.scrolled {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(255, 255, 255, .92)) !important;
+}
+html.re0-scrolling .case-filter {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--glass-sheen), linear-gradient(160deg, rgba(255, 255, 255, .88), rgba(250, 253, 252, .82)) !important;
+}
+html.re0-scrolling .conn-pill,
+html.re0-scrolling .char-widget-pill,
+html.re0-scrolling .fusion-topmask {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(255, 255, 255, .92) !important;
+}
+/* 90FPS 专项 · 滚动期导航栏玻璃层降级：.rail 是一整条 fixed 全高玻璃面板，
+   backdrop-filter: blur(40px) saturate(1.8)（--glass-blur-strong，全站最强模糊）。
+   滚动时背景持续变化，这条全高玻璃每帧整片重新采样背景，是长页滚动的主要
+   合成开销。原 re0-scrolling 降级清单遗漏了它。交错 A/B（cases 滚动，
+   reports/ui-perf-r3-90fps/scroll-focused-cases.json）：仅滚动期移除该模糊、
+   保留原有渐变底色 → 干净轮次 134/137fps（对照 32/47.7fps）。
+   静止 140ms 后 class 移除，玻璃质感完全恢复，不删除任何视觉。 */
+html.re0-scrolling .rail {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 高刷新率专项 · 补全滚动期玻璃降级覆盖：
+   实测（reports/ui-perf-r4-highrefresh/scroll-glass.json）普通页滚动时
+   已无活跃玻璃层，但 viewer 仍有 3 层、workbench 11 层、Agent 4 层未覆盖
+   （vp-toolbar / vp-tool / badge / chip / vp-loader）。这些层悬在三维画布与
+   长列表上方，滚动时会重复采样正在变化的背景。沿用既有 re0-scrolling
+   策略：仅滚动期间移除模糊，停止 140ms 后原样恢复，不删除任何视觉。 */
+html.re0-scrolling .vp-toolbar,
+html.re0-scrolling .vp-tool,
+html.re0-scrolling .badge,
+html.re0-scrolling .chip,
+html.re0-scrolling .vp-loader {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* 滚动期冻结极光/骨架的逐帧重绘；停止后自动续播，不改变动效内容。 */
+html.re0-scrolling body.app-bg::before,
+html.re0-scrolling .skeleton {
+  animation-play-state: paused !important;
+}
+/* 流畅度专项：极光是全屏固定层且带 blur(2px)/will-change，滚动时会让合成器
+   反复栅格化更大的图层。仅滚动期间去掉滤镜与提升提示，保留同一组渐变色；
+   停止滚动后立即恢复原视觉。有头 Edge 交错 A/B：约 38fps → 120fps。 */
+html.re0-scrolling body.app-bg::before {
+  filter: none !important;
+  will-change: auto !important;
+}
+/* ═══ 90FPS 专项 · 极光层的逐帧合成失效治理 ═══
+   根因（有头 Edge 交错 A/B，reports/ui-perf-r3-90fps/ab-overview-idle.json）：
+   app.css 的 body.app-bg::before 是一张 inset:-22%（约 140% 视口）的全屏渐变层，
+   叠加 filter:blur(2px)、will-change:transform，并以 ovAurora 56s 连续插值动画
+   逐帧改变 transform。它位于所有玻璃浮层（rail / topbar / fusion-topmask /
+   case-filter / ov-insight / conn-pill）之下，任何一帧位移都会令这些 backdrop-filter
+   表面整片重新采样背景 → 静止页也只跑 46fps、100% 帧 >11.11ms、Long Task=0。
+   交错实测：freeze 动画 → 239fps；仅去 filter → 86fps；去 scale → 无改善。
+   方案：保留同一条动画与同一组渐变色，仅把缓动改成 steps(60) 分帧量化。
+   56s 周期被切成亚像素级位移台阶，人眼仍是「缓慢流动的极光」，Liquid Glass
+   材质分毫未删；但合成器不再每帧让全部玻璃层重采样。
+   A/B：steps(60) 239fps / p95 4.3ms / 0% 帧超预算（baseline 44.7fps）。
+   滚动期既有 re0-scrolling 降级继续生效，两层不冲突。 */
+body.app-bg::before {
+  /* 只覆盖缓动，不使用 animation 简写 + !important：简写会重置
+     animation-play-state/name，导致 is-hidden 与 reduced-motion 的暂停规则失效。 */
+  animation-timing-function: steps(60) !important;
+}
+/* ═══ 高刷新率专项 · 滚动期背景栅格化减负 ═══
+   app.css 的 body.app-bg 同时挂了 5 组 background-attachment:fixed 渐变
+   （4 组彩色 radial + 1 组 base linear），而 ::before 已经用 fixed 层提供了
+   同一组青绿/蓝/紫/粉极光。滚动时 fixed 背景要求每帧整屏重绘，属于典型
+   滚动栅格化瓶颈：有头 Edge CDP trace（cases 滚动，3 轮中位数，
+   reports/ui-perf-r4-highrefresh/trace-scroll-cases.json）：
+     baseline  Paint 228.8ms / Raster 35.2ms / Layer 89.2ms / GPU 328.9ms
+     简化后    Paint 128.9ms / Raster 19.4ms / Layer 56.3ms / GPU 281.8ms
+   视觉 A/B 截图（bg-before-overview.png / bg-after-overview.png）确认
+   薄荷底色、极光渐变与全部玻璃材质无可见损失。这里只保留 base linear
+   渐变；彩色氛围仍由上面的固定极光层提供。
+   注意：交错 A/B 发现把附着改成 scroll 会在真实 wheel 滚动中引入约 300ms
+   的周期性间隔（ab2-oldbg-cases-scroll.json / ab2-basefixed-cases-scroll.json），
+   因此保留 fixed 附着，只删除重复的彩色渐变层。 */
+body.app-bg {
+  background-image: linear-gradient(165deg, #e9f6ef 0%, #f0f9f4 38%, #edf5f8 100%) !important;
+  background-attachment: fixed !important;
+}
+/* 页面不可见时冻结全部 CSS 动画（外壳已有 html.is-hidden 同步），
+   后台标签页不再为装饰动效消耗合成与绘制资源。 */
+html.is-hidden *, html.is-hidden *::before, html.is-hidden *::after {
+  animation-play-state: paused !important;
 }

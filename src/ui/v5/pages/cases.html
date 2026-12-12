@@ -24,7 +24,7 @@
       <div class="page-head">
         <div>
           <h1>病例管理</h1>
-          <div class="sub">病例即 <span class="mono">output/&lt;sample_id&gt;</span> 真实产物目录；本页只读取目录与 manifest，不伪造患者字段</div>
+          <div class="sub">浏览与检索全部病例，选择后查看三维影像、质检结论与产物</div>
         </div>
         <div class="actions">
           <a class="btn btn-sm" href="/v5/pages/segment.html">新建分割</a>
@@ -33,13 +33,11 @@
       </div>
 
       <div class="case-stats" id="caseStats">
-        <div class="stat tint-mint"><span class="stat-ring" data-ico="tooth" data-ico-size="19"></span><span class="label">病例总数</span><span class="value" id="statTotal">—</span><span class="meta">output/ 含 STL 的目录</span></div>
-        <div class="stat tint-cyan"><span class="stat-ring" data-ico="check" data-ico-size="19"></span><span class="label">已登记 manifest</span><span class="value" id="statManifest">—</span><span class="meta">含颌/模式/FDI/哈希</span></div>
-        <div class="stat tint-violet"><span class="stat-ring" data-ico="arrowUp" data-ico-size="19"></span><span class="label">上颌</span><span class="value" id="statUpper">—</span><span class="meta">来自 manifest.jaw</span></div>
-        <div class="stat tint-orange"><span class="stat-ring" data-ico="arrowDown" data-ico-size="19"></span><span class="label">下颌</span><span class="value" id="statLower">—</span><span class="meta">来自 manifest.jaw</span></div>
+        <div class="stat tint-mint"><span class="stat-ring" data-ico="tooth" data-ico-size="19"></span><span class="label">病例总数</span><span class="value" id="statTotal">—</span><span class="meta">含三维模型的病例目录</span></div>
+        <div class="stat tint-cyan"><span class="stat-ring" data-ico="check" data-ico-size="19"></span><span class="label">登记完整</span><span class="value" id="statManifest">—</span><span class="meta">已完成登记、可一键阅片</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="arrowUp" data-ico-size="19"></span><span class="label">上颌</span><span class="value" id="statUpper">—</span><span class="meta">上颌病例</span></div>
+        <div class="stat tint-orange"><span class="stat-ring" data-ico="arrowDown" data-ico-size="19"></span><span class="label">下颌</span><span class="value" id="statLower">—</span><span class="meta">下颌病例</span></div>
       </div>
-
-      <div class="charts-row" id="caseCharts" hidden></div>
 
       <div class="case-filter">
         <div class="search-box">
@@ -100,41 +98,19 @@
 
 <script type="module">
 import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, relTime, errorMessage, skeleton, emptyState } from '/v5/js/ui.js';
+import { icon, esc, toast, qcBadge, jawLabel, modeLabel, fmtDate, relTime, errorMessage, skeleton, emptyState, registerCleanup } from '/v5/js/ui.js';
 import { listCases, sortCases, getMetrics, getQc, reportImages, artifactsOf } from '/v5/js/data/cases.js';
 import { archHTML } from '/v5/js/fdi.js';
-import { fetchStats, caseJawItems, caseDailySeries, toothBucketItems } from '/v5/js/data/stats.js';
-import { donutChart, trendChart, barChart, mountCharts } from '/v5/js/charts.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
-mountShell({ active: 'cases', title: '病例管理', parent: '病例中心' });
+// 导航已收敛到「结果包」一级入口；active 与 NAV_GROUPS 对齐，避免高亮丢失。
+mountShell({ active: 'results', title: '病例管理', parent: '病例中心' });
 document.getElementById('searchIcon').innerHTML = icon('search', '', 15);
 
-// 统计图表：全部来自 /api/v5/stats 真实聚合，失败整块隐藏不阻塞列表
-fetchStats().then(stats => {
-  const daily = caseDailySeries(stats);
-  $('caseCharts').innerHTML = [
-    donutChart({
-      title: '病例颌部分布', unit: '例', items: caseJawItems(stats),
-      centerLabel: '病例',
-      note: '来自各病例 manifest.json 的颌向登记；「未登记」指该目录暂无 manifest。',
-    }),
-    trendChart({
-      title: '近 14 日新增病例', unit: '例', labels: daily.labels,
-      series: [{ name: '新增', color: 'var(--aux-cyan)', values: daily.values }],
-      note: '点越高代表当天新增的病例目录越多；日期取自目录名内嵌的时间戳。',
-    }),
-    barChart({
-      title: '每例牙数分布', unit: '例', items: toothBucketItems(stats),
-      color: 'var(--aux-violet)',
-      note: '按每例检出的 STL 牙数分桶；悬停柱子可查看具体数量与占比。',
-    }),
-  ].join('');
-  $('caseCharts').hidden = false;
-  mountCharts(document.body);
-}).catch(() => { $('caseCharts').hidden = true; });
-
 const $ = id => document.getElementById(id);
+// 流畅度专项：换页后丢弃在途病例目录响应。
+let mounted = true;
+registerCleanup(() => { mounted = false; });
 let cases = [];
 let filtered = [];
 let selected = null;
@@ -148,13 +124,14 @@ function parseTime(name) {
   return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)} ${t.slice(0, 2)}:${t.slice(2, 4)}:${t.slice(4, 6)}`;
 }
 
-function load() {
+function load(force = false) {
   loading = true;
   // 列表会在首次渲染后替换 tableWrap 的内容（#tableLoading 随之销毁），
   // 因此刷新时统一重建表格容器，避免二次加载访问已移除的节点。
   $('tableWrap').innerHTML = `<div style="padding:28px">${skeleton(8, 18)}</div>`;
   $('listSub').textContent = '正在读取真实目录与 manifest…';
-  return listCases({ limit: 80, force: true }).then(rows => {
+  return listCases({ limit: 80, force }).then(rows => {
+    if (!mounted) return;
     cases = sortCases(rows, filters.sort);
     $('statTotal').textContent = rows.length;
     $('statManifest').textContent = rows.filter(c => c.has_manifest).length;
@@ -168,6 +145,7 @@ function load() {
       selectCase(filtered.find(c => c.has_manifest && Number(c.tooth_count) >= 8) || filtered.find(c => c.has_manifest) || filtered[0]);
     }
   }).catch(e => {
+    if (!mounted) return;
     loading = false;
     $('tableWrap').innerHTML = emptyState({ title: '病例目录读取失败', desc: errorMessage(e), iconName: 'alert' });
     $('listSub').textContent = '读取失败';
@@ -199,15 +177,14 @@ function renderTable() {
   }
   $('tableWrap').innerHTML = `<table class="table">
     <thead><tr>
-      <th>病例</th><th>颌 / 模式</th><th class="nowrap">牙数</th><th>manifest</th><th class="nowrap">时间</th><th></th>
+      <th>病例</th><th>颌 / 模式</th><th class="nowrap">牙数</th><th class="nowrap">时间</th><th></th>
     </tr></thead>
     <tbody>${filtered.map(c => `
       <tr data-name="${esc(c.name)}" class="${selected?.name === c.name ? 'selected' : ''}">
-        <td><div class="cell-main"><b class="mono">${esc(c.name)}</b><span>${esc(c.input_path ? c.input_path.split(/[\\\\/]/).pop() : '未登记输入文件')}</span></div></td>
+        <td><div class="cell-main"><b class="mono">${esc(c.name)}</b>${c.has_manifest ? '' : '<span>旧样本 · 未登记 manifest</span>'}</div></td>
         <td>${c.jaw ? `<span class="badge b-neutral">${esc(jawLabel(c.jaw))}</span>` : '<span class="muted">—</span>'}
             ${c.mode ? `<span class="small muted">${esc(modeLabel(c.mode))}</span>` : ''}</td>
         <td class="nowrap"><b>${esc(c.tooth_count)}</b></td>
-        <td>${c.has_manifest ? '<span class="badge b-success">已登记</span>' : '<span class="badge b-muted">旧样本</span>'}</td>
         <td class="nowrap small muted">${esc(parseTime(c.name) || '—')}</td>
         <td class="actions"><div class="row-actions">
           <a class="btn btn-sm btn-quiet" href="/v5/pages/viewer.html?sample=${encodeURIComponent(c.name)}" title="三维工作站">${icon('cube', '', 13)}</a>
@@ -238,6 +215,7 @@ async function selectCase(c) {
   let metrics = null, qc = null;
   try { metrics = await getMetrics(c.name); } catch { /* 旧样本可能没有 metrics */ }
   try { qc = await getQc(c.name); } catch { /* QC 失败如实降级 */ }
+  if (!mounted || selected !== c) return;   // 已换页或已切换病例：丢弃过期详情
   const images = reportImages(c.name);
   const artifacts = artifactsOf(c);
   const warns = c.warnings || [];
@@ -252,23 +230,28 @@ async function selectCase(c) {
       <a class="btn btn-sm btn-primary" href="/v5/pages/viewer.html?sample=${encodeURIComponent(c.name)}">${icon('cube', '', 13)} 三维阅片</a>
     </div>
     <div class="kv">
-      <span class="k">样本目录</span><span class="v mono">${esc(c.name)}</span>
+      <span class="k">病例编号</span><span class="v mono">${esc(c.name)}</span>
       <span class="k">颌 / 模式</span><span class="v">${esc(jawLabel(c.jaw))} · ${esc(modeLabel(c.mode))}</span>
       <span class="k">牙数</span><span class="v">${esc(c.tooth_count)} 颗${c.fdi_ids?.length ? `（${c.fdi_ids.join(', ')}）` : ''}</span>
-      <span class="k">manifest 状态</span><span class="v">${esc(c.status || '未登记')}</span>
-      <span class="k">自动判颌</span><span class="v">${c.detected ? `${esc(c.detected.jaw_source || '—')}${c.detected.jaw_confidence != null ? ` · ${(Number(c.detected.jaw_confidence) * 100).toFixed(1)}%` : ''}` : '—'}</span>
-      <span class="k">输入文件</span><span class="v mono">${esc(c.input_path ? c.input_path.split(/[\\\\/]/).pop() : '—')}</span>
-      <span class="k">re0_git</span><span class="v mono">${esc(c.re0_git || '—')}</span>
+      <span class="k">登记状态</span><span class="v">${esc(c.status === 'success' ? '已登记' : c.status === 'failed' ? '处理异常' : (c.status || '未登记'))}</span>
       <span class="k">网格警告</span><span class="v">${warns.length ? esc(warns.slice(0, 3).join('；')) : '无'}</span>
     </div>
+    <details class="tech-details">
+      <summary>技术详情</summary>
+      <div class="kv">
+        <span class="k">输入文件</span><span class="v mono">${esc(c.input_path ? c.input_path.split(/[\\\\/]/).pop() : '—')}</span>
+        <span class="k">代码版本</span><span class="v mono">${esc(c.re0_git || '—')}</span>
+        <span class="k">自动判颌</span><span class="v">${c.detected ? `${esc(c.detected.jaw_source || '—')}${c.detected.jaw_confidence != null ? ` · ${(Number(c.detected.jaw_confidence) * 100).toFixed(1)}%` : ''}` : '—'}</span>
+      </div>
+    </details>
     <div class="divider"></div>
     <div class="section-title">牙位检出与网格状态</div>
-    ${archHTML({ detected: c.fdi_ids || [], metricsSummary: metrics?.summary || null })}
+    ${archHTML({ detected: c.fdi_ids || [], metricsSummary: metrics?.summary || null, jaw: c.jaw })}
     <div class="arch-legend">
-      <span><i style="background:var(--st-success-bg);border:1px solid #bfe8da"></i>已检出</span>
+      <span><i style="background:var(--st-success-bg);border:1px solid #bfe8da"></i>已检出（网格正常）</span>
       <span><i style="background:var(--st-warning-bg);border:1px solid #efdfb9"></i>网格警告</span>
-      <span><i style="background:var(--st-danger-bg);border:1px solid #f3d2d0"></i>非流形</span>
-      <span><i style="border:1px dashed var(--line-strong)"></i>未检出</span>
+      <span><i style="background:var(--st-danger-bg);border:1px solid #f3d2d0"></i>网格异常</span>
+      <span><i style="border:1px dashed var(--line-strong)"></i>未检出/缺失</span>
     </div>
     <div class="row" style="margin-top:12px;gap:6px">
       <a class="btn btn-sm" href="/v5/pages/qc.html?sample=${encodeURIComponent(c.name)}">QC 报告</a>
@@ -321,7 +304,7 @@ $('sortFilter').addEventListener('click', e => {
   cases = sortCases(cases, filters.sort);
   applyFilters();
 });
-bindRefreshMorph($('refreshBtn'), () => load());
+bindRefreshMorph($('refreshBtn'), () => load(true));
 
 load();
 </script>

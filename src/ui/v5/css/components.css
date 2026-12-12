@@ -2,7 +2,6 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-[hidden] { display: none !important; }
 body {
   font-family: var(--font);
   font-size: var(--fs-base);
@@ -586,7 +585,13 @@ p { margin: 0; }
   background: currentColor; opacity: .28; transform-origin: left;
   animation: mToastBar 3.4s linear both;
 }
-.toast.out { opacity: 0; transform: translateY(6px) scale(.98); }
+/* 退场必须用 animation 覆盖进场的 `both` 填充；仅写 opacity/transform 会被
+   mPop 的 forwards 填充压制，表现为「啪」地瞬间消失。 */
+.toast.out { animation: mToastOut var(--dur-2) var(--ease-out) both; }
+@keyframes mToastOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px) scale(.98); }
+}
 
 /* ── 模态：进场弹簧 + 关闭动画（JS 添加 .closing） ── */
 .modal-mask { animation: mFade var(--dur-2) var(--ease-out) both; }

@@ -18,6 +18,7 @@ output/<sample>/missing/<task_id>/missing_analysis.json。
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,6 +26,7 @@ import numpy as np
 
 from .arch import SLOT_T, ToothCandidate, match_slots, slot_table
 from .engine import SlotContext, decide_fdi
+from .span import measure_gap_spans
 from .states import (
     ANALYSIS_SCHEMA_VERSION,
     get_supported_fdi,
@@ -34,7 +36,11 @@ from .states import (
     ToothState,
 )
 
-__all__ = ["AnalysisInput", "run_analysis", "load_tooth_centroids"]
+__all__ = ["AnalysisInput", "PhaseEmit", "run_analysis", "load_tooth_centroids"]
+
+# P7：可选阶段事件发射器。只在已经真实发生的阶段边界调用，
+# 不改变任何医学计算、阈值或结论；emit 为 None 时行为与历史版本完全一致。
+PhaseEmit = Callable[[str, str, str], None]   # (event_type, step_id, detail)
 
 # 槽位间距容差：邻间隙/标准间距低于该值视为"无间隙"（邻牙漂移）
 NO_GAP_RATIO = 0.55
@@ -85,6 +91,27 @@ def load_tooth_centroids(product_dir: str | Path) -> dict[int, list[float]]:
             continue
         center = mesh.bounding_box.centroid
         out[fdi] = [float(center[0]), float(center[1]), float(center[2])]
+    return out
+
+
+def load_tooth_meshes(product_dir: str | Path) -> dict[int, np.ndarray]:
+    """从分割产物读逐牙顶点（只读；用于邻牙倾斜角量化，失败跳过该牙）。"""
+    import trimesh
+
+    pdir = Path(product_dir)
+    out: dict[int, np.ndarray] = {}
+    for stl in sorted(pdir.glob("tooth_*.stl")):
+        try:
+            fdi = int(stl.stem.split("_")[1])
+        except (IndexError, ValueError):
+            continue
+        try:
+            mesh = trimesh.load(str(stl), process=False)
+            verts = np.asarray(mesh.vertices, dtype=float)
+        except Exception:                  # noqa: BLE001
+            continue
+        if len(verts):
+            out[fdi] = verts
     return out
 
 
@@ -267,9 +294,22 @@ def _impacted_offsets(centroids: dict[int, list[float]],
     return out
 
 
-def run_analysis(inp: AnalysisInput) -> dict:
-    """执行完整分析 → 报告 dict。"""
+def run_analysis(inp: AnalysisInput, emit: PhaseEmit | None = None) -> dict:
+    """执行完整分析 → 报告 dict。
+
+    ``emit`` 只播报真实阶段边界（见 P7 审计），算法仍是批量输出，
+    绝不伪造逐牙位进度。
+    """
+    def _phase(step_id: str, detail: str) -> None:
+        if emit:
+            emit("step_started", step_id, detail)
+
+    def _done(step_id: str, detail: str) -> None:
+        if emit:
+            emit("step_succeeded", step_id, detail)
+
     # 颌位感知槽位表（v1.1 上颌 11-27；下颌契约不变）
+    _phase("prepare_slots", f"{inp.jaw} 槽位表准备中")
     slots = slot_table(inp.jaw)
     supported = get_supported_fdi(inp.jaw)
     wisdom = get_wisdom_fdi(inp.jaw)
@@ -282,11 +322,17 @@ def run_analysis(inp: AnalysisInput) -> dict:
                        segmentation_ref=f"tooth_{fdi}")
         for fdi in sorted(arch_t_map)
     ]
+    _done("prepare_slots", f"槽位 {len(slots)} 个，分割候选 {len(candidates)} 个")
+
     # 步 7 匹配
+    _phase("slot_matching", "分割候选与 FDI 槽位匹配中")
     matched, unmatched = match_slots(candidates, slots=slots)
+    _done("slot_matching", f"匹配 {len(matched)} 位，未匹配 {len(unmatched)} 位")
 
     # §7.2 三维弓曲线拟合（缺位空间估计基座；点数不足时 None→不投影）
+    _phase("arch_curve", "三维弓曲线拟合中")
     curve = fit_arch_curve_3d(centroids, arch_t_map)
+    _done("arch_curve", "弓曲线拟合完成" if curve is not None else "点数不足，跳过弓曲线")
 
     # 步 8 连续缺位集合
     gap_slots = sorted(set(supported) - set(matched))
@@ -298,6 +344,7 @@ def run_analysis(inp: AnalysisInput) -> dict:
     # 只读 manifest.input.path 指向的原始上传网格）
     mesh_evidence: dict[int, list[ToothEvidence]] = {}
     mesh_evidence_errors: list[str] = []
+    _phase("bone_evidence", f"原始网格嵴顶证据测量中（{len(gap_slots)} 个缺位槽位）")
     if inp.raw_mesh_path and gap_slots and centroids and curve:
         try:
             from .mesh_evidence import bone_evidence_for_gap, ridge_profile
@@ -317,6 +364,9 @@ def run_analysis(inp: AnalysisInput) -> dict:
             mesh_evidence = {}
             mesh_evidence_errors.append(f"{type(exc).__name__}: {exc}")
 
+    _done("bone_evidence",
+          f"{len(mesh_evidence)} 个缺位取得嵴顶证据" + (
+              f"；异常：{mesh_evidence_errors[0]}" if mesh_evidence_errors else ""))
     if mesh_evidence_errors:
         e2_error_note = f"E2 骨证据测量异常(已兜底为不可用): {mesh_evidence_errors[0]}"
     else:
@@ -324,14 +374,19 @@ def run_analysis(inp: AnalysisInput) -> dict:
 
     # E6 扫描覆盖：缺位槽位距原始网格的距离（覆盖外 → R1 OUT_OF_SCAN）
     gap_cover_mm: dict[int, float] = {}
+    _phase("scan_coverage", "原始网格扫描覆盖测量中")
     if inp.raw_mesh_path and gap_slots and curve:
         gap_cover_mm = _measure_gap_coverage(inp.raw_mesh_path, curve,
                                              gap_slots, slots)
+    _done("scan_coverage", f"{len(gap_cover_mm)} 个缺位槽位完成覆盖测量")
 
     # E5 阻生偏移：全弓留一拟合逐牙测偏移（稳健离群口径，一次算全弓）
+    _phase("impacted_offset", "检出牙弓线偏移计算中")
     impacted_map = _impacted_offsets(centroids, arch_t_map)
+    _done("impacted_offset", f"{len(impacted_map)} 颗检出牙完成偏移计算")
 
     # ── 第一段：逐位构造证据（不含对称性；对称性需全位证据先行）──
+    _phase("evidence_fusion", "逐牙位证据构造中（仍为批量计算，无逐牙进度）")
     evidence_map: dict[int, list[ToothEvidence]] = {}
     for fdi in sorted(set(supported) | set(wisdom)):
         evidence: list[ToothEvidence] = []
@@ -394,15 +449,22 @@ def run_analysis(inp: AnalysisInput) -> dict:
             return "MISSING"
         return ""
 
+    _done("evidence_fusion", f"{len(evidence_map)} 个牙位证据已构造")
+
     # ── 第二段：带对称性上下文出决策 ──
+    _phase("decision_report", "对称性决策与报告组装中")
     results = []
     for fdi in sorted(set(supported) | set(wisdom)):
+        coverage_mm = gap_cover_mm.get(fdi)
+        in_scan_coverage = (None if coverage_mm is None
+                            else bool(coverage_mm <= GAP_COVER_MM))
         ctx = SlotContext(fdi=fdi, jaw=inp.jaw,
                           matched_candidate=matched.get(fdi),
                           neighbor_gaps=tuple(gaps_by_dist.get(fdi, ())),
                           arch_t=slots.get(fdi),
                           symmetric_state=_sym_state(fdi),
-                          out_of_scan=bool(gap_cover_mm.get(fdi, 0) > GAP_COVER_MM))
+                          out_of_scan=bool(gap_cover_mm.get(fdi, 0) > GAP_COVER_MM),
+                          in_scan_coverage=in_scan_coverage)
         results.append(decide_fdi(ctx, evidence_map[fdi]))
 
     finding_dicts = [f.finding.to_dict() for f in results]
@@ -415,12 +477,28 @@ def run_analysis(inp: AnalysisInput) -> dict:
             if pe and pe.get("arch_t") is not None:
                 pe["center_mm"] = curve_point(curve, pe["arch_t"])
 
+    # §7.3：近远中可用跨度 + 邻牙倾斜角（观测量；单牙网格可选）
+    _phase("span_measurement", "缺位跨度与邻牙倾斜角量化中")
+    tooth_meshes = load_tooth_meshes(inp.product_dir) if inp.product_dir else None
+    spans = measure_gap_spans(centroids, gap_slots,
+                              matched_fdis=list(matched), jaw=inp.jaw,
+                              tooth_meshes=tooth_meshes)
+    span_dicts = {fdi: s.to_dict() for fdi, s in spans.items()}
+    for d in finding_dicts:
+        span = span_dicts.get(d["fdi"])
+        if span is not None:
+            d["span"] = span
+    _done("span_measurement",
+          f"{len(span_dicts)} 个缺位完成跨度量化"
+          + ("（含邻牙倾斜角）" if tooth_meshes else "（无单牙网格，倾斜角 UNVERIFIED）"))
+
     arch_samples = ([{"t": round(t, 4), "p": curve_point(curve, t)}
                      for t in np.linspace(-1, 1, 21)] if curve else [])
     summary_states = {}
     for f in results:
         key = f.finding.state.value
         summary_states[key] = summary_states.get(key, 0) + 1
+    _done("decision_report", f"{len(results)} 个牙位结论已生成（批量完成）")
     return {
         "schema_version": ANALYSIS_SCHEMA_VERSION,
         "sample_id": inp.sample_id,
@@ -437,6 +515,11 @@ def run_analysis(inp: AnalysisInput) -> dict:
                        "samples": arch_samples,
                        "note": "最小二乘二次拟合（检出牙质心↔槽位t）；"
                                "缺牙位 center_mm 为插值估计，非真实缺牙中心"},
+        "spans": {str(fdi): d for fdi, d in sorted(span_dicts.items())},
+        "span_summary": {
+            state: sum(1 for s in spans.values() if s.state == state)
+            for state in sorted({s.state for s in spans.values()})
+        },
         "scan_coverage": {"z_range": list(inp.scan_z_range) if inp.scan_z_range else None,
                           "gap_cover_mm": {str(k): round(v, 1)
                                            for k, v in gap_cover_mm.items()},
@@ -449,6 +532,8 @@ def run_analysis(inp: AnalysisInput) -> dict:
         "warnings": (["证据链限制（v1）：修复体检测器未接入；骨/阻生/视野证据为几何近似"
                       "（口扫无骨内信息）——缺牙类结论受限，UNDETERMINED 预期偏高（诚实优先）"]
                      if gap_slots else [])
+                    + (["跨度/倾斜角为几何测量值，不构成临床诊断依据"]
+                       if span_dicts else [])
                     + ([e2_error_note] if e2_error_note else []),
     }
 

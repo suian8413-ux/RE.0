@@ -25,13 +25,22 @@ export function mountRailFx({ rail, nav, reduced = false } = {}) {
     glare.setAttribute('aria-hidden', 'true');
     rail.appendChild(glare);
   }
+  // 高刷新率专项：pointermove 不再逐次 getBoundingClientRect（强制同步布局）。
+  // rail 是 fixed 面板，矩形只在 resize / 页面进入时改变；进入时测一次即可。
+  let railRect = null;
+  const measureRail = () => { railRect = rail.getBoundingClientRect(); };
+  // 输入与呈现解耦：高轮询鼠标（500/1000Hz）每秒可产生远超刷新率的 pointermove。
+  // 只保存最新坐标，统一在 rAF 帧内写一次样式，避免每事件一次 style 失效 +
+  // 合成器重算；对显示而言仍是「下一帧即跟随」，不增加可感知延迟。
+  let pendingGlare = null;
   const onRailMove = (e) => {
-    const r = rail.getBoundingClientRect();
-    glare.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    glare.style.setProperty('--my', `${e.clientY - r.top}px`);
+    if (!railRect) measureRail();
+    pendingGlare = { x: e.clientX - railRect.left, y: e.clientY - railRect.top };
     glare.classList.add('on');
+    wake();
   };
-  const onRailLeave = () => glare.classList.remove('on');
+  const onRailLeave = () => { glare.classList.remove('on'); pendingGlare = null; };
+  rail.addEventListener('pointerenter', measureRail, { passive: true });
   rail.addEventListener('pointermove', onRailMove, { passive: true });
   rail.addEventListener('pointerleave', onRailLeave, { passive: true });
 
@@ -39,16 +48,31 @@ export function mountRailFx({ rail, nav, reduced = false } = {}) {
   const items = Array.from(nav.querySelectorAll('.nav-item'));
   const states = new Map(); // el -> {x, y, vx, vy, tx, ty}
   let raf = 0;
+  let lastTick = 0;
 
-  const springTick = () => {
+  // 高刷新率专项：原实现每帧固定 k=0.016，120Hz 下弹簧速度是 60Hz 的 2 倍、
+  // 144Hz 下 2.4 倍（MDN rAF 明确要求用 timestamp 推进）。改用真实 dt，
+  // 并按 120Hz 上限拆子步，保证高刷与 60Hz 的弹簧手感一致且数值稳定。
+  const springTick = (now) => {
     raf = 0;
     let live = false;
-    const k = 0.016;
+    // 光斑与磁吸共用同一 rAF：每个呈现帧最多一次样式写入。
+    if (pendingGlare) {
+      glare.style.setProperty('--mx', `${pendingGlare.x}px`);
+      glare.style.setProperty('--my', `${pendingGlare.y}px`);
+      pendingGlare = null;
+    }
+    const dt = Math.min(0.05, Math.max(0, (now - lastTick) / 1000 || 0));
+    lastTick = now;
+    const sub = Math.max(1, Math.min(4, Math.ceil(dt * 120)));
+    const k = dt / sub;
     for (const [el, s] of states) {
-      const ax = STIFFNESS * (s.tx - s.x) - DAMPING * s.vx;
-      const ay = STIFFNESS * (s.ty - s.y) - DAMPING * s.vy;
-      s.vx += ax * k; s.vy += ay * k;
-      s.x += s.vx * k; s.y += s.vy * k;
+      for (let i = 0; i < sub; i++) {
+        const ax = STIFFNESS * (s.tx - s.x) - DAMPING * s.vx;
+        const ay = STIFFNESS * (s.ty - s.y) - DAMPING * s.vy;
+        s.vx += ax * k; s.vy += ay * k;
+        s.x += s.vx * k; s.y += s.vy * k;
+      }
       if (Math.abs(s.x - s.tx) > 0.05 || Math.abs(s.y - s.ty) > 0.05 ||
           Math.abs(s.vx) > 0.05 || Math.abs(s.vy) > 0.05) {
         live = true;
@@ -64,7 +88,19 @@ export function mountRailFx({ rail, nav, reduced = false } = {}) {
     }
     if (live) raf = requestAnimationFrame(springTick);
   };
-  const wake = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(springTick); };
+  const wake = () => {
+    if (!raf && !document.hidden) { lastTick = performance.now(); raf = requestAnimationFrame(springTick); }
+  };
+
+  // 与光斑同理：pointermove 内不再逐次读取 getBoundingClientRect。
+  const itemRects = new Map();
+  const measureItems = () => {
+    itemRects.clear();
+    for (const el of items) itemRects.set(el, el.getBoundingClientRect());
+  };
+  nav.addEventListener('pointerenter', measureItems, { passive: true });
+  nav.addEventListener('scroll', measureItems, { passive: true });
+  window.addEventListener('resize', measureItems, { passive: true });
 
   const clampMag = (v) => Math.max(-MAG_MAX, Math.min(MAG_MAX, v));
   const onNavMove = (e) => {
@@ -76,7 +112,7 @@ export function mountRailFx({ rail, nav, reduced = false } = {}) {
     if (!hit) { wake(); return; }
     let s = states.get(hit);
     if (!s) { s = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 }; states.set(hit, s); }
-    const r = hit.getBoundingClientRect();
+    const r = itemRects.get(hit) || hit.getBoundingClientRect();
     // 指针相对项中心的偏移 → 磁吸目标（增益 + 上限钳制）
     s.tx = clampMag((e.clientX - (r.left + r.width / 2)) * MAG_GAIN);
     s.ty = clampMag((e.clientY - (r.top + r.height / 2)) * MAG_GAIN);
@@ -94,14 +130,19 @@ export function mountRailFx({ rail, nav, reduced = false } = {}) {
     if (document.hidden) {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       glare.classList.remove('on');
+      pendingGlare = null;
     }
   };
   document.addEventListener('visibilitychange', onVis);
 
   return {
     destroy() {
+      rail.removeEventListener('pointerenter', measureRail);
       rail.removeEventListener('pointermove', onRailMove);
       rail.removeEventListener('pointerleave', onRailLeave);
+      nav.removeEventListener('pointerenter', measureItems);
+      nav.removeEventListener('scroll', measureItems);
+      window.removeEventListener('resize', measureItems);
       nav.removeEventListener('pointermove', onNavMove);
       nav.removeEventListener('pointerleave', onNavLeave);
       document.removeEventListener('visibilitychange', onVis);

@@ -35,6 +35,7 @@ def build_v5_registry(root_dir: str | Path | None = None, *,
                       sample_kind: str | None = None) -> ToolRegistry:
     """构建带 V4 工具 + 医学影像工具 + 缺牙分析 + 修复管理 + 预留契约的 V5 注册表。"""
     from src.agent.tools.imaging_tools import register_imaging_tools
+    from src.agent.tools.chain_tools import register_chain_tools
     from src.agent.tools.missing_tools import register_missing_tools
     from src.agent.tools.project_tools import ProjectToolbox
     from src.agent.tools.reserved_tools import register_reserved_tools
@@ -48,5 +49,6 @@ def build_v5_registry(root_dir: str | Path | None = None, *,
         sample_kind=sample_kind or resolve_sample_kind())
     register_missing_tools(registry, root)
     register_restoration_tools(registry, root)
+    register_chain_tools(registry, root)
     register_reserved_tools(registry)
     return registry

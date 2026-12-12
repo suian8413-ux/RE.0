@@ -24,7 +24,7 @@
       <div class="page-head">
         <div>
           <h1>文件与产物</h1>
-          <div class="sub">产物直连 <span class="mono">/output/&lt;sample&gt;</span> 真实文件；上传源文件目前没有列表/下载端点，仅展示会话元信息</div>
+          <div class="sub">浏览与下载病例的三维模型、清单与报告图像</div>
         </div>
         <div class="actions">
           <select class="select" id="sampleSelect" style="height:34px;min-width:min(300px,100%)" aria-label="选择病例"></select>
@@ -35,8 +35,7 @@
       <div class="stat-row" id="artifactStats">
         <div class="stat tint-mint"><span class="stat-ring" data-ico="artifacts" data-ico-size="19"></span><span class="label">产物总数</span><span class="value" id="asTotal">—</span><span class="meta" id="asTotalMeta">读取中…</span></div>
         <div class="stat tint-cyan"><span class="stat-ring" data-ico="tooth" data-ico-size="19"></span><span class="label">逐牙模型</span><span class="value" id="asTeeth">—</span><span class="meta" id="asTeethMeta">STL / GLB 文件</span></div>
-        <div class="stat tint-violet"><span class="stat-ring" data-ico="camera" data-ico-size="19"></span><span class="label">报告图像</span><span class="value" id="asImages">—</span><span class="meta" id="asImagesMeta">agent/renders/overview</span></div>
-        <div class="stat tint-orange"><span class="stat-ring" data-ico="file" data-ico-size="19"></span><span class="label">清单文件</span><span class="value" id="asManifest">—</span><span class="meta" id="asManifestMeta">manifest.json</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="camera" data-ico-size="19"></span><span class="label">报告图像</span><span class="value" id="asImages">—</span><span class="meta" id="asImagesMeta">质检报告配图</span></div>
       </div>
 
       <div class="split">
@@ -67,7 +66,7 @@
           </section>
 
           <section class="panel">
-            <div class="panel-head"><h3>报告图像</h3><span class="sub">agent/renders/overview</span></div>
+            <div class="panel-head"><h3>报告图像</h3></div>
             <div class="panel-body"><div class="report-strip report-strip-4" id="reportStrip"></div></div>
           </section>
         </div>
@@ -80,7 +79,7 @@
           <section class="panel">
             <div class="panel-head"><h3>下载说明</h3></div>
             <div class="panel-body">
-              <div class="notice"><span class="i">i</span><span>逐牙 STL / GLB 与 manifest 由 Flask 静态提供，浏览器可直接下载。后端另有“复制到服务器桌面”的遗留端点，本页不使用。</span></div>
+              <div class="notice"><span class="i">i</span><span>点击文件卡片上的下载图标即可保存；需要批量下载时，先勾选文件再点「下载选中」。</span></div>
               <div class="hint-row" style="margin-top:10px">大文件较多时可先筛选 STL 或单牙，再逐个下载。</div>
             </div>
           </section>
@@ -93,7 +92,7 @@
 <script type="module">
 import { api } from '/v5/js/api_client.js';
 import { mountShell } from '/v5/js/shell.js';
-import { icon, esc, toast, jawLabel, modeLabel, fmtBytes, errorMessage, emptyState } from '/v5/js/ui.js';
+import { icon, esc, toast, jawLabel, modeLabel, fmtBytes, errorMessage, emptyState, registerCleanup } from '/v5/js/ui.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
 import { getManifest, artifactsOf, reportImages, caseTimestamp, pickPreferred } from '/v5/js/data/cases.js';
 
@@ -101,6 +100,9 @@ mountShell({ active: 'artifacts', title: '文件与产物', parent: '质量与�
 document.getElementById('searchIcon').innerHTML = icon('search', '', 14);
 
 const $ = id => document.getElementById(id);
+// 流畅度专项：换页后丢弃在途 manifest/病例目录响应。
+let mounted = true;
+registerCleanup(() => { mounted = false; });
 let all = [];
 let meta = null;
 let filtered = [];
@@ -150,23 +152,22 @@ async function loadSample(name) {
   selected.clear();
   try {
     const m = await getManifest(name);
+    if (!mounted) return;
     meta = m;
     all = buildList(m, name);
     const models = all.filter(a => a.kind === 'stl' || a.kind === 'glb').length;
-    const manifests = all.filter(a => a.kind === 'manifest').length;
     $('asTeeth').textContent = models;
-    $('asManifest').textContent = manifests;
     $('asImages').textContent = '—';
     $('asImagesMeta').textContent = '加载中…';
-    $('asTotal').textContent = models + manifests;
+    $('asTotal').textContent = models;
     $('asTotalMeta').textContent = '清单 + 逐牙模型';
     $('sampleSub').textContent = `${name} · ${jawLabel(m?.jaw)} · ${modeLabel(m?.mode)} · ${all.length} 个文件`;
     render();
     const imgs = reportImages(name);
     $('asImages').textContent = imgs.length;
-    $('asImagesMeta').textContent = `报告图像 ${imgs.length} 张`;
-    $('asTotal').textContent = models + manifests + imgs.length;
-    $('asTotalMeta').textContent = '清单 + 模型 + 报告图';
+    $('asImagesMeta').textContent = `共 ${imgs.length} 张`;
+    $('asTotal').textContent = models + imgs.length;
+    $('asTotalMeta').textContent = '模型 + 报告图';
     $('reportStrip').innerHTML = imgs.map(img => `
       <div><img src="${img.url}" alt="${esc(img.name)}" loading="lazy" style="width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#0d1417" data-url="${img.url}">
       <div class="small muted" style="text-align:center;margin-top:2px">${esc(img.name)}</div></div>`).join('');
@@ -186,6 +187,7 @@ async function loadSample(name) {
       };
     });
   } catch (e) {
+    if (!mounted) return;
     $('sampleSub').textContent = `${name} · 读取失败`;
     $('artifactGrid').innerHTML = emptyState({ title: '产物读取失败', desc: errorMessage(e), iconName: 'alert' });
   }
@@ -194,7 +196,7 @@ async function loadSample(name) {
 async function loadSessionFiles() {
   // 修复历史 bug：曾读取从未写入的 v5_session_agent/workbench/segment，导致会话文件面板恒为空。
   const sid = sessionStorage.getItem('v5_session_re0');
-  $('sessionBadge').textContent = sid ? sid : '无会话';
+  $('sessionBadge').textContent = sid ? '本浏览器会话' : '无会话';
   if (!sid) {
     $('sessionFiles').innerHTML = '<div class="empty-inline">当前浏览器还没有 Agent 会话</div>';
     return;
@@ -212,7 +214,7 @@ async function loadSessionFiles() {
         <span class="nm" title="${esc(f.filename)}">${esc(f.filename)}</span>
         <span class="sz">${esc(fmtBytes(f.file_size))}</span>
       </div>`).join('')}</div>
-      <div class="hint-row" style="margin-top:10px">源文件保存在服务器上传目录；后端未暴露浏览器下载端点，故此处只读元信息。</div>`
+      <div class="hint-row" style="margin-top:10px">源文件保存在服务器上传目录，此处仅显示文件信息。</div>`
       : '<div class="empty-inline">本会话没有上传附件</div>';
   } catch (e) {
     $('sessionFiles').innerHTML = `<div class="empty-inline">会话附件读取失败</div>`;
@@ -231,16 +233,15 @@ async function loadSessionFiles() {
       $('sampleSelect').value = initial.name;
       loadSample(initial.name);
     } else {
-      ['asTotal', 'asTeeth', 'asImages', 'asManifest'].forEach(id => { $(id).textContent = '0'; });
-      $('asTotalMeta').textContent = 'output/ 暂无产物目录';
+      ['asTotal', 'asTeeth', 'asImages'].forEach(id => { $(id).textContent = '0'; });
+      $('asTotalMeta').textContent = '暂无产物';
       $('asTeethMeta').textContent = '尚无逐牙模型';
       $('asImagesMeta').textContent = '尚无报告图像';
-      $('asManifestMeta').textContent = '尚无 manifest';
       $('sampleSub').textContent = '暂无病例';
       $('artifactMeta').textContent = '0 / 0 个文件';
       $('artifactGrid').innerHTML = emptyState({
         title: '暂无病例产物',
-        desc: 'output/ 下还没有分割产物。先到分割工作区创建任务，完成后逐牙 STL 与 manifest 会出现在这里。',
+        desc: '还没有分割产物。先到分割工作区创建任务，完成后逐牙模型与清单会出现在这里。',
         iconName: 'artifacts',
         action: '<a class="btn btn-primary" href="/v5/pages/segment.html">新建分割</a>',
       });

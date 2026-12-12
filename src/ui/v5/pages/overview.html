@@ -24,7 +24,7 @@
       <div class="page-head">
         <div>
           <h1>工作台总览</h1>
-          <div class="sub">病例、任务与质量的实时概览 · 全部来自 SQLite 任务库与 output/ 真实目录</div>
+          <div class="sub">病例、任务与质量的实时概览</div>
         </div>
         <div class="actions">
           <button class="btn btn-summary" id="summaryBtn"><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg> 数据摘要</button>
@@ -38,12 +38,7 @@
         <div class="stat tint-violet" id="ovQcCard"><span class="stat-ring" data-ico="qc" data-ico-size="19"></span><span class="label">QC 通过率</span><span class="value" id="ovQc">—</span><span class="meta" id="ovQcMeta">按已评估任务计算</span></div>
       </div>
 
-      <div class="ov-charts">
-        <div id="ovTrend"><div class="chart-card"><div class="skeleton-stack"><div class="skeleton" style="height:16px;width:45%"></div><div class="skeleton" style="height:150px"></div><div class="skeleton" style="height:12px;width:75%"></div></div></div></div>
-        <div id="ovQcChart"><div class="chart-card"><div class="skeleton-stack"><div class="skeleton" style="height:16px;width:50%"></div><div class="skeleton" style="height:150px"></div><div class="skeleton" style="height:12px;width:70%"></div></div></div></div>
-      </div>
-
-      <!-- Agent 洞察：融入页面流的玻璃信息条，避免浮层遮挡图表与病例 -->
+      <!-- Agent 洞察：融入页面流的玻璃信息条，避免浮层遮挡病例列表 -->
       <section class="ov-insight" id="ovAgent" hidden>
         <div class="ov-insight-head">
           <span class="glyph" id="ovaGlyph" data-ico="agent" data-ico-size="19"></span>
@@ -63,7 +58,6 @@
       <section class="panel">
         <div class="panel-head">
           <h3>最近病例</h3>
-          <span class="sub">output/ 最新产物目录 · 状态来自最近关联任务</span>
           <span class="tail"><a class="small" href="/v5/pages/cases.html">全部病例 →</a></span>
         </div>
         <div class="panel-body flush" id="recentCases"><div class="empty-inline">正在读取病例目录…</div></div>
@@ -78,7 +72,6 @@ import { api } from '/v5/js/api_client.js';
 import { esc, taskBadge, jawLabel, errorMessage, emptyState, modal, relTime, registerCleanup } from '/v5/js/ui.js';
 import { listCases } from '/v5/js/data/cases.js';
 import { fetchStats } from '/v5/js/data/stats.js';
-import { barChart, donutFigure, mountCharts } from '/v5/js/charts.js';
 import { characterState } from '/v5/js/character_client.js';
 
 mountShell({ active: 'overview', title: '工作台总览', parent: '智能工作台', showWidget: false });
@@ -98,7 +91,6 @@ function trendMeta({ cur, diff }, unit) {
   const sign = diff > 0 ? '+' : '';
   return `<span class="${cls}">${sign}${diff}</span> 较上一周`;
 }
-const dayLabel = iso => String(iso || '').slice(5);
 
 function renderCards(stats) {
   const t = stats.tasks || {};
@@ -141,48 +133,6 @@ function renderCards(stats) {
   return { waiting, evaluated, passN, warnN, failN, rate, taskWeek, caseWeek, t, stats };
 }
 
-function renderCharts(stats) {
-  const daily = (stats.tasks && stats.tasks.daily) || [];
-  const days = daily.slice(-7);
-  $('ovTrend').innerHTML = barChart({
-    title: '近 7 日任务量分析', unit: '个',
-    labels: days.map(d => dayLabel(d.date)),
-    series: [
-      { name: '新建', color: 'var(--chart-violet)', values: days.map(d => d.created) },
-      { name: '完成', color: 'var(--chart-teal)', values: days.map(d => d.completed) },
-      { name: '失败', color: 'var(--chart-magenta)', values: days.map(d => Number(d.failed) || 0) },
-    ],
-    height: 210,
-    note: '胶囊柱越高代表当天数量越多；日期来自任务库真实时间戳，悬停查看明细。',
-  });
-  const qc = stats.qc || {};
-  const evaluated = Number(qc.evaluated) || 0;
-  const ov = qc.overall || {};
-  const passN = Number(ov.PASS) || 0;
-  const warnN = Number(ov.WARNING) || 0;
-  const failN = Number(ov.FAIL) || 0;
-  const rate = evaluated > 0 ? Math.round(passN / evaluated * 100) : 0;
-  $('ovQcChart').innerHTML = `
-    <div class="chart-card" style="display:flex;flex-direction:column;gap:10px">
-      <div class="chart-head"><span class="chart-title">分割质量分布</span><span class="chart-unit">按已评估任务 · QC 四态</span></div>
-      <div class="chart-body">${donutFigure({
-        unit: '例', centerLabel: '已评估',
-        items: [
-          { label: 'PASS', value: passN, color: 'var(--st-success)' },
-          { label: 'WARNING', value: warnN, color: 'var(--st-warning)' },
-          { label: 'FAIL', value: failN, color: 'var(--st-danger)' },
-        ],
-      })}</div>
-      <div class="ov-qc-side">
-        <div class="n"><b>${rate}%</b><span>通过率</span></div>
-        <div class="n"><b>${warnN}</b><span>警告</span></div>
-        <div class="n"><b>${failN}</b><span>失败</span></div>
-        <div class="n"><b>${evaluated}</b><span>已评估</span></div>
-      </div>
-      <div class="chart-note">绿色代表程序化质检全部通过的任务；PASS ≠ 医学正确，视觉判断需独立流程。</div>
-    </div>`;
-}
-
 // 最近病例：真实目录 + 最近关联任务状态（一次 /api/tasks，不做逐例 QC 拉取）
 async function renderRecent() {
   try {
@@ -197,23 +147,21 @@ async function renderRecent() {
     }
     const rows = caseRows.slice(0, 5);
     $('recentCases').innerHTML = rows.length ? `<table class="table">
-      <thead><tr><th>病例</th><th>颌位</th><th class="nowrap">牙位数</th><th>最近任务</th><th class="nowrap">创建时间</th><th>状态</th></tr></thead>
-      <tbody>${rows.map(c => {
+      <thead><tr><th>病例</th><th>颌位</th><th class="nowrap">牙位数</th><th>最近任务</th><th class="nowrap">创建时间</th><th>状态</th></tr></thead>      <tbody>${rows.map(c => {
         const task = taskBySample.get(c.name);
         return `<tr>
           <td><div class="cell-main"><b class="mono">${esc(c.name)}</b><span>${esc(modeText(c.mode))}</span></div></td>
           <td>${c.jaw ? esc(jawLabel(c.jaw)) : '<span class="muted">—</span>'}</td>
           <td class="nowrap"><b>${esc(c.tooth_count ?? '—')}</b></td>
-          <td class="small mono">${task ? esc(task.task_id.slice(-12)) : '<span class="muted">—</span>'}</td>
+          <td class="small muted">${task ? esc(relTime(task.recorded_at || task.created_at) || '—') : '<span class="muted">—</span>'}</td>
           <td class="nowrap small muted">${esc(relTime(c.created_at || parseNameTime(c.name)) || '—')}</td>
           <td>${task ? taskBadge(task.status) : (c.has_manifest ? '<span class="badge b-neutral">已登记</span>' : '<span class="badge b-muted">旧样本</span>')}</td>
         </tr>`;
       }).join('')}</tbody></table>` : emptyState({
         title: '暂无病例',
-        desc: 'output/ 下还没有分割产物，先到分割工作区创建任务。',
+        desc: '先到分割工作区创建任务，产物会出现在这里。',
         iconName: 'folder',
       });
-    mountCharts(document.body);
   } catch (e) {
     $('recentCases').innerHTML = emptyState({ title: '病例目录读取失败', desc: errorMessage(e), iconName: 'alert' });
   }
@@ -242,7 +190,7 @@ function openSummary(ctx) {
   ];
   modal({
     title: '数据摘要',
-    subtitle: '由 /api/v5/stats 真实统计即时生成',
+    subtitle: '由本机真实统计即时生成，不经大模型、不联网',
     body: `<div style="display:flex;flex-direction:column;gap:10px;line-height:1.7;font-size:var(--fs-base);color:var(--ink-2)">
       ${lines.map(l => `<div>${l}</div>`).join('')}
     </div>`,
@@ -251,28 +199,35 @@ function openSummary(ctx) {
 }
 
 // Agent 洞察（真实 CharacterRuntime 快照，5s 轮询）
+// 流畅度专项：SPA 换页后仍在飞行中的请求不能再写已卸载的 DOM
+// （此前实测抛 "Cannot set properties of null (setting 'hidden')"）。
 async function pollAgent() {
-  const waitingHint =Number(($('ovWaiting').textContent)) || 0;
+  const root = $('ovAgent');
+  if (!root || !root.isConnected) return;
+  const waitingHint = Number($('ovWaiting')?.textContent) || 0;
   try {
     const d = await api.character();
+    if (!root.isConnected) return;   // 页面已切走：丢弃过期响应
     const snap = d.snapshot || {};
     const cs = characterState(snap.state);
-    $('ovAgent').hidden = false;
+    root.hidden = false;
     const stateEl = $('ovaState');
-    if (stateEl.textContent !== cs.label) {
+    if (stateEl && stateEl.textContent !== cs.label) {
       stateEl.textContent = cs.label;
       stateEl.classList.remove('pop');
       void stateEl.offsetWidth;
       stateEl.classList.add('pop');
     }
-    $('ovaTask').textContent = snap.task_id ? String(snap.task_id).slice(-12) : '—';
-    $('ovaWaiting').textContent = waitingHint || '0';
-    $('ovaDesc').innerHTML = waitingHint > 0
-      ? `建议优先处理 <b>${waitingHint}</b> 个待确认任务：到工作台查看计划并授权。`
-      : snap.state === 'EXECUTING'
-        ? 'Agent 正在执行工具调用，可随时在任务中心查看进度。'
-        : '系统空闲，可从分割工作区创建新的分割任务。';
-  } catch { $('ovAgent').hidden = true; }
+    if ($('ovaTask')) $('ovaTask').textContent = snap.task_id ? '进行中' : '—';
+    if ($('ovaWaiting')) $('ovaWaiting').textContent = waitingHint || '0';
+    if ($('ovaDesc')) {
+      $('ovaDesc').innerHTML = waitingHint > 0
+        ? `建议优先处理 <b>${waitingHint}</b> 个待确认任务：到工作台查看计划并授权。`
+        : snap.state === 'EXECUTING'
+          ? 'Agent 正在执行工具调用，可随时在任务中心查看进度。'
+          : '系统空闲，可从分割工作区创建新的分割任务。';
+    }
+  } catch { if (root.isConnected) root.hidden = true; }
 }
 
 (async () => {
@@ -280,11 +235,8 @@ async function pollAgent() {
   try {
     const stats = await fetchStats();
     ctx = renderCards(stats);
-    renderCharts(stats);
-    mountCharts(document.body);
   } catch (e) {
-    $('ovTrend').innerHTML = `<div class="chart-card">${emptyState({ title: '统计读取失败', desc: errorMessage(e), iconName: 'alert' })}</div>`;
-    $('ovQcChart').innerHTML = '';
+    $('ovCasesMeta').textContent = '统计读取失败';
   }
   $('summaryBtn').onclick = () => {
     if (ctx) return openSummary(ctx);

@@ -143,7 +143,7 @@ class ProjectToolbox:
             PermissionLevel.READ, ListSamplesArgs, self._list_samples,
             tags=["project", "read"]))
         add(ToolSpec(
-            "get_sample_info", "读取病例 manifest：jaw/mode/detected/teeth/warnings",
+            "get_sample_info", "读取病例 manifest：jaw/mode/detected/teeth/warnings（含网格路径）",
             PermissionLevel.READ, SampleArgs, self._get_sample_info,
             tags=["project", "read"]))
         add(ToolSpec(
@@ -155,7 +155,9 @@ class ProjectToolbox:
             PermissionLevel.READ, SampleArgs, self._get_render_summary,
             tags=["qc", "read"]))
         add(ToolSpec(
-            "detect_jaw", "自动判断输入网格是上颌还是下颌",
+            "detect_jaw",
+            "自动判断输入网格是上颌还是下颌（input_path 必填=网格文件真实路径；"
+            "病例未提供路径时先调 get_sample_info/list_samples 获取，禁止传空字符串）",
             PermissionLevel.READ, DetectJawArgs, self._detect_jaw,
             tags=["mode", "read"]))
         add(ToolSpec(
@@ -182,7 +184,12 @@ class ProjectToolbox:
             PermissionLevel.READ, TaskQueryArgs, self._query_task_history,
             tags=["project", "read"]))
         add(ToolSpec(
-            "run_segmentation", "调用 SegmentationBackend 执行分割",
+            "run_segmentation",
+            "对病例执行牙齿分割（本系统核心能力，已接入 UNet3D 真实模型，"
+            "输入 .obj/.stl/.ply 网格）：jaw=lower/upper/auto 指定上/下颌，"
+            "mode=auto/cut/no_cut；input_path 必填=网格文件真实路径，"
+            "病例未提供路径时先调 get_sample_info/list_samples 获取，"
+            "禁止传空字符串。用户说“分割/切分/识别牙齿/分牙”时选本工具",
             PermissionLevel.SAFE_ACTION, RunSegmentationArgs,
             self._run_segmentation, requires_confirmation=True,
             # V4.3.1：真实分割在 CPU/GPU 争用下可能超过 5 分钟；

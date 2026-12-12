@@ -108,7 +108,8 @@ class V5Brain:
         case_ctx = assemble_case_context(self.root_dir, context.sample_id)
         system, user = decision_payload(
             user_text, case_ctx, self._catalog_text, mode="plan")
-        payload, meta = self._client.decide(system, user)
+        payload, meta = self._client.decide(
+            system, user, known_tool_ids=self._known)
         outcome.meta = {"latency_ms": meta.latency_ms,
                         "retries": meta.retries,
                         "raw_chars": len(meta.raw_text)}
@@ -150,7 +151,8 @@ class V5Brain:
         system, user = decision_payload(
             user_text, case_ctx, self._catalog_text, mode=mode,
             observations=observations)
-        payload, meta = self._client.decide(system, user)
+        payload, meta = self._client.decide(
+            system, user, known_tool_ids=self._known)
         outcome.meta = {"latency_ms": meta.latency_ms,
                         "retries": meta.retries,
                         "raw_chars": len(meta.raw_text)}

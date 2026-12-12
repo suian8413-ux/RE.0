@@ -404,6 +404,13 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
             client_msg_id=client_msg_id,
             metadata={"attachments": attachments} if attachments else None)
 
+        # RE0-AI-AVATAR M5：avatar 角色决策事件源（用户输入单槽；失败静默不影响对话）
+        try:
+            from src.character.avatar.integration import notify_chat_input
+            notify_chat_input(message, session_id)
+        except Exception:
+            pass
+
         # 附件挂载到工作区上下文（intent 经 context.files 取真实输入路径，
         # 不污染对话文本；文件必须真实存在）
         if attachments:
@@ -459,6 +466,13 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                         {"exception": f"{type(exc).__name__}: {exc}"})
 
         rtype, result = _map_answer(result)
+
+        # RE0-AI-AVATAR M5：回答就绪信号（avatar responding 覆盖层；失败静默不影响对话）
+        try:
+            from src.character.avatar.integration import notify_chat_answered
+            notify_chat_answered()
+        except Exception:
+            pass
         plan = (result.get("data") or {}).get("plan")
         confirmation = (result.get("data") or {}).get("confirmation")
         plan_summary = None
@@ -469,6 +483,8 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
                             "steps": plan.get("steps"),
                             "goal": str(plan.get("goal") or "")}
         reply_text = str(result.get("text") or "")
+        # RE0-SYSTEM-WIDE-AUDIT-001 P2：自动朗读钩子已随 TTS 系统移除（用户授权）；
+        # 回复主链路（落库/返回）不受影响。
         msg_type = {"plan": "plan_card", "task_result": "task_result",
                     "clarify": "clarify"}.get(rtype, "text")
         metadata = None

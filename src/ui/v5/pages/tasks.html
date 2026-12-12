@@ -24,7 +24,7 @@
       <div class="page-head">
         <div>
           <h1>任务中心</h1>
-          <div class="sub">任务状态唯一事实源：SQLite task_events；执行器串行，取消为安全点协作式停止</div>
+          <div class="sub">查看全部任务的执行进度，授权待确认的任务并处理失败项</div>
         </div>
         <div class="actions">
           <button class="btn btn-sm" id="refreshBtn">刷新列表</button>
@@ -36,7 +36,6 @@
 
       <div id="tasksOverview" hidden>
         <div class="stat-row" id="taskStatCards"></div>
-        <div class="charts-row" id="taskCharts"></div>
       </div>
 
       <div class="case-filter">
@@ -54,7 +53,7 @@
 
       <div class="tasks-layout">
         <section class="panel">
-          <div class="panel-head"><h3>任务列表</h3><span class="sub">/api/tasks · 最近 50 条真实记录</span><span class="tail"><span class="badge b-muted" id="listCount">—</span></span></div>
+          <div class="panel-head"><h3>任务列表</h3><span class="tail"><span class="badge b-muted" id="listCount">—</span></span></div>
           <div class="panel-body flush" id="taskTable"><div class="empty-inline">读取中…</div></div>
         </section>
 
@@ -73,7 +72,7 @@ import { mountShell } from '/v5/js/shell.js';
 import { sampleFromTask } from '/v5/js/data/cases.js';
 import {
   icon, esc, toast, taskBadge, taskLabel, stepBadge, qcBadge, jawLabel, modeLabel,
-  fmtDate, relTime, errorMessage, emptyState, skeleton, confirmDialog, registerCleanup,
+  relTime, errorMessage, errorHint, showError, emptyState, skeleton, confirmDialog, registerCleanup,
 } from '/v5/js/ui.js';
 import { bindRefreshMorph } from '/v5/js/morphicon.js';
 
@@ -81,52 +80,36 @@ mountShell({ active: 'tasks', title: '任务管理', parent: '质量与交付' }
 
 const $ = id => document.getElementById(id);
 
-// 任务总览与图表：来自 /api/v5/stats 全量聚合（不受列表 50 条上限约束）
-import { fetchStats, taskDailySeries, taskStatusItems } from '/v5/js/data/stats.js';
-import { donutChart, trendChart, mountCharts } from '/v5/js/charts.js';
+// 任务总览：来自 /api/v5/stats 全量聚合（不受列表 50 条上限约束）
+import { fetchStats } from '/v5/js/data/stats.js';
 
 function renderOverview(stats) {
   const t = stats.tasks || {};
   const by = t.by_status || {};
   const sum = keys => keys.reduce((s, k) => s + (Number(by[k]) || 0), 0);
-  const dur = t.duration || {};
-  const p50 = Number(dur.p50_s) || 0;
   const cards = [
-    { label: '全部任务', value: Number(t.total) || 0, ico: 'tasks', tint: 'tint-pink', meta: '数据库全量记录' },
-    { label: '执行中', value: sum(['RUNNING', 'PLANNING', 'CREATED', 'QUEUED', 'running', 'pending']), ico: 'refresh', tint: 'tint-cyan', meta: '含规划 / 排队' },
+    { label: '全部任务', value: Number(t.total) || 0, ico: 'tasks', tint: 'tint-pink', meta: '累计创建的任务' },
+    { label: '执行中', value: sum(['RUNNING', 'PLANNING', 'CREATED', 'QUEUED', 'running', 'pending']), ico: 'refresh', tint: 'tint-cyan', meta: '含排队与规划中' },
     { label: '已完成', value: sum(['COMPLETED', 'succeeded']), ico: 'check', tint: 'tint-mint', meta: '全程跑通的任务' },
     { label: '待确认', value: sum(['WAITING_FOR_CONFIRMATION', 'WAITING_FOR_INPUT', 'NEEDS_REVIEW', 'needs_review']), ico: 'shield', tint: 'tint-violet', meta: '需要您授权后继续' },
     { label: '失败', value: sum(['FAILED', 'failed']), ico: 'alert', tint: 'tint-danger', meta: '可重新规划' },
   ];
   $('taskStatCards').innerHTML = cards.map(c => `
     <div class="stat ${c.tint}"><span class="stat-ring">${icon(c.ico, '', 19)}</span><span class="label">${c.label}</span><span class="value">${c.value}</span><span class="meta">${c.meta}</span></div>`).join('');
-  const daily = taskDailySeries(stats);
-  $('taskCharts').innerHTML = [
-    donutChart({
-      title: '任务状态分布', unit: '个', items: taskStatusItems(stats), centerLabel: '任务',
-      note: '数据库中全部任务的状态构成；扇区颜色与列表中的状态徽标一致，悬停可查看数量与占比。',
-    }),
-    trendChart({
-      title: '近 14 日任务量', unit: '个', labels: daily.labels,
-      series: [
-        { name: '新建', color: 'var(--aux-mint)', values: daily.created },
-        { name: '完成', color: 'var(--aux-cyan)', values: daily.completed },
-      ],
-      note: `面积线为每日新建任务，蓝线为每日完成任务；${dur.n ? `已完成任务耗时中位数约 ${p50} 秒。` : '暂无完成任务耗时记录。'}`,
-    }),
-  ].join('');
   $('tasksOverview').hidden = false;
-  mountCharts(document.body);
 }
-fetchStats().then(renderOverview).catch(() => { $('tasksOverview').hidden = true; });
+// 流畅度专项：SPA 快速换页时在途请求不得再写已卸载的 DOM（浏览器实测异常源）。
+let mounted = true;
+fetchStats().then(stats => { if (mounted) renderOverview(stats); })
+  .catch(() => { if (mounted && $('tasksOverview')) $('tasksOverview').hidden = true; });
 
 let rows = [];
 let current = null;
 let stream = null;
 let pollTimer = 0;
 let filter = { status: '' };
-// SPA 离场清理：关闭事件流并停止轮询定时器。
-registerCleanup(() => { try { closeLive(); } catch { /* 尚未建立 */ } });
+// SPA 离场清理：关闭事件流并停止轮询定时器，同时切断在途异步写回。
+registerCleanup(() => { mounted = false; try { closeLive(); } catch { /* 尚未建立 */ } });
 
 const ACTIVE = ['CREATED', 'PLANNING', 'RUNNING', 'WAITING_FOR_CONFIRMATION', 'WAITING_FOR_INPUT', 'QUEUED', 'pending', 'running', 'needs_review', 'needs_input'];
 const TERMINAL = ['COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED', 'succeeded', 'failed', 'cancelled', 'interrupted'];
@@ -142,21 +125,29 @@ async function loadList() {
   $('taskTable').innerHTML = `<div style="padding:24px">${skeleton(6, 16)}</div>`;
   try {
     const d = await api.taskList({ limit: 50, status: filter.status || undefined });
+    if (!mounted) return;
     rows = d.tasks || [];
     $('listCount').textContent = `${rows.length} 条`;
-    $('listMeta').textContent = d.note || '来自 output/agent/agent_context.db';
+    $('listMeta').textContent = '';
     renderTable();
     const interrupted = rows.filter(t => t.status === 'interrupted');
     $('interruptNotice').innerHTML = interrupted.length ? `
       <div class="notice warn" style="margin-bottom:12px">
         <span class="i">!</span>
-        <span>检测到 ${interrupted.length} 个因服务重启中断的任务（INTERRUPTED）。系统没有自动重跑，需人工复核后重新规划。</span>
+        <span>检测到 ${interrupted.length} 个因服务重启中断的任务，需人工复核后重新规划。</span>
       </div>` : '';
     const urlTask = new URLSearchParams(location.search).get('task');
     if (urlTask) loadDetail(urlTask);
     else if (!current && rows.length) loadDetail(rows[0].task_id);
   } catch (e) {
-    $('taskTable').innerHTML = emptyState({ title: '任务列表读取失败', desc: errorMessage(e), iconName: 'alert' });
+    if (!mounted) return;
+    const { message, hint } = showError(e, { toast: false, context: '任务列表读取失败' });
+    $('taskTable').innerHTML = emptyState({
+      title: '任务列表读取失败',
+      desc: hint ? `${message}。${hint}` : message,
+      iconName: 'alert',
+      action: '<button class="btn btn-sm btn-primary" onclick="location.reload()">刷新重试</button>',
+    });
     $('listCount').textContent = '—';
   }
 }
@@ -165,7 +156,7 @@ function renderTable() {
   if (!rows.length) {
     $('taskTable').innerHTML = emptyState({
       title: '暂无任务',
-      desc: '通过分割工作区或 Agent 工作区创建任务后，这里会显示真实执行记录。',
+      desc: '通过分割工作区创建任务后，这里会显示执行记录。',
       iconName: 'tasks',
     });
     return;
@@ -174,7 +165,7 @@ function renderTable() {
     <thead><tr><th>任务 / 目标</th><th>类型</th><th>状态</th><th>病例</th><th class="nowrap">更新时间</th></tr></thead>
     <tbody>${rows.map(t => `
       <tr data-id="${esc(t.task_id)}" class="${current?.task_id === t.task_id ? 'selected' : ''}">
-        <td><div class="cell-main"><b>${esc(t.goal || t.task_id)}</b><span class="mono">${esc(t.task_id)}</span></div></td>
+        <td><div class="cell-main"><b>${esc(t.goal || t.task_id)}</b></div></td>
         <td><span class="badge b-neutral">${esc(t.task_type || 'task')}</span></td>
         <td>${taskBadge(t.status)}</td>
         <td class="small mono">${esc((t.sample_ids || [])[0] || '—')}</td>
@@ -192,6 +183,7 @@ async function loadDetail(taskId) {
   $('detailBody').innerHTML = `<div class="skeleton-stack"><div class="skeleton" style="height:18px;width:65%"></div><div class="skeleton" style="height:14px"></div><div class="skeleton" style="height:90px"></div><div class="skeleton" style="height:14px;width:80%"></div></div>`;
   try {
     const payload = await api.task(taskId);
+    if (!mounted) return;
     if (!payload || payload.code === 1) throw new Error(payload?.msg || '任务不存在');
     current = payload;
     renderDetail(payload);
@@ -199,6 +191,7 @@ async function loadDetail(taskId) {
     if (location.pathname.endsWith('/tasks.html')) history.replaceState(null, '', `?task=${encodeURIComponent(taskId)}`);  // 嵌入模式下不覆写工作空间 URL
     renderTable();
   } catch (e) {
+    if (!mounted) return;
     $('detailBody').innerHTML = emptyState({ title: '任务详情读取失败', desc: errorMessage(e), iconName: 'alert' });
   }
 }
@@ -214,14 +207,17 @@ function renderDetail(p) {
   const artifactSample = rescued?.source === 'plan_args' ? rescued.sampleId : '';
   const events = p.events || [];
   const verification = p.verification;
+  const needsConfirm = p.status === 'WAITING_FOR_CONFIRMATION';
   $('detailBody').innerHTML = `
     <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
       <div>${taskBadge(p.status)}</div>
       <div class="row" style="gap:6px">
+        ${needsConfirm ? `<button class="btn btn-sm btn-primary" id="confirmBtn">${icon('shield', '', 12)} 确认执行</button>` : ''}
         ${isActive(p.status) ? `<button class="btn btn-sm btn-danger" id="cancelBtn">${icon('stop', '', 12)} 取消任务</button>` : ''}
         <button class="btn btn-sm btn-quiet" id="reloadDetail" title="重新读取任务详情" aria-label="重新读取任务详情"></button>
       </div>
     </div>
+    ${needsConfirm ? `<div class="notice" style="margin-top:10px"><span class="i">i</span><span>该任务正在等待您的授权。点击「确认执行」后立即开始；授权凭据约 5 分钟后过期，过期后刷新本页即可重新获取。</span></div>` : ''}
     <div class="small muted" style="margin-top:8px;line-height:1.6">${esc(p.goal || '')}</div>
     <div class="divider"></div>
     <div class="task-progress-row">
@@ -229,6 +225,7 @@ function renderDetail(p) {
       <span class="small muted nowrap">${done}/${steps.length} 步</span>
     </div>
     ${p.error ? `<div class="notice danger" style="margin-top:10px"><span class="i">!</span><span>${esc(p.error)}</span></div>` : ''}
+    ${p.error ? `<div class="notice" style="margin-top:8px"><span class="i">i</span><span>失败发生在上述步骤；已完成的步骤结果已保留。可在对话中重新描述目标重试，或在下方「计划步骤」确认失败步骤后调整计划。</span></div>` : ''}
     <div class="divider"></div>
     <div class="section-title">计划步骤</div>
     <div class="steps">${steps.map((s, i) => `
@@ -236,7 +233,7 @@ function renderDetail(p) {
         <span class="idx">${s.status === 'succeeded' || s.status === 'skipped' ? icon('check', '', 11) : i + 1}</span>
         <div class="body">
           <div class="row" style="gap:8px"><span class="name">${esc(s.description || s.action)}</span>${stepBadge(s.status)}</div>
-          <div class="desc"><span class="tool-tag">${esc(s.action)}</span>${s.depends_on?.length ? ` · 依赖 ${esc(s.depends_on.join(', '))}` : ''}${s.optional ? ' · 可选' : ''}</div>
+          ${s.optional ? '<div class="desc">可选步骤</div>' : ''}
           ${s.error ? `<div class="desc" style="color:var(--st-danger)">${esc(s.error)}</div>` : ''}
         </div>
       </div>`).join('')}</div>
@@ -272,18 +269,62 @@ function renderDetail(p) {
       </div>`).join('')}` : ''}
     ${p.artifact_state ? `<div class="notice warn" style="margin-top:10px"><span class="i">!</span><span>${esc(p.artifact_state.summary || '任务中断，产物状态需人工复核')}</span></div>` : ''}
     <div class="divider"></div>
-    <div class="section-title">事件时间线 <span class="badge b-muted" style="margin-left:auto">${events.length}</span></div>
-    <div class="timeline" id="eventTimeline">
-      ${events.length ? events.map(ev => {
-        const cls = /fail|error/.test(ev.event_type) ? 'err' : /finish|succeeded/.test(ev.event_type) ? 'ok' : /start|running|confirm/.test(ev.event_type) ? 'run' : '';
-        return `<div class="tl-item ${cls}">
-          <div class="tl-time">${esc(fmtDate(ev.ts))} · ${esc(ev.event_type)}${ev.status ? ` · ${esc(ev.status)}` : ''}</div>
-          <div class="tl-text">${esc(ev.step_id ? `[${ev.step_id}] ` : '')}${esc(ev.detail || '')}</div>
-        </div>`;
-      }).join('') : '<div class="small muted">暂无事件</div>'}
-    </div>`;
+    <details class="tech-details">
+      <summary>执行事件记录（${events.length}）</summary>
+      <div class="timeline" id="eventTimeline">
+        ${events.length ? events.map(ev => {
+          const cls = /fail|error/.test(ev.event_type) ? 'err' : /finish|succeeded/.test(ev.event_type) ? 'ok' : /start|running|confirm/.test(ev.event_type) ? 'run' : '';
+          const text = (ev.detail || '').trim();
+          if (!text && !/fail|error/.test(ev.event_type)) return '';
+          return `<div class="tl-item ${cls}">
+            <div class="tl-time">${esc(relTime(ev.ts))}</div>
+            <div class="tl-text">${esc(text || (ev.step_id ? `步骤 ${ev.step_id} ${ev.event_type}` : ev.event_type))}</div>
+          </div>`;
+        }).join('') : '<div class="small muted">暂无事件</div>'}
+      </div>
+    </details>`;
   bindRefreshMorph($('reloadDetail'), () => loadDetail(p.task_id), { size: 12 });
   $('cancelBtn')?.addEventListener('click', () => cancelTask(p.task_id));
+  $('confirmBtn')?.addEventListener('click', () => confirmRunningTask(p.task_id));
+}
+
+// F1 授权链路统一（P0 §二）：任务中心补齐确认入口，走与任务详情同源的
+// 服务端票据链路（G-P8-01/G-P8-02：带 session_id 的详情请求签发/复用票据），
+// 不自报步骤号、不使用 confirm=true。票据由服务端绑定 (plan_id, version,
+// step_id, task)，消费后一次性失效。
+let confirming = false;
+async function confirmRunningTask(taskId) {
+  if (confirming) return;   // 防重复点击：一张票据只消费一次
+  confirming = true;
+  const btn = $('confirmBtn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> 授权中…'; }
+  try {
+    // 1) 带 session_id 拉详情 → 服务端签发（或幂等复用）当前待确认步骤票据
+    const sid = current?.conversation_id || '';
+    const detail = await api.task(taskId, sid);
+    const token = detail?.confirmation?.confirmation_token;
+    if (!token) {
+      toast('暂时无法获取授权凭据（服务未签发）。请稍后刷新重试，或回到工作台在对话确认条中重新确认。', 'error');
+      return;
+    }
+    // 2) 出示票据确认；分割任务会在该请求内同步执行一段时间
+    const d = await api.confirmTask(taskId, token, sid);
+    toast('已授权，任务开始执行', 'success');
+    if (isActive(d?.status)) watch(taskId);
+    loadDetail(taskId);
+    loadList();
+  } catch (e) {
+    const msg = errorMessage(e);
+    // 票据失效类错误：给出可恢复路径（重新拉详情即重新签发）
+    if (/票据|凭据/.test(msg)) {
+      toast(msg + '。已为您刷新详情并重新签发凭据，可再次点击「确认执行」。', 'error');
+      loadDetail(taskId);
+    } else {
+      toast(msg, 'error');
+    }
+  } finally {
+    confirming = false;
+  }
 }
 
 async function cancelTask(taskId) {
@@ -299,7 +340,7 @@ async function cancelTask(taskId) {
     toast('已请求取消，等待执行器到达安全点', 'info');
     setTimeout(() => loadDetail(taskId), 600);
   } catch (e) {
-    toast(errorMessage(e), 'error');
+    showError(e, { context: '取消请求失败' });
   }
 }
 
@@ -313,20 +354,22 @@ function watch(taskId) {
     stream = es;
     let refreshing = false;
     const refresh = () => {
-      if (refreshing) return;
+      if (refreshing || !mounted) return;
       refreshing = true;
       setTimeout(async () => {
         refreshing = false;
+        if (!mounted) return;
         try {
           const payload = await api.task(taskId);
+          if (!mounted) return;
           if (current?.task_id === taskId) { current = payload; renderDetail(payload); }
           if (TERMINAL.includes(payload.status)) { closeLive(); loadList(); }
         } catch { /* 保留现有视图 */ }
       }, 400);
     };
     types.forEach(t => es.addEventListener(t, refresh));
-    es.addEventListener('done', () => { closeLive(); loadDetail(taskId); loadList(); });
-    es.onerror = () => { closeLive(); pollUntilDone(taskId); };
+    es.addEventListener('done', () => { if (!mounted) return; closeLive(); loadDetail(taskId); loadList(); });
+    es.onerror = () => { if (!mounted) return; closeLive(); pollUntilDone(taskId); };
   } catch {
     pollUntilDone(taskId);
   }
@@ -334,12 +377,14 @@ function watch(taskId) {
 
 function pollUntilDone(taskId) {
   const tick = async () => {
+    if (!mounted) return;
     try {
       const payload = await api.task(taskId);
+      if (!mounted) return;
       if (current?.task_id === taskId) { current = payload; renderDetail(payload); }
       if (TERMINAL.includes(payload.status)) { closeLive(); loadList(); return; }
     } catch { /* 网络抖动时继续重试 */ }
-    pollTimer = setTimeout(tick, 2500);
+    if (mounted) pollTimer = setTimeout(tick, 2500);
   };
   pollTimer = setTimeout(tick, 1500);
 }

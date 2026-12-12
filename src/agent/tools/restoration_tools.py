@@ -20,7 +20,11 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from src.agent.tools.protocol import PermissionLevel, ToolExecutionError
+from src.agent.tools.protocol import (
+    PermissionLevel,
+    ToolExecutionError,
+    ToolStatus,
+)
 from src.agent.tools.registry import ToolSpec
 from src.imaging.paths import IsolationError, safe_join
 from src.restoration.plan import build_plan, build_restoration_report, save_json
@@ -58,6 +62,58 @@ class RestorationPlanArgs(BaseModel):
     sample_id: str = Field(description="样本目录名")
 
 
+# ── 输出契约（M3-E/G8）──────────────────────────────────────────────
+# 三个修复工具此前都没有声明 output_schema；其中 record/plan 是「需确认」
+# 工具，按 registry.contracts_complete() 的规则必须声明，否则输出契约
+# 无法在 Executor 层被机器核对。
+_RESTORATION_STATUS_OUTPUT = {
+    "type": "object",
+    "required": ["sample_id", "capability", "version", "records", "needs",
+                 "advisory_only"],
+    "properties": {
+        "schema_version": {"type": "string"},
+        "sample_id": {"type": "string"},
+        "capability": {"type": "object"},
+        "generated_at": {"type": "string"},
+        "version": {"type": "integer"},
+        "records": {"type": "object"},
+        "needs": {"type": "object"},
+        "advisory_only": {"type": "boolean"},
+        "note": {"type": "string"},
+    },
+}
+
+_RESTORATION_RECORD_OUTPUT = {
+    "type": "object",
+    "required": ["sample_id", "fdi", "version", "detector_status", "note"],
+    "properties": {
+        "sample_id": {"type": "string"},
+        "fdi": {"type": "integer"},
+        "restoration_type": {"type": "string"},
+        "need_status": {"type": "string"},
+        "version": {"type": "integer"},
+        "detector_status": {"type": "string"},
+        "note": {"type": "string"},
+        "advisory_only": {"type": "boolean"},
+    },
+}
+
+_RESTORATION_PLAN_OUTPUT = {
+    "type": "object",
+    "required": ["sample_id", "plan_path", "plan_items", "check_items",
+                 "treated_items", "advisory_only"],
+    "properties": {
+        "sample_id": {"type": "string"},
+        "plan_path": {"type": "string"},
+        "plan_items": {"type": "array"},
+        "check_items": {"type": "array"},
+        "treated_items": {"type": "array"},
+        "advisory_only": {"type": "boolean"},
+        "note": {"type": "string"},
+    },
+}
+
+
 class RestorationToolbox:
     """修复管理工具组（记录+方案；不含检测与 CAD）。"""
 
@@ -90,6 +146,9 @@ class RestorationToolbox:
             "version": store.latest_version(),
             "records": {str(k): v.to_dict() for k, v in sorted(records.items())},
             "needs": {k: sorted(v) for k, v in sorted(needs.items())},
+            "advisory_only": True,
+            "note": "记录来自人工标注/上游导入；无自动检测或 CAD 设计结论，"
+                    "不构成临床诊断。",
         })
         return report
 
@@ -110,7 +169,10 @@ class RestorationToolbox:
         except ValueError as exc:
             raise ToolExecutionError("invalid_record", str(exc)) from exc
         return {"sample_id": args.sample_id, "fdi": args.fdi,
+                "restoration_type": args.restoration_type,
+                "need_status": args.need_status,
                 "version": version, "detector_status": DETECTOR_STATUS,
+                "advisory_only": True,
                 "note": "记录已版本化；CONFIRMED 层来自本次确认授权"}
 
     def _plan(self, args: RestorationPlanArgs) -> dict[str, Any]:
@@ -126,20 +188,26 @@ class RestorationToolbox:
         return {"sample_id": args.sample_id, "plan_path": str(path),
                 "plan_items": plan["plan_items"],
                 "check_items": plan["check_items"],
-                "treated_items": plan["treated_items"]}
+                "treated_items": plan["treated_items"],
+                "advisory_only": True,
+                "note": "方案由医生确认记录汇编生成，不是 CAD 指令；"
+                        "不构成临床诊断。"}
 
     def specs(self) -> list[ToolSpec]:
-        audit = {"toolbox": "restoration"}
+        audit = {"domain": "dental_restoration", "toolbox": "restoration"}
         return [
             ToolSpec(
                 "restoration_status",
                 "读取病例牙位修复现状与补牙需求清单（人工记录版本链，只读）",
                 PermissionLevel.READ, RestorationStatusArgs, self._status,
                 timeout_s=30, tags=["restoration", "read"],
-                version="1.0.0", idempotency="pure",
+                version="1.1.0", idempotency="pure",
+                # M3-E/G7：显式声明能力状态（不依赖默认值）。
+                status=ToolStatus.AVAILABLE,
                 status_reason=f"充填体自动检测器未研发（{DETECTOR_STATUS}）；"
                               "本工具只读人工记录与方案，无模型识别结论",
                 side_effects=[], dependencies=["output/<sample>/restoration/"],
+                output_schema=_RESTORATION_STATUS_OUTPUT,
                 audit_metadata={**audit, "data_class": "restoration_records"}),
             ToolSpec(
                 "restoration_record",
@@ -148,11 +216,14 @@ class RestorationToolbox:
                 PermissionLevel.SAFE_ACTION, RestorationRecordArgs, self._record,
                 requires_confirmation=True,
                 timeout_s=30, tags=["restoration", "write"],
-                version="1.0.0", idempotency="idempotent",
+                version="1.1.0", idempotency="idempotent",
+                # M3-E/G7/G8：显式状态 + 输出契约（需确认工具必须声明）。
+                status=ToolStatus.AVAILABLE,
                 status_reason="人工记录通道；辅助识别不直接确诊"
                               "（CONFIRMED/TREATED 需确认授权）",
                 side_effects=["writes_restoration_record"],
                 dependencies=["output/<sample>/restoration/"],
+                output_schema=_RESTORATION_RECORD_OUTPUT,
                 audit_metadata={**audit, "data_class": "restoration_records"}),
             ToolSpec(
                 "restoration_plan",
@@ -161,10 +232,13 @@ class RestorationToolbox:
                 PermissionLevel.SAFE_ACTION, RestorationPlanArgs, self._plan,
                 requires_confirmation=True,
                 timeout_s=30, tags=["restoration", "write", "plan"],
-                version="1.0.0", idempotency="idempotent",
+                version="1.1.0", idempotency="idempotent",
+                # M3-E/G7/G8：显式状态 + 输出契约（需确认工具必须声明）。
+                status=ToolStatus.AVAILABLE,
                 status_reason="方案=确认记录的汇编；CAD 设计走商业集成路线",
                 side_effects=["writes_restoration_plan"],
                 dependencies=["output/<sample>/restoration/"],
+                output_schema=_RESTORATION_PLAN_OUTPUT,
                 audit_metadata={**audit, "data_class": "restoration_plan"}),
         ]
 

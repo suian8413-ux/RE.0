@@ -62,6 +62,10 @@ class SlotContext:
     symmetric_state: str = ""       # 对侧同名位状态词（""=未知）
     arch_t: float | None = None     # 该位在弓参数上的位置（估计定位用）
     standard_gap_ratio: float = 1.0  # 实测邻间隙/标准间距（E3 弓残差原始量）
+    # E6 实测扫描覆盖：True=该位在扫描覆盖内（缺位到原始网格 ≤ GAP_COVER_MM），
+    # False=覆盖外，None=未测量（无原始网格）。仅用于区分「游离端真缺牙」
+    # 与「扫描没拍到」，不给未测量场景任何新结论（保守优先）。
+    in_scan_coverage: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -152,10 +156,29 @@ def decide_fdi(ctx: SlotContext,
     # R5 要求对侧同名位在位（单侧缺失更像获得性拔牙）；对侧同缺 → R7 先天倾向
     sym_ok = ctx.symmetric_state in ("", "PRESENT")
 
+    continuous = len(ctx.neighbor_gaps) > 0
+    terminal = fdi in _terminal_fdi(ctx.jaw)
+
+    # R5T 游离端（末端磨牙）缺牙：
+    # D4 把末端位一律降级 UNDETERMINED 的唯一理由是「无法排除扫描没拍到该区」。
+    # 当 E6 原始网格覆盖测量**实测确认**该位在扫描覆盖内
+    # （ctx.in_scan_coverage is True；缺位到网格最近顶点 ≤ GAP_COVER_MM），
+    # 该保守前提已不成立；配合嵴顶低平（bone ≤0.35）、邻间隙正常、非连续缺位，
+    # 判 MISSING。未测量（None）/覆盖外（False，已由 R1 拦截）保持原降级逻辑，
+    # 因此无原始网格的调用方不会获得任何新结论。
+    if (bone_missing and seq_ok and terminal and not continuous
+            and ctx.in_scan_coverage is True):
+        return DecideResult(ToothFinding(
+            fdi=fdi, state=ToothState.MISSING,
+            confidence=max(0.75, confidence_from(evidence, base=0.82)),
+            evidence=tuple(evidence),
+            rationale="末端磨牙位无牙实例、牙槽嵴低平、邻间隙正常，且该位经"
+                      "原始网格覆盖测量确认在扫描范围内（非视野缺失）——"
+                      "判游离端缺牙；仍建议临床复核",
+            position_estimate=_position_estimate(ctx)), "R5T")
+
     if bone_missing and seq_ok and sym_ok:
         # D4：连续缺牙 / 末端磨牙 → 不硬判 MISSING
-        continuous = len(ctx.neighbor_gaps) > 0
-        terminal = fdi in _terminal_fdi(ctx.jaw)
         if not (continuous or terminal):
             return DecideResult(ToothFinding(
                 fdi=fdi, state=ToothState.MISSING,

@@ -30,6 +30,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import time
 import zipfile
@@ -94,6 +95,11 @@ class GetQcReportArgs(BaseModel):
     sample_id: str = Field(description="样本目录名")
     overall: str | None = Field(default=None,
                                 description="按结论过滤：PASS / WARNING / FAIL / NOT_EVALUATED")
+
+
+class VerifySampleArtifactsArgs(BaseModel):
+    """G-3A 结果自检：磁盘级复核，不产任何新数据。"""
+    sample_id: str = Field(description="已完成分割的病例/样本目录名")
 
 
 class GetViewportManifestArgs(BaseModel):
@@ -170,6 +176,27 @@ _GET_ARTIFACT_OUTPUT = {
         "artifact": {"type": "object"},
         "file_exists": {"type": "boolean"},
         "sha256_matches": {"type": "boolean"},
+    },
+}
+
+_VERIFY_OUTPUT = {
+    "type": "object",
+    "required": ["sample_id", "ok", "teeth_in_manifest", "pairs_complete",
+                 "consistency_ok"],
+    "properties": {
+        "sample_id": {"type": "string"},
+        "ok": {"type": "boolean"},
+        "teeth_in_manifest": {"type": "integer"},
+        "fdi_ids": {"type": "array"},
+        "pairs_complete": {"type": "boolean"},
+        "stl_missing": {"type": "array"},
+        "glb_missing": {"type": "array"},
+        "stl_invalid": {"type": "array"},
+        "glb_invalid": {"type": "array"},
+        "consistency_ok": {"type": "boolean"},
+        "consistency": {"type": "object"},
+        "tooth_count_note": {"type": ["string", "null"]},
+        "problems": {"type": "array"},
     },
 }
 
@@ -454,6 +481,124 @@ class ImagingToolbox:
             "rel_path": rel,
         }
 
+    # ── G-3A 结果自检（READ）：磁盘级复核，只读不写 ────────────────
+
+    # 乳牙/混合牙列在此不做医学判断——只按恒牙 FDI 范围核对编号合法性，
+    # 牙数合理性只作为「提示」而非「失败」：医学正确性不由程序断言。
+    _TOOTH_COUNT_NOTE = {
+        "lower": "下颌恒牙常见 12-16 颗（含第三磨牙变异）",
+        "upper": "上颌恒牙常见 14-16 颗（含第三磨牙变异）",
+    }
+
+    @staticmethod
+    def _stl_structure_ok(path: Path) -> bool:
+        """二进制 STL：84B 头 + 50B/面；文本 STL 带 facet 即认可。"""
+        size = path.stat().st_size
+        if size < 84:
+            return False
+        with open(path, "rb") as f:
+            head = f.read(200)
+        if head[:5].lower() == b"solid" and b"facet" in head:
+            return True
+        import struct as _struct
+        ntri = _struct.unpack("<I", head[80:84])[0]
+        return 84 + 50 * ntri == size
+
+    def _verify_sample_artifacts(
+            self, args: VerifySampleArtifactsArgs) -> dict[str, Any]:
+        sample_id = self._sample_id(args.sample_id)
+        sample_dir = self._sample_dir(sample_id)
+        manifest_path = sample_dir / "manifest.json"
+        if not manifest_path.is_file():
+            raise ToolExecutionError(
+                "manifest_missing",
+                f"sample_id={sample_id} 下没有 manifest.json；"
+                "没有可复核的分割结果，请先执行 run_segmentation")
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            raise ToolExecutionError(
+                "manifest_invalid", f"manifest.json 解析失败：{exc}") from exc
+
+        fdi_ids = [str(t) for t in (manifest.get("fdi_ids") or [])]
+        problems: list[str] = []
+
+        stl_missing: list[str] = []
+        glb_missing: list[str] = []
+        stl_invalid: list[str] = []
+        glb_invalid: list[str] = []
+        for tid in fdi_ids:
+            stl = sample_dir / f"tooth_{tid}.stl"
+            glb = sample_dir / f"tooth_{tid}.glb"
+            if not stl.is_file():
+                stl_missing.append(stl.name)
+            elif not self._stl_structure_ok(stl):
+                stl_invalid.append(stl.name)
+            if not glb.is_file():
+                glb_missing.append(glb.name)
+            else:
+                with open(glb, "rb") as f:
+                    if f.read(4) != b"glTF":
+                        glb_invalid.append(glb.name)
+
+        pairs_complete = not (stl_missing or glb_missing
+                              or stl_invalid or glb_invalid)
+        if stl_missing or glb_missing:
+            problems.append(
+                f"产物文件缺失：STL×{len(stl_missing)} GLB×{len(glb_missing)}")
+        if stl_invalid or glb_invalid:
+            problems.append(
+                f"产物文件结构非法：STL×{len(stl_invalid)} GLB×{len(glb_invalid)}")
+
+        consistency = self.store.verify_consistency(self.root, sample_id)
+        consistency_ok = bool(consistency.ok)
+        if not consistency_ok:
+            if consistency.missing_files:
+                problems.append(
+                    f"登记记录指向不存在的文件 ×{len(consistency.missing_files)}")
+            if consistency.hash_mismatch:
+                problems.append(
+                    f"SHA-256 与登记值不一致 ×{len(consistency.hash_mismatch)}")
+            if consistency.unregistered_files:
+                problems.append(
+                    f"磁盘存在未登记产物 ×{len(consistency.unregistered_files)}")
+
+        if not fdi_ids:
+            problems.append("manifest 未列出任何 FDI 编号")
+        if (manifest.get("status") or "") != "success":
+            problems.append(
+                f"manifest.status={manifest.get('status')!r}（非 success）")
+
+        tooth_count_note = None
+        teeth = len(fdi_ids)
+        jaw = str(manifest.get("jaw") or "")
+        expected = self._TOOTH_COUNT_NOTE.get(jaw)
+        if expected and teeth and not 11 <= teeth <= 16:
+            # 只提示不失败：牙数异常需人工/医学判断，程序不下医学结论
+            tooth_count_note = (
+                f"分割出 {teeth} 颗牙。{expected}；当前数目在常见范围之外，"
+                "建议人工核对三维结果（牙数异常可能源于网格缺失或分割误差）")
+        elif expected:
+            tooth_count_note = f"分割出 {teeth} 颗牙（{expected}范围内）"
+
+        ok = pairs_complete and consistency_ok and not problems
+        return {
+            "sample_id": sample_id,
+            "ok": ok,
+            "teeth_in_manifest": teeth,
+            "fdi_ids": fdi_ids,
+            "jaw": jaw or None,
+            "pairs_complete": pairs_complete,
+            "stl_missing": stl_missing,
+            "glb_missing": glb_missing,
+            "stl_invalid": stl_invalid,
+            "glb_invalid": glb_invalid,
+            "consistency_ok": consistency_ok,
+            "consistency": consistency.to_dict(),
+            "tooth_count_note": tooth_count_note,
+            "problems": problems,
+        }
+
     # ── SAFE_ACTION ──────────────────────────────────────
 
     def _export_artifacts(self, args: ExportArtifactsArgs) -> dict[str, Any]:
@@ -619,6 +764,20 @@ class ImagingToolbox:
                 side_effects=[], dependencies=["collect_imaging_result"],
                 output_schema=_MANIFEST_OUTPUT,
                 audit_metadata={**audit, "data_class": "manifest"}),
+            ToolSpec(
+                "verify_sample_artifacts",
+                "分割结果自检（只读）：manifest FDI 与磁盘 STL/GLB 成对核验、"
+                "STL 结构与 GLB magic 校验、登记库双向一致性（含 SHA-256）、"
+                "牙数合理性提示。发现任何不完整即 ok=false 并列出问题清单。"
+                "本工具不做医学判断，牙数异常只提示人工核对",
+                PermissionLevel.READ, VerifySampleArtifactsArgs,
+                self._verify_sample_artifacts,
+                timeout_s=120, tags=["imaging", "read", "verify", "qc"],
+                version="1.0.0", idempotency="pure",
+                side_effects=[],
+                dependencies=["manifest.json", "artifact_registry"],
+                output_schema=_VERIFY_OUTPUT,
+                audit_metadata={**audit, "data_class": "artifact_metadata"}),
             ToolSpec(
                 "export_artifacts",
                 "按 artifact_id 安全导出产物为 zip：路径根约束 + SHA-256 校验，"

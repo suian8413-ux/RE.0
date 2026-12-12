@@ -5,6 +5,12 @@
   identity/chitchat（普通问答与身份）、knowledge_query、capability_query、
   model_inspect、jaw_classify、segmentation、qc、export、workflow，
 以及信息不足时的 clarification。
+M3-C 扩展：validate_input / imaging_result / artifact_query / qc_report /
+  task_status / imaging_collect / restoration。
+M3-E 扩展：dental_analysis（缺牙/全链路/跨距/修复几何建议，只读）；
+  missing_analysis（七态证据链缺牙分析，写报告）；
+  restoration_status / restoration_record / restoration_plan（修复记录与方案）；
+  dental_workflow（牙科多工具组合：分析 + 记录/方案）。
 """
 from __future__ import annotations
 
@@ -35,7 +41,20 @@ ARTIFACT_QUERY = "artifact_query"      # 查询单牙产物列表
 QC_REPORT = "qc_report"                # 查询持久化 QC 报告（≠ 即时 QC）
 TASK_STATUS = "task_status"            # 任务状态 / 历史任务
 COLLECT = "imaging_collect"            # 登记已存在的分割产物（≠ 执行分割）
-RESTORATION = "restoration"            # 牙齿修复：能力未接入，诚实直答
+RESTORATION = "restoration"            # 牙齿修复：CAD/检测器未接入，诚实直答
+# ---- M3-E 新增：牙科只读分析（缺牙 / 跨距 / 修复几何建议） ----
+# 与 RESTORATION 的区别：本意图只做**只读**几何分析（已有分割产物），
+# 不写任何记录、不生成修复体设计，因此无需确认票据。
+DENTAL_ANALYSIS = "dental_analysis"
+# 七态证据链缺牙分析：会落盘报告（output/<sample>/missing/），需确认票据。
+# 与 DENTAL_ANALYSIS 的区别：后者复用已分割产物做只读几何聚合（dental_case_pipeline）。
+MISSING_ANALYSIS = "missing_analysis"
+# 修复记录/方案（人工记录通道，不产生 CAD 结论）
+RESTORATION_STATUS = "restoration_status"
+RESTORATION_RECORD = "restoration_record"
+RESTORATION_PLAN = "restoration_plan"
+# 牙科多工具组合（例如：缺牙分析 + 修复现状/方案）
+DENTAL_WORKFLOW = "dental_workflow"
 
 _IDENTITY_PAT = re.compile(r"你是谁|你叫什么|介绍一下自己|你能做什么|自我介绍")
 _GREETING_PAT = re.compile(r"^(你好|您好|hi|hello|嗨|早上好|晚上好)[\s！!。.~]*$", re.IGNORECASE)
@@ -89,10 +108,67 @@ _COLLECT_PAT = re.compile(
     r"收集.*(结果|产物|分割)|登记.*(结果|产物|分割)|采集.*(结果|产物)"
     r"|归档.*(结果|产物)|collect\b", re.IGNORECASE)
 _INSPECT_PAT = re.compile(r"(查看|检查|读取|看看).*(信息|manifest|病例|模型|牙数)|(病例|模型)信息", re.IGNORECASE)
-# 牙齿修复（RESTORATION）：能力未接入——确定性诚实答复（不进模型循环）
+# 牙齿修复（RESTORATION）：CAD/检测器未接入——确定性诚实答复（不进模型循环）
 _RESTORATION_PAT = re.compile(
     r"补牙|牙冠|牙桥|固定桥|种植|义齿|修复体|嵌体|贴面"
     r"|修复方案|修复设计|做修复|牙齿修复")
+# 牙科只读分析（M3-E）：缺牙判断 / 全链路 / 跨距 / 修复几何建议。
+# 刻意只收**分析语义**的强词，避免吃掉既有的分割/质检/导出/检视措辞：
+#   - 不含「检查」「查看」这类泛化动词（那属 model_inspect / QC）；
+#   - 不含「修复方案」「补牙」这类 CAD 语义（那属 RESTORATION 的诚实直答）。
+_DENTAL_ANALYSIS_PAT = re.compile(
+    r"缺牙|缺失牙|牙齿缺失|无牙区|缺牙分析"
+    r"|全链路|全流程检查|全流程分析"
+    r"|可用跨度|跨度|邻牙倾斜"
+    r"|修复几何|几何规划|修复建议",
+    re.IGNORECASE)
+# 七态证据链缺牙分析（写报告）：只有**明确的“分析/检测/报告”语义**才走这条，
+# 避免把「有没有缺牙」这种只读问答也拖进需要确认票据的写动作。
+_MISSING_ANALYSIS_PAT = re.compile(
+    r"缺牙(分析|检测|评估)|(分析|检测|评估).*(缺牙|缺失牙|牙齿缺失)"
+    r"|(生成|保存|输出|导出).*(缺牙|缺失牙).*(报告|分析)"
+    r"|七态|证据链.*缺牙",
+    re.IGNORECASE)
+# 修复现状/记录查询（只读）
+_RESTORATION_STATUS_PAT = re.compile(
+    r"(修复|补牙|牙位).*(现状|记录|清单|历史|状态|情况|哪些牙)"
+    r"|修复记录|补牙需求清单|查看.*修复(现状|记录|情况)",
+    re.IGNORECASE)
+# 修复方案记录单生成（写动作，需确认）
+_RESTORATION_PLAN_PAT = re.compile(
+    r"(生成|输出|整理|汇总|出).*(修复方案|方案记录单|修复记录单)"
+    r"|修复方案记录单|生成.*修复方案",
+    re.IGNORECASE)
+# 修复记录写入（写动作，需确认）
+_RESTORATION_RECORD_PAT = re.compile(
+    r"(记录|登记|写入|录入|标记).*(修复|补牙|牙位)",
+    re.IGNORECASE)
+# 多工具组合的连接词（“缺牙 + 修复现状”“分析后生成方案”）
+_DENTAL_SEQUENCE_PAT = re.compile(
+    r"并|然后|再|同时|一起|以及|和|并且", re.IGNORECASE)
+
+# ── 牙科参数抽取（只从显式标注中取，不从病例号里猜 FDI）────────────
+_FDI_PAT = re.compile(
+    r"(?:牙位|fdi)[^0-9]{0,8}([1-4][1-8])(?![0-9])"
+    r"|(?<![0-9])([1-4][1-8])\s*(?:号牙|牙位)",
+    re.IGNORECASE)
+_RESTORATION_TYPE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"嵌体|高嵌体", re.IGNORECASE), "INLAY_ONLAY"),
+    (re.compile(r"牙冠|全冠|冠修复", re.IGNORECASE), "CROWN"),
+    (re.compile(r"固定桥|桥体|牙桥", re.IGNORECASE), "BRIDGE"),
+    (re.compile(r"种植", re.IGNORECASE), "IMPLANT"),
+    (re.compile(r"贴面", re.IGNORECASE), "OTHER"),
+    (re.compile(r"充填|补牙|树脂", re.IGNORECASE), "FILLING"),
+    (re.compile(r"原生牙|天然牙", re.IGNORECASE), "NATURAL"),
+)
+_NEED_STATUS_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"已治疗|已完成|已补|已修复", re.IGNORECASE), "TREATED"),
+    (re.compile(r"已确认|确认需要|需要补牙|需要修复|确认需", re.IGNORECASE),
+     "CONFIRMED_NEED"),
+    (re.compile(r"疑似|待检查|待评估", re.IGNORECASE), "SUSPECTED_NEED"),
+    (re.compile(r"无需|暂不需要|没有需求|暂无需求", re.IGNORECASE), "NONE"),
+    (re.compile(r"无法判断|无法评估", re.IGNORECASE), "CANNOT_ASSESS"),
+)
 
 
 @dataclass
@@ -109,17 +185,36 @@ class Intent:
     mode: str | None = None
     # M3-C：导出粒度（"artifacts" 产物 zip / "report" 病例报告 zip）
     export_kind: str | None = None
+    # M3-E：牙科多工具组合的执行序列（pipeline/missing_analysis/
+    # restoration_status/restoration_record/restoration_plan）。
+    dental_ops: list[str] = field(default_factory=list)
+    # M3-E：修复记录写入的显式参数（只从用户原话抽取，缺一即澄清）。
+    fdi: int | None = None
+    restoration_type: str | None = None
+    need_status: str | None = None
 
     @property
     def is_task(self) -> bool:
         return self.kind in (MODEL_INSPECT, JAW_CLASSIFY, SEGMENTATION,
                              QC, EXPORT, WORKFLOW, VALIDATE_INPUT,
                              IMAGING_RESULT, ARTIFACT_QUERY, QC_REPORT,
-                             TASK_STATUS, COLLECT)
+                             TASK_STATUS, COLLECT, DENTAL_ANALYSIS,
+                             MISSING_ANALYSIS, RESTORATION_STATUS,
+                             RESTORATION_RECORD, RESTORATION_PLAN,
+                             DENTAL_WORKFLOW)
 
 
 def _detect_jaw(text: str) -> str | None:
-    """从文本解析上下颌；未明确指定返回 None（不猜）。"""
+    """从文本解析上下颌；未明确指定返回 None（不猜）。
+
+    2026-11-17 修复（多病例验证发现的真实缺陷）：合并指称「上下颌」
+    含子串「下颌」，旧正则先匹配 `下颌|下牙|lower` 就误判为 lower，
+    导致上颌病例按 lower 模型+lower 标注跑（CrownInputError: 标注数
+    != 顶点数）。合并指称/两者并提时返回 None（不猜，走 jaw=auto）。
+    """
+    # 合并指称先排除：「上下颌 / 上、下颌 / 上/下颌 / 上下牙」等
+    if re.search(r"上下颌|上下牙|上.{0,2}下颌|上.{0,2}下牙", text):
+        return None
     if re.search(r"下颌|下牙|下半口|lower", text, re.IGNORECASE):
         return "lower"
     if re.search(r"上颌|上牙|上半口|upper", text, re.IGNORECASE):
@@ -138,6 +233,52 @@ def _detect_mode(text: str) -> str | None:
     if re.search(r"自动模式|auto", text, re.IGNORECASE):
         return "auto"
     return None
+
+
+def _detect_fdi(text: str) -> int | None:
+    """从显式牙位标注中取 FDI；取不到返回 None（绝不从病例号猜）。"""
+    match = _FDI_PAT.search(text or "")
+    if not match:
+        return None
+    value = next((g for g in match.groups() if g), None)
+    if value is None:
+        return None
+    fdi = int(value)
+    if 11 <= fdi <= 48 and 1 <= fdi % 10 <= 8:
+        return fdi
+    return None
+
+
+def _detect_restoration_type(text: str) -> str | None:
+    """修复体类型（RestorationType 值）；无显式词返回 None。"""
+    for pattern, value in _RESTORATION_TYPE_PATTERNS:
+        if pattern.search(text or ""):
+            return value
+    return None
+
+
+def _detect_need_status(text: str) -> str | None:
+    """补牙需求状态（NeedStatus 值）；无显式词返回 None（不默认）。"""
+    for pattern, value in _NEED_STATUS_PATTERNS:
+        if pattern.search(text or ""):
+            return value
+    return None
+
+
+def _restoration_record_missing(sample: str | None, fdi: int | None,
+                                rtype: str | None,
+                                need: str | None) -> list[str]:
+    """修复记录写入缺什么就报什么（不替用户补医学事实）。"""
+    missing: list[str] = []
+    if not sample:
+        missing.append("sample_id（病例目录）")
+    if fdi is None:
+        missing.append("牙位 FDI（例如“牙位 36”）")
+    if rtype is None:
+        missing.append("修复体类型（充填/牙冠/嵌体/桥/种植等）")
+    if need is None:
+        missing.append("补牙需求状态（如“已确认需要补牙/已治疗/疑似/无需”）")
+    return missing
 
 
 def _detect_sample(text: str, root: Path) -> str | None:
@@ -195,6 +336,74 @@ def classify(text: str, root_dir: str | Path,
         return Intent(CAPABILITY, 0.85, goal=raw, sample_id=sample, raw=raw)
     if _KNOWLEDGE_PAT.search(raw):
         return Intent(KNOWLEDGE, 0.8, goal=raw, sample_id=sample, raw=raw)
+
+    # ── 牙科（M3-E）：只读分析 / 缺牙报告 / 修复记录与方案 ─────────
+    # 顺序说明：必须早于 RESTORATION（"缺牙和修复方案"应做几何分析而不是
+    # 被 CAD 未接入的直答吞掉），也必须早于 QC/INSPECT（"检查…缺牙"里
+    # 「检查」属泛化动词，真正的意图是缺牙分析）。
+    # 参数只从用户原话显式抽取；抽不到就进 missing → 上层澄清（不猜）。
+    dental_pipeline = bool(_DENTAL_ANALYSIS_PAT.search(raw))
+    missing_analysis = bool(_MISSING_ANALYSIS_PAT.search(raw))
+    rest_status = bool(_RESTORATION_STATUS_PAT.search(raw))
+    rest_plan = bool(_RESTORATION_PLAN_PAT.search(raw))
+    rest_record = bool(_RESTORATION_RECORD_PAT.search(raw))
+
+    if any((dental_pipeline, missing_analysis, rest_status,
+            rest_plan, rest_record)):
+        ops: list[str] = []
+        if missing_analysis:
+            ops.append("missing_analysis")
+        elif dental_pipeline:
+            ops.append("pipeline")
+        if rest_status:
+            ops.append("restoration_status")
+        if rest_plan:
+            ops.append("restoration_plan")
+        if rest_record and not rest_plan and not rest_status:
+            ops.append("restoration_record")
+
+        fdi = _detect_fdi(raw)
+        rtype = _detect_restoration_type(raw)
+        need = _detect_need_status(raw)
+        has_dental_op = any(op in ("pipeline", "missing_analysis") for op in ops)
+        has_rest_op = any(op.startswith("restoration") for op in ops)
+        # 多工具组合：牙科分析 + 修复域动作，且（有连接词 或 两个以上动作）。
+        # 单纯「缺牙和修复方案」不满足：修复方案没有生成动作，不会进 ops，
+        # 仍按只读 dental_analysis 处理（与既有测试契约一致）。
+        if (has_dental_op and has_rest_op and len(ops) >= 2
+                and (_DENTAL_SEQUENCE_PAT.search(raw) or len(ops) >= 2)):
+            missing = [] if sample else ["sample_id（已完成分割的病例目录）"]
+            if "restoration_record" in ops:
+                missing.extend(_restoration_record_missing(sample, fdi, rtype, need))
+            return Intent(DENTAL_WORKFLOW, 0.85, goal=raw, sample_id=sample,
+                          input_path=input_path, missing=missing, raw=raw,
+                          jaw=_detect_jaw(raw), dental_ops=ops, fdi=fdi,
+                          restoration_type=rtype, need_status=need)
+
+        # 修复记录写入：优先级高于状态查询（“记录修复现状”仍读状态）。
+        if "restoration_record" in ops and not rest_status and not rest_plan:
+            missing = _restoration_record_missing(sample, fdi, rtype, need)
+            return Intent(RESTORATION_RECORD, 0.85, goal=raw, sample_id=sample,
+                          input_path=input_path, missing=missing, raw=raw,
+                          fdi=fdi, restoration_type=rtype, need_status=need)
+        if rest_plan:
+            missing = [] if sample else ["sample_id（病例目录）"]
+            return Intent(RESTORATION_PLAN, 0.85, goal=raw, sample_id=sample,
+                          input_path=input_path, missing=missing, raw=raw)
+        if rest_status:
+            missing = [] if sample else ["sample_id（病例目录）"]
+            return Intent(RESTORATION_STATUS, 0.85, goal=raw, sample_id=sample,
+                          input_path=input_path, missing=missing, raw=raw)
+        if missing_analysis:
+            missing = [] if sample else ["sample_id（已完成分割的病例目录）"]
+            return Intent(MISSING_ANALYSIS, 0.85, goal=raw, sample_id=sample,
+                          input_path=input_path, missing=missing, raw=raw,
+                          jaw=_detect_jaw(raw))
+        missing = ([] if sample
+                   else ["sample_id（已完成分割的病例目录）"])
+        return Intent(DENTAL_ANALYSIS, 0.85, goal=raw, sample_id=sample,
+                      input_path=input_path, missing=missing, raw=raw,
+                      jaw=_detect_jaw(raw))
 
     # 牙齿修复：能力未接入（dental_restoration=NOT_IMPLEMENTED）——
     # 确定性诚实答复，优先于一切任务意图（避免修复请求被误派分割/QC）

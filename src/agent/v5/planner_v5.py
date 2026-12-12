@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from pathlib import Path
@@ -19,12 +20,18 @@ from src.agent.v5.capability_resolver import CapabilityResolver
 from src.agent.v5.intent import (
     ARTIFACT_QUERY,
     COLLECT,
+    DENTAL_ANALYSIS,
+    DENTAL_WORKFLOW,
     EXPORT,
     IMAGING_RESULT,
     JAW_CLASSIFY,
+    MISSING_ANALYSIS,
     MODEL_INSPECT,
     QC,
     QC_REPORT,
+    RESTORATION_PLAN,
+    RESTORATION_RECORD,
+    RESTORATION_STATUS,
     SEGMENTATION,
     TASK_STATUS,
     VALIDATE_INPUT,
@@ -38,6 +45,28 @@ class PlanningError(Exception):
 
 def _sample_id_from_dir(out_dir: str | None) -> str:
     return Path(out_dir).name if out_dir else ""
+
+
+def _registered_sample_input(root_dir: str | Path, sample_id: str | None) -> str | None:
+    """P4 自主性修复：从已登记病例的 manifest 解析原始网格输入路径。
+
+    规则规划器此前只认「本次会话上传的文件」，用户对已存在病例说
+    「帮我把病例 X 的下颌分割出来」会被 fail-closed 拒绝（缺少输入文件）。
+    这里读取 output/<sample_id>/manifest.json 的 input.path（登记时的真实
+    事实，不推断不伪造），存在且文件在盘上才返回；否则 None 维持原错误。
+    """
+    sid = str(sample_id or "").strip()
+    if not sid:
+        return None
+    manifest = Path(root_dir).expanduser() / "output" / sid / "manifest.json"
+    try:
+        if not manifest.is_file():
+            return None
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        path = str((data.get("input") or {}).get("path") or "").strip()
+        return path if path and Path(path).is_file() else None
+    except Exception:  # noqa: BLE001 —— 解析失败维持原错误路径
+        return None
 
 
 def _rel_to_root(path: str | None, root_dir: str | Path) -> str | None:
@@ -114,8 +143,12 @@ class V5Planner:
         sample = intent.sample_id or context.sample_id
         input_path = intent.input_path or context.latest_file()
 
-        if kind == SEGMENTATION and not input_path:
-            raise PlanningError("缺少输入文件（.obj/.stl/.ply）")
+        if kind in (SEGMENTATION, WORKFLOW) and not input_path:
+            # P4 自主性修复：已登记病例 → 用 manifest 里的原始网格输入，
+            # 不再要求用户重复上传（医学事实来自登记 manifest，不推断）。
+            input_path = _registered_sample_input(context.root_dir, sample)
+            if not input_path and kind == SEGMENTATION:
+                raise PlanningError("缺少输入文件（.obj/.stl/.ply）")
 
         steps: list[PlanStep] = []
 
@@ -184,6 +217,37 @@ class V5Planner:
                 needs_confirm=True))
             return _new_plan(goal, kind, steps)
 
+        # ── M3-E：牙科只读分析（缺牙 / 跨距 / 修复几何建议） ─────────
+        # 只读工具，无副作用、无需确认票据；因此这里**不设** needs_confirm。
+        # 复用已分割产物（dental_case_pipeline 内部 run_full_chain 的 reuse
+        # 模式），不重跑模型、不写记录。
+        if kind == DENTAL_ANALYSIS:
+            state = self._resolver.resolve_action("dental_analysis")
+            if not self._resolver.is_usable("dental_analysis"):
+                raise PlanningError(
+                    "牙科全链路分析能力当前不可用："
+                    + (state.get("reason") or "工具状态非 AVAILABLE"))
+            target = sample or _sample_id_from_dir(
+                _last_segmentation_sample(context))
+            if not target:
+                raise PlanningError(
+                    "缺牙 / 跨距 / 修复几何分析基于**已完成分割的病例产物**，"
+                    "无法直接在原始网格上执行。请先分割该病例，"
+                    "或指定一个已有产物的 sample_id。")
+            steps.append(self._step(
+                "dental", "dental_analysis",
+                {"sample_id": target,
+                 "jaw": getattr(intent, "jaw", None) or "auto",
+                 "include_findings": False},
+                "牙科全链路分析（只读）：缺牙判断 + 可用跨度 + 邻牙倾斜 + "
+                "修复几何建议（复用已分割产物，不重跑模型）"))
+            return _new_plan(goal, kind, steps)
+
+        # ── M3-E/scale-out：缺牙七态报告 + 修复记录/方案 + 多工具组合 ──
+        if kind in (MISSING_ANALYSIS, RESTORATION_STATUS, RESTORATION_PLAN,
+                    RESTORATION_RECORD, DENTAL_WORKFLOW):
+            return self._build_dental_plan(intent, context, goal, kind)
+
         if kind == TASK_STATUS:
             args: dict[str, Any] = {"limit": 10}
             if sample:
@@ -231,7 +295,12 @@ class V5Planner:
             if input_path:
                 from src.agent.planner import unique_output_dir
                 out_dir = unique_output_dir(input_path, context.root_dir)
-            target_sample = sample or _sample_id_from_dir(out_dir)
+            # P4 一致性修复：collect/QC/导出必须指向**本次分割的真实产物目录**
+            # （unique_output_dir 的新目录），而不是语义上的旧 sample 名——
+            # 否则登记的牙位/产物会挂在旧病例名下，编号与真实产物不一致。
+            # executor 的 _backfill_sample_id 仍会在 segment 成功后用结果真值
+            # 兜底填空 sample_id（预测与真值不一致时以真值为准）。
+            target_sample = _sample_id_from_dir(out_dir) or sample
             steps.append(self._step("segment", "segment",
                                     {"input_path": input_path or "",
                                      "jaw": getattr(intent, "jaw", None) or "auto",
@@ -258,6 +327,17 @@ class V5Planner:
                                         depends_on=["collect"]
                                         if any(s.step_id == "collect"
                                                for s in steps) else ["segment"]))
+                # G-3B：分割链最后一环 = 磁盘级结果自检（只读）。程序质检 PASS
+                # ≠ 产物真实完整：verify 双向核对 manifest FDI ↔ STL/GLB ↔ 登记
+                # 库。自检失败会让计划以 failed 收场并如实告知，不谎报成功。
+                if self._resolver.is_usable("verify"):
+                    steps.append(self._step(
+                        "verify", "verify_sample_artifacts",
+                        {"sample_id": target_sample},
+                        "分割产物自检（FDI/文件成对/一致性）",
+                        depends_on=["collect"] if any(
+                            s.step_id == "collect" for s in steps)
+                        else ["segment"]))
         if kind in (QC,) and sample:
             steps.append(self._step("qc", "qc", {"sample_id": sample},
                                     "质量检查"))
@@ -269,7 +349,8 @@ class V5Planner:
                 "分割完成后再执行质量检查。")
         if kind == WORKFLOW and (sample or steps):
             steps.append(self._step("export", "export",
-                                    {"sample_id": sample or ""},
+                                    # P4 一致性：分割型工作流导出**新产物**目录
+                                    {"sample_id": target_sample or sample or ""},
                                     "打包导出报告",
                                     depends_on=[s.step_id for s in steps[-1:]]))
 
@@ -282,6 +363,111 @@ class V5Planner:
                     "病例数据），或使用「导入病例」将文件纳入系统。")
             raise PlanningError("无法为该目标生成可执行步骤")
         return _new_plan(goal, kind, steps)
+
+    # ------------------------------------------------------------------
+    # M3-E：牙科工具计划（单一入口，避免每条意图重复接线）
+    # ------------------------------------------------------------------
+
+    def _build_dental_plan(self, intent, context, goal: str,
+                           kind: str) -> TaskPlan:
+        """按牙科动作序列生成步骤；能力不可用/参数不足一律 PlanningError。
+
+        只读动作（pipeline/restoration_status）不设确认；写动作
+        （missing_analysis/restoration_record/restoration_plan）由工具自身的
+        ``requires_confirmation`` 决定，`_step` 会落成 needs_confirmation。
+        """
+        target = (intent.sample_id or context.sample_id
+                  or _sample_id_from_dir(_last_segmentation_sample(context)))
+        if not target:
+            raise PlanningError(
+                "牙科任务需要指定 sample_id（已完成分割的病例目录），"
+                "或先完成一次分割/指定已有产物的病例。")
+
+        ops = list(getattr(intent, "dental_ops", None) or [])
+        if not ops:
+            ops = {
+                MISSING_ANALYSIS: ["missing_analysis"],
+                RESTORATION_STATUS: ["restoration_status"],
+                RESTORATION_RECORD: ["restoration_record"],
+                RESTORATION_PLAN: ["restoration_plan"],
+                DENTAL_WORKFLOW: ["pipeline"],
+            }.get(kind, [])
+
+        # 修复记录写入参数必须齐备：缺一即拒绝规划，不替用户补医学事实。
+        if "restoration_record" in ops:
+            lacking = [name for name, value in (
+                ("牙位 FDI", getattr(intent, "fdi", None)),
+                ("修复体类型", getattr(intent, "restoration_type", None)),
+                ("需求状态", getattr(intent, "need_status", None)),
+            ) if value is None]
+            if lacking:
+                raise PlanningError(
+                    "修复记录写入缺少必要参数："
+                    + "、".join(lacking)
+                    + "。请按“记录病例 <sample_id> 牙位 36 已确认需要补牙，"
+                      "修复类型充填”这样的形式补充后重试。")
+
+        steps: list[PlanStep] = []
+        previous: list[str] = []
+        for op in ops:
+            if op == "pipeline":
+                step = self._dental_step(
+                    "dental", "dental_analysis",
+                    {"sample_id": target,
+                     "jaw": getattr(intent, "jaw", None) or "auto",
+                     # G12：带上逐牙位证据，摘要才能解释“哪颗牙缺”。
+                     "include_findings": True},
+                    "牙科全链路分析（只读）：缺牙 + 跨度 + 邻牙倾斜 + "
+                    "修复几何建议（复用已分割产物）",
+                    depends_on=previous)
+            elif op == "missing_analysis":
+                step = self._dental_step(
+                    "missing", "missing_analysis",
+                    {"sample_id": target,
+                     "jaw": getattr(intent, "jaw", None) or "auto",
+                     "save_report": True},
+                    "七态缺牙分析（写报告，需确认）",
+                    depends_on=previous)
+            elif op == "restoration_status":
+                step = self._dental_step(
+                    "restoration_status", "restoration_status",
+                    {"sample_id": target},
+                    "读取牙位修复现状与补牙需求清单（只读）",
+                    depends_on=previous)
+            elif op == "restoration_record":
+                step = self._dental_step(
+                    "restoration_record", "restoration_record",
+                    {"sample_id": target,
+                     "fdi": int(intent.fdi),
+                     "restoration_type": intent.restoration_type,
+                     "need_status": intent.need_status},
+                    "写入牙位修复记录（需确认）",
+                    depends_on=previous)
+            elif op == "restoration_plan":
+                step = self._dental_step(
+                    "restoration_plan", "restoration_plan",
+                    {"sample_id": target},
+                    "生成修复方案记录单（需确认；仅汇编医生确认记录）",
+                    depends_on=previous)
+            else:
+                raise PlanningError(f"未知的牙科动作：{op}")
+            steps.append(step)
+            previous = [step.step_id]
+        if not steps:
+            raise PlanningError("无法为该牙科目标生成可执行步骤")
+        return _new_plan(goal, kind, steps)
+
+    def _dental_step(self, step_id: str, action_alias: str,
+                     args: dict[str, Any], description: str,
+                     depends_on: list[str] | None = None) -> PlanStep:
+        """能力门禁 + 真实工具解析；不可用即 PlanningError（不编造）。"""
+        state = self._resolver.resolve_action(action_alias)
+        if not self._resolver.is_usable(action_alias):
+            raise PlanningError(
+                f"牙科能力 {action_alias} 当前不可用："
+                + (state.get("reason") or "工具状态非 AVAILABLE"))
+        return self._step(step_id, action_alias, args, description,
+                          depends_on=depends_on)
 
     # ------------------------------------------------------------------
     # 2-F：重规划（失败 / 用户改目标）

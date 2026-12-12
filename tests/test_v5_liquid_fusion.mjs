@@ -46,8 +46,9 @@ check('L5 选中胶囊由弹簧控制器经 transform 迁移（rAF 稳定即停�
   /setActive\(item,\s*\{ instant/.test(read('src/ui/v5/js/liquid_nav.js')) &&
   /this\.raf = 0/.test(read('src/ui/v5/js/liquid_nav.js')) &&
   /\.fusion-pill\s*\{/.test(liquid));
+// V6（2026-12-10）：影像分析下新增「病例全链路」入口，二级导航 11→12。
 check('L6 导航 12 项均有 idle/active 图标对与独立强调色',
-  (shell.match(/iconActive:/g) || []).length === 15 &&
+  (shell.match(/iconActive:/g) || []).length === 12 &&
   (shell.match(/data-nav-a=/g) || []).length === 1 &&
   /morphMarkup\(item\.id === activeId \? item\.iconActive : item\.icon/.test(shell));
 check('L7 点击即反馈：Morphicons 形变 + 旧项回退 + SPA 即时导航（无阻塞延迟窗口）',

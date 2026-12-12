@@ -94,17 +94,23 @@ def assert_no_downgrade(records: list[QCReportRecord]) -> list[str]:
     """防伪造：checks 中出现 WARNING/FAIL/NOT_EVALUATED 时 overall 不得为 PASS。
 
     返回违规描述列表；调用方应把非空结果视为契约失败。
+
+    optional 检查项（payload 里 optional=True，如 agent/reports/ 这类事后
+    可选产物）不参与 overall 聚合，因此也不参与一致性比对——否则「可选
+    项缺失」会被误报成伪造。它们仍会出现在 checks 里供前端展示。
     """
     violations: list[str] = []
     for r in records:
         checks = r.payload.get("checks", [])
-        bad = [c for c in checks if c.get("status") in ("WARNING", "FAIL", "NOT_EVALUATED")]
+        scored = [c for c in checks if not c.get("optional")]
+        bad = [c for c in scored
+               if c.get("status") in ("WARNING", "FAIL", "NOT_EVALUATED")]
         if bad and r.overall == "PASS":
             violations.append(
                 f"{r.qc_type}: {len(bad)} 项非 PASS 检查，overall 却是 PASS")
-        expected = min((c.get("status", "NOT_EVALUATED") for c in checks),
+        expected = min((c.get("status", "NOT_EVALUATED") for c in scored),
                        key=lambda s: QC_ORDER.get(s, 2), default="NOT_EVALUATED")
-        if checks and r.overall != expected:
+        if scored and r.overall != expected:
             violations.append(
                 f"{r.qc_type}: overall={r.overall} 与最差检查 {expected} 不一致")
     return violations

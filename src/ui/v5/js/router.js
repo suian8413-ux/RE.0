@@ -141,7 +141,10 @@ export async function navigate(rawUrl, { push = true, veil = null } = {}) {
       ? '?' + new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(search)), ...alias.params }).toString()
       : search;
 
-    // 离场清理先行：上一页的渲染循环/轮询/流必须停。
+    // 流畅度专项：内容请求与离场清理并行（原为串行等待清理后才开始 fetch）。
+    // 清理仍严格先于 DOM 替换执行，语义不变；只吃掉清理时间这一段临界路径。
+    const contentPromise = loadContent(targetPath, targetSearch);
+    void contentPromise.catch(() => { });   // 导航被取消时避免未处理拒绝
     await runCleanups();
     if (seq !== state.seq) return true;
 
@@ -149,7 +152,7 @@ export async function navigate(rawUrl, { push = true, veil = null } = {}) {
     // 不依赖任何 setTimeout——未聚焦窗口的定时器节流（实测可达 ~900ms）
     // 不再影响导航速度，内容就绪即换。
     if (veil) { try { veil.leave(); } catch { /* 装饰失败不阻断 */ } }
-    const content = await loadContent(targetPath, targetSearch);
+    const content = await contentPromise;
     if (seq !== state.seq) return true;
 
     // 内容容器：V5 外壳结构为 .main > main.page（无 id）。
@@ -168,7 +171,14 @@ export async function navigate(rawUrl, { push = true, veil = null } = {}) {
     // alias 归并（如 agent → character?view=agent）不新增历史项
     if (alias && push) history.replaceState({ re0Route: true }, '', finalUrl);
 
+    // RE0-GLOBAL-ASSISTANT-001：页面脚本已重建完毕的广播点——全局常驻组件
+    // （助手/语音播放器等外壳级模块）在此重申所有权或注入页面上下文。
+    try { window.dispatchEvent(new CustomEvent('re0:page-mounted', { detail: { path: targetPath, search: targetSearch } })); } catch { /* 无观察者不阻断 */ }
+
+    // 程序化回顶不应触发滚动期合成降级（那会带来一次全站样式失效）。
+    window.__re0ProgrammaticScroll = true;
     window.scrollTo(0, 0);
+    requestAnimationFrame(() => { window.__re0ProgrammaticScroll = false; });
     if (veil) veil.enter();
     return true;
   } catch (e) {
@@ -202,7 +212,13 @@ export function start() {
   state.current = normalize(location);
   window.addEventListener('popstate', () => {
     // 浏览器前进/后退：走同一 SPA 管道（push=false 不再改历史）。
-    navigate(location.href, { push: false });
+    // 外壳在 popstate 中先启动转场圆幕并把 veilApi 挂在这里，避免后退时
+    // 内容瞬间跳变而没有任何连续反馈。
+    let veil = null;
+    try {
+      if (typeof window.__re0PopVeil === 'function') veil = window.__re0PopVeil();
+    } catch { /* 外壳尚未就绪时按无转场处理 */ }
+    navigate(location.href, { push: false, veil });
   });
 }
 

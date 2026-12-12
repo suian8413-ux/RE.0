@@ -1,0 +1,76 @@
+{
+  "steps": [
+    {
+      "label": "initial",
+      "path": "/v5/pages/overview.html",
+      "veilHidden": false,
+      "veilDisplay": "none",
+      "discTransform": "none",
+      "enter": false,
+      "leaving": false,
+      "anims": []
+    },
+    {
+      "label": "after-click-45ms",
+      "path": "/v5/pages/workbench.html",
+      "veilHidden": false,
+      "veilDisplay": "block",
+      "discTransform": "matrix(0.00274954, 0, 0, 0.00274954, 0, 0)",
+      "enter": false,
+      "leaving": true,
+      "anims": [
+        {
+          "state": "running",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "label": "after-back-45ms",
+      "path": "/v5/pages/overview.html",
+      "veilHidden": false,
+      "veilDisplay": "block",
+      "discTransform": "matrix(0.00274954, 0, 0, 0.00274954, 0, 0)",
+      "enter": false,
+      "leaving": true,
+      "anims": [
+        {
+          "state": "running",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "label": "after-forward-45ms",
+      "path": "/v5/pages/overview.html",
+      "veilHidden": false,
+      "veilDisplay": "block",
+      "discTransform": "matrix(0.00274954, 0, 0, 0.00274954, 0, 0)",
+      "enter": false,
+      "leaving": true,
+      "anims": [
+        {
+          "state": "running",
+          "t": 4
+        }
+      ]
+    },
+    {
+      "label": "after-1200ms",
+      "path": "/v5/pages/overview.html",
+      "veilHidden": false,
+      "veilDisplay": "block",
+      "discTransform": "matrix(1, 0, 0, 1, 0, 0)",
+      "enter": false,
+      "leaving": true,
+      "anims": [
+        {
+          "state": "finished",
+          "t": 120
+        }
+      ]
+    }
+  ],
+  "pass": false,
+  "ok": true
+}

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 
 from flask import Blueprint, jsonify, request
@@ -35,6 +36,8 @@ from src.utils.paths import effective_data_root
 __all__ = ["register_missing_blueprint"]
 
 _MISSING_STATE: dict = {}  # 单例容器：task_service_provider
+_ANALYSIS_GUARD = threading.Lock()
+_RUNNING_ANALYSES: set[str] = set()
 
 
 def _get_service():
@@ -126,6 +129,106 @@ def register_missing_blueprint(app, task_service_provider=None,
             return jsonify({"ok": False, "task_id": task_id,
                             "error": f"{type(exc).__name__}: {exc}"}), 500
 
+    def _run_async_analysis(task_id: str, sample_id: str, jaw: str,
+                            product_dir: Path, plan_dict: dict) -> None:
+        """后台线程：真实阶段事件 → 批量分析 → 落盘 → 终态。
+
+        算法仍是一次性返回；事件只来自 pipeline 中**真实存在的阶段边界**。
+        """
+        service = None
+        try:
+            service = _get_service()
+            service.update_task_plan(task_id, plan_dict, status="RUNNING")
+            service.record_event(task_id, "step_started", step_id="load_inputs",
+                                 detail="读取分割质心与 manifest（只读）")
+            centroids = load_tooth_centroids(product_dir)
+            service.record_event(task_id, "step_succeeded", step_id="load_inputs",
+                                 detail=f"读取到 {len(centroids)} 个分割牙位质心")
+
+            def emit(event_type: str, step_id: str, detail: str) -> None:
+                service.record_event(task_id, event_type,
+                                     step_id=step_id, detail=detail)
+
+            report = run_analysis(AnalysisInput(
+                sample_id=sample_id, jaw=jaw, tooth_centroids=centroids,
+                product_dir=str(product_dir),
+                product_manifest_sha=_manifest_model_sha(product_dir),
+                raw_mesh_path=_manifest_raw_mesh(product_dir)), emit=emit)
+            out_dir = product_dir / "missing" / task_id
+            save_report(report, out_dir)
+            try:
+                save_report(report, product_dir / "missing")
+            except OSError:
+                pass
+            store = AnnotationStore(root=product_dir / "missing" / "annotations")
+            store.write([AnnotationRecord(
+                fdi=f["fdi"], state=f["state"], source="auto",
+                updated_at=report.get("generated_at") or "", note=f["rationale"])
+                for f in report["findings"]], source="auto")
+            service.record_event(task_id, "step_succeeded", step_id="analysis",
+                                 detail=f"{len(report['findings'])} 牙位")
+            try:
+                from src.server.dental_artifacts import register_dental_artifacts
+                reg = register_dental_artifacts(sample_id, _MISSING_STATE.get("root_dir"))
+                service.record_event(task_id, "step_succeeded", step_id="result_package",
+                                     detail=f"结果包登记 {reg['registered']} 件产物")
+            except Exception as exc:  # noqa: BLE001 — 登记失败不吞掉分析结论
+                service.record_event(task_id, "step_failed", step_id="result_package",
+                                     detail=f"结果包登记失败（文件已落盘，可重试恢复）：{exc}")
+            service.finish_task(task_id, "COMPLETED", plan_dict=plan_dict)
+        except Exception as exc:  # noqa: BLE001 — 失败如实落库
+            error = f"{type(exc).__name__}: {exc}"
+            if service is not None:
+                service.finish_task(task_id, "FAILED", error=error,
+                                    plan_dict=plan_dict)
+        finally:
+            with _ANALYSIS_GUARD:
+                _RUNNING_ANALYSES.discard(sample_id)
+
+    @bp.route("/api/missing/analyze-async", methods=["POST"])
+    def missing_analyze_async():
+        """异步分析：立即返回真实 task_id，前端通过 SSE/任务详情接收阶段事件。"""
+        data = request.get_json(silent=True) or {}
+        sample_id = str(data.get("sample_id") or "").strip()
+        if not sample_id or "/" in sample_id or "\\" in sample_id:
+            return jsonify({"ok": False,
+                            "error": "sample_id 不能为空且不得含路径分隔符"}), 400
+        try:
+            product_dir = _resolve_product_dir(sample_id)
+        except FileNotFoundError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 404
+        with _ANALYSIS_GUARD:
+            if sample_id in _RUNNING_ANALYSES:
+                return jsonify({"ok": False,
+                                "error": f"病例 {sample_id} 已有分析任务运行中"}), 409
+            _RUNNING_ANALYSES.add(sample_id)
+        try:
+            service = _get_service()
+            from src.agent.planner import TaskPlan
+            plan = TaskPlan(plan_id=f"mplan_{sample_id}",
+                            goal=f"缺牙分析：{sample_id}",
+                            kind="missing_analysis")
+            payload = service.create_task(plan, sample_id=sample_id)
+            task_id = payload["task_id"]
+            plan_dict = plan.to_dict()
+            service.update_task_plan(task_id, plan_dict, status="RUNNING")
+            service.record_event(task_id, "task_started", status="RUNNING",
+                                 detail="分析任务已提交")
+            thread = threading.Thread(
+                target=_run_async_analysis,
+                args=(task_id, sample_id, str(data.get("jaw") or "lower"),
+                      product_dir, plan_dict),
+                name=f"missing-analysis-{task_id}", daemon=True)
+            thread.start()
+            return jsonify({"ok": True, "task_id": task_id, "status": "RUNNING",
+                            "mode": "async", "sample_id": sample_id,
+                            "events_url": f"/api/tasks/{task_id}/events"}), 202
+        except Exception as exc:  # noqa: BLE001 — 创建失败如实返回并释放占用
+            with _ANALYSIS_GUARD:
+                _RUNNING_ANALYSES.discard(sample_id)
+            return jsonify({"ok": False,
+                            "error": f"{type(exc).__name__}: {exc}"}), 500
+
     @bp.route("/api/missing/tasks/<task_id>", methods=["GET"])
     def missing_task_detail(task_id: str):
         service = _get_service()
@@ -171,6 +274,96 @@ def register_missing_blueprint(app, task_service_provider=None,
                                       note=str(data.get("note") or ""))
         return jsonify({"ok": True, "version": version})
 
+    @bp.route("/api/missing/samples/<sample_id>/annotations", methods=["POST"])
+    def missing_sample_annotate(sample_id: str):
+        """样例级人工复核写入（历史结果复核无需发起新分析任务）。
+
+        task_id 只标识一次分析；标注是样例级演化事实，写入必须落在
+        output/<sample_id>/missing/annotations，避免复制病例/历史结果
+        通过旧 task_id 写到别的样例目录。
+        """
+        if not sample_id or "/" in sample_id or "\\" in sample_id:
+            return jsonify({"ok": False, "error": "sample_id 非法"}), 400
+        data = request.get_json(silent=True) or {}
+        try:
+            fdi = int(data.get("fdi"))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "fdi 非法"}), 400
+        if not (11 <= fdi <= 48 and 1 <= fdi % 10 <= 8):
+            return jsonify({"ok": False,
+                            "error": f"非法 FDI 牙位：{fdi}（应为 11-48，个位 1-8）"}), 400
+        state = str(data.get("state") or "")
+        if state not in _STATE_VALUES:
+            return jsonify({"ok": False,
+                            "error": f"state 必须为七态之一：{sorted(_STATE_VALUES)}"}), 400
+        try:
+            product_dir = _resolve_product_dir(sample_id)
+        except FileNotFoundError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 404
+        ann_dir = product_dir / "missing" / "annotations"
+        if not ann_dir.is_dir():
+            return jsonify({"ok": False, "error": "该病例尚无缺牙标注目录——请先执行分析"}), 404
+        store = AnnotationStore(root=ann_dir)
+        version = store.human_confirm(fdi, state,
+                                      note=str(data.get("note") or ""))
+        try:
+            from src.server.dental_artifacts import register_dental_artifacts
+            register_dental_artifacts(sample_id, _MISSING_STATE.get("root_dir"))
+        except Exception:  # noqa: BLE001 — 文件是事实源，登记失败不回滚复核
+            pass
+        return jsonify({"ok": True, "version": version, "sample_id": sample_id})
+
+    @bp.route("/api/missing/samples/<sample_id>/annotation-history", methods=["GET"])
+    def missing_annotation_history(sample_id: str):
+        """标注版本链全文（P6 可视化：单牙历史修改记录的事实源）。
+
+        只读取磁盘上真实存在的 annotations_v<n>.json；不补齐、不推算、
+        不把 AI 原始判断冒充人工复核。按牙位展开 timeline 供前端详情展示。
+        """
+        if not sample_id or "/" in sample_id or "\\" in sample_id:
+            return jsonify({"ok": False, "error": "sample_id 非法"}), 400
+        try:
+            product_dir = _resolve_product_dir(sample_id)
+        except FileNotFoundError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 404
+        ann_dir = product_dir / "missing" / "annotations"
+        history: list[dict] = []
+        if ann_dir.is_dir():
+            paths = [p for p in ann_dir.glob("annotations_v*.json")
+                     if p.stem.split("v")[-1].isdigit()]
+            for path in sorted(paths, key=lambda p: int(p.stem.split("v")[-1])):
+                try:
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    return jsonify({"ok": False,
+                                    "error": f"标注版本文件损坏：{path.name}：{exc}"}), 500
+                history.append({
+                    "version": int(path.stem.split("v")[-1]),
+                    "written_at": data.get("written_at") or "",
+                    "written_by": data.get("written_by") or "",
+                    "records": {str(k): v for k, v in
+                                sorted((data.get("records") or {}).items(),
+                                       key=lambda kv: int(kv[0]))},
+                })
+        timeline: dict[str, list[dict]] = {}
+        for snap in history:
+            for fdi, rec in snap["records"].items():
+                timeline.setdefault(fdi, []).append({
+                    "version": snap["version"],
+                    "state": rec.get("state"),
+                    "source": rec.get("source"),
+                    "updated_at": rec.get("updated_at") or "",
+                    "note": rec.get("note") or "",
+                    "supersede": rec.get("supersede"),
+                    "written_at": snap["written_at"],
+                    "written_by": snap["written_by"],
+                })
+        return jsonify({"ok": True,
+                        "version": history[-1]["version"] if history else 0,
+                        "task_id": _latest_task_id(product_dir),
+                        "history": history,
+                        "timeline": timeline})
+
     @bp.route("/api/missing/samples/<sample_id>/annotations", methods=["GET"])
     def missing_sample_annotations(sample_id: str):
         """样例级标注读取（标注目录在但可空 → 空版本 0，不 404）。
@@ -197,10 +390,24 @@ def register_missing_blueprint(app, task_service_provider=None,
             pass
         return jsonify({"ok": True,
                         "version": store.latest_version(),
+                        "task_id": _latest_task_id(product_dir),
                         "records": {str(k): v.to_dict()
                                     for k, v in sorted(records.items())}})
 
     app.register_blueprint(bp)
+
+
+def _latest_task_id(product_dir: Path) -> str | None:
+    """样例级最新分析任务 ID（历史结果复核需要真实 task_id，不能重新分析顶替）。"""
+    missing_dir = product_dir / "missing"
+    if not missing_dir.is_dir():
+        return None
+    tasks = [p for p in missing_dir.iterdir()
+             if p.is_dir() and p.name.startswith("task_")
+             and (p / "missing_analysis.json").is_file()]
+    if not tasks:
+        return None
+    return max(tasks, key=lambda p: p.stat().st_mtime).name
 
 
 def _manifest_model_sha(product_dir: Path) -> str | None:

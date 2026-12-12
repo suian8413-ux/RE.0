@@ -58,8 +58,10 @@ class HttpVLMClient:
                  do_sample: bool = False,
                  temperature: float | None = None,
                  top_p: float | None = None,
-                 max_pixels: int | None = None) -> str:
-        data = self._post({
+                 max_pixels: int | None = None,
+                 repetition_penalty: float | None = None,
+                 no_repeat_ngram_size: int | None = None) -> str:
+        payload: dict[str, Any] = {
             "messages": messages,
             "max_new_tokens": int(max_new_tokens),
             "json_mode": False,
@@ -67,7 +69,14 @@ class HttpVLMClient:
             "temperature": temperature,
             "top_p": top_p,
             "max_pixels": max_pixels,
-        })
+        }
+        # 只在显式给出时才带上：老服务端不认识这两个字段也不会受影响，
+        # 且不带时请求体与历史逐字一致。
+        if repetition_penalty is not None:
+            payload["repetition_penalty"] = float(repetition_penalty)
+        if no_repeat_ngram_size is not None:
+            payload["no_repeat_ngram_size"] = int(no_repeat_ngram_size)
+        data = self._post(payload)
         return str(data.get("text", ""))
 
     def generate_json(self, messages: list[dict[str, Any]],

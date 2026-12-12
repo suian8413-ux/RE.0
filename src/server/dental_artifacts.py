@@ -17,6 +17,7 @@
   missing_annotations  缺牙标注版本链 annotations_v<n>.json
   restoration_plan     修复方案记录单 restoration_plan.json
   restoration_records  修复记录版本链 records_v<n>.json
+  dental_visualization 牙位图图形化结果快照 visualization_v<n>.json（P6 专项）
 """
 from __future__ import annotations
 
@@ -41,6 +42,7 @@ DENTAL_KINDS = (
     "missing_annotations",
     "restoration_plan",
     "restoration_records",
+    "dental_visualization",
 )
 
 _SAMPLE_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -52,6 +54,7 @@ _SCAN_PATTERNS = [
     ("missing/annotations/annotations_v*.json", "missing_annotations"),
     ("restoration/restoration_plan.json", "restoration_plan"),
     ("restoration/records_v*.json", "restoration_records"),
+    ("dental_visualization/visualization_v*.json", "dental_visualization"),
 ]
 
 

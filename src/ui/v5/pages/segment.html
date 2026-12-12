@@ -24,7 +24,7 @@
       <div class="page-head">
         <div>
           <h1>分割工作区</h1>
-          <div class="sub">上传病例 → Agent 生成计划 → 服务端凭据授权 → 任务执行 → 质检与产物；写操作必须人工确认</div>
+          <div class="sub">上传病例模型，助手规划分割步骤；执行前需您确认授权</div>
         </div>
         <div class="actions">
           <a class="btn btn-sm" href="/v5/pages/tasks.html">任务中心</a>
@@ -35,7 +35,7 @@
       <div class="grid-2-1">
         <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
           <section class="panel">
-            <div class="panel-head"><h3>1 · 上传病例模型</h3><span class="sub">.obj / .stl / .ply · 单文件上限 200MB</span><span class="tail"><span class="badge b-muted" id="fileCount">0 个文件</span></span></div>
+            <div class="panel-head"><h3>上传病例模型</h3><span class="tail"><span class="badge b-muted" id="fileCount">0 个文件</span></span></div>
             <div class="panel-body">
               <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入病例文件">
                 <div class="dz-icon" id="dzIcon"></div>
@@ -49,24 +49,12 @@
                 <button class="btn btn-ghost" id="clearFiles" disabled>清空</button>
                 <span class="hint-row" id="uploadHint">尚未选择文件</span>
               </div>
+              <div class="notice" style="margin-top:12px"><span class="i">i</span><span>判颌、分割模式与输出目录由系统自动决定，无需设置；执行前会请您确认授权。</span></div>
             </div>
           </section>
 
           <section class="panel">
-            <div class="panel-head"><h3>2 · 执行参数（来自后端真实契约）</h3><span class="sub">本页不提供无效开关</span></div>
-            <div class="panel-body">
-              <div class="form-grid">
-                <div class="field"><label>输入文件</label><div class="input" id="pInput" style="background:var(--surface-2);color:var(--ink-3)">上传后确定</div></div>
-                <div class="field"><label>判颌</label><div class="input" style="background:var(--surface-2)">自动 · detect_jaw 分类器</div><div class="hint">后端在计划中自动判颌并把结果回填给分割步骤，前端不可指定。</div></div>
-                <div class="field"><label>分割模式</label><div class="input" style="background:var(--surface-2)">后端默认（manifest.mode）</div><div class="hint">当前 Agent 计划不接受前端改写 mode；结果以 manifest 为准。</div></div>
-                <div class="field"><label>输出目录</label><div class="input" style="background:var(--surface-2)">自动生成唯一目录</div><div class="hint">执行器分配 output/&lt;唯一 sample_id&gt;，绝不覆盖既有结果。</div></div>
-                <div class="field full"><label>授权</label><div class="notice"><span class="i">i</span><span>服务端一次性凭据 · 确认后才会执行 run_segmentation；前端不能自报步骤号，也不能绕过确认。</span></div></div>
-              </div>
-            </div>
-          </section>
-
-          <section class="panel">
-            <div class="panel-head"><h3>3 · 最近分割任务</h3><span class="sub">/api/tasks 真实记录</span><span class="tail"><button class="btn btn-sm btn-quiet" id="reloadTasks">刷新</button></span></div>
+            <div class="panel-head"><h3>最近分割任务</h3><span class="tail"><button class="btn btn-sm btn-quiet" id="reloadTasks">刷新</button></span></div>
             <div class="panel-body flush" id="recentTasks"><div class="empty-inline">读取中…</div></div>
           </section>
         </div>
@@ -105,7 +93,6 @@ function renderChips() {
   $('planBtn').disabled = !pending.length;
   $('clearFiles').disabled = !pending.length;
   $('uploadHint').textContent = pending.length ? `待规划：${pending.map(f => f.name).join('、')}` : '尚未选择文件';
-  $('pInput').textContent = pending.length ? pending.map(f => f.name).join('、') : '上传后确定';
   // 文件就绪事件 → upload morph 为 check；清空/提交后回到 upload
   const dzSlot = $('dzIcon').querySelector('.mico');
   if (dzSlot) morphTo(dzSlot, pending.length ? 'check' : 'upload', { spring: 'smooth' });
@@ -169,7 +156,7 @@ async function loadRecentTasks() {
       <thead><tr><th>任务</th><th>状态</th><th>病例</th><th>时间</th><th></th></tr></thead>
       <tbody>${rows.slice(0, 8).map(t => `
         <tr>
-          <td><div class="cell-main"><b>${esc(t.goal || t.task_id)}</b><span class="mono">${esc(t.task_id)}</span></div></td>
+          <td><div class="cell-main"><b>${esc((t.goal || t.task_id).length > 24 ? `${(t.goal || t.task_id).slice(0, 24)}…` : (t.goal || t.task_id))}</b></div></td>
           <td>${taskBadge(t.status)}</td>
           <td class="small mono">${esc((t.sample_ids || [])[0] || '—')}</td>
           <td class="small muted nowrap">${esc(relTime(t.recorded_at || t.created_at))}</td>

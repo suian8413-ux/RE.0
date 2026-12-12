@@ -1,0 +1,41 @@
+{
+  "before": {
+    "rootClass": false,
+    "blur": [
+      "rail",
+      "topbar",
+      "conn-pill",
+      "case-filter",
+      "char-widget-pill",
+      "fusion-topmask"
+    ],
+    "panelTops": [
+      {
+        "id": "",
+        "top": 0,
+        "sh": 446,
+        "ch": 446
+      },
+      {
+        "id": "detailBody",
+        "top": 0,
+        "sh": 447,
+        "ch": 447
+      },
+      {
+        "id": "reportBody",
+        "top": 0,
+        "sh": 223,
+        "ch": 223
+      },
+      {
+        "id": "artifactBody",
+        "top": 0,
+        "sh": 223,
+        "ch": 223
+      }
+    ]
+  },
+  "target": null,
+  "ok": true
+}

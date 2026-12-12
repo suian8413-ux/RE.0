@@ -98,36 +98,45 @@ def test_config_layer():
               "visual" in qwen2vl._SKIP_QUANT_MODULES)
         os.environ.pop("RE0_VLM_MODEL", None)
 
-    print("\n[2] 默认模型与 2B 回退")
+    print("\n[2] 默认模型与 4B 回退")
+    # P1 迁移后口径（DSH 接管 T1 校正）：默认为 2B，4B 退居 env 级回退。
+    # 旧断言写反了方向（当年默认是 4B），自 a1954c7「4B-NF4 默认后端」起固化，
+    # 迁移后必然失败——这里按现役实现重写，仍逐项检验解析/量化/回退链。
     default = Path(qwen2vl._DEFAULT_MODEL)
     fallback = Path(qwen2vl._FALLBACK_MODEL)
     os.environ.pop("RE0_VLM_MODEL", None)
+    os.environ.pop("RE0_VLM_QUANTIZE", None)
     if default.is_dir():
-        check("默认解析到 4B 权重目录",
+        check("默认解析到 2B 权重目录",
               qwen2vl.resolve_model_path() == default)
-        check("默认识别为 qwen3_vl",
-              qwen2vl.model_type_of() == "qwen3_vl")
-        check("默认自动启用 NF4",
+        check("默认识别为 qwen2_vl",
+              qwen2vl.model_type_of() == "qwen2_vl")
+        # 2B 权重 4.11GiB 已越过 4GiB auto 阈值，故 auto 必开 NF4（实测常驻 1420MB）。
+        check("默认自动启用 NF4（2B 亦超 4GiB 阈值）",
               qwen2vl.resolve_quantize() is True)
+        check("显式关量化可让 2B 走 bf16",
+              qwen2vl.resolve_quantize("0") is False)
     else:
-        print("  [skip] 4B 权重不在本机")
+        print("  [skip] 2B 权重不在本机")
     if fallback.is_dir():
         os.environ["RE0_VLM_MODEL"] = str(fallback)
-        check("显式指定 2B 时不量化",
-              qwen2vl.resolve_quantize() is False)
+        check("显式指定 4B 时识别为 qwen3_vl",
+              qwen2vl.model_type_of() == "qwen3_vl")
+        check("显式指定 4B 时同样自动 NF4",
+              qwen2vl.resolve_quantize() is True)
         os.environ.pop("RE0_VLM_MODEL", None)
         original = qwen2vl._CANDIDATES
         qwen2vl._CANDIDATES = [c for c in original
-                               if "Qwen3-VL-4B-Instruct" not in c]
+                               if "Qwen2-VL-2B-Instruct" not in c]
         try:
-            check("4B 缺失时自动回退 2B",
+            check("2B 缺失时自动回退 4B",
                   qwen2vl.resolve_model_path() == fallback)
-            check("回退后自动不量化",
-                  qwen2vl.resolve_quantize() is False)
+            check("回退后仍自动量化",
+                  qwen2vl.resolve_quantize() is True)
         finally:
             qwen2vl._CANDIDATES = original
     else:
-        print("  [skip] 2B 权重不在本机")
+        print("  [skip] 4B 权重不在本机")
 
 
 class FakeClient:

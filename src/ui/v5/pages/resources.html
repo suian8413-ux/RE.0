@@ -24,24 +24,24 @@
       <div class="page-head">
         <div>
           <h1>资源中心 · 工具能力</h1>
-          <div class="sub">Agent 可调用的工具注册表与 MCP 生态；权限与确认标记来自后端真实声明，前端不推导</div>
+          <div class="sub">查看系统当前具备的处理能力，以及哪些操作需要您的确认</div>
         </div>
         <div class="actions"><button class="btn btn-sm" id="refreshAll">刷新全部</button></div>
       </div>
 
       <div class="stat-row" id="resStats">
         <div class="stat tint-cyan"><span class="stat-ring" data-ico="server" data-ico-size="19"></span><span class="label">可用工具</span><span class="value" id="resTools">—</span><span class="meta" id="resToolsMeta">读取中…</span></div>
-        <div class="stat tint-violet"><span class="stat-ring" data-ico="layers" data-ico-size="19"></span><span class="label">MCP 工具</span><span class="value" id="resMcp">—</span><span class="meta" id="resMcpMeta">读取中…</span></div>
+        <div class="stat tint-violet"><span class="stat-ring" data-ico="layers" data-ico-size="19"></span><span class="label">扩展工具</span><span class="value" id="resMcp">—</span><span class="meta" id="resMcpMeta">读取中…</span></div>
       </div>
 
       <div class="settings-grid">
         <section class="panel" style="grid-column:1/-1">
-          <div class="panel-head"><h3>工具能力（V5 注册表）</h3><span class="sub">/api/v5/capabilities · 权限与确认标记来自后端</span><span class="tail" id="capStat"></span></div>
-          <div class="panel-body" style="max-height:420px;overflow:auto" id="capBody"><div class="empty-inline">读取中…</div></div>
+          <div class="panel-head"><h3>工具能力</h3><span class="tail" id="capStat"></span></div>
+          <div class="panel-body" id="capBody"><div class="empty-inline">读取中…</div></div>
         </section>
 
         <section class="panel" style="grid-column:1/-1">
-          <div class="panel-head"><h3>MCP 生态</h3><span class="sub">/api/mcp/status</span><span class="tail" id="mcpBadge"><span class="badge b-muted">读取中</span></span></div>
+          <div class="panel-head"><h3>扩展工具</h3><span class="tail" id="mcpBadge"><span class="badge b-muted">读取中</span></span></div>
           <div class="panel-body" id="mcpBody"><div class="empty-inline">读取中…</div></div>
         </section>
       </div>
@@ -59,24 +59,35 @@ mountShell({ active: 'resources', title: '资源中心', parent: '', showWidget:
 
 const $ = id => document.getElementById(id);
 
+// 数据来源：/api/v5/capabilities（工具能力）· /api/mcp/status（扩展工具）
 async function loadCapabilities() {
   try {
     const d = await api.capabilities();
     const rows = d.capabilities || [];
     const available = rows.filter(c => c.status === 'AVAILABLE').length;
+    const labels = d.tool_labels || {};
     $('resTools').textContent = available;
-    $('resToolsMeta').textContent = `${rows.length} 个注册工具`;
-    $('capStat').innerHTML = `<span class="badge b-success">${available} 可用</span><span class="badge b-muted">${rows.length} 总计</span>`;
+    $('resToolsMeta').textContent = `共 ${rows.length} 项能力`;
+    $('capStat').innerHTML = `<span class="badge b-success">${available} 项可用</span><span class="badge b-muted">${rows.length - available} 项筹备中</span>`;
+    const statusName = c => (c.status === 'AVAILABLE' ? '可用' : '筹备中');
+    const statusBadge = c => (c.status === 'AVAILABLE'
+      ? '<span class="badge b-success">可用</span>'
+      : '<span class="badge b-muted">筹备中</span>');
+    const shortName = l => {
+      const s = String(l || '');
+      const cuts = ['：', '（', '——'].map(m => s.indexOf(m)).filter(i => i > 0);
+      return cuts.length ? s.slice(0, Math.min(...cuts)).trim() : s;
+    };
     $('capBody').innerHTML = `<table class="table compact">
-      <thead><tr><th>工具</th><th>权限</th><th>确认</th><th>超时</th><th>状态</th><th>说明</th></tr></thead>
-      <tbody>${rows.map(c => `<tr>
-        <td class="mono">${esc(c.tool_id)}</td>
-        <td><span class="badge ${c.permission === 'SAFE_ACTION' ? 'b-warning' : 'b-neutral'}">${esc(c.permission)}</span></td>
-        <td>${c.requires_confirmation ? '<span class="badge b-warning">需要</span>' : '<span class="small muted">否</span>'}</td>
-        <td class="small muted">${c.timeout_s != null ? `${esc(c.timeout_s)}s` : '—'}</td>
-        <td>${c.status === 'AVAILABLE' ? '<span class="badge b-success">可用</span>' : `<span class="badge b-muted">${esc(c.status)}</span>`}</td>
-        <td class="small muted">${esc(c.status_reason || '')}</td>
-      </tr>`).join('')}</tbody></table>`;
+      <thead><tr><th>能力</th><th>确认</th><th>状态</th></tr></thead>
+      <tbody>${rows.map(c => {
+        const label = labels[c.tool_id] || c.tool_id;
+        return `<tr>
+        <td><span title="${esc(label)}" style="display:inline-block;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom">${esc(shortName(labels[c.tool_id]) || c.tool_id)}</span></td>
+        <td>${c.requires_confirmation ? '<span class="badge b-warning">需要确认</span>' : '<span class="small muted">无需确认</span>'}</td>
+        <td>${statusBadge(c)}</td>
+      </tr>`;
+      }).join('')}</tbody></table>`;
   } catch (e) {
     $('capBody').innerHTML = `<div class="empty-inline">能力读取失败：${esc(errorMessage(e))}</div>`;
   }
@@ -88,25 +99,21 @@ async function loadMcp() {
     const tools = d.mcp_registered_tools || [];
     const recent = d.local_tools_recent_calls || {};
     $('resMcp').textContent = tools.length;
-    $('resMcpMeta').textContent = d.connection_state || 'stdio 按需';
-    $('mcpBadge').innerHTML = '<span class="badge b-neutral">stdio 按需</span>';
+    $('resMcpMeta').textContent = '供 Agent 使用的扩展工具';
+    $('mcpBadge').innerHTML = `<span class="badge b-neutral">${tools.length} 个扩展工具</span>`;
+    const recentEntries = Object.entries(recent);
     $('mcpBody').innerHTML = `
-      <div class="kv">
-        <span class="k">连接状态</span><span class="v">${esc(d.connection_state || '—')}</span>
-        <span class="k">Flask 进程内</span><span class="v">${d.in_flask_process ? '是' : '否'}</span>
-        <span class="k">注册工具</span><span class="v">${tools.length} 个</span>
-      </div>
-      <div class="divider"></div>
-      <div class="section-title">最近本地工具调用（审计日志）</div>
-      <div class="small" style="max-height:180px;overflow:auto">
-        ${Object.entries(recent).map(([name, info]) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)">
-          <span class="mono">${esc(name)}</span>
-          <span class="row" style="gap:6px">${info.ok ? '<span class="badge b-success">ok</span>' : '<span class="badge b-danger">fail</span>'}<span class="small muted">${esc(String(info.timestamp || '').slice(0, 19).replace('T', ' '))}</span></span>
-        </div>`).join('') || '<span class="muted">暂无调用记录</span>'}
-      </div>`;
+      <div class="small muted">以下扩展工具按需自动启动，供 Agent 在处理病例时使用，无需手动配置。</div>
+      <div style="margin-top:10px">${tools.map(t => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
+        <span>${esc(t.name)}</span>
+        <span class="badge ${t.read_only ? 'b-muted' : 'b-neutral'}">${t.read_only ? '只读' : '执行类'}</span>
+      </div>`).join('')}</div>
+      ${recentEntries.length ? `<details class="tech-details" style="margin-top:12px"><summary>扩展工具调用记录（${recentEntries.length}）</summary><div class="kv">
+        ${recentEntries.map(([name, info]) => `<span class="k">${esc(name)}</span><span class="v">${info.ok ? '成功' : '失败'} · ${esc(String(info.timestamp || '').slice(0, 19).replace('T', ' '))}</span>`).join('')}
+      </div></details>` : ''}`;
   } catch (e) {
     $('mcpBadge').innerHTML = '<span class="badge b-danger">不可用</span>';
-    $('mcpBody').innerHTML = `<div class="empty-inline">MCP 状态读取失败：${esc(errorMessage(e))}</div>`;
+    $('mcpBody').innerHTML = `<div class="empty-inline">扩展工具状态读取失败：${esc(errorMessage(e))}</div>`;
   }
 }
 

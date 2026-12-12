@@ -84,9 +84,25 @@ def clean_prediction(
     structure = np.ones((3, 3, 3), dtype=bool)
 
     for cls_id in range(1, 15):  # 1..14
-        mask = (pred == cls_id).astype(np.uint8)
-        if mask.sum() == 0:
+        cls_mask = (pred == cls_id)
+        if not cls_mask.any():
             continue
+
+        # r07 性能优化（语义等价）：只在该类前景的包围盒 +边距内做
+        # 形态学/连通域/填洞，而不是整幅 128³。
+        # 等价性论证：包围盒外该类别恒为 0，闭运算与填洞都是局部算子；
+        # 边距必须 ≥ 闭运算的结构元半径（close_iterations）+1，否则
+        # scipy 的边界反射会造出原体积里不存在的掩码。填洞只需 1 体素
+        # 零边界即可保证「与原体积外部背景等价」。
+        margin = max(1, int(close_iterations)) + 1
+        idx = np.argwhere(cls_mask)
+        lo = np.maximum(idx.min(axis=0) - margin, 0)
+        hi = np.minimum(idx.max(axis=0) + margin + 1, np.asarray(pred.shape))
+        sl = (slice(int(lo[0]), int(hi[0])),
+              slice(int(lo[1]), int(hi[1])),
+              slice(int(lo[2]), int(hi[2])))
+        mask = cls_mask[sl].astype(np.uint8)
+        del cls_mask, idx
 
         # 闭运算：填补小缝隙
         if close_iterations > 0:
@@ -117,7 +133,8 @@ def clean_prediction(
         if fill_holes:
             mask = ndimage.binary_fill_holes(mask).astype(np.uint8)
 
-        pred_clean[mask == 1] = cls_id
+        view = pred_clean[sl]
+        view[mask == 1] = cls_id
 
     return pred_clean
 

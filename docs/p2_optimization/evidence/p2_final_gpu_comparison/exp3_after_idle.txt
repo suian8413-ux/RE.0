@@ -1,0 +1,2 @@
+idle_release: {'count': 1, 'last_freed_mb': 2.0, 'last_at': 1794940570.8}
+cuda: alloc 1463 | reserved 1512

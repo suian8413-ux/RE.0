@@ -1,0 +1,39 @@
+{
+  "ts": "2026-11-28T11:40:23.146Z",
+  "checks": {
+    "aurora": {
+      "timing": "steps(60)",
+      "name": "ovAurora",
+      "playState": "running"
+    },
+    "auroraHidden": "paused",
+    "navPressed": [
+      "/v5/pages/workbench.html"
+    ],
+    "toast": {
+      "before": "0",
+      "mid": "1",
+      "anim": [
+        "mToastOut"
+      ],
+      "exitWorks": false
+    },
+    "reverseScale": {
+      "samples": 51,
+      "min": 0.0117649,
+      "jumpCount": 0,
+      "tail": [
+        0.293497,
+        0.220087,
+        0.163266,
+        0.146963,
+        0.0937341,
+        0.0562441,
+        0.0357264,
+        0.0205187
+      ]
+    }
+  },
+  "errors": [],
+  "ok": true
+}

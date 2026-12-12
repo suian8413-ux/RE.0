@@ -4,20 +4,21 @@
 因此 `src/server/app.py`、`src/agent/cli.py`、`evaluator.py` 与 `HttpVLMClient`
 都无需修改。
 
-权重路径解析顺序（**默认 4B，缺失时回退现役 2B**）：
+权重路径解析顺序（**RE0-SYSTEM-WIDE-AUDIT-001 P1 起默认 2B，缺失时回退 4B**）：
   1. 构造参数
   2. 环境变量 `RE0_VLM_MODEL`
-  3. `D:\\RE.0_vlm_spike\\models\\Qwen3-VL-4B-Instruct`（默认）
-  4. `<project>/models/vlm/Qwen3-VL-4B-Instruct`
-  5. `D:\\RE.0_vlm_spike\\models\\Qwen2-VL-2B-Instruct`（回退）
-  6. `<project>/models/vlm/Qwen2-VL-2B-Instruct`（回退）
+  3. `D:\\RE.0_vlm_spike\\models\\Qwen2-VL-2B-Instruct`（默认，中央智能迁移 P1）
+  4. `<project>/models/vlm/Qwen2-VL-2B-Instruct`
+  5. `D:\\RE.0_vlm_spike\\models\\Qwen3-VL-4B-Instruct`（回退，资产保留不删）
+  6. `<project>/models/vlm/Qwen3-VL-4B-Instruct`（回退）
 
 量化开关 `RE0_VLM_QUANTIZE`：
-  - `auto`（默认）：权重文件大于 6 GiB 时自动启用 NF4
+  - `auto`（默认）：权重文件大于 4 GiB 时自动启用 NF4（8GB 卡共存适配，P1 实测口径）
   - `1/true/yes/on`：强制启用 NF4
   - `0/false/no/off`：强制关闭
-默认 4B（8.27 GB）会自动走 NF4；回退到 2B（4.11 GB）时自动不量化，
-因此老环境不会因为缺 4B 权重而需要改任何配置。
+默认 2B（4.42 GB）在 auto 下走 NF4（实测 1420MB 常驻，与 UNet 双颌共存达标）；
+显式 `RE0_VLM_QUANTIZE=0` 可切 bf16（4110MB，仅独占场景）；需要 4B 时设
+`RE0_VLM_MODEL` 指向 4B 目录即可（auto 同样 NF4）。
 
 依赖：torch / transformers / accelerate / qwen-vl-utils；量化时另需 bitsandbytes。
 """
@@ -33,17 +34,19 @@ from .client import VLMError, VLMUnavailable
 from .validators import extract_json
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
-_DEFAULT_MODEL = r"D:\RE.0_vlm_spike\models\Qwen3-VL-4B-Instruct"
-_FALLBACK_MODEL = r"D:\RE.0_vlm_spike\models\Qwen2-VL-2B-Instruct"
+_DEFAULT_MODEL = r"D:\RE.0_vlm_spike\models\Qwen2-VL-2B-Instruct"
+_FALLBACK_MODEL = r"D:\RE.0_vlm_spike\models\Qwen3-VL-4B-Instruct"
 _CANDIDATES = [
     _DEFAULT_MODEL,
-    str(_PROJECT_ROOT / "models" / "vlm" / "Qwen3-VL-4B-Instruct"),
-    _FALLBACK_MODEL,
     str(_PROJECT_ROOT / "models" / "vlm" / "Qwen2-VL-2B-Instruct"),
+    _FALLBACK_MODEL,
+    str(_PROJECT_ROOT / "models" / "vlm" / "Qwen3-VL-4B-Instruct"),
 ]
 
-# 超过这个体积就认为 bf16 放不进 8 GB 显卡，auto 模式自动开 NF4。
-_AUTO_QUANTIZE_THRESHOLD = 6 * 1024**3
+# auto 共存适配（P1 迁移后口径）：8GB 卡上 2B bf16（4.42GB）+ UNet 双颌常驻 +
+# 医学推理预留已把空闲挤到 <1.3GB，实测共存不达标；>4GiB 权重一律 auto-NF4。
+# 2B 文件 4.42GB → NF4（实测 1420MB 常驻）；4B → NF4；更小模型才允许 bf16。
+_AUTO_QUANTIZE_THRESHOLD = 4 * 1024**3
 _TRUE_VALUES = {"1", "true", "yes", "on"}
 _FALSE_VALUES = {"0", "false", "no", "off"}
 _SKIP_QUANT_MODULES = [
@@ -300,7 +303,17 @@ class Qwen2VLClient:
                  do_sample: bool = False,
                  temperature: float | None = None,
                  top_p: float | None = None,
-                 max_pixels: int | None = None) -> str:
+                 max_pixels: int | None = None,
+                 repetition_penalty: float | None = None,
+                 no_repeat_ngram_size: int | None = None) -> str:
+        """生成文本。
+
+        repetition_penalty / no_repeat_ngram_size 默认 None（= 不加约束，
+        与历史行为逐字一致，不改变既有调用方）。小参数模型（2B）在长
+        JSON 模板上会出现「复读同一批键」的退化，贪婪解码下尤其明显：
+        一旦进入循环就会一直吐到 max_new_tokens 才停，表现为几十秒的
+        无意义等待。由调用方按需开启（见 v5 brain client）。
+        """
         torch = self.torch
         inputs = self._prepare_inputs(messages, max_pixels)
         kwargs: dict[str, Any] = {
@@ -311,6 +324,10 @@ class Qwen2VLClient:
             kwargs["temperature"] = float(
                 temperature if temperature is not None else 0.7)
             kwargs["top_p"] = float(top_p if top_p is not None else 0.9)
+        if repetition_penalty is not None and float(repetition_penalty) > 1.0:
+            kwargs["repetition_penalty"] = float(repetition_penalty)
+        if no_repeat_ngram_size is not None and int(no_repeat_ngram_size) > 0:
+            kwargs["no_repeat_ngram_size"] = int(no_repeat_ngram_size)
         with torch.inference_mode():
             output_ids = self.model.generate(**inputs, **kwargs)
         new_ids = output_ids[:, inputs.input_ids.shape[1]:]

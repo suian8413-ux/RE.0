@@ -1,20 +1,41 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>牙齿修复工作区 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css"><link rel="stylesheet" href="/v5/css/app.css"><link rel="stylesheet" href="/v5/css/liquid.css"><link rel="stylesheet" href="/v5/css/character.css">
+<title>牙齿修复工作区 · RE.0 V5.0</title><link rel="stylesheet" href="/v5/css/tokens.css"><link rel="stylesheet" href="/v5/css/components.css"><link rel="stylesheet" href="/v5/css/app.css"><link rel="stylesheet" href="/v5/css/liquid.css"><link rel="stylesheet" href="/v5/css/character.css"><link rel="stylesheet" href="/v5/css/dental_chart.css">
 <script src="/v5/js/boot-transition.js"></script>
 <style>
-/* V5 精修：统一复用主应用 .page-head/.panel 视觉，仅保留业务特有空态与类型卡。 */
-.types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.type { border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center;
-        font-size: 12.5px; background: var(--surface-2); color: var(--ink-3); }
-.type b { display: block; color: var(--ink-2); font-size: 13px; margin-bottom: 3px; }
-.empty { border: 1.5px dashed var(--line); border-radius: 12px; padding: 24px 16px; text-align: center;
-         color: var(--ink-3); font-size: 13px; background: var(--surface-2); }
-.empty strong { color: var(--ink-2); }
-.plan-note { font-size: 12.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a;
-             border-radius: 10px; padding: 8px 12px; margin-top: 12px; }
-.contract { font-size: 12px; color: var(--ink-2); line-height: 1.7; }
-.contract code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: 11.5px; }
+/* V5 精修：外壳/卡片/留白统一复用主应用组件类，本页只保留业务特有样式。 */
+.teeth-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 8px 0; }
+.tooth { text-align: center; font-size: 11.5px; padding: 7px 2px; border-radius: 8px;
+         border: 1px solid var(--line); background: var(--surface-2); cursor: pointer;
+         position: relative; }
+.tooth:hover { border-color: #0d9488; }
+.tooth.sel { outline: 2px solid #0d9488; }
+.tooth .fdi { font-weight: 800; font-size: 12px; }
+.tooth .st { font-size: 9.5px; margin-top: 2px; color: var(--ink-3); }
+.tooth.r-filling { background: #fef9c3; border-color: #fde047; }
+.tooth.r-crown { background: #e0e7ff; border-color: #c7d2fe; }
+.tooth.r-bridge { background: #f3e8ff; border-color: #e9d5ff; }
+.tooth.r-implant { background: #cffafe; border-color: #a5f3fc; }
+.tooth.r-inlay { background: #ffedd5; border-color: #fed7aa; }
+.tooth.r-other { background: #f1f5f9; border-color: #cbd5e1; }
+.tooth .need-dot { position: absolute; top: 2px; left: 4px; font-size: 9px; font-weight: 800; }
+.need-suspect { color: #d97706; } .need-confirmed { color: #b91c1c; } .need-treated { color: #047857; }
+.rf-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
+.rf-editor label { font-size: 12px; color: var(--ink-3); display: block; margin-bottom: 2px; }
+.rf-editor select, .rf-editor input { width: 100%; padding: 7px 10px; border: 1px solid var(--line);
+                                      border-radius: 8px; font-size: 13px; box-sizing: border-box; }
+.rf-editor .full { grid-column: 1/-1; }
+.rf-editor textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--line);
+                      border-radius: 8px; font-size: 13px; box-sizing: border-box; font-family: inherit; }
+.rf-empty { border: 1.5px dashed var(--line); border-radius: 12px; padding: 24px 16px;
+            text-align: center; color: var(--ink-3); font-size: 13px; background: var(--surface-2); }
+.rf-empty strong { color: var(--ink-2); }
+.rf-note-box { font-size: 12.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a;
+               border-radius: 10px; padding: 8px 12px; margin-top: 12px; }
+.rf-item { padding: 6px 10px; border-radius: 8px; background: var(--surface-2);
+           font-size: 12.5px; margin-bottom: 4px; }
+.rf-item b { font-weight: 800; }
+.rf-kv { font-size: 12px; color: var(--ink-3); }
 </style>  <script type="importmap">
 { "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
 </script>
@@ -29,26 +50,95 @@
 <div class="page-head">
   <div>
     <h1>牙齿修复工作区</h1>
-    <p class="sub">修复体记录与补牙方案管理已开放（医生记录、版本链、方案单，结果自动进入结果包）；修复体自动识别与临床诊断未接入，能力边界在页内如实标注。</p>
+    <p class="sub">医生记录口腔修复现状、管理补牙方案与版本历史；修复体自动识别与临床诊断未接入，能力边界在页内如实标注。</p>
   </div>
   <span class="badge b-neutral">方案管理已开放 · 识别能力未接入</span>
   <div class="actions"><a class="btn btn-sm" href="/v5/pages/results.html">结果包 →</a></div>
 </div>
 
-<div id="restorationFeatureMount"></div>
+<div id="restorationSteps"></div>
+
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+
+  <section class="panel">
+    <div class="panel-head"><h3>第一步 · 选择病例</h3>
+      <span class="tail small muted" id="rstep1Name">未选择病例</span></div>
+    <div class="panel-body" id="casePickerMount"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>第二步 · 选择牙位</h3>
+      <span class="tail small muted" id="rstep2Hint">先选择病例</span></div>
+    <div class="panel-body">
+      <div id="archRestoration"><div class="empty">未选择病例——牙弓图将在读取真实修复记录后显示</div></div>
+      <div id="legendRestoration"></div>
+      <div class="d-count-row" id="rteethMeta"></div>
+      <div class="d-hint" style="margin-top:8px">点击牙位进入方案；牙位颜色=修复体类型，角标=补牙需求状态，均来自医生记录版本链。</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>第三步 · 记录修复现状与补牙方案</h3>
+      <span class="tail small muted" id="reditTarget">未选择牙位</span></div>
+    <div class="panel-body">
+      <div id="d3dRestoration"></div>
+      <div class="d-chart-grid">
+        <div>
+          <div class="section-title">单牙结构示意</div>
+          <div id="singleToothR"><div class="rf-empty">选择牙位后显示牙位示意</div></div>
+          <div class="d-notice-soft" style="margin-top:8px" id="surfaceNotice">
+            当前为牙位级示意；只有医生记录了 surfaces 且可逐字识别时，才会标注对应牙面（M/O/D/I/B/L/F/P）。示意图不是 CAD 修复体，也不是临床设计结果。
+          </div>
+        </div>
+        <div>
+          <div class="section-title">方案可视化字段</div>
+          <div id="planVisual"><div class="rf-empty">选择牙位后显示方案字段与版本</div></div>
+          <div class="section-title" style="margin-top:14px">医生记录 / 创建方案</div>
+          <div id="reditBody">
+            <div class="rf-empty">在第二步选择牙位后，这里显示该牙位现有信息并允许医生记录</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>第四步 · 版本历史与结果包</h3>
+      <span class="tail small muted" id="rhistoryHint">—</span></div>
+    <div class="panel-body">
+      <div class="d-version-row" style="margin-bottom:10px">
+        <label for="rversion">查看版本</label>
+        <select id="rversion"><option value="current">当前版本（实时）</option></select>
+        <span class="d-hint" id="rversionHint">—</span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn btn-sm btn-quiet" id="restoSnapshot">保存图形化结果</button>
+      </div>
+      <div id="rdiff"></div>
+      <div id="rhistory"><div class="rf-empty">未选择病例</div></div>
+      <div class="row" style="margin-top:12px;gap:8px;align-items:center">
+        <button class="btn btn-primary" id="rfplan" disabled>生成修复方案记录单</button>
+        <span class="hint-row">方案单汇总全部「已确认需要补牙」的牙位，自动进入结果包</span>
+      </div>
+      <div id="rfplanOut" style="margin-top:10px"><div class="rf-empty">确认需求后点「生成修复方案记录单」</div></div>
+    </div>
+  </section>
+
+  <div class="rf-note-box" style="margin:0 0 14px;">⚠ 能力边界（诚实声明）：充填体自动检测器未研发
+（口扫网格无材质信息），证据来源当前仅医生记录与上游导入；修复体 CAD 设计（冠桥嵌体几何设计）不自研，
+走商业 CAD 集成路线。检出充填体 ≠ 需要再次补牙——两者独立记录。</div>
+
+</div>
     </main>
   </div>
 </div>
 
 <script type="module">
 import { mountShell } from '/v5/js/shell.js';
-import { mountRestorationFeature } from '/v5/js/restoration_feature.js?v=20261129a';
+import { mountRestorationFeature } from '/v5/js/restoration_feature.js?v=20261201p6a';
 
 mountShell({ active: 'restoration', title: '修复工作区', parent: '影像分析', showWidget: false });
 
-// 修复管理功能逻辑全部外置于 restoration_feature.js（RE0-DENTAL-FEATURES-001 集成契约）：
-// 七类修复现状宫格 / 五态需求视图 / 医生记录编辑器 / 版本历史 / 方案单
-// 渲染进 #restorationFeatureMount，能力边界声明由模块自带。
+// 修复管理功能逻辑全部外置于 restoration_feature.js（RE0-DENTAL-FEATURES-001 集成契约）。
 mountRestorationFeature();
 </script>
 </body></html>

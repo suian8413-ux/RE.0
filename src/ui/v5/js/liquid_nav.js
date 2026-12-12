@@ -64,6 +64,9 @@ export class NavPillController {
 
   measure() {
     this.navRect = this.nav.getBoundingClientRect();
+    // 胶囊高度只在窗口尺寸变化时改变；缓存后避免弹簧每帧读 offsetHeight
+    // （在点击处理器里，这会与 getBoundingClientRect 一起触发同步布局）。
+    this.pillH = this.pill.offsetHeight || 46;
   }
 
   itemCenter(item) {
@@ -73,8 +76,9 @@ export class NavPillController {
 
   setActive(item, { instant = false } = {}) {
     if (!item) return;
+    // 点击路径上不再 measure()：滚动/缩放/分组切换已有 refresh() 负责重测。
+    // 这里省下的一次全文档同步布局，直接决定点击反馈能否当帧开始。
     if (!this.mounted) this.mount();
-    this.measure();
     this.active = item;
     const c = this.itemCenter(item);
     // 选中胶囊自身着色；paintNav() 另把同一组色同步到根变量供其它装饰使用。
@@ -133,7 +137,7 @@ export class NavPillController {
 
   render() {
     if (!this.y || !this.active || !this.navRect) return;
-    const pillH = this.pill.offsetHeight || 46;
+    const pillH = this.pillH || this.pill.offsetHeight || 46;
     const pillY = this.y.value - this.navRect.top + this.nav.scrollTop - pillH / 2;
     this.pill.style.setProperty('--pill-y', `${fmt(pillY)}px`);
   }
