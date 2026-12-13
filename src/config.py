@@ -83,7 +83,10 @@ class Settings:
     """一次进程生命周期的运行配置快照（不可变，避免运行期被就地篡改）。"""
 
     # ── 服务 / 进程 ─────────────────────────────────────────
-    host: str = "0.0.0.0"
+    # 安全默认：仅绑定回环。RE.0 无用户身份认证（授权仅会话级），
+    # 0.0.0.0 会把无认证的工具执行面暴露到局域网。需要局域网/容器部署时
+    # 显式设置 RE0_HOST=0.0.0.0 并置于鉴权反代之后（见部署门槛登记）。
+    host: str = "127.0.0.1"
     port: int = 8000
     debug: bool = False
     python_executable: str = ""          # 空 = 由 run.py 推导项目 .venv
@@ -138,7 +141,7 @@ class Settings:
 
 def _build_settings() -> Settings:
     return Settings(
-        host=_env_str("RE0_HOST", "0.0.0.0"),
+        host=_env_str("RE0_HOST", "127.0.0.1"),
         port=_env_int("RE0_PORT", 8000),
         debug=_env_bool("RE0_DEBUG", False),
         python_executable=_env_str("RE0_PYTHON", ""),

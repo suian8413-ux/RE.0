@@ -40,6 +40,18 @@ def test_config_renderer_defaults():
     assert settings.renderer_autostart is True
 
 
+def test_config_secure_host_default():
+    """安全默认：无认证服务只绑定回环。"""
+    from config import settings
+    assert settings.host == "127.0.0.1"
+
+
+def test_config_host_env_override(monkeypatch):
+    import config as config_mod
+    monkeypatch.setenv("RE0_HOST", "0.0.0.0")
+    assert config_mod._build_settings().host == "0.0.0.0"
+
+
 def test_config_renderer_env_override(monkeypatch):
     import config as config_mod
     monkeypatch.setenv("RE0_RENDERER_PORT", "8899")

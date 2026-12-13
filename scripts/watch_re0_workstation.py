@@ -91,7 +91,18 @@ def build_services() -> list[Service]:
     vlm_py = os.environ.get("RE0_VLM_PYTHON", r"D:\RE.0_vlm_spike\.venv\Scripts\python.exe")
     asr_root = Path(r"D:\RE.0_asr")
     asr_py = str(asr_root / ".venv" / "Scripts" / "python.exe")
-    renderer_root = Path(r"D:\RuiC2D_ABTEST\EXPERIMENT-P01-KUJIRA\control-poc\ruic2d-lab")
+    # 渲染器路径/端口统一从 config 读取（与 run.py 同源，避免两处漂移）
+    try:
+        import sys as _sys
+        _src = str(REPO_ROOT / "src")
+        if _src not in _sys.path:
+            _sys.path.insert(0, _src)
+        from config import settings as _settings
+        renderer_root = Path(_settings.renderer_root)
+        renderer_port = int(_settings.renderer_port)
+    except Exception:  # 配置不可用时落回历史默认，守护不因此失效
+        renderer_root = Path(r"D:\RuiC2D_ABTEST\EXPERIMENT-P01-KUJIRA\control-poc\ruic2d-lab")
+        renderer_port = 8797
 
     services = [
         Service(
@@ -133,12 +144,12 @@ def build_services() -> list[Service]:
         Service(
             key="renderer",
             label="RuiC-2D 渲染器",
-            port=8797,
-            health_url="http://127.0.0.1:8797/__bridge/hello",
+            port=renderer_port,
+            health_url=f"http://127.0.0.1:{renderer_port}/__bridge/hello",
             healthy=_ok_bridge,
             cwd=renderer_root,
             argv=["node", "--import", "./bridge-preload.mjs", "server.mjs"],
-            env={"YOUXING_PORT": "8797"},
+            env={"YOUXING_PORT": str(renderer_port)},
             grace_s=45.0,
             autostart=renderer_root.exists(),
             note="必须带 bridge-preload，否则 /__bridge/* 全 404",
