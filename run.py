@@ -9,6 +9,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -86,8 +87,14 @@ VLM_PYTHON = os.environ.get(
     r"D:\RE.0_vlm_spike\.venv\Scripts\python.exe")
 VLM_PORT = settings.vlm_port
 VLM_URL = f"http://127.0.0.1:{VLM_PORT}"
+# 看板娘渲染器（外部 RuiC-2D，端口由 config 集中管理）
+RENDERER_PORT = settings.renderer_port
+RENDERER_ROOT = settings.renderer_root
+RENDERER_URL = f"http://127.0.0.1:{RENDERER_PORT}"
 # 本机服务探活必须绕开系统代理，否则 http_proxy 会把 127.0.0.1 请求劫持走。
-_VLM_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+# 兼容旧符号（历史脚本/测试可能引用 _VLM_OPENER）
+_VLM_OPENER = _LOCAL_OPENER
 
 
 def open_browser():
@@ -152,6 +159,92 @@ def start_vlm_service():
     return None
 
 
+# ── 看板娘渲染器（RuiC-2D，外部 Node 进程）────────────────────
+def _renderer_health() -> bool:
+    """探活 RuiC-2D 桥：/__bridge/hello 必须返回 {"ok": true}。
+
+    只用连通性判断（no-cors 语义），跨源取不到状态码，ok 即视为渲染器可用。
+    任何异常都视为不可用，绝不向外抛出（外部组件故障不影响主服务）。
+    """
+    try:
+        with _LOCAL_OPENER.open(RENDERER_URL + "/__bridge/hello", timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        return bool(payload.get("ok"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def start_renderer_service():
+    """按需拉起看板娘渲染器；失败返回 None，主站与其余功能不受影响。
+
+    根因修复：前端 iframe/全身层固定指向 127.0.0.1:<RENDERER_PORT>，但旧版
+    ``run.py``（README 推荐入口）只启动 VLM+Flask，从不拉起外部渲染器 →
+    看板娘必然空白。本函数把渲染器纳入与 VLM 对等的自启链路。
+
+    设计纪律：
+    - 端口已有健康渲染器时复用，避免重复启动；
+    - 外部目录/脚本缺失时静默跳过（外部组件缺失是常态，非致命）；
+    - 必须带 ``--import ./bridge-preload.mjs``，否则 /__bridge/* 全 404，
+      后端判 bridge_online=false，iframe 显示但收不到角色命令（历史运维事故）；
+    - 输出重定向到日志，进程随主服务退出而终止，不留孤儿。
+    """
+    if not settings.renderer_autostart:
+        print("[RENDERER] RE0_RENDERER_AUTOSTART=0，跳过看板娘渲染器（看板娘将空白）。")
+        return None
+    if os.environ.get("RE0_RENDERER_URL"):
+        print(f"[RENDERER] 使用已有服务: {os.environ['RE0_RENDERER_URL']}")
+        return None
+    if _renderer_health():
+        print(f"[RENDERER] 复用已运行的渲染器: {RENDERER_URL}")
+        return None
+
+    root = RENDERER_ROOT
+    server_js = os.path.join(root, "server.mjs")
+    preload_js = os.path.join(root, "bridge-preload.mjs")
+    if not (os.path.isfile(server_js) and os.path.isfile(preload_js)):
+        print(f"[WARN] 看板娘渲染器未部署: {root}")
+        print("       看板娘将显示空白（不影响主站）；可用 RE0_RENDERER_ROOT 指定目录，"
+              "或运行 scripts/start_re0_workstation.bat 启动三件套。")
+        return None
+    if shutil.which("node") is None:
+        print("[WARN] 找不到 node，无法启动看板娘渲染器（主站继续可用）。")
+        return None
+
+    print(f"[RENDERER] 启动 RuiC-2D 渲染器: {RENDERER_URL}")
+    log_dir = os.path.join(PROJECT_ROOT, "logs", "renderer")
+    os.makedirs(log_dir, exist_ok=True)
+    log_path = os.path.join(
+        log_dir, "renderer_%s.log" % time.strftime("%Y%m%d_%H%M%S"))
+    environment = dict(os.environ)
+    environment["YOUXING_PORT"] = str(RENDERER_PORT)
+    environment.setdefault("PYTHONIOENCODING", "utf-8")
+    try:
+        with open(log_path, "ab") as log_fh:
+            process = subprocess.Popen(
+                ["node", "--import", "./bridge-preload.mjs", "server.mjs"],
+                cwd=root, env=environment,
+                stdout=log_fh, stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            )
+    except OSError as exc:
+        print(f"[WARN] 看板娘渲染器启动失败: {exc}")
+        return None
+
+    deadline = time.time() + 45
+    while time.time() < deadline:
+        if process.poll() is not None:
+            print(f"[WARN] 渲染器提前退出（code={process.returncode}），日志: {log_path}")
+            return None
+        if _renderer_health():
+            print(f"[OK] 看板娘渲染器就绪: {RENDERER_URL}")
+            return process
+        time.sleep(0.5)
+    print(f"[WARN] 渲染器启动超时（45s），日志: {log_path}。看板娘将空白。")
+    process.terminate()
+    return None
+
+
 def main():
     _check_runtime()
     from server.app import create_app, get_model
@@ -174,6 +267,7 @@ def main():
     print(f"  VLM 权重  : {os.environ.get('RE0_VLM_MODEL') or '(默认 Qwen2-VL-2B / auto≥4GiB→NF4)'}")
     print(f"  VLM 量化  : {os.environ.get('RE0_VLM_QUANTIZE', 'auto')}")
     print(f"  VLM 分辨率: {os.environ.get('RE0_VLM_MAX_PIXELS') or '(不限制，原图)'}")
+    print(f"  看板娘渲染: {RENDERER_URL}（目录 {RENDERER_ROOT}）")
 
     # R6：启动期只校验权重文件是否存在，真正把 22MB×2 的 UNet 载入 CUDA
     # 推迟到首次分割请求（get_model 本身已是单例缓存）。原来这里同步
@@ -207,6 +301,12 @@ def main():
 
     # VLM 在自己的 venv 里作为独立进程启动；失败不影响规则版。
     vlm_process = start_vlm_service()
+    # 看板娘渲染器（外部 RuiC-2D）：与 VLM 对等的自启链路（P0 根因修复）。
+    renderer_process = start_renderer_service()
+    if renderer_process is None and settings.renderer_autostart \
+            and not os.environ.get("RE0_RENDERER_URL"):
+        print("[提示] 看板娘渲染器不可用：角色小头像/全身层/角色页舞台将空白。")
+        print("       其余功能正常；可运行 scripts/start_re0_workstation.bat 或设置 RE0_RENDERER_ROOT。")
 
     # 创建应用 
     app = create_app()
@@ -228,6 +328,13 @@ def main():
                 vlm_process.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 vlm_process.kill()
+        if renderer_process is not None:
+            print("[RENDERER] 停止看板娘渲染器...")
+            renderer_process.terminate()
+            try:
+                renderer_process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                renderer_process.kill()
 
 
 if __name__ == "__main__":

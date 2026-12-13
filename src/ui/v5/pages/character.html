@@ -93,5 +93,25 @@ import { mountShell } from '/v5/js/shell.js';
 mountShell({ active: 'character', title: 'Character 工作空间', parent: 'Character', showWidget: false });
 </script>
 <script type="module" src="/v5/js/character_page.js"></script>
+<script>
+// P0 看板娘舞台失败态探测（只提示、不改变渲染逻辑）：
+// 渲染器在 127.0.0.1:8797 独立进程，未启动时 iframe 静默空白。
+// 探一次 /__bridge/hello（no-cors 仅判连通性），不可达时在气泡给出明确恢复指引，
+// 避免"打开了看不到又不知道为什么"。探活失败不影响页面其余功能。
+(function probeStageRenderer() {
+  var bubble = document.getElementById('stBubble');
+  var frame = document.getElementById('stAvatarFrame');
+  if (!bubble || !frame) return;
+  var ctl = new AbortController();
+  var timer = setTimeout(function () { ctl.abort(); }, 1500);
+  fetch('http://127.0.0.1:8797/__bridge/hello', { signal: ctl.signal, mode: 'no-cors' })
+    .then(function () { clearTimeout(timer); })
+    .catch(function () {
+      clearTimeout(timer);
+      bubble.textContent = '渲染服务(8797)未启动：角色形象暂不可用。运行 scripts/start_re0_workstation.bat 后刷新。';
+      bubble.hidden = false;
+    });
+})();
+</script>
 </body>
 </html>

@@ -95,6 +95,13 @@ class Settings:
     asr_port: int = 8021
     vlm_enabled: bool = True
 
+    # ── 看板娘渲染器（外部 RuiC-2D，独立 Node 进程）────────────
+    # 前端 iframe 固定指向 127.0.0.1:<renderer_port>；run.py 在存在外部
+    # 渲染器目录时按需拉起，缺失时静默降级（与 VLM 一致的外部组件纪律）。
+    renderer_port: int = 8797
+    renderer_root: str = r"D:\RuiC2D_ABTEST\EXPERIMENT-P01-KUJIRA\control-poc\ruic2d-lab"
+    renderer_autostart: bool = True
+
     # ── 牙齿分割（不改变原阈值，仅集中）─────────────────────
     cut_margin_pitch: float = 0.015      # 牙冠域切面外扩余量（归一化单位）
     no_cut_warning: str = NO_CUT_WARNING
@@ -140,6 +147,11 @@ def _build_settings() -> Settings:
         vlm_port=_env_int("RE0_VLM_PORT", 8010),
         asr_port=_env_int("RE0_ASR_PORT", 8021),
         vlm_enabled=_env_bool("RE0_VLM_ENABLED", True),
+        renderer_port=_env_int("RE0_RENDERER_PORT", 8797),
+        renderer_root=_env_str(
+            "RE0_RENDERER_ROOT",
+            r"D:\RuiC2D_ABTEST\EXPERIMENT-P01-KUJIRA\control-poc\ruic2d-lab"),
+        renderer_autostart=_env_bool("RE0_RENDERER_AUTOSTART", True),
         cut_margin_pitch=_env_float("RE0_CUT_MARGIN_PITCH", 0.015),
         default_jaw=_env_str("RE0_DEFAULT_JAW", "lower"),
         export_polish=_env_bool("RE0_EXPORT_POLISH", True),
