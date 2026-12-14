@@ -113,10 +113,21 @@ def _vlm_health() -> bool:
 
 
 def start_vlm_service():
-    """在自己的 venv 里启动 VLM 服务；失败则返回 None，规则版继续可用。"""
+    """在自己的 venv 里启动 VLM 服务；失败则返回 None，规则版继续可用。
+
+    云端 API 模式：存在可用云端模型时不拉起本地重型 VLM（本地小模型退出第一步），
+    RE0_AI_MODE=local 才强制使用本地服务。医学分割 U-Net 属本地算法，不受此开关影响。
+    """
     if os.environ.get("RE0_VLM_AUTOSTART", "1") in ("0", "false", "False"):
         print("[VLM] RE0_VLM_AUTOSTART=0，跳过 VLM 服务。")
         return None
+    try:
+        from src.agent.vlm.cloud import ai_mode, cloud_available
+        if ai_mode() == "cloud" or (ai_mode() == "auto" and cloud_available()):
+            print("[VLM] 云端 API 已配置，跳过本地 VLM 小模型加载。")
+            return None
+    except Exception:  # noqa: BLE001
+        pass
     if os.environ.get("RE0_VLM_URL"):
         print(f"[VLM] 使用已有服务: {os.environ['RE0_VLM_URL']}")
         return None

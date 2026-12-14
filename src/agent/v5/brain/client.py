@@ -244,8 +244,16 @@ class BrainClient:
 
     def _http(self) -> Any:
         if self._client is None:
-            from src.agent.vlm.http_client import HttpVLMClient
-            self._client = HttpVLMClient(self.base_url, timeout=self.timeout)
+            # 统一 API 优先（brain.decide 任务路由）；未配置时保留本地 VLM 链路。
+            from src.agent.vlm.cloud import resolve_vlm_client
+
+            def _local():
+                from src.agent.vlm.http_client import HttpVLMClient
+                return HttpVLMClient(self.base_url, timeout=self.timeout)
+
+            self._client = resolve_vlm_client(
+                task="brain.decide", local_url=self.base_url,
+                local_factory=_local)
         return self._client
 
     def health(self) -> dict[str, Any] | None:

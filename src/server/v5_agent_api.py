@@ -688,6 +688,44 @@ def register_v5_blueprint(app, task_service_provider=None) -> None:
         _stats_cache["payload"] = stats
         return jsonify(stats)
 
+    # ── GET /api/v5/ai/status（统一云端 API 健康与用量，只读）─────
+    @bp.route("/api/v5/ai/status")
+    def v5_ai_status():
+        """云端模型接入状态：模式/provider 健康/调用统计。
+
+        安全：只回传元数据，**绝不回传密钥、请求正文或患者数据**。
+        """
+        try:
+            from src.aiapi.client import build_client
+            from src.agent.vlm.cloud import ai_mode
+            mode = ai_mode()
+            client = build_client(task="default",
+                                  root=str(_v5_state["root_dir"]))
+            config = client.config
+            return jsonify({
+                "ok": True,
+                "mode": mode,
+                "configured": bool(config.providers and config.models),
+                "providers": [
+                    {"name": name, "kind": spec.kind, "enabled": spec.enabled,
+                     "base_url": spec.base_url,
+                     "key_set": bool(config.api_key(name)),
+                     "max_retries": spec.max_retries}
+                    for name, spec in config.providers.items()],
+                "models": [
+                    {"name": m.name, "provider": m.provider,
+                     "model_id": m.model_id, "enabled": m.enabled}
+                    for m in config.models.values()],
+                "routes": {k: list(v) for k, v in config.routes.items()},
+                "stats": client._usage.stats(),
+                "privacy": {
+                    "allow_external_patient_images":
+                        config.allow_external_patient_images,
+                },
+            })
+        except Exception as exc:  # noqa: BLE001 — 状态失败如实报错
+            return _err("AI_STATUS_FAILED", f"{type(exc).__name__}: {exc}", 500)
+
     # ── GET /api/v5/startup（M4-A4 启动恢复报告）──────────────────
     # 首次访问触发一次恢复检查，之后返回缓存；?recheck=1 强制重跑。
     # 只读任务状态、只修派生索引——启动检查绝不改写用户的任务事实。

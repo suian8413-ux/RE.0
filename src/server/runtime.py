@@ -112,14 +112,22 @@ def get_chat_agent(session_id: str, agent_mode: str = "rule"):
         if _chat_vlm_router is None:
             try:
                 from src.agent.vlm.router import VLMRouter
+                from src.agent.vlm.cloud import ai_mode, resolve_vlm_client
                 service_url = settings.vlm_service_url
-                if service_url:
-                    from src.agent.vlm.http_client import HttpVLMClient
-                    client = HttpVLMClient(service_url)
+
+                def _local_chat_client():
+                    from src.agent.vlm.qwen2vl import Qwen2VLClient
+                    return Qwen2VLClient()
+
+                client = resolve_vlm_client(
+                    task="chat.reply", local_url=service_url,
+                    local_factory=None if service_url else _local_chat_client)
+                if ai_mode() in ("auto", "cloud") and \
+                        client.__class__.__module__.startswith("src.aiapi"):
+                    print("[OK] Chat VLM 使用统一云端 API（供应商中立）")
+                elif service_url:
                     print(f"[OK] Chat VLM 使用独立服务: {service_url}")
                 else:
-                    from src.agent.vlm.qwen2vl import Qwen2VLClient
-                    client = Qwen2VLClient()
                     print("[OK] Chat VLM 使用主进程内加载")
                 _chat_vlm_router = VLMRouter(
                     client, _chat_toolbox.registry.specs())

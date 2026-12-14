@@ -83,10 +83,16 @@ def attach_avatar_runtime(service, adapters: list) -> dict:
 
 
 def _build_vlm():
-    """复用 RE.0 真实 VLM 调用链（不建第二套大脑）。不可用返回 None（决策安全降级）。"""
+    """复用 RE.0 真实模型调用链（云端 API 优先，本地 VLM 回退）。"""
     try:
-        from src.agent.vlm.http_client import HttpVLMClient
-        return HttpVLMClient(_VLM_URL, timeout=180.0)
+        from src.agent.vlm.cloud import resolve_vlm_client
+
+        def _local():
+            from src.agent.vlm.http_client import HttpVLMClient
+            return HttpVLMClient(_VLM_URL, timeout=180.0)
+
+        return resolve_vlm_client(task="avatar.decide",
+                                  local_url=_VLM_URL, local_factory=_local)
     except Exception as e:  # noqa: BLE001
         _remember("vlm-init", e)
         return None

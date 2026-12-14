@@ -63,6 +63,11 @@ RE0_Layer_Experiment/
 RE0_LAYER_QA_002/
 # Agent 工具私有会话记录
 .dsh/
+# 云端 API 真实配置与密钥（只提交 ai_models.example.json 无密钥模板）
+configs/ai_models.json
+configs/*.key
+configs/*.pem
+*api_key*.txt
 # 运行日志（渲染器/看门狗等外部进程输出，非源码）
 logs/
 # 上游调研克隆（内含独立 .git；作为本地参考，不作为子模块入库）
