@@ -25,6 +25,7 @@ from .errors import (
     AIUnavailable,
 )
 from .usage import UsageTracker, get_usage_tracker
+from .store import ConfigStore, SecureKeyStore, get_key_store
 
 __all__ = [
     "CloudModelClient",
@@ -41,4 +42,7 @@ __all__ = [
     "AIPrivacyError",
     "UsageTracker",
     "get_usage_tracker",
+    "ConfigStore",
+    "SecureKeyStore",
+    "get_key_store",
 ]

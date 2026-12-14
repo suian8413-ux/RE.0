@@ -299,6 +299,19 @@ def agent_v3_chat():
 def agent_vlm_status():
     """VLM 依赖/权重自检（不加载模型，不占显存）。"""
     service_url = settings.vlm_service_url
+    try:
+        from src.agent.vlm.cloud import cloud_status
+        cloud = cloud_status()
+        if cloud is not None:
+            return jsonify({
+                "available": bool(cloud.get("ok")),
+                "provider": "cloud_api",
+                "mode": "cloud",
+                "providers": cloud.get("providers", []),
+                "stats": cloud.get("stats", {}),
+            })
+    except Exception:  # noqa: BLE001
+        pass
     if service_url:
         try:
             from src.agent.vlm.http_client import HttpVLMClient

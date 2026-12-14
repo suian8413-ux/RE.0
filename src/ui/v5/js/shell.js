@@ -64,6 +64,7 @@ export const NAV_GROUPS = [
     icon: 'settings', accent: 'slate',
     items: [
       { id: 'settings', label: '系统设置', href: '/v5/pages/settings.html', icon: 'settings', iconActive: 'sliders-horizontal', accent: ['#4a5a54', '#6a5bc0'] },
+      { id: 'ai', label: 'AI 配置', href: '/v5/pages/ai.html', icon: 'sparkle', iconActive: 'box', accent: ['#b46a1c', '#6a5bc0'] },
       { id: 'knowledge', label: '知识库', href: '/v5/pages/settings.html?view=knowledge', icon: 'book-open', iconActive: 'book-marked', accent: ['#256fc4', '#0b7d69'] },
     ],
   },

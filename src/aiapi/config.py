@@ -28,6 +28,7 @@ class ProviderSpec:
     kind: str                     # openai_compatible | anthropic
     base_url: str
     api_key_env: str              # 环境变量名，不是密钥值
+    key_id: str = ""              # 加密 key store 的键（默认回退到 provider name）
     enabled: bool = True
     timeout_s: float = 60.0
     max_retries: int = 2
@@ -52,6 +53,7 @@ class AIConfig:
     models: dict[str, ModelSpec]
     routes: dict[str, tuple[str, ...]]   # task -> 候选模型逻辑名（按顺序故障切换）
     allow_external_patient_images: bool = False
+    key_resolver: Any = None             # (env_name|key_id) -> str|None；由 store 注入
 
     def route_for(self, task: str) -> tuple[str, ...]:
         if task in self.routes:
@@ -62,7 +64,15 @@ class AIConfig:
         provider = self.providers.get(provider_name)
         if provider is None:
             return None
-        return os.environ.get(provider.api_key_env) or None
+        env_value = os.environ.get(provider.api_key_env)
+        if env_value:
+            return env_value
+        if self.key_resolver is not None:
+            try:
+                return self.key_resolver(provider.key_id or provider_name) or None
+            except Exception:  # noqa: BLE001
+                return None
+        return None
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -101,6 +111,7 @@ def load_config(root: str | Path | None = None,
             kind=str(item.get("kind") or "openai_compatible"),
             base_url=str(item.get("base_url") or "").rstrip("/"),
             api_key_env=key_env,
+            key_id=str(item.get("key_id") or name),
             enabled=bool(item.get("enabled", True)),
             timeout_s=float(item.get("timeout_s", 60.0)),
             max_retries=max(0, int(item.get("max_retries", 2))),

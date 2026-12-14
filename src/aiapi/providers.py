@@ -79,6 +79,23 @@ class BaseProvider:
              json_mode: bool = False) -> ProviderResponse:
         raise NotImplementedError
 
+    def discover_models(self) -> list[str]:
+        """从供应商 GET /models 拉取可用模型 ID（只读，不消耗 token）。"""
+        url = self.spec.base_url + "/models"
+        request = urllib.request.Request(url, headers=self._auth_headers())
+        try:
+            with _cloud_opener().open(
+                    request, timeout=min(15.0, self.spec.timeout_s)) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            raise AIUnavailable(
+                f"拉取模型列表失败: {type(exc).__name__}: {str(exc)[:160]}") from exc
+        rows = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            return []
+        return [str(x.get("id")) for x in rows
+                if isinstance(x, dict) and x.get("id")]
+
     def health(self) -> dict[str, Any]:
         """只读探活：不消耗 token（GET /models）。"""
         url = self.spec.base_url + "/models"

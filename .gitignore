@@ -65,6 +65,9 @@ RE0_LAYER_QA_002/
 .dsh/
 # 云端 API 真实配置与密钥（只提交 ai_models.example.json 无密钥模板）
 configs/ai_models.json
+configs/.ai_keys.enc
+configs/.ai_keys.enc.tmp
+configs/.ai_key_local.key
 configs/*.key
 configs/*.pem
 *api_key*.txt

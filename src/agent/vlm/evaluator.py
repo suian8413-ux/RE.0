@@ -334,9 +334,13 @@ def main() -> int:
     parser.add_argument("--no-write", action="store_true")
     args = parser.parse_args()
 
-    from src.agent.vlm.qwen2vl import Qwen2VLClient
+    def _local_qc():
+        from src.agent.vlm.qwen2vl import Qwen2VLClient
+        return Qwen2VLClient(args.model)
 
-    client = Qwen2VLClient(args.model)
+    # QC 图像理解：云端优先；患者影像外发受隐私闸门约束（默认拒绝）。
+    from src.agent.vlm.cloud import resolve_vlm_client
+    client = resolve_vlm_client(task="vlm.qc", local_factory=_local_qc)
     evaluator = QCEvaluator(client, max_pixels=args.max_pixels)
     sample_dir = Path(args.sample_dir)
     if args.tooth_id is not None:

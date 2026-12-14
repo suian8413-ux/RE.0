@@ -246,6 +246,10 @@ register_dental_3d_blueprint(app)
 from src.server.asr_api import register_asr_api  # noqa: E402
 register_asr_api(app)
 
+# AI 云端 API 配置管理（供应商中立；密钥加密存储，前端只见 key_set）
+from src.server.ai_admin_api import register_ai_admin_blueprint  # noqa: E402
+register_ai_admin_blueprint(app)
+
 # GPU 资源治理只读 API（治理层任何故障静默降级，不影响主站）
 from src.gpu.api import register_gpu_api  # noqa: E402
 register_gpu_api(app)

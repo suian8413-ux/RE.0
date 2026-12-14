@@ -84,14 +84,20 @@ def main():
             try:
                 from src.agent.vlm.router import VLMRouter
                 service_url = os.environ.get("RE0_VLM_URL")
-                if service_url:
-                    from src.agent.vlm.http_client import HttpVLMClient
-                    client = HttpVLMClient(service_url)
-                    print(f"[OK] VLM 使用独立服务：{service_url}")
-                else:
+
+                def _local():
+                    if service_url:
+                        from src.agent.vlm.http_client import HttpVLMClient
+                        print(f"[OK] VLM 使用独立服务：{service_url}")
+                        return HttpVLMClient(service_url)
                     from src.agent.vlm.qwen2vl import Qwen2VLClient
                     client = Qwen2VLClient(args.vlm_model)
                     print(f"[OK] VLM 已加载：{client.model_path}")
+                    return client
+
+                from src.agent.vlm.cloud import resolve_vlm_client
+                client = resolve_vlm_client(task="chat.reply",
+                                            local_factory=_local)
                 vlm_router = VLMRouter(client, toolbox.registry.specs())
             except Exception as exc:  # noqa: BLE001
                 print(f"[WARN] VLM 加载失败，使用规则路由：{exc}")

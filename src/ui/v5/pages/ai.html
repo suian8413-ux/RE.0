@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 配置 · RE.0</title>
+<link rel="stylesheet" href="/v5/css/tokens.css">
+<link rel="stylesheet" href="/v5/css/components.css">
+<link rel="stylesheet" href="/v5/css/app.css">
+<link rel="stylesheet" href="/v5/css/liquid.css">
+<script src="/v5/js/boot-transition.js"></script>
+<script type="importmap">
+{ "imports": { "three": "/v5/vendor/three/three.module.js", "three/addons/": "/v5/vendor/three/addons/" } }
+</script>
+<style>
+.ai-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:16px;align-items:start}
+@media(max-width:1100px){.ai-grid{grid-template-columns:1fr}}
+.ai-card{padding:16px;border-radius:var(--r-lg,16px);background:var(--glass-bg,rgba(255,255,255,.55));border:1px solid var(--glass-border,rgba(0,0,0,.08))}
+.ai-card h3{margin:0 0 12px;font-size:15px}
+.ai-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ai-form label{display:block;font-size:12px;opacity:.75;margin-bottom:4px}
+.ai-form input,.ai-form select,.ai-form textarea{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--glass-border,rgba(0,0,0,.12));background:var(--glass-bg,rgba(255,255,255,.7));color:inherit;font-size:13px}
+.ai-form .full{grid-column:1/-1}
+.ai-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
+.ai-item{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;border:1px solid var(--glass-border,rgba(0,0,0,.08));font-size:13px}
+.ai-item .meta{font-size:11px;opacity:.7}
+.ai-actions{display:flex;gap:6px;flex-wrap:wrap}
+.ai-task{display:grid;grid-template-columns:140px 1fr;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}
+.ai-log{font-family:ui-monospace,monospace;font-size:11px;white-space:pre-wrap;max-height:180px;overflow:auto;padding:10px;border-radius:10px;background:rgba(0,0,0,.05)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px}
+.pill.ok{background:rgba(11,125,105,.12);color:#0b7d69}
+.pill.off{background:rgba(0,0,0,.06);opacity:.7}
+.pill.bad{background:rgba(200,60,60,.12);color:#a03030}
+</style>
+</head>
+<body class="app-bg">
+<div class="liquid-veil" id="liquidVeil" aria-hidden="true"><span class="lv-disc"></span></div>
+<div class="shell">
+  <aside class="rail" id="rail"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>AI 配置</h1>
+          <div class="sub">填写云端模型信息后即可使用全部 AI 能力。密钥加密保存在本机，不会出现在页面或日志中。</div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-sm" id="btnRefresh">刷新</button>
+        </div>
+      </div>
+
+      <div class="stat-row" id="aiStats">
+        <div class="stat tint-cyan"><span class="label">连接状态</span><span class="value" id="statConn">—</span><span class="meta" id="statConnMeta">读取中…</span></div>
+        <div class="stat tint-violet"><span class="label">已配置模型</span><span class="value" id="statModels">—</span><span class="meta" id="statModelsMeta">读取中…</span></div>
+        <div class="stat tint-cyan"><span class="label">调用次数</span><span class="value" id="statCalls">—</span><span class="meta" id="statCallsMeta">读取中…</span></div>
+        <div class="stat tint-violet"><span class="label">Token 用量</span><span class="value" id="statTokens">—</span><span class="meta" id="statTokensMeta">读取中…</span></div>
+      </div>
+
+      <div class="ai-grid">
+        <section class="panel ai-card">
+          <h3>添加 / 修改模型服务</h3>
+          <div class="ai-form">
+            <div><label>供应商名称</label><input id="fProvider" placeholder="例如 deepseek"></div>
+            <div><label>协议</label><select id="fKind"><option value="openai_compatible">OpenAI Compatible</option><option value="anthropic">Anthropic</option></select></div>
+            <div class="full"><label>API 地址（Base URL）</label><input id="fBase" placeholder="https://api.example.com/v1"></div>
+            <div class="full"><label>API Key</label><input id="fKey" type="password" placeholder="仅保存在本机加密文件，提交后不回显"></div>
+            <div><label>模型名称 / ID</label><input id="fModel" placeholder="例如 deepseek-chat"></div>
+            <div><label>逻辑名称（可选）</label><input id="fModelName" placeholder="留空自动生成"></div>
+          </div>
+          <div class="ai-actions" style="margin-top:12px">
+            <button class="btn btn-sm" id="btnTest">测试连接</button>
+            <button class="btn btn-sm" id="btnDiscover">获取模型列表</button>
+            <button class="btn btn-sm" id="btnSetup">一键配置并启用</button>
+          </div>
+          <div class="ai-log" id="setupLog" style="margin-top:10px">准备就绪。点击“测试连接”仅检查连通性（不产生费用）；“一键配置并启用”会保存并激活配置。</div>
+        </section>
+
+        <section class="panel ai-card">
+          <h3>已配置服务</h3>
+          <div class="ai-list" id="providerList"><div class="empty-inline">读取中…</div></div>
+          <h3 style="margin-top:16px">任务使用模型</h3>
+          <div id="taskRoutes"><div class="empty-inline">读取中…</div></div>
+          <div class="ai-actions" style="margin-top:12px">
+            <button class="btn btn-sm" id="btnSaveRoutes">保存任务分配</button>
+          </div>
+          <div style="margin-top:12px;font-size:12px;opacity:.8">
+            <label><input type="checkbox" id="fAllowImages"> 允许将患者影像发送到已配置的云端模型（需自行确认合规授权）</label>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel ai-card" style="margin-top:16px">
+        <h3>调用状态与费用</h3>
+        <div class="ai-log" id="usageLog">读取中…</div>
+      </section>
+    </main>
+  </div>
+</div>
+<script type="module">
+import { mountShell } from '/v5/js/shell.js';
+mountShell({ active: 'ai', title: 'AI 配置', parent: '系统设置' });
+import('/v5/js/ai_settings.js');
+</script>
+</body>
+</html>

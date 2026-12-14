@@ -15,7 +15,7 @@ import os
 from typing import Any
 
 from src.aiapi.client import build_client
-from src.aiapi.config import load_config
+from src.aiapi.store import ConfigStore
 
 
 def ai_mode() -> str:
@@ -24,7 +24,7 @@ def ai_mode() -> str:
 
 def cloud_available(root: str | None = None) -> bool:
     try:
-        config = load_config(root)
+        config = ConfigStore(root).load()
         return bool(config.route_for("default")) and any(
             name in config.models
             and config.models[name].enabled
@@ -34,6 +34,17 @@ def cloud_available(root: str | None = None) -> bool:
             for name in config.route_for("default"))
     except Exception:  # noqa: BLE001
         return False
+
+
+def cloud_status(root: str | None = None) -> dict[str, Any] | None:
+    """云端接入状态（不加载本地模型）；未配置返回 None 由调用方回退。"""
+    if not cloud_available(root):
+        return None
+    try:
+        from src.aiapi.client import build_client
+        return build_client(task="default", root=root).health()
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
 
 
 def resolve_vlm_client(*, task: str = "default",
