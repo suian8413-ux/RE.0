@@ -121,6 +121,9 @@ def start_vlm_service():
     if os.environ.get("RE0_VLM_AUTOSTART", "1") in ("0", "false", "False"):
         print("[VLM] RE0_VLM_AUTOSTART=0，跳过 VLM 服务。")
         return None
+    if os.environ.get("RE0_AI_LOCAL_DISABLE", "") in ("1", "true", "yes", "on"):
+        print("[VLM] RE0_AI_LOCAL_DISABLE=1，本地小模型已退出（AI 由云端 API 提供）。")
+        return None
     try:
         from src.agent.vlm.cloud import ai_mode, cloud_available
         if ai_mode() == "cloud" or (ai_mode() == "auto" and cloud_available()):

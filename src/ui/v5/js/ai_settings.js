@@ -48,6 +48,12 @@ async function refresh() {
     renderRoutes(models);
     $('fAllowImages').checked = !!_config.allow_external_patient_images;
     $('usageLog').textContent = JSON.stringify(stats, null, 2);
+    const health = status.providers || [];
+    $('healthList').innerHTML = health.length
+      ? health.map((h) => `<div class="ai-item"><div><strong>${esc(h.provider || h.name || 'provider')}</strong>
+          <span class="pill ${h.ok ? 'ok' : 'bad'}">${h.ok ? '健康' : '异常'}</span></div>
+          <div class="meta">${esc(h.error || (h.models ? `模型数 ${h.models}` : ''))}</div></div>`).join('')
+      : '<div class="empty-inline">尚未配置云端服务；无需健康检查。</div>';
   } catch (e) {
     log('读取配置失败：' + e.message);
   }

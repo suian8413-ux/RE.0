@@ -91,6 +91,11 @@
       </div>
 
       <section class="panel ai-card" style="margin-top:16px">
+        <h3>供应商健康与错误</h3>
+        <div class="ai-list" id="healthList"><div class="empty-inline">读取中…</div></div>
+      </section>
+
+      <section class="panel ai-card" style="margin-top:16px">
         <h3>调用状态与费用</h3>
         <div class="ai-log" id="usageLog">读取中…</div>
       </section>
@@ -99,7 +104,7 @@
 </div>
 <script type="module">
 import { mountShell } from '/v5/js/shell.js';
-mountShell({ active: 'ai', title: 'AI 配置', parent: '系统设置' });
+mountShell({ active: 'settings', title: 'AI 配置', parent: '系统设置' });
 import('/v5/js/ai_settings.js');
 </script>
 </body>

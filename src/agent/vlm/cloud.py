@@ -64,6 +64,14 @@ def resolve_vlm_client(*, task: str = "default",
             from src.aiapi.errors import AINotConfigured
             raise AINotConfigured("RE0_AI_MODE=cloud 但未配置可用云端模型/密钥")
 
+    # 本地小模型退出开关：设置后即使未配置云端也不再加载本地小模型，
+    # 而是明确报错（不伪造成功、不静默回退）。仅影响 LLM/VLM，不影响医学 U-Net。
+    if (os.environ.get("RE0_AI_LOCAL_DISABLE") or "").strip() in ("1", "true", "yes", "on"):
+        from src.aiapi.errors import AINotConfigured
+        raise AINotConfigured(
+            "已设置 RE0_AI_LOCAL_DISABLE=1，且未配置可用云端模型。"
+            "请在 AI 配置页填写云端 API，或取消该开关以恢复本地回退。")
+
     if local_factory is not None:
         return local_factory()
     if local_url:
